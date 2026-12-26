@@ -78,6 +78,10 @@ type
     function NumberText(AIndex: Integer): string;
     function TaskCount: Integer;
     function TaskText(AIndex: Integer): string;
+    function TaskDetail(AIndex: Integer): string;
+    function ModuleAuthor: string;
+    function ModuleWeb: string;
+    function ModuleWelcome: string;
 
     property Loaded: Boolean read FIsProject;
     property SourceName: string read FSourceName;
@@ -609,6 +613,85 @@ begin
   else if t.IsOpened then st := UTF8String('进行中')
   else st := UTF8String('未开启');
   Result := RawToStr(U8FromSys(t.Name) + UTF8String('  [') + st + UTF8String(']'));
+end;
+
+function TContextRunnerSession.TaskDetail(AIndex: Integer): string;
+var
+  t: TTaskBase;
+  sl: TStringList;
+  i: Integer;
+  st, txt: string;
+begin
+  Result := '';
+  if (AIndex < 0) or (AIndex >= FTasks.Count) then Exit;
+  t := TTaskBase(FTasks[AIndex]);
+  if t = nil then Exit;
+  if t.IsFinished then st := '已完成'
+  else if t.IsOpened then st := '进行中'
+  else st := '未开启';
+  sl := TStringList.Create;
+  try
+    sl.Add('任务：' + RunnerSysToUtf8(t.Name));
+    sl.Add('状态：' + st);
+    if Trim(t.flag) <> '' then
+      sl.Add('标记：' + RunnerSysToUtf8(t.flag));
+    txt := Trim(RunnerSysToUtf8(t.Text));
+    if txt <> '' then
+    begin
+      sl.Add('');
+      sl.Add(txt);
+    end;
+    if t.Description.Count > 0 then
+    begin
+      sl.Add('');
+      sl.Add('任务说明：');
+      for i := 0 to t.Description.Count - 1 do
+        if Trim(RunnerSysToUtf8(t.Description[i])) <> '' then
+          sl.Add('  ' + RunnerSysToUtf8(t.Description[i]));
+    end;
+    txt := Trim(RunnerSysToUtf8(t.StateInformation));
+    if txt <> '' then
+    begin
+      sl.Add('');
+      sl.Add('任务进度：' + txt);
+    end;
+    Result := TrimRight(sl.Text);
+  finally
+    sl.Free;
+  end;
+end;
+
+function TContextRunnerSession.ModuleAuthor: string;
+begin
+  if FEngine <> nil then
+    Result := RunnerSysToUtf8(FEngine.Author)
+  else
+    Result := '';
+end;
+
+function TContextRunnerSession.ModuleWeb: string;
+begin
+  if FEngine <> nil then
+    Result := RunnerSysToUtf8(FEngine.Web)
+  else
+    Result := '';
+end;
+
+function TContextRunnerSession.ModuleWelcome: string;
+var
+  i: Integer;
+  sl: TStringList;
+begin
+  Result := '';
+  if (FEngine = nil) or (FEngine.WelcomeInfo = nil) then Exit;
+  sl := TStringList.Create;
+  try
+    for i := 0 to FEngine.WelcomeInfo.Count - 1 do
+      sl.Add(RunnerSysToUtf8(FEngine.WelcomeInfo[i]));
+    Result := TrimRight(sl.Text);
+  finally
+    sl.Free;
+  end;
 end;
 
 function TContextRunnerSession.GetTitle: string;

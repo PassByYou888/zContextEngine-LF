@@ -11,6 +11,7 @@ object MainForm: TMainForm
   Font.Name = 'Microsoft YaHei UI'
   Position = poScreenCenter
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   OnShow = FormShow
   object TopPanel: TPanel
     Left = 0
@@ -38,7 +39,9 @@ object MainForm: TMainForm
       Top = 42
       Width = 1200
       Height = 20
-      Caption = '打开一个 v2 工程目录或 .ctxpkg 游戏包开始；点击下方选项推进剧情，选中数值模块可执行动作。'
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = '打开一个 v2 工程目录或 .ctxpkg 游戏包开始；点击下方选项推进剧情，选中数值模块可执行动作，点击任务查看详情。'
       Font.Height = -13
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
@@ -90,19 +93,37 @@ object MainForm: TMainForm
       TabOrder = 3
       OnClick = BtnLoadClick
     end
+    object BtnRestart: TButton
+      Left = 480
+      Top = 10
+      Width = 104
+      Height = 32
+      Caption = '重新开始'
+      TabOrder = 4
+      OnClick = BtnRestartClick
+    end
+    object BtnAbout: TButton
+      Left = 592
+      Top = 10
+      Width = 104
+      Height = 32
+      Caption = '关于作品'
+      TabOrder = 5
+      OnClick = BtnAboutClick
+    end
     object ChkDark: TCheckBox
-      Left = 492
+      Left = 708
       Top = 16
       Width = 104
       Height = 22
       Caption = '深色主题'
-      TabOrder = 4
+      TabOrder = 6
       OnChange = ChkDarkChange
     end
     object LblPath: TLabel
-      Left = 616
+      Left = 828
       Top = 17
-      Width = 640
+      Width = 436
       Height = 20
       Anchors = [akTop, akLeft, akRight]
       AutoSize = False
@@ -130,161 +151,17 @@ object MainForm: TMainForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 2
-    object LeftPanel: TPanel
-      Left = 12
-      Top = 8
-      Width = 760
-      Height = 698
-      Anchors = [akTop, akLeft, akBottom]
+    object RightPanel: TPanel
+      Left = 796
+      Top = 0
+      Width = 484
+      Height = 714
+      Align = alRight
       BevelOuter = bvNone
       Color = clWhite
       ParentBackground = False
       TabOrder = 0
-      object LblSceneTitle: TLabel
-        Left = 12
-        Top = 8
-        Width = 200
-        Height = 24
-        Caption = '当前场景'
-        Font.Height = -19
-        Font.Name = 'Microsoft YaHei UI'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object MemoScene: TMemo
-        Left = 12
-        Top = 38
-        Width = 736
-        Height = 440
-        Anchors = [akTop, akLeft, akRight, akBottom]
-        BorderStyle = bsNone
-        Color = clWhite
-        Font.Height = -16
-        Font.Name = 'Microsoft YaHei UI'
-        ParentFont = False
-        ReadOnly = True
-        ScrollBars = ssVertical
-        TabOrder = 0
-        WordWrap = True
-      end
-      object PanelChoices: TPanel
-        Left = 8
-        Top = 482
-        Width = 744
-        Height = 210
-        Anchors = [akLeft, akTop, akRight, akBottom]
-        BevelOuter = bvNone
-        Color = 16448250
-        ParentBackground = False
-        TabOrder = 1
-        object ChoiceBtn1: TButton
-          Tag = 0
-          Left = 6
-          Top = 6
-          Width = 360
-          Height = 44
-          Anchors = [akLeft, akTop, akRight]
-          Caption = '选项 1'
-          TabOrder = 0
-          Visible = False
-          OnClick = ChoiceBtnClick
-        end
-        object ChoiceBtn2: TButton
-          Tag = 1
-          Left = 378
-          Top = 6
-          Width = 360
-          Height = 44
-          Anchors = [akTop, akRight]
-          Caption = '选项 2'
-          TabOrder = 1
-          Visible = False
-          OnClick = ChoiceBtnClick
-        end
-        object ChoiceBtn3: TButton
-          Tag = 2
-          Left = 6
-          Top = 56
-          Width = 360
-          Height = 44
-          Anchors = [akLeft, akTop, akRight]
-          Caption = '选项 3'
-          TabOrder = 2
-          Visible = False
-          OnClick = ChoiceBtnClick
-        end
-        object ChoiceBtn4: TButton
-          Tag = 3
-          Left = 378
-          Top = 56
-          Width = 360
-          Height = 44
-          Anchors = [akTop, akRight]
-          Caption = '选项 4'
-          TabOrder = 3
-          Visible = False
-          OnClick = ChoiceBtnClick
-        end
-        object ChoiceBtn5: TButton
-          Tag = 4
-          Left = 6
-          Top = 106
-          Width = 360
-          Height = 44
-          Anchors = [akLeft, akTop, akRight]
-          Caption = '选项 5'
-          TabOrder = 4
-          Visible = False
-          OnClick = ChoiceBtnClick
-        end
-        object ChoiceBtn6: TButton
-          Tag = 5
-          Left = 378
-          Top = 106
-          Width = 360
-          Height = 44
-          Anchors = [akTop, akRight]
-          Caption = '选项 6'
-          TabOrder = 5
-          Visible = False
-          OnClick = ChoiceBtnClick
-        end
-        object ChoiceBtn7: TButton
-          Tag = 6
-          Left = 6
-          Top = 156
-          Width = 360
-          Height = 44
-          Anchors = [akLeft, akTop, akRight]
-          Caption = '选项 7'
-          TabOrder = 6
-          Visible = False
-          OnClick = ChoiceBtnClick
-        end
-        object ChoiceBtn8: TButton
-          Tag = 7
-          Left = 378
-          Top = 156
-          Width = 360
-          Height = 44
-          Anchors = [akTop, akRight]
-          Caption = '选项 8'
-          TabOrder = 7
-          Visible = False
-          OnClick = ChoiceBtnClick
-        end
-      end
-    end
-    object RightPanel: TPanel
-      Left = 784
-      Top = 8
-      Width = 484
-      Height = 698
-      Anchors = [akTop, akLeft, akRight, akBottom]
-      BevelOuter = bvNone
-      Color = clWhite
-      ParentBackground = False
-      TabOrder = 1
+      OnResize = RightPanelResize
       object LblNumbers: TLabel
         Left = 10
         Top = 8
@@ -321,13 +198,14 @@ object MainForm: TMainForm
       object LblTasks: TLabel
         Left = 10
         Top = 312
-        Width = 160
+        Width = 220
         Height = 20
-        Caption = '任务'
+        Caption = '任务（点击查看详情）'
         Font.Height = -14
         Font.Name = 'Microsoft YaHei UI'
         Font.Style = [fsBold]
         ParentFont = False
+        OnClick = LblTasksClick
       end
       object ListTasks: TListBox
         Left = 10
@@ -340,6 +218,7 @@ object MainForm: TMainForm
         ItemHeight = 0
         ParentFont = False
         TabOrder = 2
+        OnClick = ListTasksClick
       end
       object LblLog: TLabel
         Left = 10
@@ -356,8 +235,8 @@ object MainForm: TMainForm
         Left = 10
         Top = 512
         Width = 464
-        Height = 178
-        Anchors = [akTop, akLeft, akRight, akBottom]
+        Height = 194
+        Anchors = [akTop, akLeft, akRight]
         BorderStyle = bsNone
         Color = clWhite
         Font.Height = -14
@@ -367,6 +246,171 @@ object MainForm: TMainForm
         ScrollBars = ssVertical
         TabOrder = 3
         WordWrap = True
+      end
+    end
+    object SplitterRunner: TSplitter
+      Left = 790
+      Top = 0
+      Width = 6
+      Height = 714
+      Align = alRight
+      MinSize = 420
+    end
+    object LeftPanel: TPanel
+      Left = 0
+      Top = 0
+      Width = 790
+      Height = 714
+      Align = alClient
+      BevelOuter = bvNone
+      Color = clWhite
+      ParentBackground = False
+      TabOrder = 1
+      object LblSceneTitle: TLabel
+        Left = 12
+        Top = 8
+        Width = 200
+        Height = 24
+        Caption = '当前场景'
+        Font.Height = -19
+        Font.Name = 'Microsoft YaHei UI'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+      object MemoScene: TMemo
+        Left = 12
+        Top = 38
+        Width = 766
+        Height = 456
+        Anchors = [akTop, akLeft, akRight, akBottom]
+        BorderStyle = bsNone
+        Color = clWhite
+        Font.Height = -16
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssVertical
+        TabOrder = 0
+        WordWrap = True
+      end
+      object PanelChoices: TPanel
+        Left = 8
+        Top = 498
+        Width = 774
+        Height = 210
+        Anchors = [akLeft, akTop, akRight, akBottom]
+        BevelOuter = bvNone
+        Color = 16448250
+        ParentBackground = False
+        TabOrder = 1
+        object ScrollChoices: TScrollBox
+          Left = 0
+          Top = 0
+          Width = 774
+          Height = 210
+          Align = alClient
+          BorderStyle = bsNone
+          Color = 16448250
+          ParentColor = False
+          TabOrder = 0
+          OnResize = ScrollChoicesResize
+          object ChoiceBtn1: TButton
+            Tag = 0
+            Left = 6
+            Top = 6
+            Width = 375
+            Height = 44
+            Anchors = [akLeft, akTop]
+            Caption = '选项 1'
+            TabOrder = 0
+            Visible = False
+            OnClick = ChoiceBtnClick
+          end
+          object ChoiceBtn2: TButton
+            Tag = 1
+            Left = 393
+            Top = 6
+            Width = 375
+            Height = 44
+            Anchors = [akLeft, akTop]
+            Caption = '选项 2'
+            TabOrder = 1
+            Visible = False
+            OnClick = ChoiceBtnClick
+          end
+          object ChoiceBtn3: TButton
+            Tag = 2
+            Left = 6
+            Top = 56
+            Width = 375
+            Height = 44
+            Anchors = [akLeft, akTop]
+            Caption = '选项 3'
+            TabOrder = 2
+            Visible = False
+            OnClick = ChoiceBtnClick
+          end
+          object ChoiceBtn4: TButton
+            Tag = 3
+            Left = 393
+            Top = 56
+            Width = 375
+            Height = 44
+            Anchors = [akLeft, akTop]
+            Caption = '选项 4'
+            TabOrder = 3
+            Visible = False
+            OnClick = ChoiceBtnClick
+          end
+          object ChoiceBtn5: TButton
+            Tag = 4
+            Left = 6
+            Top = 106
+            Width = 375
+            Height = 44
+            Anchors = [akLeft, akTop]
+            Caption = '选项 5'
+            TabOrder = 4
+            Visible = False
+            OnClick = ChoiceBtnClick
+          end
+          object ChoiceBtn6: TButton
+            Tag = 5
+            Left = 393
+            Top = 106
+            Width = 375
+            Height = 44
+            Anchors = [akLeft, akTop]
+            Caption = '选项 6'
+            TabOrder = 5
+            Visible = False
+            OnClick = ChoiceBtnClick
+          end
+          object ChoiceBtn7: TButton
+            Tag = 6
+            Left = 6
+            Top = 156
+            Width = 375
+            Height = 44
+            Anchors = [akLeft, akTop]
+            Caption = '选项 7'
+            TabOrder = 6
+            Visible = False
+            OnClick = ChoiceBtnClick
+          end
+          object ChoiceBtn8: TButton
+            Tag = 7
+            Left = 393
+            Top = 156
+            Width = 375
+            Height = 44
+            Anchors = [akLeft, akTop]
+            Caption = '选项 8'
+            TabOrder = 7
+            Visible = False
+            OnClick = ChoiceBtnClick
+          end
+        end
       end
     end
   end

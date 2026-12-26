@@ -26,22 +26,12 @@ type
     BtnOpenPackage: TButton;
     BtnSave: TButton;
     BtnLoad: TButton;
+    BtnRestart: TButton;
+    BtnAbout: TButton;
     ChkDark: TCheckBox;
     LblPath: TLabel;
     StatusBar: TStatusBar;
     WorkPanel: TPanel;
-    LeftPanel: TPanel;
-    LblSceneTitle: TLabel;
-    MemoScene: TMemo;
-    PanelChoices: TPanel;
-    ChoiceBtn1: TButton;
-    ChoiceBtn2: TButton;
-    ChoiceBtn3: TButton;
-    ChoiceBtn4: TButton;
-    ChoiceBtn5: TButton;
-    ChoiceBtn6: TButton;
-    ChoiceBtn7: TButton;
-    ChoiceBtn8: TButton;
     RightPanel: TPanel;
     LblNumbers: TLabel;
     ListNumbers: TListBox;
@@ -50,6 +40,20 @@ type
     ListTasks: TListBox;
     LblLog: TLabel;
     MemoLog: TMemo;
+    SplitterRunner: TSplitter;
+    LeftPanel: TPanel;
+    LblSceneTitle: TLabel;
+    MemoScene: TMemo;
+    PanelChoices: TPanel;
+    ScrollChoices: TScrollBox;
+    ChoiceBtn1: TButton;
+    ChoiceBtn2: TButton;
+    ChoiceBtn3: TButton;
+    ChoiceBtn4: TButton;
+    ChoiceBtn5: TButton;
+    ChoiceBtn6: TButton;
+    ChoiceBtn7: TButton;
+    ChoiceBtn8: TButton;
     DlgOpenProject: TSelectDirectoryDialog;
     DlgOpenPackage: TOpenDialog;
     DlgSaveState: TSaveDialog;
@@ -57,15 +61,22 @@ type
     TimerPulse: TTimer;
     TimerSmoke: TTimer;
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure BtnOpenProjectClick(Sender: TObject);
     procedure BtnOpenPackageClick(Sender: TObject);
     procedure BtnSaveClick(Sender: TObject);
     procedure BtnLoadClick(Sender: TObject);
+    procedure BtnRestartClick(Sender: TObject);
+    procedure BtnAboutClick(Sender: TObject);
     procedure ChkDarkChange(Sender: TObject);
     procedure ChoiceBtnClick(Sender: TObject);
+    procedure ScrollChoicesResize(Sender: TObject);
+    procedure RightPanelResize(Sender: TObject);
     procedure BtnNumberClickClick(Sender: TObject);
     procedure ListNumbersDblClick(Sender: TObject);
+    procedure ListTasksClick(Sender: TObject);
+    procedure LblTasksClick(Sender: TObject);
     procedure TimerPulseTimer(Sender: TObject);
     procedure TimerSmokeTimer(Sender: TObject);
   private
@@ -78,7 +89,15 @@ type
     FSmokeSteps: Integer;
     FSmokeFailed: Boolean;
     FSmokeOutput: TStringList;
+    FExtraChoiceBtns: TList;
+    FChoiceCount: Integer;
+    FLayoutChoiceLock: Boolean;
     function ChoiceButton(AIndex: Integer): TButton;
+    procedure ClearExtraChoiceButtons;
+    procedure SyncChoiceButtons;
+    procedure LayoutChoiceButtons;
+    procedure LayoutRightPanel;
+    procedure ShowTaskDetail(AIndex: Integer);
     procedure ApplyTheme;
     procedure RefreshUI;
     procedure LoadPathAndRefresh(const APath: string);
@@ -112,16 +131,202 @@ end;
 
 function TMainForm.ChoiceButton(AIndex: Integer): TButton;
 begin
-  Result := ChoiceButtonInstance(Self, AIndex);
+  if (AIndex >= 0) and (AIndex < 8) then
+    Result := ChoiceButtonInstance(Self, AIndex)
+  else if (AIndex >= 8) and (FExtraChoiceBtns <> nil) and
+    (AIndex - 8 < FExtraChoiceBtns.Count) then
+    Result := TButton(FExtraChoiceBtns[AIndex - 8])
+  else
+    Result := nil;
 end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
+var
+  i: Integer;
+  b: TButton;
 begin
+  FChoiceCount := 0;
+  FExtraChoiceBtns := TList.Create;
   FSession := TContextRunnerSession.Create;
   FShownOnce := False;
   FSmokeOutput := TStringList.Create;
+  for i := 0 to 7 do
+  begin
+    b := ChoiceButton(i);
+    if b <> nil then
+    begin
+      b.Font.Name := 'Microsoft YaHei UI';
+      b.Font.Height := -16;
+    end;
+  end;
   ApplyTheme;
+  LayoutRightPanel;
   RefreshUI;
+  LayoutChoiceButtons;
+end;
+
+procedure TMainForm.FormDestroy(Sender: TObject);
+begin
+  ClearExtraChoiceButtons;
+  FreeAndNil(FExtraChoiceBtns);
+  FreeAndNil(FSession);
+  FreeAndNil(FSmokeOutput);
+end;
+
+procedure TMainForm.ClearExtraChoiceButtons;
+begin
+  if FExtraChoiceBtns = nil then Exit;
+  while FExtraChoiceBtns.Count > 0 do
+  begin
+    TObject(FExtraChoiceBtns[FExtraChoiceBtns.Count - 1]).Free;
+    FExtraChoiceBtns.Delete(FExtraChoiceBtns.Count - 1);
+  end;
+end;
+
+procedure TMainForm.SyncChoiceButtons;
+var
+  i, count: Integer;
+  b: TButton;
+  cap: string;
+begin
+  if FExtraChoiceBtns = nil then Exit;
+  if FSession = nil then
+    count := 0
+  else
+    count := FSession.ChoiceCount;
+
+  if count <> FChoiceCount then
+  begin
+    ClearExtraChoiceButtons;
+    for i := 8 to count - 1 do
+    begin
+      b := TButton.Create(ScrollChoices);
+      b.Parent := ScrollChoices;
+      b.Tag := i;
+      b.Anchors := [akLeft, akTop];
+      b.Font.Name := 'Microsoft YaHei UI';
+      b.Font.Height := -16;
+      b.Font.Color := clBlack;
+      b.Visible := True;
+      b.TabOrder := i;
+      b.OnClick := ChoiceBtnClick;
+      FExtraChoiceBtns.Add(b);
+    end;
+    FChoiceCount := count;
+    if ScrollChoices <> nil then
+      ScrollChoices.VertScrollBar.Position := 0;
+  end;
+
+  for i := 0 to count - 1 do
+  begin
+    b := ChoiceButton(i);
+    if b = nil then Continue;
+    if FSession <> nil then
+      cap := FSession.ChoiceText(i)
+    else
+      cap := '';
+    if Trim(cap) = '' then
+      cap := '（空白选项）';
+    b.Caption := cap;
+    b.Visible := True;
+    b.Enabled := True;
+  end;
+
+  for i := count to 7 do
+  begin
+    b := ChoiceButton(i);
+    if b <> nil then b.Visible := False;
+  end;
+end;
+
+procedure TMainForm.LayoutChoiceButtons;
+var
+  i, w, rows, need: Integer;
+  b: TButton;
+begin
+  if (ScrollChoices = nil) or FLayoutChoiceLock then Exit;
+  FLayoutChoiceLock := True;
+  try
+    w := (ScrollChoices.ClientWidth - 24) div 2;
+    if w < 120 then w := 120;
+    for i := 0 to FChoiceCount - 1 do
+    begin
+      b := ChoiceButton(i);
+      if b = nil then Continue;
+      b.Anchors := [akLeft, akTop];
+      b.SetBounds(6 + (i mod 2) * (w + 12), 6 + (i div 2) * 50, w, 44);
+    end;
+    rows := (FChoiceCount + 1) div 2;
+    if rows < 1 then rows := 1;
+    need := 6 + rows * 50 + 4;
+    if need < ScrollChoices.ClientHeight then
+      need := ScrollChoices.ClientHeight;
+    ScrollChoices.VertScrollBar.Range := need;
+  finally
+    FLayoutChoiceLock := False;
+  end;
+end;
+
+procedure TMainForm.ScrollChoicesResize(Sender: TObject);
+begin
+  LayoutChoiceButtons;
+end;
+
+procedure TMainForm.LayoutRightPanel;
+var
+  h, remaining, logH, rem2, numH, taskH, y: Integer;
+begin
+  if (RightPanel = nil) or (ListNumbers = nil) or (ListTasks = nil) or
+    (MemoLog = nil) or (LblNumbers = nil) or (LblTasks = nil) or
+    (LblLog = nil) or (BtnNumberClick = nil) then Exit;
+  h := RightPanel.ClientHeight;
+  if h < 320 then Exit;
+
+  { Reserve 150 px for labels, button and margins; share the rest between
+    the numbers list, tasks list and event log with a readable log floor. }
+  remaining := h - 150;
+  if remaining < 180 then remaining := 180;
+  logH := (remaining * 178) div 548;
+  if logH < 100 then logH := 100;
+  rem2 := remaining - logH;
+  if rem2 < 150 then
+  begin
+    rem2 := 150;
+    logH := remaining - rem2;
+    if logH < 90 then logH := 90;
+  end;
+  numH := (rem2 * 230) div 370;
+  if numH < 90 then numH := 90;
+  taskH := rem2 - numH;
+  if taskH < 60 then
+  begin
+    taskH := 60;
+    numH := rem2 - taskH;
+  end;
+
+  y := 8;
+  LblNumbers.Top := y;
+  Inc(y, 26);
+  ListNumbers.Top := y;
+  ListNumbers.Height := numH;
+  Inc(y, numH + 8);
+  BtnNumberClick.Top := y;
+  Inc(y, 40);
+  LblTasks.Top := y;
+  Inc(y, 26);
+  ListTasks.Top := y;
+  ListTasks.Height := taskH;
+  Inc(y, taskH + 8);
+  LblLog.Top := y;
+  Inc(y, 26);
+  MemoLog.Top := y;
+  MemoLog.Height := h - y - 8;
+  if MemoLog.Height < 40 then MemoLog.Height := 40;
+end;
+
+procedure TMainForm.RightPanelResize(Sender: TObject);
+begin
+  LayoutRightPanel;
 end;
 
 procedure TMainForm.SmokeLog(const s: string);
@@ -191,6 +396,7 @@ begin
   ToolPanel.Color := bg;
   WorkPanel.Color := bg;
   PanelChoices.Color := bg;
+  ScrollChoices.Color := bg;
   LeftPanel.Color := card;
   RightPanel.Color := card;
   MemoScene.Color := card;
@@ -209,6 +415,12 @@ begin
   LblTasks.Font.Color := fg;
   LblLog.Font.Color := fg;
   ChkDark.Font.Color := fg;
+  for i := 0 to FChoiceCount - 1 do
+  begin
+    b := ChoiceButton(i);
+    if b <> nil then
+      b.Font.Color := clBlack;
+  end;
   for i := 0 to 7 do
   begin
     b := ChoiceButton(i);
@@ -220,7 +432,6 @@ end;
 procedure TMainForm.RefreshUI;
 var
   i, first: Integer;
-  b: TButton;
   sl: TStringList;
   hint: string;
 begin
@@ -235,35 +446,19 @@ begin
       ListNumbers.Items.Clear;
       ListTasks.Items.Clear;
       MemoLog.Lines.Clear;
-      for i := 0 to 7 do
-      begin
-        b := ChoiceButton(i);
-        if b <> nil then b.Visible := False;
-      end;
+      SyncChoiceButtons;
+      LayoutChoiceButtons;
       StatusBar.SimpleText := '就绪：请点击“打开工程”或“打开游戏包”';
       Exit;
     end;
 
     MemoScene.Lines.Text := FSession.SceneText;
 
+    SyncChoiceButtons;
+    LayoutChoiceButtons;
     hint := '';
-    for i := 0 to 7 do
-    begin
-      b := ChoiceButton(i);
-      if b = nil then Continue;
-      if i < FSession.ChoiceCount then
-      begin
-        b.Caption := FSession.ChoiceText(i);
-        if Trim(b.Caption) = '' then
-          b.Caption := '（空白选项）';
-        b.Visible := True;
-        b.Enabled := True;
-      end
-      else
-        b.Visible := False;
-    end;
     if FSession.ChoiceCount > 8 then
-      hint := Format('（共 %d 个选项，当前仅显示前 8 个）', [FSession.ChoiceCount]);
+      hint := Format('（共 %d 个选项，可滚动查看）', [FSession.ChoiceCount]);
 
     ListNumbers.Items.Clear;
     for i := 0 to FSession.NumberCount - 1 do
@@ -376,6 +571,102 @@ begin
     StatusBar.SimpleText := '读档失败: ' + FSession.LastError;
     MessageDlg('读档失败' + LineEnding + FSession.LastError, mtError, [mbOK], 0);
   end;
+end;
+
+procedure TMainForm.BtnRestartClick(Sender: TObject);
+var
+  src: string;
+begin
+  if (FSession = nil) or (FSession.SourceName = '') then
+  begin
+    StatusBar.SimpleText := '尚未载入作品，无法重新开始';
+    Exit;
+  end;
+  if MessageDlg('确定重新开始当前作品吗？未存档的进度会丢失。',
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+  src := FSession.SourceName;
+  if FSession.LoadPath(src) then
+  begin
+    TimerPulse.Enabled := True;
+    RefreshUI;
+    StatusBar.SimpleText := '已重新开始: ' + ExtractFileName(ExcludeTrailingPathDelimiter(src));
+  end
+  else
+  begin
+    TimerPulse.Enabled := False;
+    RefreshUI;
+    StatusBar.SimpleText := '重新开始失败: ' + FSession.LastError;
+    MessageDlg('重新开始失败' + LineEnding + FSession.LastError, mtError, [mbOK], 0);
+  end;
+end;
+
+procedure TMainForm.BtnAboutClick(Sender: TObject);
+var
+  sl: TStringList;
+  s: string;
+begin
+  if (FSession = nil) or (FSession.SourceName = '') then
+  begin
+    StatusBar.SimpleText := '尚未载入作品，无法查看作品信息';
+    Exit;
+  end;
+  sl := TStringList.Create;
+  try
+    s := FSession.Title;
+    if s <> '' then sl.Add('标题：' + s);
+    s := FSession.ModuleAuthor;
+    if s <> '' then sl.Add('作者：' + s);
+    s := FSession.ModuleWeb;
+    if s <> '' then sl.Add('网站：' + s);
+    sl.Add('来源：' + FSession.SourceName);
+    s := FSession.ModuleWelcome;
+    if s <> '' then
+    begin
+      sl.Add('');
+      sl.Add('欢迎信息：');
+      sl.Add(s);
+    end;
+    sl.Add('');
+    if FSession.HasScripts then
+      sl.Add('脚本引擎：Z.PascalScript')
+    else
+      sl.Add('脚本引擎：未载入脚本');
+    sl.Add(Format('当前状态：选项 %d | 数值 %d | 任务 %d | 脚本调用 %d',
+      [FSession.ChoiceCount, FSession.NumberCount, FSession.TaskCount,
+       FSession.ExecutedCalls]));
+    MessageDlg(sl.Text, mtInformation, [mbOK], 0);
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure TMainForm.ShowTaskDetail(AIndex: Integer);
+var
+  detail: string;
+begin
+  if (FSession = nil) or (AIndex < 0) or (AIndex >= FSession.TaskCount) then Exit;
+  detail := FSession.TaskDetail(AIndex);
+  if detail = '' then Exit;
+  MessageDlg(detail, mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.ListTasksClick(Sender: TObject);
+begin
+  if (FSession = nil) or (ListTasks.ItemIndex < 0) then Exit;
+  ShowTaskDetail(ListTasks.ItemIndex);
+end;
+
+procedure TMainForm.LblTasksClick(Sender: TObject);
+begin
+  if (FSession = nil) or (FSession.TaskCount = 0) then
+  begin
+    StatusBar.SimpleText := '当前作品没有任务';
+    Exit;
+  end;
+  if ListTasks.ItemIndex >= 0 then
+    ShowTaskDetail(ListTasks.ItemIndex)
+  else
+    ShowTaskDetail(0);
 end;
 
 procedure TMainForm.ChkDarkChange(Sender: TObject);
