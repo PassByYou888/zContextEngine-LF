@@ -42,8 +42,9 @@
 - `tests/runner_smoke/`：无头会话层回归（5 样本 + `.ctxpkg`，含点击/数值/存读档）
 - `tests/editor_smoke/`：编辑器核心回归（5 样本加载/校验/增删操作/保存重载/打包往返）
 - `tests/zps_probe/`：Z.PascalScript 词法/解析最小探针
-- `docs/DESIGN.md`：重构设计说明、v2 数据格式与 M2 脚本/运行器、M3 编辑器设计
+- `docs/DESIGN.md`：重构设计说明、v2 数据格式与 M2 脚本/运行器、M3 编辑器、M4 CLI/MCP/自包含依赖设计
 - `docs/UI_DESIGN.md`：运行器与编辑器 UI 布局、点击路径、截图与 smoke 覆盖
+- `docs/GAME_DESIGN_NOTES.md`：《小黑屋 / A Dark Room》按钮循环、资源与粘性机制研究，以及映射到 v2 引擎的改造建议
 - `docs/screenshots/`：运行器与编辑器真实窗口截图
 
 ## 构建与使用（Windows / Lazarus 4.x / FPC 3.2.2）
