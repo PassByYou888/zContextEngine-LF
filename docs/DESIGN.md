@@ -161,17 +161,18 @@ project.json
 
 ### LCL GUI 编辑器（`apps/zcontext-editor/`）
 
-- 完整 `.lfm + .pas` 标准控件实现，布局/点击路径/截图见 `docs/UI_DESIGN.md`。
-- 工程结构树：工程信息 → 剧情节点（根/章节/选项/返回/引导/容器，前两层默认展开）→ 任务 → 数值模块 → 脚本库 → 资源文件。
-- 对象属性页按选中类型切换字段：工程元信息/欢迎语/授权文本；节点文本、入口、跳转、详情、索引、可见/展开/弹窗/计划跳转等标记；交互节点正文 `OriginText`；任务名称/标记/状态信息/计时/任务标记/文本/描述；数值名称/符号名/初值/当前值/说明；脚本库单元名称；资源只读。
-- 脚本页：节点/任务/数值脚本保留旧脚本文本（由运行时 Z.PascalScript 重写器编译），可编辑 `Active`、`SymbolName` 与代码；脚本库单元直接编辑 PascalScript 源码。
-- 工具操作：打开工程、保存、应用修改、重新载入、验证、打包、运行预览（启动同目录 `zcontext_runner.exe`）；树底部支持添加节点（按父类自动生成 Interactive/InteractiveSub）、添加任务、添加数值、添加脚本、添加资源、删除选中。
+- 保留旧 `TextGame Context Editor` 的完整编辑形态：六页签（上下文 / 任务 / 数值 / 脚本库 / 资源文件 / 模块信息）+ `TTreeView` 上下文树 + 单击即时预览 + 双击/右键模态属性与脚本弹窗 + 底部“输出与诊断”日志；界面全汉化。
+- 视觉体系：`zcontext_editor.visuals.pas` 提供浅/深主题色板、按工程标题/路径散列生成的工程识别色、节点/任务/数值/脚本/资源类型色与 18×18 程序绘制图标（`assets/icons/*.png` + LazRes `zcontext_editor.icons.lrs`）、顶部统计芯片（节点/任务/数值/脚本/资源）与底部图例；主体 UI 仍由 `.lfm + .pas` 成对定义。
+- 属性/脚本弹窗：`zcontext_editor.itemdialog.lfm + .pas` 按对象类型动态显示字段，保留“展开脚本编辑 / 返回属性编辑”；弹窗打开脚本模式时自动聚焦代码编辑器并调度自动语法检测。
+- 脚本编辑器：`zcontext_editor.pascaledit.pas` 自绘 `TPascalEditor`，提供行号、当前行高亮、PascalScript 语法高亮、`.` 成员补全、`(` 参数签名提示、`Ctrl+空格` 手动补全、`F7` 与编辑后约 500ms 自动语法检测、诊断行标记；补全符号表由当前工程的节点/任务/数值/脚本单元与内置宿主基础符号组成。
+- 语法检查：`zcontext_editor.scriptcheck.pas` 将旧脚本片段/脚本库经 `Z.ContextEngine.ScriptRewriter` 转为 PascalScript 单元，补齐旧宿主类型声明（`TContextEngineInteractiveNode` 等）后交给 `Z.PascalScript` 静态解析器检测（不执行脚本），并叠加本地结构检查（未闭合字符串/注释/括号、`begin-end` 配对），报告统一中文化。
+- 工具栏与菜单：新建工程、打开工程、保存、校验工程、运行预览、打包工程；页签内保留新建/编辑属性/上移/下移/删除/展开折叠/编辑脚本等操作；右键菜单保留旧编辑器的跳转/弹窗/计划表线索。
 - 切换选择时自动 `ApplyCurrentEdits` 到内存模型；有未保存修改时在切换/关闭/重载前确认。`--smoke <v2工程目录> [--smoke-save] [--result=<txt>]` 在窗口内自动验证树构建、默认选择、节点/脚本/数值/项目/任务属性读取与回写、校验日志，并可对临时副本测试保存/重载 UTF-8 往返后退出。
 
 ### 验证
 
 - `tests/editor_smoke` 5 样本全部 `RESULT: PASS samples=5 fails=0`：加载 + 校验 0 错误（wukong 53 / yeren 53 / jp 19 / en 19 / imbigboss 0 条提示），并验证增删节点/任务/数值/脚本单元、保存重载与打包非空。
-- `zcontext_editor.exe --smoke` 5 样本全部 PASS；临时副本 `--smoke-save` PASS 且重载后中文标题与正文一致；截图 `docs/screenshots/editor_light.png`。
+- `zcontext_editor.exe --smoke demos/darkroom` 输出 `RESULT: PASS project=darkroom tree=5 summary=错误 0 项，提示 0 项`；实机验证浅/深主题、节点脚本弹窗自动语法检查通过；截图 `docs/screenshots/editor_light.png`、`editor_dark.png`、`editor_dialog.png`。
 
 ## 4.5 M4-a 通用 CLI 与 UTF-8 编码链路
 
