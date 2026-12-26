@@ -182,6 +182,11 @@ uses
 const
   GutterBaseWidth = 52;
   FontNameCode = 'Consolas';
+  { 补全弹窗统一尺寸：单行 28px、内边距 6px、底部操作栏 24px、最多 9 行 }
+  CompletionRowH = 28;
+  CompletionPad = 6;
+  CompletionFooterH = 24;
+  CompletionMaxRows = 9;
 
 function IsIdentStartChar(c: Char): Boolean; inline;
 begin
@@ -1294,78 +1299,128 @@ end;
 procedure TPascalEditor.PaintCompletion(ACanvas: TCanvas);
 var
   P: TEditorPalette;
-  i, rowY, visibleRows, shown, itemIdx: Integer;
-  lineStr, ins, disp, kind, detail: string;
+  visibleRows, shown, itemIdx, rowY: Integer;
+  lineStr, disp, kind, detail, countText: string;
   r: TRect;
-  chipColor: TColor;
+  isSel: Boolean;
+  xText, xKind, xDetail, detailMaxX, nameW, kindW: Integer;
+  trackTop, trackBottom, trackH, thumbH, thumbY, maxFirst, firstClamped: Integer;
+  footerTop: Integer;
 begin
   if not FCompletionVisible or (FCompletionItems.Count = 0) then Exit;
   P := GetPal;
   ACanvas.Font.Assign(Font);
-  ACanvas.Font.Height := -13;
+  ACanvas.Font.Height := -14;
   ACanvas.Font.Style := [];
-  visibleRows := FCompletionH div 22;
+  visibleRows := (FCompletionH - CompletionPad * 2 - CompletionFooterH) div CompletionRowH;
   if visibleRows < 1 then visibleRows := 1;
-  // shadow
+  // 轻量投影与圆角主体
   ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := $00202020;
-  ACanvas.FillRect(Rect(FCompletionX + 3, FCompletionY + 3, FCompletionX + FCompletionW + 3, FCompletionY + FCompletionH + 3));
-  DrawRoundedBox(ACanvas, Rect(FCompletionX, FCompletionY, FCompletionX + FCompletionW, FCompletionY + FCompletionH), 6, P.Surface, P.Border);
-  ACanvas.Brush.Style := bsSolid;
-  shown := 0;
+  ACanvas.Brush.Color := P.BorderSoft;
+  ACanvas.FillRect(Rect(FCompletionX + 3, FCompletionY + 3,
+    FCompletionX + FCompletionW + 3, FCompletionY + FCompletionH + 3));
+  DrawRoundedBox(ACanvas, Rect(FCompletionX, FCompletionY,
+    FCompletionX + FCompletionW, FCompletionY + FCompletionH), 6, P.Surface, P.Border);
+  // 行列表：中性底色，仅选中行使用浅色强调背景 + 左侧强调条
   itemIdx := FCompletionFirst;
+  shown := 0;
   while (itemIdx < FCompletionItems.Count) and (shown < visibleRows) do
   begin
-    rowY := FCompletionY + 5 + shown * 22;
+    rowY := FCompletionY + CompletionPad + shown * CompletionRowH;
     lineStr := FCompletionItems[itemIdx];
-    ins := CandidateField(lineStr, 0);
     disp := CandidateField(lineStr, 1);
     kind := CandidateField(lineStr, 2);
     detail := CandidateField(lineStr, 3);
-    r := Rect(FCompletionX + 4, rowY, FCompletionX + FCompletionW - 4, rowY + 21);
-    if itemIdx = FCompletionSelected then
+    r := Rect(FCompletionX + 5, rowY, FCompletionX + FCompletionW - 6, rowY + CompletionRowH - 2);
+    isSel := (itemIdx = FCompletionSelected);
+    if isSel then
     begin
+      DrawRoundedBox(ACanvas, r, 4, P.AccentSoft, P.AccentSoft);
+      ACanvas.Brush.Style := bsSolid;
       ACanvas.Brush.Color := P.Accent;
-      ACanvas.FillRect(r);
-      ACanvas.Font.Color := P.OnAccent;
-      chipColor := P.OnAccent;
-    end
-    else
-    begin
-      if (itemIdx mod 2) = 1 then
-      begin
-        ACanvas.Brush.Color := P.SurfaceAlt;
-        ACanvas.FillRect(r);
-      end;
-      ACanvas.Font.Color := P.Text;
-      chipColor := KindColor(kind);
+      ACanvas.FillRect(Rect(r.Left + 3, r.Top + 5, r.Left + 6, r.Bottom - 5));
     end;
-    // kind bar
-    ACanvas.Brush.Color := chipColor;
-    ACanvas.FillRect(Rect(r.Left + 5, rowY + 5, r.Left + 8, rowY + 16));
-    ACanvas.Font.Style := [fsBold];
-    ACanvas.TextOut(r.Left + 14, rowY + 2, disp);
+    // 右侧类型标签（统一弱化色，不再使用彩虹色条）
+    ACanvas.Brush.Style := bsClear;
+    ACanvas.Font.Assign(Font);
+    ACanvas.Font.Height := -13;
     ACanvas.Font.Style := [];
-    if itemIdx = FCompletionSelected then
-      ACanvas.Font.Color := P.AccentSoft
-    else
+    kindW := ACanvas.TextWidth(kind);
+    xKind := r.Right - 10 - kindW;
+    if xKind < r.Left + 120 then xKind := r.Left + 120;
+    if kind <> '' then
+    begin
       ACanvas.Font.Color := P.TextMuted;
-    // clip detail to remaining width
-    ACanvas.ClipRect := Rect(r.Left + 14 + ACanvas.TextWidth(disp) + 10, rowY, r.Right - 4, rowY + 21);
-    ACanvas.TextOut(r.Left + 14 + ACanvas.TextWidth(disp) + 10, rowY + 2, detail + ' · ' + kind);
-    ACanvas.ClipRect := Rect(0, 0, ClientWidth, ClientHeight);
+      ACanvas.TextOut(xKind, rowY + 5, kind);
+    end;
+    // 名称：加粗主文字
+    xText := r.Left + 12;
+    ACanvas.Font.Height := -15;
+    ACanvas.Font.Style := [fsBold];
+    ACanvas.Font.Color := P.Text;
+    ACanvas.Brush.Style := bsClear;
+    ACanvas.TextOut(xText, rowY + 3, disp);
+    nameW := ACanvas.TextWidth(disp);
+    // 描述：弱化色，裁切在名称与类型标签之间
+    ACanvas.Font.Height := -13;
+    ACanvas.Font.Style := [];
+    ACanvas.Font.Color := P.TextMuted;
+    xDetail := xText + nameW + 10;
+    detailMaxX := xKind - 10;
+    if (detail <> '') and (xDetail < detailMaxX - 24) then
+    begin
+      ACanvas.Brush.Style := bsClear;
+      ACanvas.ClipRect := Rect(xDetail, rowY, detailMaxX, rowY + CompletionRowH - 2);
+      ACanvas.TextOut(xDetail, rowY + 5, detail);
+      ACanvas.ClipRect := Rect(0, 0, ClientWidth, ClientHeight);
+    end;
     Inc(itemIdx);
     Inc(shown);
   end;
+  // 右侧滚动条
   if FCompletionItems.Count > visibleRows then
   begin
-    // tiny scroll indicators at right edge
-    ACanvas.Brush.Color := P.TextMuted;
-    if FCompletionFirst > 0 then
-      ACanvas.FillRect(Rect(FCompletionX + FCompletionW - 10, FCompletionY + 5, FCompletionX + FCompletionW - 4, FCompletionY + 8));
-    if FCompletionFirst + visibleRows < FCompletionItems.Count then
-      ACanvas.FillRect(Rect(FCompletionX + FCompletionW - 10, FCompletionY + FCompletionH - 8, FCompletionX + FCompletionW - 4, FCompletionY + FCompletionH - 5));
+    trackTop := FCompletionY + CompletionPad + 2;
+    trackBottom := FCompletionY + FCompletionH - CompletionFooterH - 4;
+    trackH := trackBottom - trackTop;
+    if trackH > 8 then
+    begin
+      thumbH := trackH * visibleRows div FCompletionItems.Count;
+      if thumbH < 20 then thumbH := 20;
+      if thumbH > trackH then thumbH := trackH;
+      maxFirst := FCompletionItems.Count - visibleRows;
+      if maxFirst < 1 then maxFirst := 1;
+      if FCompletionFirst > maxFirst then firstClamped := maxFirst else firstClamped := FCompletionFirst;
+      thumbY := trackTop + (trackH - thumbH) * firstClamped div maxFirst;
+      ACanvas.Brush.Style := bsSolid;
+      ACanvas.Brush.Color := P.BorderSoft;
+      ACanvas.FillRect(Rect(FCompletionX + FCompletionW - 10, trackTop,
+        FCompletionX + FCompletionW - 6, trackBottom));
+      ACanvas.Brush.Color := P.TextMuted;
+      ACanvas.FillRect(Rect(FCompletionX + FCompletionW - 10, thumbY,
+        FCompletionX + FCompletionW - 6, thumbY + thumbH));
+    end;
   end;
+  // 底部操作提示栏
+  footerTop := FCompletionY + FCompletionH - CompletionFooterH;
+  ACanvas.Brush.Style := bsSolid;
+  ACanvas.Brush.Color := P.SurfaceAlt;
+  ACanvas.FillRect(Rect(FCompletionX + 2, footerTop,
+    FCompletionX + FCompletionW - 2, FCompletionY + FCompletionH - 2));
+  ACanvas.Pen.Color := P.BorderSoft;
+  ACanvas.Pen.Width := 1;
+  ACanvas.MoveTo(FCompletionX + 2, footerTop);
+  ACanvas.LineTo(FCompletionX + FCompletionW - 2, footerTop);
+  ACanvas.Brush.Style := bsClear;
+  ACanvas.Font.Assign(Font);
+  ACanvas.Font.Height := -12;
+  ACanvas.Font.Style := [];
+  ACanvas.Font.Color := P.TextMuted;
+  ACanvas.TextOut(FCompletionX + 12, footerTop + 5, '↑↓ 选择 · Enter 确认 · Esc 取消');
+  countText := IntToStr(FCompletionItems.Count) + ' 项';
+  ACanvas.TextOut(FCompletionX + FCompletionW - 12 - ACanvas.TextWidth(countText),
+    footerTop + 5, countText);
+  ACanvas.Brush.Style := bsSolid;
 end;
 
 procedure TPascalEditor.PaintSignature(ACanvas: TCanvas);
@@ -1377,28 +1432,33 @@ var
 begin
   if not FSignatureVisible or (FSignatureText = '') then Exit;
   P := GetPal;
-  r := Rect(GutterWidth, ClientHeight - 28, ClientWidth, ClientHeight);
+  r := Rect(GutterWidth, ClientHeight - 30, ClientWidth, ClientHeight);
   if r.Top < 0 then Exit;
   ACanvas.Brush.Style := bsSolid;
   ACanvas.Brush.Color := P.SurfaceAlt;
   ACanvas.FillRect(r);
-  ACanvas.Pen.Color := P.Border;
+  ACanvas.Brush.Color := P.Accent;
+  ACanvas.FillRect(Rect(r.Left, r.Top + 1, r.Left + 3, r.Bottom));
+  ACanvas.Pen.Color := P.BorderSoft;
   ACanvas.Pen.Width := 1;
   ACanvas.MoveTo(r.Left, r.Top);
   ACanvas.LineTo(r.Right, r.Top);
   oldStyle := ACanvas.Font.Style;
   oldColor := ACanvas.Font.Color;
+  ACanvas.Brush.Style := bsClear;
   ACanvas.Font.Height := -13;
-  ACanvas.Font.Style := [fsBold];
-  ACanvas.Font.Color := P.Accent;
-  ACanvas.TextOut(r.Left + 8, r.Top + 5, '调用提示');
+  ACanvas.Font.Style := [];
+  ACanvas.Font.Color := P.TextMuted;
+  ACanvas.TextOut(r.Left + 12, r.Top + 7, '调用提示');
+  ACanvas.Font.Height := -14;
   ACanvas.Font.Style := [];
   ACanvas.Font.Color := P.Text;
-  ACanvas.ClipRect := Rect(r.Left + 70, r.Top, r.Right - 6, r.Bottom);
-  ACanvas.TextOut(r.Left + 70, r.Top + 5, FSignatureText);
+  ACanvas.ClipRect := Rect(r.Left + 78, r.Top, r.Right - 8, r.Bottom);
+  ACanvas.TextOut(r.Left + 78, r.Top + 6, FSignatureText);
   ACanvas.ClipRect := Rect(0, 0, ClientWidth, ClientHeight);
   ACanvas.Font.Style := oldStyle;
   ACanvas.Font.Color := oldColor;
+  ACanvas.Brush.Style := bsSolid;
 end;
 
 procedure TPascalEditor.PaintDiagnostics(ACanvas: TCanvas);
@@ -1874,7 +1934,7 @@ end;
 procedure TPascalEditor.ApplyCompletionFilter;
 var
   prefix, lowPrefix, lineStr, ins: string;
-  i: Integer;
+  i, rows: Integer;
 begin
   prefix := Copy(string(FText), FCompletionPrefixStart, FCaretPos - FCompletionPrefixStart);
   lowPrefix := LowerCase(prefix);
@@ -1893,13 +1953,14 @@ begin
   end;
   FCompletionSelected := 0;
   FCompletionFirst := 0;
-  FCompletionW := 380;
+  FCompletionW := 460;
   if FCompletionW > ClientWidth - 10 then FCompletionW := ClientWidth - 10;
-  if FCompletionW < 160 then FCompletionW := 160;
-  if FCompletionItems.Count > 10 then
-    FCompletionH := 10 * 22 + 12
+  if FCompletionW < 240 then FCompletionW := 240;
+  if FCompletionItems.Count > CompletionMaxRows then
+    rows := CompletionMaxRows
   else
-    FCompletionH := FCompletionItems.Count * 22 + 12;
+    rows := FCompletionItems.Count;
+  FCompletionH := rows * CompletionRowH + CompletionPad * 2 + CompletionFooterH;
   if FCompletionH > ClientHeight - 20 then FCompletionH := ClientHeight - 20;
   FCompletionVisible := True;
   EnsureCompletionVisible;
@@ -2078,7 +2139,7 @@ var
   visibleRows: Integer;
 begin
   if not FCompletionVisible or (FCompletionItems.Count = 0) then Exit;
-  visibleRows := FCompletionH div 22;
+  visibleRows := (FCompletionH - CompletionPad * 2 - CompletionFooterH) div CompletionRowH;
   if visibleRows < 1 then visibleRows := 1;
   FCompletionSelected := FCompletionSelected + ADelta;
   if FCompletionSelected < 0 then FCompletionSelected := 0;
