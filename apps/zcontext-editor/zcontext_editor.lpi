@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+    <ProjectOptions>
+        <Version Value="12"/>
+        <PathDelim Value="\"/>
+        <General>
+            <SessionStorage Value="InProjectDir"/>
+            <Title Value="zcontext_editor"/>
+            <Scaled Value="True"/>
+            <ResourceType Value="res"/>
+            <Icon Value="0"/>
+        </General>
+        <BuildModes Count="2">
+            <Item1 Name="Release" Default="True">
+                <CompilerOptions>
+                    <CustomOptions Value="-FcUTF8"/>
+                    <Version Value="11"/>
+                    <PathDelim Value="\"/>
+                    <Target>
+                        <Filename Value="..\..\bin\zcontext_editor"/>
+                    </Target>
+                    <SearchPaths>
+                        <IncludeFiles Value="$(ProjOutDir);..\..\src;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\editor;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+                        <UnitOutputDirectory Value="build\zcontext_editor"/>
+                    </SearchPaths>
+                    <CodeGeneration>
+                        <Optimizations>
+                            <OptimizationLevel Value="3"/>
+                        </Optimizations>
+                    </CodeGeneration>
+                    <Linking>
+                        <Debugging>
+                            <GenerateDebugInfo Value="False"/>
+                            <StripSymbols Value="True"/>
+                        </Debugging>
+                        <Options>
+                            <Win32>
+                                <GraphicApplication Value="True"/>
+                            </Win32>
+                        </Options>
+                    </Linking>
+                </CompilerOptions>
+            </Item1>
+            <Item2 Name="Debug">
+                <CompilerOptions>
+                    <CustomOptions Value="-FcUTF8"/>
+                    <Version Value="11"/>
+                    <PathDelim Value="\"/>
+                    <Target>
+                        <Filename Value="..\..\bin\zcontext_editor"/>
+                    </Target>
+                    <SearchPaths>
+                        <IncludeFiles Value="$(ProjOutDir);..\..\src;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\editor;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+                        <UnitOutputDirectory Value="build\zcontext_editor"/>
+                    </SearchPaths>
+                    <CodeGeneration>
+                        <Optimizations>
+                            <OptimizationLevel Value="0"/>
+                        </Optimizations>
+                    </CodeGeneration>
+                    <Linking>
+                        <Debugging>
+                            <GenerateDebugInfo Value="True"/>
+                            <StripSymbols Value="False"/>
+                        </Debugging>
+                        <Options>
+                            <Win32>
+                                <GraphicApplication Value="True"/>
+                            </Win32>
+                        </Options>
+                    </Linking>
+                </CompilerOptions>
+            </Item2>
+        </BuildModes>
+        <RunParams>
+            <FormatVersion Value="2"/>
+        </RunParams>
+        <RequiredPackages>
+            <Item>
+                <PackageName Value="LCL"/>
+            </Item>
+        </RequiredPackages>
+        <Units>
+            <Unit>
+                <Filename Value="zcontext_editor.lpr"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zcontext_editor.main.pas"/>
+                <ComponentName Value="MainForm"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="..\..\src\editor\Z.ContextEditor.Core.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+        </Units>
+    </ProjectOptions>
+    <CompilerOptions>
+        <CustomOptions Value="-FcUTF8"/>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+            <Filename Value="..\..\bin\zcontext_editor"/>
+        </Target>
+        <SearchPaths>
+            <IncludeFiles Value="$(ProjOutDir);..\..\src;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+            <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\editor;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+            <UnitOutputDirectory Value="build\zcontext_editor"/>
+        </SearchPaths>
+        <CodeGeneration>
+            <Optimizations>
+                <OptimizationLevel Value="3"/>
+            </Optimizations>
+        </CodeGeneration>
+        <Linking>
+            <Debugging>
+                <GenerateDebugInfo Value="False"/>
+                <StripSymbols Value="True"/>
+            </Debugging>
+            <Options>
+                <Win32>
+                    <GraphicApplication Value="True"/>
+                </Win32>
+            </Options>
+        </Linking>
+    </CompilerOptions>
+    <Debugging>
+        <Exceptions>
+            <Item>
+                <Name Value="EAbort"/>
+            </Item>
+            <Item>
+                <Name Value="EFOpenError"/>
+            </Item>
+        </Exceptions>
+    </Debugging>
+</CONFIG>

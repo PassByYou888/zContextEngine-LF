@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <PathDelim Value="\"/>
+    <General>
+      <SessionStorage Value="InProjectDir"/>
+      <MainUnit Value="0"/>
+      <Title Value="editor_smoke"/>
+      <UseAppBundle Value="False"/>
+      <ResourceType Value="none"/>
+    </General>
+    <BuildModes Count="1"><Item1 Name="Default" Default="True"/></BuildModes>
+    <RequiredPackages Count="0"/>
+    <Units Count="3">
+      <Unit0><Filename Value="editor_smoke.lpr"/><IsPartOfProject Value="True"/></Unit0>
+      <Unit1><Filename Value="..\..\src\editor\Z.ContextEditor.Core.pas"/><IsPartOfProject Value="True"/></Unit1>
+      <Unit2><Filename Value="..\..\src\v2\Z.ContextEngine.V2.pas"/><IsPartOfProject Value="True"/></Unit2>
+    </Units>
+  </ProjectOptions>
+  <CompilerOptions>
+    <CustomOptions Value="-FcUTF8"/>
+    <Version Value="11"/>
+    <Target><Filename Value="editor_smoke.exe"/></Target>
+    <SearchPaths>
+      <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\src\core;..\..\src\v2;..\..\src\editor;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib"/>
+      <UnitOutputDirectory Value="lib"/>
+      <OtherUnitFiles Value="..\..\src\core;..\..\src\v2;..\..\src\editor;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib"/>
+    </SearchPaths>
+  </CompilerOptions>
+</CONFIG>

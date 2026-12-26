@@ -1,11 +1,11 @@
 // Z-PasMake project rules for zContextEngine-LF.
-// Generate / correct the Lazarus project files and build the desktop runner:
+// Generate / correct the Lazarus project files and build the desktop apps:
 //   pmmake.exe pmmake.pms --build --mode=Release
 //
 // Note: CoreLibrary and Z.PascalScript live on separate local volumes today;
-// pmmake drops cross-volume relative unit paths, so zcontext_runner.lpi keeps
-// those external unit paths explicitly until the self-contained dep/ layout
-// (M4) lands. Keep this file free of machine-specific absolute paths.
+// pmmake drops cross-volume relative unit paths, so the .lpi files keep those
+// external unit paths explicitly until the self-contained dep/ layout (M4)
+// lands. Keep this file free of machine-specific absolute paths.
 
 defaults begin
   kind        = lcl;
@@ -26,5 +26,17 @@ project zcontext_runner begin
               'src\script',
               'src\runner';
   intdir    = 'build\zcontext_runner';
+  output    = 'bin';
+end
+
+project zcontext_editor begin
+  source    = 'apps\zcontext-editor\zcontext_editor.lpr';
+  unit      = 'apps\zcontext-editor\zcontext_editor.main.pas',
+              'src\editor\Z.ContextEditor.Core.pas';
+  unitpath  = 'src',
+              'src\core',
+              'src\v2',
+              'src\editor';
+  intdir    = 'build\zcontext_editor';
   output    = 'bin';
 end
