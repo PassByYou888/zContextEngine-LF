@@ -26,6 +26,29 @@ const
   EditorIconOk = 12;
   EditorIconPlay = 13;
 
+  { 工具条图标（24×24 RGBA）。素材由 本地 CUDA GPU 上的 zSDCPP（stable-diffusion.cpp）
+    生成后去底、裁剪与合成；资源名见 zcontext_editor.uiicons.lrs。 }
+  ToolIconNewProject = 0;
+  ToolIconOpenProject = 1;
+  ToolIconSaveProject = 2;
+  ToolIconValidate = 3;
+  ToolIconRun = 4;
+  ToolIconPack = 5;
+  ToolIconNewNode = 6;
+  ToolIconEdit = 7;
+  ToolIconUp = 8;
+  ToolIconDown = 9;
+  ToolIconDelete = 10;
+  ToolIconExpand = 11;
+  ToolIconCollapse = 12;
+  ToolIconScript = 13;
+  ToolIconNewTask = 14;
+  ToolIconNewNumber = 15;
+  ToolIconNewScript = 16;
+  ToolIconAddResource = 17;
+  ToolIconRemoveResource = 18;
+  ToolIconRefresh = 19;
+
 type
   TEditorPalette = record
     Dark: Boolean;
@@ -77,6 +100,7 @@ function TypeClassIcon(const AClass: string): Integer;
 function TaskIcon(AIsClock: Boolean): Integer;
 function IsPopupBackClass(const AClass: string): Boolean;
 function LoadEditorIcons(AImages: TImageList): Boolean;
+function LoadToolIcons(AImages: TImageList): Boolean;
 procedure DrawLegend(ACanvas: TCanvas; const ARect: TRect; AKind: Integer; const P: TEditorPalette);
 procedure DrawRoundedBox(ACanvas: TCanvas; const ARect: TRect; ARadius: Integer; AFill, ABorder: TColor);
 
@@ -307,6 +331,31 @@ const
   Names: array[0..13] of string = (
     'root', 'chapter', 'choice', 'popupback', 'introduce', 'container',
     'task', 'clock', 'number', 'script', 'resource', 'warning', 'ok', 'play'
+  );
+var
+  i: Integer;
+begin
+  Result := False;
+  if AImages = nil then Exit;
+  AImages.BeginUpdate;
+  try
+    AImages.Clear;
+    for i := 0 to High(Names) do
+      AImages.AddLazarusResource(Names[i]);
+    Result := AImages.Count >= Length(Names);
+  finally
+    AImages.EndUpdate;
+  end;
+end;
+
+function LoadToolIcons(AImages: TImageList): Boolean;
+const
+  Names: array[0..19] of string = (
+    'ui_new_project', 'ui_open_project', 'ui_save_project', 'ui_validate',
+    'ui_run', 'ui_pack', 'ui_new_node', 'ui_edit', 'ui_up', 'ui_down',
+    'ui_delete', 'ui_expand', 'ui_collapse', 'ui_script', 'ui_new_task',
+    'ui_new_number', 'ui_new_script', 'ui_add_resource', 'ui_remove_resource',
+    'ui_refresh'
   );
 var
   i: Integer;

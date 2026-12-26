@@ -15,7 +15,7 @@ interface
 
 uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8,
+  Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
   zcontext_editor.visuals, zcontext_editor.scriptcheck;
 
@@ -33,6 +33,7 @@ type
   TMainForm = class(TForm)
     MainMenu: TMainMenu;
     ImagesTree: TImageList;
+    ImagesTool: TImageList;
     PanelHeader: TPanel;
     PaintBrand: TPaintBox;
     LblBrand: TLabel;
@@ -46,12 +47,12 @@ type
     ChipResources: TPanel;
     ChkDarkTheme: TCheckBox;
     PanelQuickBar: TPanel;
-    BtnQuickNew: TButton;
-    BtnQuickOpen: TButton;
-    BtnQuickSave: TButton;
-    BtnQuickValidate: TButton;
-    BtnQuickRun: TButton;
-    BtnQuickPack: TButton;
+    BtnQuickNew: TBitBtn;
+    BtnQuickOpen: TBitBtn;
+    BtnQuickSave: TBitBtn;
+    BtnQuickValidate: TBitBtn;
+    BtnQuickRun: TBitBtn;
+    BtnQuickPack: TBitBtn;
     LblQuickHint: TLabel;
     MenuView: TMenuItem;
     MenuItemViewLight: TMenuItem;
@@ -91,14 +92,14 @@ type
     PageMain: TPageControl;
     TabContext: TTabSheet;
     BarContext: TPanel;
-    BtnNewNode: TButton;
-    BtnPropNode: TButton;
-    BtnNodeUp: TButton;
-    BtnNodeDown: TButton;
-    BtnDeleteNode: TButton;
-    BtnExpandAll: TButton;
-    BtnCollapseAll: TButton;
-    BtnNodeScript: TButton;
+    BtnNewNode: TBitBtn;
+    BtnPropNode: TBitBtn;
+    BtnNodeUp: TBitBtn;
+    BtnNodeDown: TBitBtn;
+    BtnDeleteNode: TBitBtn;
+    BtnExpandAll: TBitBtn;
+    BtnCollapseAll: TBitBtn;
+    BtnNodeScript: TBitBtn;
     PanelContextLeft: TPanel;
     PanelContextTreeHeader: TPanel;
     LblContextTreeHeader: TLabel;
@@ -116,12 +117,12 @@ type
     MemoContextPreview: TMemo;
     TabTask: TTabSheet;
     BarTask: TPanel;
-    BtnNewTask: TButton;
-    BtnPropTask: TButton;
-    BtnTaskUp: TButton;
-    BtnTaskDown: TButton;
-    BtnDeleteTask: TButton;
-    BtnTaskScript: TButton;
+    BtnNewTask: TBitBtn;
+    BtnPropTask: TBitBtn;
+    BtnTaskUp: TBitBtn;
+    BtnTaskDown: TBitBtn;
+    BtnDeleteTask: TBitBtn;
+    BtnTaskScript: TBitBtn;
     PanelTaskLeft: TPanel;
     PanelTaskTreeHeader: TPanel;
     LblTaskTreeHeader: TLabel;
@@ -141,11 +142,11 @@ type
     BarNumber: TPanel;
     LblNumberFilter: TLabel;
     EdNumberFilter: TEdit;
-    BtnNewNumber: TButton;
-    BtnPropNumber: TButton;
-    BtnDeleteNumber: TButton;
-    BtnNumberUp: TButton;
-    BtnNumberDown: TButton;
+    BtnNewNumber: TBitBtn;
+    BtnPropNumber: TBitBtn;
+    BtnDeleteNumber: TBitBtn;
+    BtnNumberUp: TBitBtn;
+    BtnNumberDown: TBitBtn;
     PanelNumberLeft: TPanel;
     PanelNumberListHeader: TPanel;
     LblNumberListHeader: TLabel;
@@ -163,10 +164,10 @@ type
     MemoNumberPreview: TMemo;
     TabCodeHouse: TTabSheet;
     BarCode: TPanel;
-    BtnNewCode: TButton;
-    BtnPropCode: TButton;
-    BtnDeleteCode: TButton;
-    BtnCodeScript: TButton;
+    BtnNewCode: TBitBtn;
+    BtnPropCode: TBitBtn;
+    BtnDeleteCode: TBitBtn;
+    BtnCodeScript: TBitBtn;
     PanelCodeLeft: TPanel;
     PanelCodeListHeader: TPanel;
     LblCodeListHeader: TLabel;
@@ -184,9 +185,9 @@ type
     MemoCodePreview: TMemo;
     TabResource: TTabSheet;
     BarResource: TPanel;
-    BtnAddResource: TButton;
-    BtnDeleteResource: TButton;
-    BtnRefreshResource: TButton;
+    BtnAddResource: TBitBtn;
+    BtnDeleteResource: TBitBtn;
+    BtnRefreshResource: TBitBtn;
     PanelResourceLeft: TPanel;
     PanelResourceListHeader: TPanel;
     LblResourceListHeader: TLabel;
@@ -223,7 +224,7 @@ type
     MemoLicenseText: TMemo;
     PanelModuleRight: TPanel;
     LblModContentTitle: TLabel;
-    BtnApplyModule: TButton;
+    BtnApplyModule: TBitBtn;
     SelectProjectDialog: TSelectDirectoryDialog;
     SavePackDialog: TSaveDialog;
     OpenResDialog: TOpenDialog;
@@ -366,6 +367,7 @@ type
     FEditorAccent: TColor;
     FEditorAccentName: string;
     FIconOk: Boolean;
+  FIconToolOk: Boolean;
     FProjectInfoFull: string;
     FProjectInfoCompact: string;
 
@@ -603,9 +605,11 @@ begin
   FApplyingTheme := True;
   FEditorAccent := ProjectAccentColor('', '', FEditorAccentName);
   FIconOk := LoadEditorIcons(ImagesTree);
+  FIconToolOk := LoadToolIcons(ImagesTool);
   FApplyingTheme := False;
   TreeContext.OnCustomDrawItem := ContextTreeCustomDraw;
   TreeTask.OnCustomDrawItem := TaskTreeCustomDraw;
+  PageMain.BorderSpacing.Top := 4;
   LoadModuleInfo;
   ApplyEditorTheme;
   OnResize := FormResize;
@@ -3766,4 +3770,5 @@ end;
 
 initialization
   {$I zcontext_editor.icons.lrs}
+{$I zcontext_editor.uiicons.lrs}
 end.

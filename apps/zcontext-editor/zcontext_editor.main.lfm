@@ -136,6 +136,12 @@
       Width = 18
       Height = 18
     end
+    object ImagesTool: TImageList
+      Left = 560
+      Top = 8
+      Width = 24
+      Height = 24
+    end
     object SelectProjectDialog: TSelectDirectoryDialog
       Title = '选择对话工程目录'
     end
@@ -383,81 +389,129 @@
         Color = clWhite
         Align = alBottom
         Color = clGray
-        object BtnQuickNew: TButton
-          Left = 14
-          Top = 5
-          Width = 86
-          Height = 30
-          Caption = '新建工程'
+        object BtnQuickNew: TBitBtn
+          Left = 12
+          Top = 4
+          Width = 76
+          Height = 32
+          Caption = '新建'
+          Hint = '新建工程'
+          ShowHint = True
           Font.Height = -15
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
+          Images = ImagesTool
+          ImageIndex = 0
+          GlyphShowMode = gsmAlways
+          Kind = bkCustom
+          Margin = 4
+          Spacing = 3
           OnClick = MenuItemFileNewClick
         end
-        object BtnQuickOpen: TButton
-          Left = 106
-          Top = 5
-          Width = 86
-          Height = 30
-          Caption = '打开工程'
+        object BtnQuickOpen: TBitBtn
+          Left = 92
+          Top = 4
+          Width = 76
+          Height = 32
+          Caption = '打开'
+          Hint = '打开工程'
+          ShowHint = True
           Font.Height = -15
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
+          Images = ImagesTool
+          ImageIndex = 1
+          GlyphShowMode = gsmAlways
+          Kind = bkCustom
+          Margin = 4
+          Spacing = 3
           OnClick = MenuItemFileOpenClick
         end
-        object BtnQuickSave: TButton
-          Left = 198
-          Top = 5
-          Width = 64
-          Height = 30
+        object BtnQuickSave: TBitBtn
+          Left = 172
+          Top = 4
+          Width = 76
+          Height = 32
           Caption = '保存'
+          Hint = '保存工程'
+          ShowHint = True
           Font.Height = -15
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
+          Images = ImagesTool
+          ImageIndex = 2
+          GlyphShowMode = gsmAlways
+          Kind = bkCustom
+          Margin = 4
+          Spacing = 3
           OnClick = MenuItemFileSaveClick
         end
-        object BtnQuickValidate: TButton
-          Left = 268
-          Top = 5
-          Width = 80
-          Height = 30
-          Caption = '校验工程'
+        object BtnQuickValidate: TBitBtn
+          Left = 252
+          Top = 4
+          Width = 76
+          Height = 32
+          Caption = '校验'
+          Hint = '校验工程 (F5)'
+          ShowHint = True
           Font.Height = -15
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
+          Images = ImagesTool
+          ImageIndex = 3
+          GlyphShowMode = gsmAlways
+          Kind = bkCustom
+          Margin = 4
+          Spacing = 3
           OnClick = MenuItemCompileValidateClick
         end
-        object BtnQuickRun: TButton
-          Left = 354
-          Top = 5
-          Width = 86
-          Height = 30
-          Caption = '运行预览'
+        object BtnQuickRun: TBitBtn
+          Left = 332
+          Top = 4
+          Width = 76
+          Height = 32
+          Caption = '运行'
+          Hint = '运行预览 (F9)'
+          ShowHint = True
           Font.Height = -15
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
+          Images = ImagesTool
+          ImageIndex = 4
+          GlyphShowMode = gsmAlways
+          Kind = bkCustom
+          Margin = 4
+          Spacing = 3
           OnClick = MenuItemCompileSimulateClick
         end
-        object BtnQuickPack: TButton
-          Left = 446
-          Top = 5
-          Width = 80
-          Height = 30
-          Caption = '打包工程'
+        object BtnQuickPack: TBitBtn
+          Left = 412
+          Top = 4
+          Width = 76
+          Height = 32
+          Caption = '打包'
+          Hint = '打包工程 (.ctxpkg)'
+          ShowHint = True
           Font.Height = -15
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
+          Images = ImagesTool
+          ImageIndex = 5
+          GlyphShowMode = gsmAlways
+          Kind = bkCustom
+          Margin = 4
+          Spacing = 3
           OnClick = MenuItemCompilePackClick
         end
         object LblQuickHint: TLabel
-          Left = 548
-          Top = 10
+          Left = 500
+          Top = 9
           Width = 760
           Height = 22
           Caption = '快捷操作  ·  双击树节点或列表项可打开属性 / 脚本弹窗  ·  F7 检测脚本语法  ·  Ctrl+空格 触发补全'
@@ -555,100 +609,156 @@
           Color = clWhite
           Align = alTop
           Color = clGray
-          object BtnNewNode: TButton
+          object BtnNewNode: TBitBtn
             Left = 10
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '新建节点'
+            Width = 36
+            Height = 32
+            Hint = '新建节点'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 6
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNewNodeClick
           end
-          object BtnPropNode: TButton
-            Left = 110
+          object BtnPropNode: TBitBtn
+            Left = 50
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '编辑属性'
+            Width = 36
+            Height = 32
+            Hint = '编辑属性'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 7
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnPropNodeClick
           end
-          object BtnNodeUp: TButton
-            Left = 210
+          object BtnNodeUp: TBitBtn
+            Left = 136
             Top = 6
-            Width = 64
-            Height = 30
-            Caption = '上移'
+            Width = 36
+            Height = 32
+            Hint = '上移'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 8
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNodeUpClick
           end
-          object BtnNodeDown: TButton
-            Left = 282
+          object BtnNodeDown: TBitBtn
+            Left = 176
             Top = 6
-            Width = 64
-            Height = 30
-            Caption = '下移'
+            Width = 36
+            Height = 32
+            Hint = '下移'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 9
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNodeDownClick
           end
-          object BtnDeleteNode: TButton
-            Left = 354
+          object BtnDeleteNode: TBitBtn
+            Left = 222
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '删除节点'
+            Width = 36
+            Height = 32
+            Hint = '删除节点'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 10
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnDeleteNodeClick
           end
-          object BtnExpandAll: TButton
-            Left = 454
+          object BtnExpandAll: TBitBtn
+            Left = 268
             Top = 6
-            Width = 88
-            Height = 30
-            Caption = '全部展开'
+            Width = 36
+            Height = 32
+            Hint = '全部展开'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 11
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnExpandAllClick
           end
-          object BtnCollapseAll: TButton
-            Left = 550
+          object BtnCollapseAll: TBitBtn
+            Left = 308
             Top = 6
-            Width = 88
-            Height = 30
-            Caption = '全部折叠'
+            Width = 36
+            Height = 32
+            Hint = '全部折叠'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 12
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnCollapseAllClick
           end
-          object BtnNodeScript: TButton
-            Left = 646
+          object BtnNodeScript: TBitBtn
+            Left = 90
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '编辑脚本'
+            Width = 36
+            Height = 32
+            Hint = '编辑脚本 (F6)'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 13
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNodeScriptClick
           end
         end
@@ -832,76 +942,118 @@
           Color = clWhite
           Align = alTop
           Color = clGray
-          object BtnNewTask: TButton
+          object BtnNewTask: TBitBtn
             Left = 10
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '新建任务'
+            Width = 36
+            Height = 32
+            Hint = '新建任务'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 14
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNewTaskClick
           end
-          object BtnPropTask: TButton
-            Left = 110
+          object BtnPropTask: TBitBtn
+            Left = 50
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '编辑属性'
+            Width = 36
+            Height = 32
+            Hint = '编辑属性'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 7
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnPropTaskClick
           end
-          object BtnTaskUp: TButton
-            Left = 210
+          object BtnTaskUp: TBitBtn
+            Left = 136
             Top = 6
-            Width = 64
-            Height = 30
-            Caption = '上移'
+            Width = 36
+            Height = 32
+            Hint = '上移'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 8
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnTaskUpClick
           end
-          object BtnTaskDown: TButton
-            Left = 282
+          object BtnTaskDown: TBitBtn
+            Left = 176
             Top = 6
-            Width = 64
-            Height = 30
-            Caption = '下移'
+            Width = 36
+            Height = 32
+            Hint = '下移'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 9
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnTaskDownClick
           end
-          object BtnDeleteTask: TButton
-            Left = 354
+          object BtnDeleteTask: TBitBtn
+            Left = 222
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '删除任务'
+            Width = 36
+            Height = 32
+            Hint = '删除任务'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 10
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnDeleteTaskClick
           end
-          object BtnTaskScript: TButton
-            Left = 454
+          object BtnTaskScript: TBitBtn
+            Left = 90
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '编辑脚本'
+            Width = 36
+            Height = 32
+            Hint = '编辑脚本 (F6)'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 13
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnTaskScriptClick
           end
         end
@@ -1107,64 +1259,99 @@
             TabOrder = 0
             OnChange = NumberFilterChanged
           end
-          object BtnNewNumber: TButton
+          object BtnNewNumber: TBitBtn
             Left = 286
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '新建数值'
+            Width = 36
+            Height = 32
+            Hint = '新建数值'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 15
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNewNumberClick
           end
-          object BtnPropNumber: TButton
-            Left = 386
+          object BtnPropNumber: TBitBtn
+            Left = 326
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '编辑属性'
+            Width = 36
+            Height = 32
+            Hint = '编辑属性'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 7
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnPropNumberClick
           end
-          object BtnDeleteNumber: TButton
-            Left = 486
+          object BtnDeleteNumber: TBitBtn
+            Left = 372
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '删除数值'
+            Width = 36
+            Height = 32
+            Hint = '删除数值'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 10
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnDeleteNumberClick
           end
-          object BtnNumberUp: TButton
-            Left = 586
+          object BtnNumberUp: TBitBtn
+            Left = 418
             Top = 6
-            Width = 64
-            Height = 30
-            Caption = '上移'
+            Width = 36
+            Height = 32
+            Hint = '上移'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 8
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNumberUpClick
           end
-          object BtnNumberDown: TButton
-            Left = 658
+          object BtnNumberDown: TBitBtn
+            Left = 458
             Top = 6
-            Width = 64
-            Height = 30
-            Caption = '下移'
+            Width = 36
+            Height = 32
+            Hint = '下移'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 9
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNumberDownClick
           end
         end
@@ -1360,52 +1547,80 @@
           Color = clWhite
           Align = alTop
           Color = clGray
-          object BtnNewCode: TButton
+          object BtnNewCode: TBitBtn
             Left = 10
             Top = 6
-            Width = 112
-            Height = 30
-            Caption = '新建脚本单元'
+            Width = 36
+            Height = 32
+            Hint = '新建脚本单元'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 16
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnNewCodeClick
           end
-          object BtnPropCode: TButton
-            Left = 130
+          object BtnPropCode: TBitBtn
+            Left = 50
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '编辑属性'
+            Width = 36
+            Height = 32
+            Hint = '编辑属性'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 7
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnPropCodeClick
           end
-          object BtnDeleteCode: TButton
-            Left = 230
+          object BtnDeleteCode: TBitBtn
+            Left = 136
             Top = 6
-            Width = 112
-            Height = 30
-            Caption = '删除脚本单元'
+            Width = 36
+            Height = 32
+            Hint = '删除脚本单元'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 10
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnDeleteCodeClick
           end
-          object BtnCodeScript: TButton
-            Left = 350
+          object BtnCodeScript: TBitBtn
+            Left = 90
             Top = 6
-            Width = 92
-            Height = 30
-            Caption = '编辑脚本'
+            Width = 36
+            Height = 32
+            Hint = '编辑脚本 (F6)'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 13
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnCodeScriptClick
           end
         end
@@ -1597,40 +1812,61 @@
           Color = clWhite
           Align = alTop
           Color = clGray
-          object BtnAddResource: TButton
+          object BtnAddResource: TBitBtn
             Left = 10
             Top = 6
-            Width = 100
-            Height = 30
-            Caption = '添加资源'
+            Width = 36
+            Height = 32
+            Hint = '添加资源文件'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 17
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnAddResourceClick
           end
-          object BtnDeleteResource: TButton
-            Left = 118
+          object BtnDeleteResource: TBitBtn
+            Left = 50
             Top = 6
-            Width = 100
-            Height = 30
-            Caption = '移除引用'
+            Width = 36
+            Height = 32
+            Hint = '移除资源引用'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 18
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnDeleteResourceClick
           end
-          object BtnRefreshResource: TButton
-            Left = 226
+          object BtnRefreshResource: TBitBtn
+            Left = 96
             Top = 6
-            Width = 100
-            Height = 30
-            Caption = '刷新列表'
+            Width = 36
+            Height = 32
+            Hint = '刷新资源列表'
+            ShowHint = True
             Font.Height = -15
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
+            Images = ImagesTool
+            ImageIndex = 19
+            GlyphShowMode = gsmAlways
+            Kind = bkCustom
+            Margin = 0
+            Spacing = 0
             OnClick = BtnRefreshResourceClick
           end
         end
@@ -2033,16 +2269,24 @@
               TabOrder = 0
               WordWrap = True
             end
-            object BtnApplyModule: TButton
+            object BtnApplyModule: TBitBtn
               Left = 20
               Top = 482
               Width = 140
               Height = 32
               Caption = '应用模块信息'
+              Hint = '将模块信息写入工程'
+              ShowHint = True
               Font.Height = -15
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
+              Images = ImagesTool
+              ImageIndex = 3
+              GlyphShowMode = gsmAlways
+              Kind = bkCustom
+              Margin = 4
+              Spacing = 4
               OnClick = BtnApplyModuleClick
             end
           end

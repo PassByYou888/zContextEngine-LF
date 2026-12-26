@@ -1,0 +1,35 @@
+zContextEngine-LF 编辑器工具条图标素材说明
+
+生成环境：本地 CUDA GPU 节点（zSDCPP-LF，NVIDIA CUDA）。
+工具链：zSDCPP-LF 的 zsd.exe + GPU zsd_lf_service.exe（stable-diffusion.cpp，commit 9496c7b）。
+模型：
+  - sd-turbo：512x512，3-4 steps，cfg 1，用于绝大多数图标；
+  - sd15：512x512，20 steps，cfg 7，用于 pack（纸箱）。
+后处理：Python Pillow 去背景（边缘中位色 BFS 连通填充）、非背景裁剪、方形补边、
+12% 留白、LANCZOS 缩放到 24x24 RGBA。
+局部加工：
+  - collapse：由 expand 绿色加号圆修改为绿色减号圆；
+  - add_resource / remove_resource：在 SD 生成的风景图上叠加绿加号 / 红减号徽章；
+  - up：由 down 蓝色箭头素材旋转 180 度得到，保证上下箭头风格一致。
+
+资源索引（与 zcontext_editor.uiicons.lrs 中的 ui_<name> 对应，ImageList 序号 0-19）：
+  0  new_project       ui_new_project       蓝色圆角方块 + 白色加号
+  1  open_project      ui_open_project      文件夹
+  2  save_project      ui_save_project      软盘
+  3  validate          ui_validate          绿色盾牌 + 白色对勾
+  4  run               ui_run               绿色播放圆钮
+  5  pack              ui_pack              牛皮纸箱（sd15）
+  6  new_node          ui_new_node          蓝色立方体
+  7  edit              ui_edit              黄色铅笔
+  8  up                ui_up                蓝色向上箭头
+  9  down              ui_down              蓝色向下箭头
+  10 delete            ui_delete            红色垃圾桶
+  11 expand            ui_expand            绿色加号圆
+  12 collapse          ui_collapse          绿色减号圆
+  13 script            ui_script            蓝色文稿 + 铅笔
+  14 new_task          ui_new_task          剪贴板
+  15 new_number        ui_new_number        计算器
+  16 new_script        ui_new_script        青绿色书本
+  17 add_resource      ui_add_resource      风景图 + 绿色加号徽章
+  18 remove_resource   ui_remove_resource   风景图 + 红色减号徽章
+  19 refresh           ui_refresh           蓝色循环箭头徽标
