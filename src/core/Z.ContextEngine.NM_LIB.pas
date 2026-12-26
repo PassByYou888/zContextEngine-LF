@@ -779,6 +779,10 @@ begin
 end;
 
 function TNumberModuleList.ManualMacro(const AText, HeadFlag, TailFlag, OwnerFlag: SystemString; OnDM2Text: TGetDMAsString; out output: SystemString): Boolean;
+{ UTF-8 / byte-transparent macro expansion (fork change: the legacy implementation
+  converted through U_String using the RTL system code page, which corrupted UTF-8
+  text on non-UTF-8 systems). Flags are ASCII delimiters, so byte scanning is safe
+  for both UTF-8 data and untouched legacy GBK data. }
 var
   lst: TCore_ListForObj;
 
@@ -795,46 +799,71 @@ var
     Result := nil;
   end;
 
+  function FindSub(const s, sub: SystemString; startIdx: Integer): Integer;
+  var
+    j, n, m: Integer;
+  begin
+    Result := 0;
+    m := Length(sub);
+    n := Length(s);
+    if m = 0 then
+        Exit;
+    j := startIdx;
+    while j <= n - m + 1 do
+      begin
+        if Copy(s, j, m) = sub then
+            Exit(j);
+        inc(j);
+      end;
+  end;
+
 var
-  sour, Target: U_String;
-  hf, TF, owf: U_String;
+  sourStr, KeyText, OwnerKey, SubKey: SystemString;
+  hfLen, tfLen, owfLen: Integer;
   bPos, ePos, OwnerPos, nPos: Integer;
-  KeyText, OwnerKey, SubKey: U_String;
   i: Integer;
   DM: TNumberModule;
 begin
   lst := TCore_ListForObj.Create;
   FList.GetAsList(lst);
   output := '';
-  sour.Text := AText;
-  hf.Text := HeadFlag;
-  TF.Text := TailFlag;
-  owf.Text := OwnerFlag;
+  sourStr := AText;
+  hfLen := Length(HeadFlag);
+  tfLen := Length(TailFlag);
+  owfLen := Length(OwnerFlag);
   Result := True;
 
-  i := 1;
-
-  while i <= sour.Len do
+  if hfLen = 0 then
     begin
-      if sour.ComparePos(i, @hf) then
+      output := sourStr;
+      DisposeObject(lst);
+      Exit;
+    end;
+
+  i := 1;
+  while i <= Length(sourStr) do
+    begin
+      if Copy(sourStr, i, hfLen) = HeadFlag then
         begin
           bPos := i;
-          ePos := sour.GetPos(TF, i + hf.Len);
+          ePos := FindSub(sourStr, TailFlag, i + hfLen);
           if ePos > 0 then
             begin
-              KeyText := sour.Copy(bPos + hf.Len, ePos - (bPos + hf.Len));
-              OwnerPos := KeyText.GetPos(owf);
+              KeyText := Copy(sourStr, bPos + hfLen, ePos - (bPos + hfLen));
+              OwnerPos := 0;
+              if owfLen > 0 then
+                  OwnerPos := FindSub(KeyText, OwnerFlag, 1);
               if OwnerPos > 0 then
                 begin
-                  OwnerKey := KeyText.Copy(1, OwnerPos - 1);
-                  nPos := OwnerPos + owf.Len;
-                  SubKey := KeyText.Copy(nPos, KeyText.Len - nPos + 1);
+                  OwnerKey := Copy(KeyText, 1, OwnerPos - 1);
+                  nPos := OwnerPos + owfLen;
+                  SubKey := Copy(KeyText, nPos, Length(KeyText) - nPos + 1);
 
-                  DM := _GetDM(OwnerKey.Text);
+                  DM := _GetDM(OwnerKey);
                   if DM <> nil then
                     begin
-                      output := output + OnDM2Text(SubKey.Text, DM);
-                      i := ePos + TF.Len;
+                      output := output + OnDM2Text(SubKey, DM);
+                      i := ePos + tfLen;
                       Continue;
                     end
                   else
@@ -844,11 +873,11 @@ begin
                 end
               else
                 begin
-                  DM := _GetDM(KeyText.Text);
+                  DM := _GetDM(KeyText);
                   if DM <> nil then
                     begin
                       output := output + OnDM2Text('', DM);
-                      i := ePos + TF.Len;
+                      i := ePos + tfLen;
                       Continue;
                     end
                   else
@@ -859,7 +888,7 @@ begin
             end;
         end;
 
-      output := output + sour[i];
+      output := output + sourStr[i];
       inc(i);
     end;
   DisposeObject(lst);
