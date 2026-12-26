@@ -196,3 +196,23 @@ project.json
 
 - CLI 5 样本 `info/validate/pack/play/save/load` 全部 `ok=true`；`imbigboss` 数值显示 `NM_NowTime = 0点0分`、`NM_NowDate = 200年1月1日`，存档重载后保持中文；`.ctxpkg` 可被 `tests/package_probe` 正常解析。
 - 重新构建并回归 `core_smoke / script_smoke（808 脚本 errors=0）/ runner_smoke（5 样本 PASS）/ editor_smoke（samples=5 fails=0）`，GUI 运行器与编辑器 `--smoke` 通过。
+
+## 4.6 M4-b stdio MCP 服务（`tools/zcontext-mcp/`）
+
+### 协议与传输
+
+- 单文件控制台程序 `zcontext_mcp.lpr`，直接复用 `TContextRunnerSession` 与 `Z.ContextEditor.Core`，不引入第三方 MCP SDK。
+- 传输采用 MCP stdio 约定的 JSON-RPC 2.0 单行消息：stdin 以 Windows `ReadFile` 按字节累积并以 LF 切分（忽略 CR），stdout 以 `WriteFile` 输出 UTF-8 字节；所有响应使用 `fpjson.AsJSON` 紧凑序列化，保证每条消息严格单行、无内嵌换行，不向 stdout 写诊断信息。
+- 支持方法：`initialize`（返回 `protocolVersion=2024-11-05`、`capabilities.tools`、`serverInfo`）、`ping`、`tools/list`、`tools/call`、`shutdown`；`notifications/*` 按 JSON-RPC 通知不回包；解析错误 `-32700`、无效请求 `-32600`、未知方法 `-32601`、参数缺失 `-32602`。
+- 工具结果采用 MCP 标准 `{"content":[{"type":"text","text":"<JSON>"}],"isError":bool}`；业务错误（未打开会话、路径缺失、校验失败、未知工具）返回 `isError=true` 并在 text 中给出 `{"ok":false,"error":"..."}`，不使服务退出。
+
+### 工具集（12 个 `context_*`）
+
+- 无状态：`context_info(path)`、`context_play(path, steps?, choice?, load?, save?)`、`context_validate(project_dir)`、`context_pack(project_dir, output)`。
+- 有状态会话：`context_open(path)` 打开并保存当前 `TContextRunnerSession`；`context_scene` 读取快照；`context_choose(choice?)` 点击可见选项；`context_number_click(index?)` 触发数值模块 DoClick；`context_tick(seconds?)` 推进引擎时间；`context_save(file)` / `context_load(file)` 存读档；`context_close` 释放运行时。
+- 所有快照统一返回 `title/source/scene/choices/numbers/tasks/hasScripts/calls/logTail` 字段；中文文本沿用 M4-a 的 UTF-8 边界修复。
+
+### 验证
+
+- 使用 JSONL 管道脚本回放 `initialize → notifications/initialized → tools/list → info/validate/open/choose/scene/save/load/close/pack/play`：13 条请求产生 13 条单行响应，逐行 `ConvertFrom-Json` 全部通过；`tools/list` 输出 12 个工具，中文描述/场景/数值/选项无乱码。
+- 错误场景回放（非法 JSON、无活动会话调用 `context_scene`、未知工具、未知方法、`context_open` 后关闭再调用）：解析错误返回 `-32700`，未知方法返回 `-32601`，业务错误 `isError=true`，服务持续处理后续请求直至 stdin EOF。

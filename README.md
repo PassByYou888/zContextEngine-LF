@@ -16,7 +16,8 @@
 - [x] 通用运行器 M2-b：无头会话层 `Z.ContextRunner.Session` + LCL GUI 运行器 `apps/zcontext-runner`（加载 v2 工程/`.ctxpkg`、选项/数值/任务/日志、存档读档、浅/深色主题、`--smoke`）
 - [x] 编辑器 M3：无头编辑/校验核心 `src/editor/Z.ContextEditor.Core.pas` + LCL GUI 编辑器 `apps/zcontext-editor`（工程树、属性编辑、脚本编辑、增删节点/任务/数值/脚本/资源、结构校验、保存、打包、运行预览、`--smoke`）
 - [x] CLI M4-a：通用命令行 `tools/zcontext-cli`（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出与存读档）；修复 FPC 下 DFE Variant 字符串序列化丢中文（仓库内 `dep/CoreLibrary/Z.DFE.pas` 优先覆盖外部只读副本）
-- [ ] MCP / 自包含依赖 / 开源发布（M4）
+- [x] MCP M4-b：stdio JSON-RPC 服务 `tools/zcontext-mcp`（单行消息；`initialize` / `ping` / `tools/list` / `tools/call`；12 个 `context_*` 工具覆盖查询、游玩、校验、打包、会话与存读档）
+- [ ] 自包含依赖 / Demo 矩阵 / 开源发布（M4）
 
 ## 目录
 
@@ -30,6 +31,7 @@
 - `apps/zcontext-editor/`：LCL GUI 对话工程编辑器（`.lfm + .pas`，标准控件；工程树 + 属性/脚本/校验日志 + 打包/运行预览；`--smoke` 自动验证）
 - `tools/ctxmig/`：命令行工具：`migrate`（旧工程→v2 工程）/ `pack`（v2 工程→`.ctxpkg`）/ `info` / `legacy-info`
 - `tools/zcontext-cli/`：通用命令行（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出，支持 `--steps` / `--choice` / `--save` / `--load`）
+- `tools/zcontext-mcp/`：stdio MCP 服务（JSON-RPC 2.0 单行消息；`context_info/play/validate/pack/open/scene/choose/number_click/tick/save/load/close`）
 - `dep/CoreLibrary/Z.DFE.pas`：仓库内优先使用的 Z.DFE 补丁副本（修复 FPC 下 Variant 字符串序列化破坏中文的问题；其余核心单元仍来自本机 CoreLibrary）
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
@@ -83,7 +85,12 @@ bin/zcontext_cli.exe validate samples/v2/imbigboss
 bin/zcontext_cli.exe pack samples/v2/imbigboss out/imbigboss.ctxpkg
 bin/zcontext_cli.exe play samples/v2/imbigboss --steps=2 --save=out/imbigboss.state
 bin/zcontext_cli.exe play samples/v2/imbigboss --load=out/imbigboss.state
+# 11) MCP stdio 服务（由 MCP 宿主以 stdio 启动；也可用 JSONL 管道自测）
+lazbuild tools/zcontext-mcp/zcontext_mcp.lpi
+bin/zcontext_mcp.exe
 ```
+
+> `zcontext_mcp.exe` 的 stdout 只输出单行 UTF-8 JSON-RPC 消息（支持 `initialize`、`ping`、`tools/list`、`tools/call`）；诊断信息不写入 stdout。宿主配置命令为 `bin/zcontext_mcp.exe`，无需额外参数。
 
 > 当前 lpi 的搜索路径按本机 CoreLibrary 与 Z.PascalScript 位置配置（`pmmake.pms` 已登记工程规则；pmmake 会丢弃跨卷相对路径，因此 GUI 运行器 `.lpi` 暂需保留外部单元路径补充）；`dep/CoreLibrary` 为仓库内相对路径且排在外部 CoreLibrary 之前，用于优先编译 UTF-8 安全的 `Z.DFE.pas`。自包含完整 `dep/` 与可移植 `.lpi` 将在 M4 补齐。
 
