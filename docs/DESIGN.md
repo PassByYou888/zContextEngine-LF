@@ -172,3 +172,27 @@ project.json
 
 - `tests/editor_smoke` 5 样本全部 `RESULT: PASS samples=5 fails=0`：加载 + 校验 0 错误（wukong 53 / yeren 53 / jp 19 / en 19 / imbigboss 0 条提示），并验证增删节点/任务/数值/脚本单元、保存重载与打包非空。
 - `zcontext_editor.exe --smoke` 5 样本全部 PASS；临时副本 `--smoke-save` PASS 且重载后中文标题与正文一致；截图 `docs/screenshots/editor_light.png`。
+
+## 4.5 M4-a 通用 CLI 与 UTF-8 编码链路
+
+### CLI（`tools/zcontext-cli/`）
+
+- 单文件控制台程序 `zcontext_cli.lpr`，直接复用 `TContextRunnerSession` 与 `Z.ContextEditor.Core`：
+  - `version`：输出版本与命令集。
+  - `info <path>`：输出工程/包标题、来源、当前场景、选项、数值、任务、脚本状态、调用次数与日志通道。
+  - `play <path> [--steps=N] [--choice=K] [--save=file] [--load=file]`：载入后按步推进并点击选项，可先读档再推进/存档，输出场景快照。
+  - `validate <project_dir>`：调用 `ValidateProject` 输出 `ok/errors/warnings`。
+  - `pack <project_dir> <out.ctxpkg>`：校验后打包并输出产物文件名。
+- 输出统一为 UTF-8 JSON：控制台启动调用 `SetConsoleOutputCP(65001)`，stdout 用 Windows `WriteFile` 写原始 UTF-8 字节，避免 cmd/PowerShell 代码页改写；JSON 用 `fpjson` 构造并在 `SceneJson` 中显式用 `TJSONString.Create(U8(...))` 包装所有字符串，避免 `TJSONArray.Add` 的 Ansi/Unicode 重载产生代码页转换。
+- `.lpi` 采用单 Default 构建模式 + 顶层 `<CompilerOptions>`（`CustomOptions=-FcUTF8` 与搜索路径），否则 lazbuild 会忽略模式内的搜索路径。
+
+### 编码修复（DFE Variant 与 Session 文本）
+
+- 发现 FPC 下 `Z.DFE.pas` 的 `TDF_Variant.SaveToStream/LoadFromStream` 通过 `SystemString(FBuffer)` / `.Text` 转换 Variant 字符串，会把 UTF-8 中文按系统 ACP 转换并在后续 UTF-8 解释时变成 `?`/乱码，导致中文数值（如「0点0分」）在打包、存读档后丢失。
+- 仓库新增 `dep/CoreLibrary/Z.DFE.pas`（优先于外部 CoreLibrary 搜索路径）：保存时 `VarToWideStr → UTF8Encode → TPascalString.Bytes` 写 UTF-8，读取时按 `TPascalString.Bytes` 还原为 UTF-8 Variant；所有项目的 `.lpi` 与 `pmmake.pms` 都优先加入 `dep/CoreLibrary`。
+- `Z.ContextRunner.Session` 的文本边界改为纯字节 `UTF8String` 拼接：`U8FromSys/U8FromStr/U8Var` 只做原始字节复制或 UTF-8 编码，`RawToStr` 直接 `Move` 回 `string`；所有中文日志/状态（`[图片]`、任务状态、错误前缀、数值文本）不再经过 `string + UTF-8 literal` 的隐式代码页转换，避免出现截字节或 `?`。
+
+### 验证
+
+- CLI 5 样本 `info/validate/pack/play/save/load` 全部 `ok=true`；`imbigboss` 数值显示 `NM_NowTime = 0点0分`、`NM_NowDate = 200年1月1日`，存档重载后保持中文；`.ctxpkg` 可被 `tests/package_probe` 正常解析。
+- 重新构建并回归 `core_smoke / script_smoke（808 脚本 errors=0）/ runner_smoke（5 样本 PASS）/ editor_smoke（samples=5 fails=0）`，GUI 运行器与编辑器 `--smoke` 通过。
