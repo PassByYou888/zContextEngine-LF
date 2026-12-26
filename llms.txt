@@ -12,7 +12,7 @@ zContextEngine-LF is a Z-framework text-adventure / dialogue engine rebuilt with
 - Language/toolchain: Object Pascal, FPC 3.2.2, Lazarus 4.x LCL; Windows verified
 - Data formats: v2 UTF-8 JSON project (`project.json` + `resources/`) and packed `.ctxpkg`
 - Script runtime: Z.PascalScript with a legacy script rewriter and host bridge
-- UI: LCL `.lfm + .pas` pairs (standard controls), light/dark themes for runner and editor, resize-safe runner layout, icon toolbars with AI-generated 24x24 assets, readable neutral completion/signature popups, localized six-tab TreeView editor keeping the modal property/script dialog, with game-tool visuals (project accent, type colors/icons, stat chips, legend) and PascalScript syntax highlighting, completion, signature hints and syntax checking
+- UI: LCL `.lfm + .pas` pairs (standard controls), light/dark themes for runner and editor (editor themes cover the main form, self-drawn themed `TZMenuPanel` dropdowns, `TZScrollOverlay` tree scrollbars and the modal property/script dialog with flat borderless fields), resize-safe runner layout, icon toolbars with AI-generated 24x24 assets, readable neutral completion/signature popups, localized six-tab TreeView editor keeping the modal property/script dialog, with game-tool visuals (project accent, type colors/icons, stat chips, dot legend) and PascalScript syntax highlighting, completion, signature hints and syntax checking
 - Samples: 5 migrated legacy projects; total 808 scripts compile with 0 errors
 - Demo: `demos/darkroom/` A Dark Room style single-button resource loop
 

@@ -146,7 +146,7 @@ bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
 - **CLI 运行器**：`bin/zcontext_cli.exe info/validate/play/pack`，支持 v2 工程与 `.ctxpkg`，UTF-8 JSON 输出与存读档。
 - **MCP stdio 服务**：`bin/zcontext_mcp.exe`，12 个 `context_*` 工具，支持 `initialize` / `ping` / `tools/list` / `tools/call`。
 - **LCL GUI 运行器**：`bin/zcontext_runner.exe`，浅/深色主题，任务详情/重新开始/关于作品、选项滚动与缩放自适应，`--smoke` 自动验证；见下方实机截图。
-- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，全汉化；保留旧六页签/TreeView 上下文树/模态属性与脚本弹窗，重做游戏开发工具视觉（工程识别色、类型颜色/图标/徽标、统计芯片、图例、浅/深主题）图标工具条（顶部图标+短标签快捷按钮、六页签纯图标操作栏）并内置 PascalScript 语法高亮、`.`/`(` 提示（中性可读补全弹窗）、`Ctrl+空格` 补全与 `F7` 语法检测，`--smoke` 自动验证；见下方实机截图。
+- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，全汉化；保留旧六页签/TreeView 上下文树/模态属性与脚本弹窗，重做游戏开发工具视觉（工程识别色、类型颜色/图标/徽标、统计芯片、色点图例、浅/深主题）图标工具条（顶部图标+短标签快捷按钮、六页签纯图标操作栏）并内置 PascalScript 语法高亮、`.`/`(` 提示（中性可读补全弹窗）、`Ctrl+空格` 补全与 `F7` 语法检测；浅/深主题统一覆盖主窗、自绘下拉菜单 `TZMenuPanel`、树深色滚动条覆盖层 `TZScrollOverlay` 与属性/脚本弹窗（扁平无白边字段），`--smoke` 自动验证；见下方实机截图。
 - **小黑屋式演示工程**：`demos/darkroom/`，生火 → 添柴 / 收留陌生人 → 尘路探索，CLI / MCP / GUI 全入口验证。
 
 LCL GUI 运行器浅色主题：加载小黑屋式演示工程 `demos/darkroom` 并展示正文、选项、数值、任务与日志。
@@ -165,7 +165,7 @@ LCL GUI 编辑器深色主题：同一工程的深浅主题切换效果。
 
 ![zcontext editor dark](docs/screenshots/editor_dark.png)
 
-节点属性/脚本弹窗：展开脚本编辑，行号/语法高亮、中文工具栏、自动语法检测通过与诊断状态。
+节点属性/脚本弹窗（深色主题）：扁平无原生白边字段、自绘复选框/按钮、脚本区行号/语法高亮、中文工具栏与自动语法检测状态；浅色主题同步适配。
 
 ![zcontext editor dialog](docs/screenshots/editor_dialog.png)
 

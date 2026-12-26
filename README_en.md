@@ -95,7 +95,7 @@ bin/zcontext_mcp.exe
 - **CLI**: `bin/zcontext_cli.exe info/play/validate/pack` with UTF-8 JSON and save/load.
 - **MCP**: `bin/zcontext_mcp.exe` over stdio with 12 `context_*` tools.
 - **LCL GUI runner**: `bin/zcontext_runner.exe`, light/dark themes, task details/restart/about, scrollable choices, resize-safe layout, `--smoke`.
-- **LCL GUI editor**: `bin/zcontext_editor.exe`, localized Chinese UI; legacy six tabs, TreeView context tree and modal property/script dialog kept; game-tool visuals (project accent, type colors/icons, stat chips, legend, light/dark themes); icon toolbars (icon+short-label quick bar, icon-only tab action bars), PascalScript syntax highlighting, readable neutral `.`/`(` completion and signature popups, `Ctrl+Space` completion and `F7` syntax check; `--smoke`.
+- **LCL GUI editor**: `bin/zcontext_editor.exe`, localized Chinese UI; legacy six tabs, TreeView context tree and modal property/script dialog kept; game-tool visuals (project accent, type colors/icons, stat chips, dot legend, light/dark themes); icon toolbars (icon+short-label quick bar, icon-only tab action bars), PascalScript syntax highlighting, readable neutral `.`/`(` completion and signature popups, `Ctrl+Space` completion and `F7` syntax check. Both themes cover the main form, self-drawn dropdown menu `TZMenuPanel`, themed tree scrollbar overlay `TZScrollOverlay`, and the property/script dialog with flat borderless fields; `--smoke`.
 - **Darkroom demo**: `demos/darkroom/`, single-button loop with fire decay, resources, tasks and stranger/road events.
 
 LCL GUI runner in light theme: loads the `demos/darkroom` project and shows story text, choices, numbers, tasks and log.
@@ -114,7 +114,7 @@ LCL GUI editor (dark theme) on the same project.
 
 ![zcontext editor dark](docs/screenshots/editor_dark.png)
 
-Node property/script dialog with expanded script mode, line numbers, PascalScript highlighting and automatic syntax check status.
+Node property/script dialog in dark theme: flat borderless fields, self-drawn checkboxes and buttons, line numbers, PascalScript highlighting, Chinese toolbar and automatic syntax check status; the light theme is adapted in sync.
 
 ![zcontext editor dialog](docs/screenshots/editor_dialog.png)
 

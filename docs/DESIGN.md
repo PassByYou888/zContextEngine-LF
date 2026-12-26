@@ -162,7 +162,7 @@ project.json
 ### LCL GUI 编辑器（`apps/zcontext-editor/`）
 
 - 保留旧 `TextGame Context Editor` 的完整编辑形态：六页签（上下文 / 任务 / 数值 / 脚本库 / 资源文件 / 模块信息）+ `TTreeView` 上下文树 + 单击即时预览 + 双击/右键模态属性与脚本弹窗 + 底部“输出与诊断”日志；界面全汉化。
-- 视觉体系：`zcontext_editor.visuals.pas` 提供浅/深主题色板、按工程标题/路径散列生成的工程识别色、节点/任务/数值/脚本/资源类型色与 18×18 程序绘制图标（`assets/icons/*.png` + LazRes `zcontext_editor.icons.lrs`）、顶部统计芯片（节点/任务/数值/脚本/资源）与底部图例；主体 UI 仍由 `.lfm + .pas` 成对定义。
+- 视觉体系：`zcontext_editor.visuals.pas` 提供浅/深主题色板、按工程标题/路径散列生成的工程识别色、节点/任务/数值/脚本/资源类型色与 18×18 程序绘制图标（`assets/icons/*.png` + LazRes `zcontext_editor.icons.lrs`）、顶部统计芯片（节点/任务/数值/脚本/资源）与色点式图例；`zcontext_editor.controls.pas` 提供按主题自绘的按钮/复选框/徽章/状态栏/列头/日志预览/滚动条覆盖层 `TZScrollOverlay` 与自绘下拉菜单 `TZMenuPanel`；主体 UI 仍由 `.lfm + .pas` 成对定义，浅/深色均覆盖主窗体、树/列表、菜单与属性/脚本弹窗（弹窗输入框扁平无原生白边）。
 - 属性/脚本弹窗：`zcontext_editor.itemdialog.lfm + .pas` 按对象类型动态显示字段，保留“展开脚本编辑 / 返回属性编辑”；弹窗打开脚本模式时自动聚焦代码编辑器并调度自动语法检测。
 - 工具条图标：`assets/icons/ui/*.png`（20 个 24×24 RGBA）写入 `zcontext_editor.uiicons.lrs`，经 `LoadToolIcons` 载入 `ImagesTool`；素材由 本地 CUDA GPU 上的 zSDCPP（stable-diffusion.cpp，sd-turbo/sd15）生成后去底、裁剪与局部合成。顶部快捷条改用 `TBitBtn` 图标 + 两字短标签，六个页签操作栏改用 36×32 纯图标按钮（Hint 提示完整名称）。
 - 脚本编辑器：`zcontext_editor.pascaledit.pas` 自绘 `TPascalEditor`，提供行号、当前行高亮、PascalScript 语法高亮、`.` 成员补全、`(` 参数签名提示、`Ctrl+空格` 手动补全、`F7` 与编辑后约 500ms 自动语法检测、诊断行标记；补全符号表由当前工程的节点/任务/数值/脚本单元与内置宿主基础符号组成。补全弹窗采用 460px 宽、28px 行高、最多 9 行的中性列表（选中行浅强调色 + 左侧强调条、右侧滚动条、底部操作栏），签名提示为底部 30px 中性条；绘制文字前统一 `Brush.Style := bsClear`，修复 `TextOut` 铺满蓝底色块的显示问题。
@@ -173,7 +173,7 @@ project.json
 ### 验证
 
 - `tests/editor_smoke` 5 样本全部 `RESULT: PASS samples=5 fails=0`：加载 + 校验 0 错误（wukong 53 / yeren 53 / jp 19 / en 19 / imbigboss 0 条提示），并验证增删节点/任务/数值/脚本单元、保存重载与打包非空。
-- `zcontext_editor.exe --smoke demos/darkroom` 输出 `RESULT: PASS project=darkroom tree=5 summary=错误 0 项，提示 0 项`；GUI smoke 覆盖 darkroom 与 5 样本全部 PASS（imbigboss tree=44 / en 317 / jp 323 / wukong 319 / yeren 264）；实机验证浅/深主题、1100×700 最小窗口、六页签图标操作栏、脚本补全弹窗与签名提示；截图 `docs/screenshots/editor_light.png`、`editor_dark.png`、`editor_dialog.png`。
+- `zcontext_editor.exe --smoke demos/darkroom` 输出 `RESULT: PASS project=darkroom tree=5 summary=错误 0 项，提示 0 项`；GUI smoke 覆盖 darkroom 与 5 样本全部 PASS（imbigboss tree=44 / en 317 / jp 323 / wukong 319 / yeren 264）；实机验证浅/深主题主窗、自绘下拉菜单（点击切换主题/Esc/点击外部关闭）、上下文/任务树深色滚动条覆盖、属性与脚本弹窗浅/深主题（扁平字段+脚本高亮）、1100×700 最小窗口、六页签图标操作栏、脚本补全弹窗与签名提示；截图 `docs/screenshots/editor_light.png`、`editor_dark.png`、`editor_dialog.png`。
 
 ## 4.5 M4-a 通用 CLI 与 UTF-8 编码链路
 
