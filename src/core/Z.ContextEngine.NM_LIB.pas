@@ -299,7 +299,7 @@ type
 
 implementation
 
-uses Z.UnicodeMixedLib, Z.Status;
+uses Z.UnicodeMixedLib, Z.Status, Z.ContextEngine.Callback;
 
 function __GetDMAsString(key: SystemString; DM: TNumberModule): SystemString;
 begin
@@ -431,6 +431,7 @@ var
   _e: TNumberModuleEventInterface;
 
   _New: Variant;
+  OldCtx: TObject;
 begin
   _New := NewValue;
   if (FEnabledHook) then
@@ -461,7 +462,14 @@ begin
       end;
 
   if Assigned(FOnChange) then
-      FOnChange(OldValue, NewValue);
+    begin
+      OldCtx := SaveCallbackContext(Self);
+      try
+          FOnChange(OldValue, NewValue);
+      finally
+        RestoreCallbackContext(OldCtx);
+      end;
+    end;
 end;
 
 procedure TNumberModule.Clear;
@@ -645,9 +653,18 @@ begin
 end;
 
 destructor TNumberModule.Destroy;
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnDestroy) then
-      FOnDestroy;
+    begin
+      OldCtx := SaveCallbackContext(Self);
+      try
+          FOnDestroy;
+      finally
+        RestoreCallbackContext(OldCtx);
+      end;
+    end;
 
   Clear;
   DisposeObject(FCurrentValueChangeAfterEventList);
@@ -662,10 +679,19 @@ end;
 
 // return handled state
 function TNumberModule.DoClick: Boolean;
+var
+  OldCtx: TObject;
 begin
   Result := False;
   if Assigned(FOnClick) then
-      FOnClick(Result);
+    begin
+      OldCtx := SaveCallbackContext(Self);
+      try
+          FOnClick(Result);
+      finally
+        RestoreCallbackContext(OldCtx);
+      end;
+    end;
 end;
 
 procedure TNumberModule.UpdateValue;
@@ -818,11 +844,28 @@ var
   end;
 
 var
-  sourStr, KeyText, OwnerKey, SubKey: SystemString;
+  sourStr, KeyText, OwnerKey, SubKey, ExpandText: SystemString;
   hfLen, tfLen, owfLen: Integer;
   bPos, ePos, OwnerPos, nPos: Integer;
   i: Integer;
   DM: TNumberModule;
+  procedure AppendPart(const s: SystemString; startPos, count: Integer);
+  var
+    oldLen: Integer;
+  begin
+    if count <= 0 then Exit;
+    oldLen := Length(output);
+    SetLength(output, oldLen + count);
+    Move(s[startPos], output[oldLen + 1], count);
+  end;
+  procedure MarkUTF8Out;
+  var
+    rb: RawByteString;
+  begin
+    rb := output;
+    SetCodePage(rb, 65001, False);
+    output := rb;
+  end;
 begin
   lst := TCore_ListForObj.Create;
   FList.GetAsList(lst);
@@ -835,8 +878,9 @@ begin
 
   if hfLen = 0 then
     begin
-      output := sourStr;
+      AppendPart(sourStr, 1, Length(sourStr));
       DisposeObject(lst);
+  MarkUTF8Out;
       Exit;
     end;
 
@@ -862,7 +906,8 @@ begin
                   DM := _GetDM(OwnerKey);
                   if DM <> nil then
                     begin
-                      output := output + OnDM2Text(SubKey, DM);
+                      ExpandText := OnDM2Text(SubKey, DM);
+                      AppendPart(ExpandText, 1, Length(ExpandText));
                       i := ePos + tfLen;
                       Continue;
                     end
@@ -876,7 +921,8 @@ begin
                   DM := _GetDM(KeyText);
                   if DM <> nil then
                     begin
-                      output := output + OnDM2Text('', DM);
+                      ExpandText := OnDM2Text('', DM);
+                      AppendPart(ExpandText, 1, Length(ExpandText));
                       i := ePos + tfLen;
                       Continue;
                     end
@@ -888,10 +934,11 @@ begin
             end;
         end;
 
-      output := output + sourStr[i];
+      AppendPart(sourStr, i, 1);
       inc(i);
     end;
   DisposeObject(lst);
+  MarkUTF8Out;
 end;
 
 procedure TNumberModuleList.Assign(Source: TNumberModuleList); // create by,zfy, 2011-6-17
@@ -1031,6 +1078,7 @@ var
   lst: TCore_ListForObj;
   i: Integer;
   DM: TNumberModule;
+  OldCtx: TObject;
 begin
   lst := TCore_ListForObj.Create;
   FList.GetAsList(lst);
@@ -1038,7 +1086,14 @@ begin
     begin
       DM := TNumberModule(lst[i]);
       if Assigned(DM.FOnLoaded) then
-          DM.FOnLoaded;
+        begin
+          OldCtx := SaveCallbackContext(DM);
+          try
+              DM.FOnLoaded;
+          finally
+            RestoreCallbackContext(OldCtx);
+          end;
+        end;
     end;
   DisposeObject(lst);
 end;

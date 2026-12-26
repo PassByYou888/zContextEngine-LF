@@ -162,7 +162,7 @@ type
 
 implementation
 
-uses Z.Status;
+uses Z.Status, Z.ContextEngine.Callback;
 
 procedure TContextEngineInteractiveNode.SetActiveOriginTextIndex(const Value: Integer);
 begin
@@ -284,23 +284,37 @@ begin
 end;
 
 procedure TContextEngineInteractiveNode.InHere;
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnInHere) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnInHere;
-      except
+        try
+            FOnInHere;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 end;
 
 procedure TContextEngineInteractiveNode.OutHere;
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnOutHere) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnOutHere;
-      except
+        try
+            FOnOutHere;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 end;
@@ -396,24 +410,38 @@ begin
 end;
 
 function TContextEngineInteractiveSubNode.GetVisible: Boolean;
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnVisible) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnVisible;
-      except
+        try
+            FOnVisible;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
   Result := FVisible;
 end;
 
 function TContextEngineInteractiveSubNode.DoJumpInteractiveNode: TContextEngineInteractiveNode;
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnJump) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnJump;
-      except
+        try
+            FOnJump;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
   Result := GetJumpInteractiveNode;
@@ -493,23 +521,37 @@ begin
 end;
 
 procedure TContextEngineInteractivePopupBackNode.DoPopupBack(n: TContextEngineInteractiveNode);
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnJump) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnJump(n.Path);
-      except
+        try
+            FOnJump(n.Path);
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 end;
 
 function TContextEngineInteractivePopupBackNode.GetVisible: Boolean;
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnVisible) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnVisible;
-      except
+        try
+            FOnVisible;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
   Result := FVisible;

@@ -211,6 +211,8 @@ function GetTaskTotal(const t: TTaskBase): Integer;
 
 implementation
 
+uses Z.ContextEngine.Callback;
+
 function GetTaskTotal(const t: TTaskBase): Integer;
 var
   i: Integer;
@@ -475,12 +477,19 @@ begin
 end;
 
 procedure TTaskBase.GetStateInformation(const Value: SystemString);
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnExternalGetStateInformation) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnExternalGetStateInformation;
-      except
+        try
+            FOnExternalGetStateInformation;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
   FStateInformation := Value;
@@ -524,12 +533,18 @@ end;
 destructor TTaskBase.Destroy;
 var
   i: Integer;
+  OldCtx: TObject;
 begin
   if Assigned(FOnExternalDestroy) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnExternalDestroy;
-      except
+        try
+            FOnExternalDestroy;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 
@@ -863,6 +878,7 @@ end;
 procedure TTaskBase.Progress(deltaTime: Double);
 var
   i: Integer;
+  OldCtx: TObject;
 begin
   for i := 0 to Count - 1 do
     begin
@@ -873,53 +889,86 @@ begin
     end;
   if (IsOpened) and (not IsFinished) and (Assigned(FOnExternalProgress)) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnExternalProgress(deltaTime);
-      except
+        try
+            FOnExternalProgress(deltaTime);
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 end;
 
 procedure TTaskBase.DoFinish(Trigger: TTaskBase);
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnExternalFinish) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnExternalFinish(Trigger.ID);
-      except
+        try
+            FOnExternalFinish(Trigger.ID);
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 end;
 
 procedure TTaskBase.DoUnFinish(Trigger: TTaskBase);
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnExternalUnFinish) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnExternalUnFinish(Trigger.ID);
-      except
+        try
+            FOnExternalUnFinish(Trigger.ID);
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 end;
 
 procedure TTaskBase.DoOpen(Trigger: TTaskBase);
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnExternalOpen) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnExternalOpen(Trigger.ID);
-      except
+        try
+            FOnExternalOpen(Trigger.ID);
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 end;
 
 procedure TTaskBase.DoClose(Trigger: TTaskBase);
+var
+  OldCtx: TObject;
 begin
   if Assigned(FOnExternalClose) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnExternalClose(Trigger.ID);
-      except
+        try
+            FOnExternalClose(Trigger.ID);
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 end;
@@ -950,14 +999,21 @@ begin
 end;
 
 procedure TTaskBase.Loaded;
+var
+  OldCtx: TObject;
 begin
   FInternalInitedStates := FInternalInitedStates + [tiisLoaded];
 
   if Assigned(FOnExternalLoaded) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnExternalLoaded;
-      except
+        try
+            FOnExternalLoaded;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 
@@ -1081,6 +1137,8 @@ begin
 end;
 
 procedure TTaskForTimeClock.Progress(deltaTime: Double);
+var
+  OldCtx: TObject;
 begin
   inherited Progress(deltaTime);
   if (FEnabledTimer) and (IsOpened) then
@@ -1091,9 +1149,14 @@ begin
           FUsedTime := FUsedTime - FTriggerCycle;
           if Assigned(FOnExternalTimer) then
             begin
+              OldCtx := SaveCallbackContext(Self);
               try
-                  FOnExternalTimer;
-              except
+                try
+                    FOnExternalTimer;
+                except
+                end;
+              finally
+                RestoreCallbackContext(OldCtx);
               end;
             end;
         end;

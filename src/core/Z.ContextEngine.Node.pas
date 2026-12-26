@@ -142,7 +142,7 @@ function GetNodeTotal(const n: TContextEngineNodeBase): Integer;
 
 implementation
 
-uses Z.UnicodeMixedLib, Z.Status;
+uses Z.UnicodeMixedLib, Z.Status, Z.ContextEngine.Callback;
 
 function GetNodeTotal(const n: TContextEngineNodeBase): Integer;
 var
@@ -391,12 +391,18 @@ end;
 destructor TContextEngineNodeBase.Destroy;
 var
   i: Integer;
+  OldCtx: TObject;
 begin
   if Assigned(FOnDestroy) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnDestroy;
-      except
+        try
+            FOnDestroy;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 
@@ -540,12 +546,18 @@ end;
 procedure TContextEngineNodeBase.Progress(deltaTime: Double);
 var
   i: Integer;
+  OldCtx: TObject;
 begin
   if (AcceptProgress) and (Assigned(FOnProgress)) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnProgress(deltaTime);
-      except
+        try
+            FOnProgress(deltaTime);
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 
@@ -642,14 +654,21 @@ begin
 end;
 
 procedure TContextEngineNodeBase.Loaded;
+var
+  OldCtx: TObject;
 begin
   FInternalInitedStates := FInternalInitedStates + [cnisLoaded];
 
   if Assigned(FOnLoaded) then
     begin
+      OldCtx := SaveCallbackContext(Self);
       try
-          FOnLoaded;
-      except
+        try
+            FOnLoaded;
+        except
+        end;
+      finally
+        RestoreCallbackContext(OldCtx);
       end;
     end;
 
