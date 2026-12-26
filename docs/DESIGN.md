@@ -1,7 +1,7 @@
 # 设计说明（zContextEngine-LF）
 
-日期：2026-12-26
-状态：进行中（M1 完成；M2-a 脚本宿主完成；M2-b 通用运行器完成：无头会话层 + LCL GUI 运行器，5 个真实样本 smoke + 存读档全 PASS）
+日期：2026-12-27
+状态：进行中（M1 完成；M2-a 脚本宿主完成；M2-b 通用运行器完成：无头会话层 + LCL GUI 运行器；M3 编辑器已按旧 TextGame 编辑器形态重构为六页签 TreeView + 弹窗属性/脚本编辑，并完成运行器缩放自适应与内置能力对齐）
 
 ## 1. 来源与目标
 
@@ -33,8 +33,8 @@
 - **L0 核心库**：`Z.ContextEngine.*`（双编译器）；运行器负责把 v2 数据构造成运行期对象（节点/任务/数值），或编译为 DFE 包再交给 `TContextInterfaceDataEngine.Create`。
 - **L1 脚本**：宿主 API 暴露 `Engine / NM / Task / Node / Macro ...`；脚本按路径/符号绑定到节点事件（OnVisible/OnJump/OnDestroy/Loaded/Progress 等）；旧脚本中的 `Game.NM_x` / `Game.Node_y` 由迁移器改写或在宿主符号表中注册同名符号。
 - **L2 数据**：v2 文本格式（可 diff、带 schema 版本）+ 二进制包（DFE 压缩，兼容旧 core 的包结构）。
-- **L3 运行器**：Lazarus/FPC；首版以 LCL `.lfm + .pas` 设计源实现文本显示、选项按钮、任务/数值面板、存档；观感升级时再评估 Z.DrawEngine.UI 渲染主壳。
-- **L4 编辑器**：Lazarus/FPC `.lfm + .pas`：Context 树、节点/选项、任务、数值、资源、脚本、翻译、模拟、打包。
+- **L3 运行器**：Lazarus/FPC；以 LCL `.lfm + .pas` 设计源实现场景文本、选项按钮（超过 8 项滚动）、任务详情、数值面板、存档/读档/重新开始/关于作品；左右栏与右栏列表使用对齐/自适应布局，避免窗口缩放走样；观感升级时再评估 Z.DrawEngine.UI 渲染主壳。
+- **L4 编辑器**：Lazarus/FPC `.lfm + .pas`，保留旧 TextGame Context Editor 体系：Context / Task / Number / Code House / Resource File / Module information 六页签，`TTreeView` 上下文树（带跳转/弹窗/计划表后缀）单击预览、双击/右键弹窗属性与脚本编辑，底部日志区与 File/Compile 菜单；数据结构升级为 v2，编辑器形式不变。
 - **L5 配套**：CLI（pack/validate/run）、MCP、demo 矩阵、pmmake、自包含依赖、门禁、GitHub/Gitee/zpascal.net 发布。
 
 ## 4. 旧工程数据格式要点（供迁移器使用）

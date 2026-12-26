@@ -12,7 +12,7 @@ zContextEngine-LF is a Z-framework text-adventure / dialogue engine rebuilt with
 - Language/toolchain: Object Pascal, FPC 3.2.2, Lazarus 4.x LCL; Windows verified
 - Data formats: v2 UTF-8 JSON project (`project.json` + `resources/`) and packed `.ctxpkg`
 - Script runtime: Z.PascalScript with a legacy script rewriter and host bridge
-- UI: LCL `.lfm + .pas` pairs (standard controls), light/dark runner themes
+- UI: LCL `.lfm + .pas` pairs (standard controls), light/dark runner themes, resize-safe runner layout, legacy-style six-tab TreeView editor with modal property/script dialog
 - Samples: 5 migrated legacy projects; total 808 scripts compile with 0 errors
 - Demo: `demos/darkroom/` A Dark Room style single-button resource loop
 
@@ -23,7 +23,7 @@ zContextEngine-LF is a Z-framework text-adventure / dialogue engine rebuilt with
 - Headless session with scene, choices, numbers, tasks, log, save/load
 - CLI commands: `info`, `play`, `validate`, `pack`, `version`
 - MCP stdio server with 12 `context_*` tools (JSON-RPC 2.0 single-line messages)
-- LCL GUI runner and editor with `--smoke` automation
+- LCL GUI runner (task details, restart, about, scrollable choices) and legacy-style LCL editor with `--smoke` automation
 - Script text pipeline for UTF-8 literals, `#<codepoint>` decoding, Chinese `const` strings and host boundary conversion
 
 ## Quick start
@@ -78,7 +78,7 @@ bin/zcontext_mcp.exe
 ## Limits
 
 - Only Windows FPC/Lazarus build is verified in this round; Linux/macOS builds are not yet tested.
-- Old editor capabilities not yet rewritten: translation workbench, Code House, visual stylebook, legacy script round-trip beyond the migrator scope.
+- Old editor capabilities not yet rewritten: translation workbench, visual stylebook, legacy binary cache round-trip beyond the migrator scope.
 - Shipping samples cover 5 migrated titles; additional legacy titles and script rewrites remain follow-up work.
 - Licensing: original work MIT; vendored dependencies include Apache-2.0 and LGPL-3.0-or-later / MPL-2.0 components, and AES-candidate reference code has residual license uncertainty — see `THIRD_PARTY_NOTICES.md`.
 

@@ -13,8 +13,8 @@
 - [x] 5 个真实旧作品迁移 → 打包 → 运行核心加载，与旧包全量指纹逐项一致（`tests/v2_verify` + `samples/v2`）
 - [x] 核心 `ManualMacro` 改为 UTF-8 / 字节透明（不再依赖系统 ANSI 代码页；旧 GBK 包与 v2 UTF-8 包都能正确展开）
 - [x] 脚本宿主 M2-a：`Z.PascalScript` 取代旧商业脚本编译器；5 个真实样本 808 个脚本全部编译，生命周期与点击交互可运行（`tests/script_smoke`）
-- [x] 通用运行器 M2-b：无头会话层 `Z.ContextRunner.Session` + LCL GUI 运行器 `apps/zcontext-runner`（加载 v2 工程/`.ctxpkg`、选项/数值/任务/日志、存档读档、浅/深色主题、`--smoke`）
-- [x] 编辑器 M3：无头编辑/校验核心 `src/editor/Z.ContextEditor.Core.pas` + LCL GUI 编辑器 `apps/zcontext-editor`（工程树、属性编辑、脚本编辑、增删节点/任务/数值/脚本/资源、结构校验、保存、打包、运行预览、`--smoke`）
+- [x] 通用运行器 M2-b：无头会话层 `Z.ContextRunner.Session` + LCL GUI 运行器 `apps/zcontext-runner`（加载 v2 工程/`.ctxpkg`、选项滚动/数值/任务详情/日志、存档读档、重新开始、关于作品、浅/深色主题、窗口缩放自适应布局、`--smoke`）
+- [x] 编辑器 M3：无头编辑/校验核心 `src/editor/Z.ContextEditor.Core.pas` + LCL GUI 编辑器 `apps/zcontext-editor`（按旧 TextGame 编辑器形态重构：Context/Task/Number/Code House/Resource File/Module information 六页签、TTreeView 上下文树单击预览、双击/右键弹窗属性与脚本编辑，兼容旧编辑器跳转线索与日志/File/Compile 菜单）
 - [x] CLI M4-a：通用命令行 `tools/zcontext-cli`（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出与存读档）；修复 FPC 下 DFE Variant 字符串序列化丢中文（仓库内 `dep/CoreLibrary/Z.DFE.pas` 优先覆盖外部只读副本）
 - [x] MCP M4-b：stdio JSON-RPC 服务 `tools/zcontext-mcp`（单行消息；`initialize` / `ping` / `tools/list` / `tools/call`；12 个 `context_*` 工具覆盖查询、游玩、校验、打包、会话与存读档）
 - [x] 自包含依赖 M4-c：`dep/CoreLibrary` + `dep/ScriptEngine` 最小 FPC 源码闭包；全部 `.lpi` 改为仓库相对路径，不再引用本机外部依赖目录
@@ -31,8 +31,8 @@
 - `src/script/`：Z.PascalScript 脚本宿主（`Z.ContextEngine.ScriptHost.pas`）与旧脚本→PascalScript 单元重写器（`Z.ContextEngine.ScriptRewriter.pas`）
 - `src/runner/`：可复用无头会话层 `Z.ContextRunner.Session.pas`（加载 v2 工程/包、场景/选项/数值/任务/日志、存读档）
 - `src/editor/`：可复用编辑器核心 `Z.ContextEditor.Core.pas`（工程树操作、结构校验、资源/打包辅助）
-- `apps/zcontext-runner/`：LCL GUI 通用运行器（`.lfm + .pas`，标准控件；浅/深色主题；`--smoke` 自动验证）
-- `apps/zcontext-editor/`：LCL GUI 对话工程编辑器（`.lfm + .pas`，标准控件；工程树 + 属性/脚本/校验日志 + 打包/运行预览；`--smoke` 自动验证）
+- `apps/zcontext-runner/`：LCL GUI 通用运行器（`.lfm + .pas`，标准控件；浅/深色主题；选项滚动、任务详情、重新开始、关于作品、缩放自适应；`--smoke` 自动验证）
+- `apps/zcontext-editor/`：LCL GUI 对话工程编辑器（`.lfm + .pas`，旧风格六页签 + TreeView 上下文树 + 弹窗属性/脚本编辑器 + 底部日志/File/Compile 菜单；`--smoke` 自动验证）
 - `tools/ctxmig/`：命令行工具：`migrate`（旧工程→v2 工程）/ `pack`（v2 工程→`.ctxpkg`）/ `info` / `legacy-info`
 - `tools/zcontext-cli/`：通用命令行（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出，支持 `--steps` / `--choice` / `--save` / `--load`）
 - `tools/zcontext-mcp/`：stdio MCP 服务（JSON-RPC 2.0 单行消息；`context_info/play/validate/pack/open/scene/choose/number_click/tick/save/load/close`）
@@ -144,11 +144,11 @@ bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
 
 - **CLI 运行器**：`bin/zcontext_cli.exe info/validate/play/pack`，支持 v2 工程与 `.ctxpkg`，UTF-8 JSON 输出与存读档。
 - **MCP stdio 服务**：`bin/zcontext_mcp.exe`，12 个 `context_*` 工具，支持 `initialize` / `ping` / `tools/list` / `tools/call`。
-- **LCL GUI 运行器**：`bin/zcontext_runner.exe`，浅/深色主题，`--smoke` 自动验证；见下方实机截图。
-- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，工程树/属性/脚本/校验/打包/预览，`--smoke` 自动验证；见下方实机截图。
+- **LCL GUI 运行器**：`bin/zcontext_runner.exe`，浅/深色主题，任务详情/重新开始/关于作品、选项滚动与缩放自适应，`--smoke` 自动验证；见下方实机截图。
+- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，旧风格六页签/TreeView 上下文树/弹窗属性与脚本编辑器/日志/File/Compile 菜单，`--smoke` 自动验证；见下方实机截图。
 - **小黑屋式演示工程**：`demos/darkroom/`，生火 → 添柴 / 收留陌生人 → 尘路探索，CLI / MCP / GUI 全入口验证。
 
-LCL GUI 运行器浅色主题：加载 v2 文本冒险工程并展示正文、选项与状态。
+LCL GUI 运行器浅色主题：加载小黑屋式演示工程 `demos/darkroom` 并展示正文、选项、数值、任务与日志。
 
 ![zcontext runner light](docs/screenshots/runner_light.png)
 
@@ -156,7 +156,7 @@ LCL GUI 运行器深色主题：同一工程在深色主题下的运行界面。
 
 ![zcontext runner dark](docs/screenshots/runner_dark.png)
 
-LCL GUI 编辑器：工程树、节点属性、脚本编辑与结构校验界面。
+LCL GUI 编辑器：旧风格六页签、Context 上下文树、节点预览与底部日志区。
 
 ![zcontext editor light](docs/screenshots/editor_light.png)
 

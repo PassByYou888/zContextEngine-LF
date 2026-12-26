@@ -9,8 +9,8 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - [x] Core engine units in `src/core/` with FPC 3.2.2 / Lazarus build and `tests/core_smoke`
 - [x] Legacy package loading probe and v2 JSON data model, packer, legacy migrator, and 5 migrated real samples
 - [x] Script host with Z.PascalScript; all 808 sample scripts compile and run
-- [x] Headless session layer + LCL GUI runner (`apps/zcontext-runner`)
-- [x] Editor core + LCL GUI editor (`apps/zcontext-editor`)
+- [x] Headless session layer + LCL GUI runner (`apps/zcontext-runner`): scrollable choices, task details, restart, about dialog, save/load, light/dark themes and resize-safe layout
+- [x] Editor core + LCL GUI editor (`apps/zcontext-editor`): restored legacy-style six tabs, TreeView context tree with click preview and modal property/script editor, plus log panel and File/Compile menus
 - [x] Headless CLI (`info` / `play` / `validate` / `pack` / `version`)
 - [x] stdio MCP server (`initialize` / `ping` / `tools/list` / `tools/call`, 12 `context_*` tools)
 - [x] Self-contained `dep/CoreLibrary` + `dep/ScriptEngine` closure; `.lpi` files use repo-relative paths
@@ -26,8 +26,8 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - `src/script/` — Z.PascalScript host and legacy script rewriter
 - `src/runner/` — reusable headless `Z.ContextRunner.Session`
 - `src/editor/` — reusable editor core `Z.ContextEditor.Core`
-- `apps/zcontext-runner/` — LCL GUI runner (`.lfm + .pas`, light/dark themes, `--smoke`)
-- `apps/zcontext-editor/` — LCL GUI editor (`.lfm + .pas`, project tree, properties, script editor, validation, pack, preview, `--smoke`)
+- `apps/zcontext-runner/` — LCL GUI runner (`.lfm + .pas`, light/dark themes, scrollable choices, task details, restart/about, resize-safe layout, `--smoke`)
+- `apps/zcontext-editor/` — LCL GUI editor (`.lfm + .pas`, legacy-style six tabs, TreeView context tree, modal property/script dialog, log panel and File/Compile menus, `--smoke`)
 - `tools/ctxmig/` — legacy migrator and packer
 - `tools/zcontext-cli/` — headless CLI
 - `tools/zcontext-mcp/` — stdio MCP JSON-RPC 2.0 server
@@ -93,11 +93,11 @@ bin/zcontext_mcp.exe
 
 - **CLI**: `bin/zcontext_cli.exe info/play/validate/pack` with UTF-8 JSON and save/load.
 - **MCP**: `bin/zcontext_mcp.exe` over stdio with 12 `context_*` tools.
-- **LCL GUI runner**: `bin/zcontext_runner.exe`, light/dark themes, `--smoke`.
-- **LCL GUI editor**: `bin/zcontext_editor.exe`, tree/properties/script/validation/pack/preview, `--smoke`.
+- **LCL GUI runner**: `bin/zcontext_runner.exe`, light/dark themes, task details/restart/about, scrollable choices, resize-safe layout, `--smoke`.
+- **LCL GUI editor**: `bin/zcontext_editor.exe`, legacy-style six tabs, TreeView context tree, modal property/script editor, log panel and File/Compile menus, `--smoke`.
 - **Darkroom demo**: `demos/darkroom/`, single-button loop with fire decay, resources, tasks and stranger/road events.
 
-LCL GUI runner in light theme: loads a v2 text adventure project and shows story text, choices and state.
+LCL GUI runner in light theme: loads the `demos/darkroom` project and shows story text, choices, numbers, tasks and log.
 
 ![zcontext runner light](docs/screenshots/runner_light.png)
 
@@ -105,7 +105,7 @@ LCL GUI runner in dark theme: the same project rendered with the dark theme.
 
 ![zcontext runner dark](docs/screenshots/runner_dark.png)
 
-LCL GUI editor: project tree, node properties, script editing and validation panel.
+LCL GUI editor: legacy-style six tabs, Context tree, node preview and bottom log panel.
 
 ![zcontext editor light](docs/screenshots/editor_light.png)
 
