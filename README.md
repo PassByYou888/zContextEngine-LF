@@ -14,8 +14,8 @@
 - [x] 核心 `ManualMacro` 改为 UTF-8 / 字节透明（不再依赖系统 ANSI 代码页；旧 GBK 包与 v2 UTF-8 包都能正确展开）
 - [x] 脚本宿主 M2-a：`Z.PascalScript` 取代旧商业脚本编译器；5 个真实样本 808 个脚本全部编译，生命周期与点击交互可运行（`tests/script_smoke`）
 - [x] 通用运行器 M2-b：无头会话层 `Z.ContextRunner.Session` + LCL GUI 运行器 `apps/zcontext-runner`（加载 v2 工程/`.ctxpkg`、选项/数值/任务/日志、存档读档、浅/深色主题、`--smoke`）
-- [ ] 编辑器（Lazarus/FPC）
-- [ ] CLI / MCP / 发布
+- [x] 编辑器 M3：无头编辑/校验核心 `src/editor/Z.ContextEditor.Core.pas` + LCL GUI 编辑器 `apps/zcontext-editor`（工程树、属性编辑、脚本编辑、增删节点/任务/数值/脚本/资源、结构校验、保存、打包、运行预览、`--smoke`）
+- [ ] CLI / MCP / 自包含依赖 / 开源发布（M4）
 
 ## 目录
 
@@ -24,7 +24,9 @@
 - `src/v2/`：v2 数据模型 + JSON 读写 + 打包器（`Z.ContextEngine.V2.pas`）、旧工程迁移器（`Z.ContextEngine.V2.Legacy.pas`）
 - `src/script/`：Z.PascalScript 脚本宿主（`Z.ContextEngine.ScriptHost.pas`）与旧脚本→PascalScript 单元重写器（`Z.ContextEngine.ScriptRewriter.pas`）
 - `src/runner/`：可复用无头会话层 `Z.ContextRunner.Session.pas`（加载 v2 工程/包、场景/选项/数值/任务/日志、存读档）
+- `src/editor/`：可复用编辑器核心 `Z.ContextEditor.Core.pas`（工程树操作、结构校验、资源/打包辅助）
 - `apps/zcontext-runner/`：LCL GUI 通用运行器（`.lfm + .pas`，标准控件；浅/深色主题；`--smoke` 自动验证）
+- `apps/zcontext-editor/`：LCL GUI 对话工程编辑器（`.lfm + .pas`，标准控件；工程树 + 属性/脚本/校验日志 + 打包/运行预览；`--smoke` 自动验证）
 - `tools/ctxmig/`：命令行工具：`migrate`（旧工程→v2 工程）/ `pack`（v2 工程→`.ctxpkg`）/ `info` / `legacy-info`
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
@@ -32,10 +34,11 @@
 - `tests/v2_verify/`：v2 包加载 + 与旧包全字段指纹比对
 - `tests/script_smoke/`：脚本宿主编译 / 生命周期 / 交互 / 数字模块点击冒烟 `script_smoke <v2_project_dir> [--run] [--play=N] [--clicknm] [--errors] [--dumplib] [--dumpscript] [--dumpname=<substr>]`
 - `tests/runner_smoke/`：无头会话层回归（5 样本 + `.ctxpkg`，含点击/数值/存读档）
+- `tests/editor_smoke/`：编辑器核心回归（5 样本加载/校验/增删操作/保存重载/打包往返）
 - `tests/zps_probe/`：Z.PascalScript 词法/解析最小探针
-- `docs/DESIGN.md`：重构设计说明、v2 数据格式与 M2 脚本/运行器设计
-- `docs/UI_DESIGN.md`：运行器 UI 布局、点击路径、截图与 smoke 覆盖
-- `docs/screenshots/`：运行器真实窗口截图（浅色/深色）
+- `docs/DESIGN.md`：重构设计说明、v2 数据格式与 M2 脚本/运行器、M3 编辑器设计
+- `docs/UI_DESIGN.md`：运行器与编辑器 UI 布局、点击路径、截图与 smoke 覆盖
+- `docs/screenshots/`：运行器与编辑器真实窗口截图
 
 ## 构建与使用（Windows / Lazarus 4.x / FPC 3.2.2）
 
@@ -62,6 +65,13 @@ lazbuild apps/zcontext-runner/zcontext_runner.lpi
 bin/zcontext_runner.exe samples/v2/imbigboss
 # 7) GUI 运行器自动 smoke（载入/推进/数值/存档读档；跑完自动退出）
 bin/zcontext_runner.exe --smoke samples/v2/yeren --steps=20 --save=out/yeren.state --result=out/yeren.txt
+# 8) 编辑器核心回归 + GUI 编辑器
+lazbuild tests/editor_smoke/editor_smoke.lpi
+tests/editor_smoke/editor_smoke.exe samples/v2/wukong samples/v2/yeren samples/v2/jp samples/v2/en samples/v2/imbigboss
+lazbuild apps/zcontext-editor/zcontext_editor.lpi
+bin/zcontext_editor.exe samples/v2/imbigboss
+# 9) 编辑器自动 smoke（工程树/属性/脚本/数值/任务/校验；自动退出）
+bin/zcontext_editor.exe --smoke samples/v2/imbigboss --result=out/editor.txt
 ```
 
 > 当前 lpi 的搜索路径按本机 CoreLibrary 与 Z.PascalScript 位置配置（`pmmake.pms` 已登记工程规则；pmmake 会丢弃跨卷相对路径，因此 GUI 运行器 `.lpi` 暂需保留外部单元路径补充）；自包含 `dep/` 与可移植 `.lpi` 将在 M4 补齐。

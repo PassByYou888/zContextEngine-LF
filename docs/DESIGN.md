@@ -149,3 +149,26 @@ project.json
 
 - `tests/runner_smoke`：5 样本（`yeren 133 / wukong 267 / jp 256 / en 266 / imbigboss 30` calls）+ `out/wukong/v2.ctxpkg` 全部 PASS，含存档/读档后场景与数值一致。
 - `zcontext_runner.exe --smoke`：5 样本各 20 步 + `--save` 存读档全部 `RESULT: PASS fails=0`；浅色/深色窗口截图见 `docs/screenshots/runner_light.png`、`runner_dark.png`。
+
+## 4.4 M3 对话工程编辑器设计（`src/editor/` + `apps/zcontext-editor/`）
+
+### 无头编辑与校验核心（`Z.ContextEditor.Core.pas`）
+
+- 与 LCL 解耦，桌面编辑器、后续 CLI/MCP 共用同一组结构操作：节点路径计算与查找、子节点/任务 ID 分配、按父节点类型自动选择默认类、增删节点/任务/数值模块/脚本库单元、复制资源到 `resources/`、保存 `project.json`、打包 `.ctxpkg`。
+- `ValidateProject(P, ResourcesDir)` 返回 `TContextValidation`（Errors/Warnings 分列）：检查根节点与入口、同一父节点下 ID 重复、节点路径冲突、选项 `jump` 与引导 `introduceNode` 目标存在、交互节点正文/索引范围、任务计时周期、数值符号名重复与标识符格式、脚本库重名、启用脚本为空、资源文件缺失等。
+- 保存与打包封装为 `SaveProjectToDir` / `PackProjectToFile`，复用 `TV2Project.SaveJsonFile` 与 `TV2Project.Pack(resources)`；打包前由编辑器执行同一套校验。
+- 修复 v2 核心 `TV2Project.SaveJsonFile` 的 UTF-8 BOM 写入缺陷：旧写法用 `#$EF#$BB#$BF + RawByteString(s)` 触发 RTL 代码页转换，把 BOM 写成 `EF BB 3F`，导致保存后的 `project.json` 无法重载。现改为直接写 3 字节 BOM、正文 UTF-8 与 CRLF。
+
+### LCL GUI 编辑器（`apps/zcontext-editor/`）
+
+- 完整 `.lfm + .pas` 标准控件实现，布局/点击路径/截图见 `docs/UI_DESIGN.md`。
+- 工程结构树：工程信息 → 剧情节点（根/章节/选项/返回/引导/容器，前两层默认展开）→ 任务 → 数值模块 → 脚本库 → 资源文件。
+- 对象属性页按选中类型切换字段：工程元信息/欢迎语/授权文本；节点文本、入口、跳转、详情、索引、可见/展开/弹窗/计划跳转等标记；交互节点正文 `OriginText`；任务名称/标记/状态信息/计时/任务标记/文本/描述；数值名称/符号名/初值/当前值/说明；脚本库单元名称；资源只读。
+- 脚本页：节点/任务/数值脚本保留旧脚本文本（由运行时 Z.PascalScript 重写器编译），可编辑 `Active`、`SymbolName` 与代码；脚本库单元直接编辑 PascalScript 源码。
+- 工具操作：打开工程、保存、应用修改、重新载入、验证、打包、运行预览（启动同目录 `zcontext_runner.exe`）；树底部支持添加节点（按父类自动生成 Interactive/InteractiveSub）、添加任务、添加数值、添加脚本、添加资源、删除选中。
+- 切换选择时自动 `ApplyCurrentEdits` 到内存模型；有未保存修改时在切换/关闭/重载前确认。`--smoke <v2工程目录> [--smoke-save] [--result=<txt>]` 在窗口内自动验证树构建、默认选择、节点/脚本/数值/项目/任务属性读取与回写、校验日志，并可对临时副本测试保存/重载 UTF-8 往返后退出。
+
+### 验证
+
+- `tests/editor_smoke` 5 样本全部 `RESULT: PASS samples=5 fails=0`：加载 + 校验 0 错误（wukong 53 / yeren 53 / jp 19 / en 19 / imbigboss 0 条提示），并验证增删节点/任务/数值/脚本单元、保存重载与打包非空。
+- `zcontext_editor.exe --smoke` 5 样本全部 PASS；临时副本 `--smoke-save` PASS 且重载后中文标题与正文一致；截图 `docs/screenshots/editor_light.png`。
