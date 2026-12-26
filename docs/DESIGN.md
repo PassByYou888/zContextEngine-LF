@@ -1,11 +1,11 @@
 # 设计说明（zContextEngine-LF）
 
 日期：2026-12-26
-状态：进行中（M1 完成：核心库 + v2 数据格式 + 迁移器 + 打包器 + 5 个真实作品全量校验通过）
+状态：进行中（M1 完成；M2-a 脚本宿主完成：Z.PascalScript 编译/运行 5 个真实样本的 808 个脚本，交互与数字模块点击均 errors=0）
 
 ## 1. 来源与目标
 
-- 来源：`Z:\temp3`（HPC888 `C:\Temp\temp3`）的 TextGame 体系——编辑器（VCL/Delphi 10.3.3，含商业 paxCompiler 源码）、FMX 运行引擎、6 份按作品/语言复制的 Delphi 工程、`TextGame Project` 目录树数据、2018 年的 Cache 试验。
+- 来源：旧 TextGame 体系（本地旧工程目录）——编辑器（VCL/Delphi 10.3.3，含商业 paxCompiler 源码）、FMX 运行引擎、6 份按作品/语言复制的 Delphi 工程、`TextGame Project` 目录树数据、2018 年的 Cache 试验。
 - 目标：改成“**通用引擎 + 数据包**”的 Z 系可编译形态：FPC/Lazarus 为主、Delphi 轻量兼容；脚本由 Z.PascalScript 承载；提供运行器 / 编辑器 / CLI / MCP；开源发布。
 
 ## 2. 已核实的事实（决定了改造路线）
@@ -65,14 +65,14 @@ project.json
 
 节点通用字段：`id, class, text, expanded?, script?, children[]`；脚本：`{active, style, code[], usedSymbolName?, symbolName?}`（脚本整段原文保留，后续由 Z.PascalScript 宿主消费）。
 
-| class | 专有字段 |
-|---|---|
-| `Root` | `entry`（入口交互节点路径，如 `0:2:4`） |
-| `Interactive` | `visibledTitle, originText[], printTriggerInfo, activeOriginTextIndex, originTextTable[][]` |
-| `InteractiveSub` | `usesPopupJump, jump, visible, detail, usedPlanJump, planJumpTable[], activePlanIndex, noVisibleTimeCanShowEffect, linkTaskProgress` |
-| `InteractivePopupBack` | `visible` |
-| `Introduce` | `introduceNode` |
-| `Container` / `Base` | （无，仅通用字段） |
+各节点类的专有字段：
+
+- `Root`：`entry`（入口交互节点路径，如 `0:2:4`）。
+- `Interactive`：`visibledTitle, originText[], printTriggerInfo, activeOriginTextIndex, originTextTable[][]`。
+- `InteractiveSub`：`usesPopupJump, jump, visible, detail, usedPlanJump, planJumpTable[], activePlanIndex, noVisibleTimeCanShowEffect, linkTaskProgress`。
+- `InteractivePopupBack`：`visible`。
+- `Introduce`：`introduceNode`。
+- `Container` / `Base`：无专有字段，仅通用字段。
 
 任务字段：`class, id, visible, extracted, silence, name, flag, text, description[], stateInformation, stateOpened, stateFinished, log[], userVariants{}, script, clock?{enabledTimer, triggerCycle, usedTime}, children[]`。
 
@@ -89,7 +89,8 @@ project.json
   - `tools/ctxmig` 命令行：`migrate / pack / info / legacy-info`；
   - 5 个真实旧作品迁移 → 打包 → 核心加载，与旧包节点树/数值/任务/资源/点击状态全量指纹一致（`tests/v2_verify`，全 PASS）；
   - 核心 `ManualMacro` 改为字节透明（UTF-8 / GBK 都不再被系统代码页破坏）。
-- **M2**：运行器（LCL）加载 v2 包，跑通样板全流程与存档；脚本宿主 Z.PascalScript 接入，老旧脚本先跑一个最小样例。
+- **M2-a（已完成）**：Z.PascalScript 脚本宿主（`src/script/Z.ContextEngine.ScriptHost.pas`）+ 旧脚本重写器（`src/script/Z.ContextEngine.ScriptRewriter.pas`）+ 核心回调上下文补丁。5 个真实样本 808 个脚本全部编译通过，生命周期、25 步交互与数字模块 `DoClick` 均 `errors=0`（`tests/script_smoke`）。
+- **M2-b（待做）**：通用运行器（Lazarus LCL）加载 v2 工程/包，跑通样板全流程与存档。
 - **M3**：编辑器（LCL）。
 - **M4**：CLI/MCP、Demo 矩阵、文档截图、双平台发布与知识库回写。
 
@@ -98,3 +99,31 @@ project.json
 - UI 路线：运行器首版 LCL 标准控件（默认） / 直接上 Z.DrawEngine.UI 渲染主壳 / 混合。
 - 旧脚本迁移策略：先只迁样板，还是 6 个作品全量。
 - 仓库最终命名与许可协议。
+
+## 4.2 M2-a 脚本宿主设计（`src/script/`）
+
+### 回调上下文
+
+旧核心在触发器调用前把当前节点/任务/数字模块存进全局对象；重构版新增 `src/core/Z.ContextEngine.Callback.pas`，提供 `ContextCallbackObject`、`SaveCallbackContext`、`RestoreCallbackContext`，并在 `Node / InteractiveNode / Task / NM_LIB` 的每处触发器调用前保存/恢复上下文，使脚本宿主能准确知道“当前脚本属于哪个节点/任务/数值模块”。核心改动对旧包行为保持字节级兼容，`tests/v2_verify` 5 样本仍全部 PASS。
+
+### 脚本宿主（`Z.ContextEngine.ScriptHost.pas`）
+
+- `TContextScriptUnitProvider` + `TCompiledScript`：从 v2 `scriptUnits` 读取旧工程脚本库，按需编译/缓存脚本片段并做单元解析。
+- `TContextScriptRuntime`：创建 `TZPascalScriptEngine`，注册宿主模块、回调包装类与全局辅助函数，把节点/交互节点/任务/数值模块的触发器适配到脚本方法；创建时设置 `GActiveRuntime`，保证 `Install/Loaded/Update` 阶段也能触发脚本。
+- 宿主 API：`Game.InterfaceEngine`（数据引擎）、`Game.NM_<name>`（数值模块）、`Game.T_<name>` / `Game.Task`（任务）、`Game.Node_<name>` / `Game.Node`（节点）、`Instance.Data`（当前对象）等；旧脚本里的对象创建/释放写法映射为空实现，避免旧 VCL 对象生命周期依赖。
+
+### 旧脚本重写器（`Z.ContextEngine.ScriptRewriter.pas`）
+
+把编辑器生成的旧 Pascal 脚本片段落成 Z.PascalScript 可解析的单元，规则全部以真实样本回归驱动：
+
+- 符号映射：`Game.InterfaceEngine` → `HostGame().Engine`；`Game.NM_x` → `HostGame().NM('x')`；`Game.T_x` / `Task`、`Game.Node_x` / `Node`、`Instance.Data`、`UserVariants`（`UVGet/UVSet`）同类映射。
+- 剥离旧类型强转与项目库限定符；`TCoreClassListForObj`/`TObject.Create` 返回 `nil`；删除 `DisposeObject`；数字模块枚举改为 `HostGame().Engine.NumberCount/NumberByIndex`；`DecodeDate/DecodeTime` 改为辅助函数。
+- `procedure OnClick(var Handled)` 改写为 `function OnClick: Boolean`；空 `case` 分支 `1,2,3:;` 改写为 `begin end`；剔掉脚本尾部旧主块。
+- 词法修正：符号与数字之间补空格（Z.PascalScript 会把 `x-1` 当有符号字面量）。
+- 中文兼容：Z.PascalScript 的 `Load` 在 FPC 下无法直接解析非 ASCII 字面量。重写器先把字符串字面量里的非 ASCII 字符转成 Pascal `#<十进制码点>` 字符 token、注释内非 ASCII 替换为 `?`，输入编码兼容 UTF-8 与旧 GBK/CP936 源码。
+
+### 验证（`tests/script_smoke`）
+
+- 构建阶段：`script_smoke samples/v2/<name>` 只编译全部脚本，5 样本 `wukong 225/225、jp 214/214、en 224/224、yeren 123/123、imbigboss 22/22`，合计 808 个脚本，全部 `errors=0`。
+- 运行阶段：`--run` 安装/加载/更新，随后 `--play=N` 按可见交互子节点推进并打印屏幕文本；`--clicknm` 遍历数字模块执行 `DoClick`。5 样本全部 `errors=0`。
+- 本次同时修复核心 `TNumberModuleList.ManualMacro` 在 FPC UTF-8 源码模式下逐字节拼接导致中文变 `?` 的问题（改为按字节复制并标记 UTF-8 代码页）。
