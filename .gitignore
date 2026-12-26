@@ -4,6 +4,8 @@ tests/**/*.exe
 tools/**/lib/
 tools/**/*.exe
 out/
+bin/
+apps/**/build/
 *.ppu
 *.o
 *.dcu
