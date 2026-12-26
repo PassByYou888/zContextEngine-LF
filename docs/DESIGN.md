@@ -1,7 +1,7 @@
 # 设计说明（zContextEngine-LF）
 
 日期：2026-12-26
-状态：进行中（M1 完成；M2-a 脚本宿主完成：Z.PascalScript 编译/运行 5 个真实样本的 808 个脚本，交互与数字模块点击均 errors=0）
+状态：进行中（M1 完成；M2-a 脚本宿主完成；M2-b 通用运行器完成：无头会话层 + LCL GUI 运行器，5 个真实样本 smoke + 存读档全 PASS）
 
 ## 1. 来源与目标
 
@@ -90,7 +90,7 @@ project.json
   - 5 个真实旧作品迁移 → 打包 → 核心加载，与旧包节点树/数值/任务/资源/点击状态全量指纹一致（`tests/v2_verify`，全 PASS）；
   - 核心 `ManualMacro` 改为字节透明（UTF-8 / GBK 都不再被系统代码页破坏）。
 - **M2-a（已完成）**：Z.PascalScript 脚本宿主（`src/script/Z.ContextEngine.ScriptHost.pas`）+ 旧脚本重写器（`src/script/Z.ContextEngine.ScriptRewriter.pas`）+ 核心回调上下文补丁。5 个真实样本 808 个脚本全部编译通过，生命周期、25 步交互与数字模块 `DoClick` 均 `errors=0`（`tests/script_smoke`）。
-- **M2-b（待做）**：通用运行器（Lazarus LCL）加载 v2 工程/包，跑通样板全流程与存档。
+- **M2-b（已完成）**：通用运行器。可复用无头会话层 `src/runner/Z.ContextRunner.Session.pas`（加载 v2 工程/`.ctxpkg`、驱动引擎生命周期、场景/选项/数值/任务/日志 API、显式路径存读档）+ 回归 `tests/runner_smoke`；LCL GUI 运行器 `apps/zcontext-runner/`（`.lfm + .pas`、8 个预声明选项按钮、数值/任务/日志面板、浅/深色主题、`--smoke`）。5 个真实样本各 20 步 + 存档读档全 PASS；真实窗口截图见 `docs/screenshots/`，UI 说明见 `docs/UI_DESIGN.md`。
 - **M3**：编辑器（LCL）。
 - **M4**：CLI/MCP、Demo 矩阵、文档截图、双平台发布与知识库回写。
 
@@ -127,3 +127,25 @@ project.json
 - 构建阶段：`script_smoke samples/v2/<name>` 只编译全部脚本，5 样本 `wukong 225/225、jp 214/214、en 224/224、yeren 123/123、imbigboss 22/22`，合计 808 个脚本，全部 `errors=0`。
 - 运行阶段：`--run` 安装/加载/更新，随后 `--play=N` 按可见交互子节点推进并打印屏幕文本；`--clicknm` 遍历数字模块执行 `DoClick`。5 样本全部 `errors=0`。
 - 本次同时修复核心 `TNumberModuleList.ManualMacro` 在 FPC UTF-8 源码模式下逐字节拼接导致中文变 `?` 的问题（改为按字节复制并标记 UTF-8 代码页）。
+
+## 4.3 M2-b 通用运行器设计（`src/runner/` + `apps/zcontext-runner/`）
+
+### 无头会话层（`Z.ContextRunner.Session.pas`）
+
+- `LoadPath(path)` 自动识别：目录且含 `project.json` → v2 工程（`TV2Project.LoadJsonFile → Pack(resources) → TContextInterfaceDataEngine → TContextScriptRuntime.Build → Install/Loaded/Update`）；其余文件 → `.ctxpkg` 包（仅核心数据引擎加载，无脚本运行时）。
+- 统一对外 API：`Title / SourceName / SceneText / ChoiceCount / ChoiceText / ClickChoice / NumberCount / NumberText / NumberClick / TaskCount / TaskText / Log / HasScripts / ExecutedCalls / Progress`，以及 `SaveState / LoadState`。
+- 存档用显式文件路径：`FEngine.SaveToStream(TMS64)` + `TMS64.SaveToFile`；读档 `TMS64.LoadFromFile` + `FEngine.LoadFromStream` 后刷新场景，避免核心旧式路径前缀与自动后缀。`runner_smoke` 验证读档后场景与数值一致。
+- 文本编码：单元加 `{$CODEPAGE UTF8}`；引擎内部的 ANSI/SystemString 与 runner 的 UTF-8 字符串经 `RunnerSysToUtf8` 边界转换，避免二次编码乱码。
+
+### LCL GUI 运行器（`apps/zcontext-runner/`）
+
+- 完整 `.lfm + .pas` 标准控件实现，桌面 UI 布局、字号、主题、点击路径与截图见 `docs/UI_DESIGN.md`。
+- 选项按钮为 8 个预声明 `TButton`（`ChoiceBtn0..7`），运行期只改 `Visible/Caption/Enabled`，不动态 `Create` 控件；超过 8 个时状态栏提示。
+- `--smoke <path> [--steps=N] [--save=file] [--result=file]`：无人工交互地载入、循环点击第一个选项、触发数值动作、存读档比对场景并写结果文件后自动退出。
+- 工程由 `pmmake.pms` 登记；因 pmmake 当前会丢弃跨卷相对 `unitpath`，`.lpi` 需保留本机 CoreLibrary / Z.PascalScript 外部路径补充（M4 做 `dep/` 后消除）。
+- Windows/LazUtils 首次 `WideCompareText` 可能抛一次系统错误码异常（OS Code 6），`zcontext_runner.lpr` 启动最前面预热一次并忽略，后续比较正常。
+
+### 验证
+
+- `tests/runner_smoke`：5 样本（`yeren 133 / wukong 267 / jp 256 / en 266 / imbigboss 30` calls）+ `out/wukong/v2.ctxpkg` 全部 PASS，含存档/读档后场景与数值一致。
+- `zcontext_runner.exe --smoke`：5 样本各 20 步 + `--save` 存读档全部 `RESULT: PASS fails=0`；浅色/深色窗口截图见 `docs/screenshots/runner_light.png`、`runner_dark.png`。
