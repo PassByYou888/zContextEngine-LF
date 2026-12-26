@@ -12,9 +12,9 @@
     <Version Value="11"/>
     <Target><Filename Value="zps_probe.exe"/></Target>
     <SearchPaths>
-      <IncludeFiles Value="$(ProjOutDir);R:\zContextEngine-LF\src;..\..\dep\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+      <IncludeFiles Value="$(ProjOutDir);R:\zContextEngine-LF\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
       <UnitOutputDirectory Value="lib"/>
-      <OtherUnitFiles Value="..\..\dep\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;R:\zContextEngine-LF\src\core;R:\zContextEngine-LF\src\v2;R:\zContextEngine-LF\src\script;X:\ScriptEngine"/>
+      <OtherUnitFiles Value="..\..\dep\CoreLibrary;R:\zContextEngine-LF\src\core;R:\zContextEngine-LF\src\v2;R:\zContextEngine-LF\src\script;..\..\dep\ScriptEngine"/>
     </SearchPaths>
     <Parsing><SyntaxOptions><IncludeAssertionCode Value="True"/></SyntaxOptions></Parsing>
   </CompilerOptions>

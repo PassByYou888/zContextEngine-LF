@@ -20,8 +20,8 @@
                         <Filename Value="..\..\bin\zcontext_runner"/>
                     </Target>
                     <SearchPaths>
-                        <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
-                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+                        <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
                         <UnitOutputDirectory Value="build\zcontext_runner"/>
                     </SearchPaths>
                     <CodeGeneration>
@@ -51,8 +51,8 @@
                         <Filename Value="..\..\bin\zcontext_runner"/>
                     </Target>
                     <SearchPaths>
-                        <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
-                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+                        <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
                         <UnitOutputDirectory Value="build\zcontext_runner"/>
                     </SearchPaths>
                     <CodeGeneration>
@@ -108,8 +108,8 @@
             <Filename Value="..\..\bin\zcontext_runner"/>
         </Target>
         <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
-            <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary;Z:\ct_build\fpc_test_win64\CoreLibrary\ObjectData;Z:\ct_build\fpc_test_win64\CoreLibrary\IntXLib;X:\ScriptEngine"/>
+            <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+            <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
             <UnitOutputDirectory Value="build\zcontext_runner"/>
         </SearchPaths>
         <CodeGeneration>

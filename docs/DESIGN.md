@@ -142,7 +142,7 @@ project.json
 - 完整 `.lfm + .pas` 标准控件实现，桌面 UI 布局、字号、主题、点击路径与截图见 `docs/UI_DESIGN.md`。
 - 选项按钮为 8 个预声明 `TButton`（`ChoiceBtn0..7`），运行期只改 `Visible/Caption/Enabled`，不动态 `Create` 控件；超过 8 个时状态栏提示。
 - `--smoke <path> [--steps=N] [--save=file] [--result=file]`：无人工交互地载入、循环点击第一个选项、触发数值动作、存读档比对场景并写结果文件后自动退出。
-- 工程由 `pmmake.pms` 登记；因 pmmake 当前会丢弃跨卷相对 `unitpath`，`.lpi` 需保留本机 CoreLibrary / Z.PascalScript 外部路径补充（M4 做 `dep/` 后消除）。
+- 工程由 `pmmake.pms` 登记；仓库内已自带 `dep/CoreLibrary` 与 `dep/ScriptEngine`，`.lpi` 只使用仓库相对路径（M4-c）。
 - Windows/LazUtils 首次 `WideCompareText` 可能抛一次系统错误码异常（OS Code 6），`zcontext_runner.lpr` 启动最前面预热一次并忽略，后续比较正常。
 
 ### 验证
@@ -189,7 +189,7 @@ project.json
 ### 编码修复（DFE Variant 与 Session 文本）
 
 - 发现 FPC 下 `Z.DFE.pas` 的 `TDF_Variant.SaveToStream/LoadFromStream` 通过 `SystemString(FBuffer)` / `.Text` 转换 Variant 字符串，会把 UTF-8 中文按系统 ACP 转换并在后续 UTF-8 解释时变成 `?`/乱码，导致中文数值（如「0点0分」）在打包、存读档后丢失。
-- 仓库新增 `dep/CoreLibrary/Z.DFE.pas`（优先于外部 CoreLibrary 搜索路径）：保存时 `VarToWideStr → UTF8Encode → TPascalString.Bytes` 写 UTF-8，读取时按 `TPascalString.Bytes` 还原为 UTF-8 Variant；所有项目的 `.lpi` 与 `pmmake.pms` 都优先加入 `dep/CoreLibrary`。
+- 仓库新增 `dep/CoreLibrary/Z.DFE.pas`：保存时 `VarToWideStr → UTF8Encode → TPascalString.Bytes` 写 UTF-8，读取时按 `TPascalString.Bytes` 还原为 UTF-8 Variant；所有项目的 `.lpi` 与 `pmmake.pms` 都从 `dep/CoreLibrary` 编译该补丁版本。
 - `Z.ContextRunner.Session` 的文本边界改为纯字节 `UTF8String` 拼接：`U8FromSys/U8FromStr/U8Var` 只做原始字节复制或 UTF-8 编码，`RawToStr` 直接 `Move` 回 `string`；所有中文日志/状态（`[图片]`、任务状态、错误前缀、数值文本）不再经过 `string + UTF-8 literal` 的隐式代码页转换，避免出现截字节或 `?`。
 
 ### 验证
@@ -216,3 +216,12 @@ project.json
 
 - 使用 JSONL 管道脚本回放 `initialize → notifications/initialized → tools/list → info/validate/open/choose/scene/save/load/close/pack/play`：13 条请求产生 13 条单行响应，逐行 `ConvertFrom-Json` 全部通过；`tools/list` 输出 12 个工具，中文描述/场景/数值/选项无乱码。
 - 错误场景回放（非法 JSON、无活动会话调用 `context_scene`、未知工具、未知方法、`context_open` 后关闭再调用）：解析错误返回 `-32700`，未知方法返回 `-32601`，业务错误 `isError=true`，服务持续处理后续请求直至 stdin EOF。
+
+## 4.7 M4-c 自包含 FPC 依赖闭包（`dep/`）
+
+- 以最终可执行程序实际编译出的 `.ppu` 单元集合为准收集最小源码闭包，避免把整个共享库目录（包含大量无关子项目）搬进仓库。
+- `dep/CoreLibrary/`：40 个 `.pas`（38 个顶层单元 + `Z.ZDB.HashField_LIB` / `Z.ZDB.ObjectData_LIB`）与 55 个 `.inc` 片段；`dep/CoreLibrary/Z.DFE.pas` 为 UTF-8 补丁版本。
+- `dep/ScriptEngine/`：12 个 `Z.PascalScript.*` 单元（`Engine / Parsing / Runtime / Native / SymbolDB / BuiltinHost / Debugger / SyntaxCheck` 等）及对应 include 文件。
+- `dep/Z.Define.inc`：供 `dep/CoreLibrary` 中 `{$I ..\Z.Define.inc}` 使用的根级定义头，与 `src/Z.Define.inc` 保持一致。
+- 全部 `.lpi` 的 `IncludeFiles` / `OtherUnitFiles` 改为 `..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine`，`pmmake.pms` 的 `unitpath` 同步加入 `dep\CoreLibrary`、`dep\ScriptEngine`；仓库不再包含或依赖本机外部源码路径。
+- 验证：清空命令行/MCP/运行器/编辑器和全部测试的构建单元缓存后，用仓库内 `dep/` 重新编译；CLI `info/validate/play/save/load` 输出中文正常，MCP JSONL 回放正常，GUI 运行器与编辑器 smoke 提供 `RESULT: PASS`。

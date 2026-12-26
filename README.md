@@ -17,7 +17,8 @@
 - [x] 编辑器 M3：无头编辑/校验核心 `src/editor/Z.ContextEditor.Core.pas` + LCL GUI 编辑器 `apps/zcontext-editor`（工程树、属性编辑、脚本编辑、增删节点/任务/数值/脚本/资源、结构校验、保存、打包、运行预览、`--smoke`）
 - [x] CLI M4-a：通用命令行 `tools/zcontext-cli`（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出与存读档）；修复 FPC 下 DFE Variant 字符串序列化丢中文（仓库内 `dep/CoreLibrary/Z.DFE.pas` 优先覆盖外部只读副本）
 - [x] MCP M4-b：stdio JSON-RPC 服务 `tools/zcontext-mcp`（单行消息；`initialize` / `ping` / `tools/list` / `tools/call`；12 个 `context_*` 工具覆盖查询、游玩、校验、打包、会话与存读档）
-- [ ] 自包含依赖 / Demo 矩阵 / 开源发布（M4）
+- [x] 自包含依赖 M4-c：`dep/CoreLibrary` + `dep/ScriptEngine` 最小 FPC 源码闭包；全部 `.lpi` 改为仓库相对路径，不再引用本机外部依赖目录
+- [ ] Demo 矩阵 / 开源发布（M4）
 
 ## 目录
 
@@ -32,7 +33,7 @@
 - `tools/ctxmig/`：命令行工具：`migrate`（旧工程→v2 工程）/ `pack`（v2 工程→`.ctxpkg`）/ `info` / `legacy-info`
 - `tools/zcontext-cli/`：通用命令行（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出，支持 `--steps` / `--choice` / `--save` / `--load`）
 - `tools/zcontext-mcp/`：stdio MCP 服务（JSON-RPC 2.0 单行消息；`context_info/play/validate/pack/open/scene/choose/number_click/tick/save/load/close`）
-- `dep/CoreLibrary/Z.DFE.pas`：仓库内优先使用的 Z.DFE 补丁副本（修复 FPC 下 Variant 字符串序列化破坏中文的问题；其余核心单元仍来自本机 CoreLibrary）
+- `dep/`：自包含 FPC 依赖闭包：`dep/CoreLibrary/`（40 个核心单元 + `.inc`，含 UTF-8 安全补丁 `Z.DFE.pas`）、`dep/ScriptEngine/`（12 个 `Z.PascalScript` 单元）、`dep/Z.Define.inc`；详见 `dep/README.md`
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
 - `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 6 个 `.pkg` 样本）
@@ -92,7 +93,7 @@ bin/zcontext_mcp.exe
 
 > `zcontext_mcp.exe` 的 stdout 只输出单行 UTF-8 JSON-RPC 消息（支持 `initialize`、`ping`、`tools/list`、`tools/call`）；诊断信息不写入 stdout。宿主配置命令为 `bin/zcontext_mcp.exe`，无需额外参数。
 
-> 当前 lpi 的搜索路径按本机 CoreLibrary 与 Z.PascalScript 位置配置（`pmmake.pms` 已登记工程规则；pmmake 会丢弃跨卷相对路径，因此 GUI 运行器 `.lpi` 暂需保留外部单元路径补充）；`dep/CoreLibrary` 为仓库内相对路径且排在外部 CoreLibrary 之前，用于优先编译 UTF-8 安全的 `Z.DFE.pas`。自包含完整 `dep/` 与可移植 `.lpi` 将在 M4 补齐。
+> 全部 `.lpi` 的搜索路径均指向仓库内 `..\..\src`、`..\..\dep\CoreLibrary`、`..\..\dep\ScriptEngine`（`pmmake.pms` 已登记 GUI 工程规则）；在装有 Lazarus 4.x / FPC 3.2.2 的 Windows 机器上可直接克隆后离线构建，不再需要外部 CoreLibrary / Z.PascalScript 目录。
 
 ## 许可
 
