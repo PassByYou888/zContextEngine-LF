@@ -225,3 +225,27 @@ project.json
 - `dep/Z.Define.inc`：供 `dep/CoreLibrary` 中 `{$I ..\Z.Define.inc}` 使用的根级定义头，与 `src/Z.Define.inc` 保持一致。
 - 全部 `.lpi` 的 `IncludeFiles` / `OtherUnitFiles` 改为 `..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine`，`pmmake.pms` 的 `unitpath` 同步加入 `dep\CoreLibrary`、`dep\ScriptEngine`；仓库不再包含或依赖本机外部源码路径。
 - 验证：清空命令行/MCP/运行器/编辑器和全部测试的构建单元缓存后，用仓库内 `dep/` 重新编译；CLI `info/validate/play/save/load` 输出中文正常，MCP JSONL 回放正常，GUI 运行器与编辑器 smoke 提供 `RESULT: PASS`。
+
+## 4.8 小黑屋式演示工程与脚本中文编码链路
+
+### 演示工程（`demos/darkroom/project.json`）
+
+- 数据形态：`Root(id=0, entry=0:1)` → `Interactive(id=1, 小黑屋)` → 三个 `InteractiveSub` 选项：`id=2` 生火/添柴、`id=3` 收留陌生人、`id=4` 去尘路探索；任务 `T_FireLit`、`T_Explore`；数值 `NM_Fire`、`NM_Wood`、`NM_Food`。
+- 按钮循环：入口节点脚本根据 `NM_Fire` 动态刷新正文与按钮文字；`生火` 把火势设为 5 并解锁 `添柴`，`添柴` 增加火势与木材并推进火势任务；火势会按 `Progress(deltaTime)` 以 `deltaTime * 0.5` 衰减到 0。
+- 渐进揭示与粘性：火势达到条件后显示「收留陌生人」，收留后开启 `T_Explore` 并显示「去尘路探索」；探索使火势/木材/食物增长，对应《小黑屋》的单按钮循环、资源压力和收集欲，设计依据见 `docs/GAME_DESIGN_NOTES.md`。
+- 多入口共用：同一份 v2 工程可被 `zcontext_cli.exe`、`zcontext_mcp.exe`、`zcontext_runner.exe`、`zcontext_editor.exe` 直接加载，演示存档可跨会话延续。
+
+### 脚本中文字面量与宿主编码边界
+
+- 问题根因：旧重写器把非 ASCII 字符写成 Pascal `#<codepoint>`，但 `Z.PascalScript` 原先只在字面量带引号时做转义处理，`#` token 被当成普通文本（脚本显示 `#28779...`）；若改成 `UTF8Chr()` 函数调用，普通表达式正常但 `const` 声明求值器不允许函数调用，导致样本中 6 个含中文常量字符串的脚本编译失败。
+- 修复方案：`ScriptRewriter.EscapeNonAsciiForScript` 恢复输出 ASCII 的 `#<codepoint>`（支持代理对、引号内混合 ASCII 仍由词法合并为单个文本 token）；`dep/ScriptEngine/Z.PascalScript.Syntax.pas` 新增 `DecodePascalTextLiteral`，将引号片段与 `#<十进制>`/`#$<十六进制>` 解码为 Unicode 后转成系统 ANSI 字符串（FPC 下脚本 Variant 的字符串编码），运行时表达式与 `const` 常量声明走同一条路径。
+- 宿主边界：`Z.ContextEngine.ScriptHost` 与 `dep/ScriptEngine/Z.PascalScript.BuiltinHost.pas` 的 `ScriptToHostText`/`HostToScriptText` 负责系统 ANSI ↔ 核心 UTF-8 转换；`TStringList.Add/Text`、节点正文、任务文本、数值描述、日志与 `InteractiveText` 均经过边界转换，避免中文末尾字节被当作孤立 DBCS 字节替换为 `?`。
+- 交互回调：核心 `TContextInterfaceDataEngine.Click` 改为 `InternalClick(n, True)`，点击选项会真正触发 `OnJump` 脚本；无头会话新增 `SyncScriptErrors`，把 `FRuntime.Errors` 的新增内容以「脚本错误: 」前缀写入日志，便于 CLI/运行器/MCP 暴露脚本异常。
+
+### 多入口验证矩阵
+
+- 脚本编译：`script_smoke` 在 `demos/darkroom`（4/4）与 `samples/v2` 五个旧作品（808/808，其中 wukong 225、jp 214、yeren 123、en 224、imbigboss 22）全部 `errors=0`。
+- CLI：`info demos/darkroom` 输出初始场景与“生火”；`play --steps=1` 后 `NM_Fire=5`、`T_FireLit [已完成]`、选项变“添柴 / 收留陌生人”；`--steps=3` 后火势与木材增长；`--save` 后 `--load --choice=1` 两次可解锁 `T_Explore [进行中]` 与“去尘路探索”，资源更新为 `NM_Fire=6 NM_Wood=2 NM_Food=1`，普通日志中文正常。
+- 无头会话与 GUI：`runner_smoke demos/darkroom --steps=2` 与五个样本全部 PASS；`zcontext_runner.exe --smoke demos/darkroom --steps=20` 输出 `RESULT: PASS fails=0`，存档重载后场景一致；`editor_smoke` 六个工程全部 PASS，`zcontext_editor.exe --smoke demos/darkroom` 输出 `RESULT: PASS project=darkroom tree=16 summary=错误 0 项，提示 0 项`。
+- MCP：JSONL 回放 `initialize → context_info → context_play(steps=2) → context_open → context_choose(0) → context_scene → context_close` 共 7 条请求 7 条单行响应，逐行解析成功，中文场景/选项/数值无乱码。
+- 中文常量回归：临时 v2 工程内 `const camp1='战斗猩猩'; camp2='老虎';` 经 `InHere` 拼接输出“战斗猩猩 与 老虎 相遇。”，确认常量字符串运行时值正确而非仅恢复可编译。

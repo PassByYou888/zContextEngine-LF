@@ -18,7 +18,9 @@
 - [x] CLI M4-a：通用命令行 `tools/zcontext-cli`（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出与存读档）；修复 FPC 下 DFE Variant 字符串序列化丢中文（仓库内 `dep/CoreLibrary/Z.DFE.pas` 优先覆盖外部只读副本）
 - [x] MCP M4-b：stdio JSON-RPC 服务 `tools/zcontext-mcp`（单行消息；`initialize` / `ping` / `tools/list` / `tools/call`；12 个 `context_*` 工具覆盖查询、游玩、校验、打包、会话与存读档）
 - [x] 自包含依赖 M4-c：`dep/CoreLibrary` + `dep/ScriptEngine` 最小 FPC 源码闭包；全部 `.lpi` 改为仓库相对路径，不再引用本机外部依赖目录
-- [ ] Demo 矩阵 / 开源发布（M4）
+- [x] 小黑屋式演示工程（`demos/darkroom`）：单按钮生火循环、实时火势衰减、木材/食物资源、任务解锁与收留陌生人；CLI / MCP / LCL 运行器 / 编辑器全部多入口验证通过
+- [x] 脚本中文字面量修复：`ScriptRewriter` 输出 `#<codepoint>`，由 `Z.PascalScript.Syntax` 解码为系统 ANSI 字符串（含 `const` 常量），宿主边界统一转 UTF-8
+- [ ] 开源发布收尾（LICENSE / 仓库元数据 / 推送待确认）
 
 ## 目录
 
@@ -35,6 +37,7 @@
 - `tools/zcontext-mcp/`：stdio MCP 服务（JSON-RPC 2.0 单行消息；`context_info/play/validate/pack/open/scene/choose/number_click/tick/save/load/close`）
 - `dep/`：自包含 FPC 依赖闭包：`dep/CoreLibrary/`（40 个核心单元 + `.inc`，含 UTF-8 安全补丁 `Z.DFE.pas`）、`dep/ScriptEngine/`（12 个 `Z.PascalScript` 单元）、`dep/Z.Define.inc`；详见 `dep/README.md`
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
+- `demos/darkroom/`：小黑屋式按钮循环演示工程（v2 JSON，可直接被 CLI / MCP / 运行器 / 编辑器加载）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
 - `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 6 个 `.pkg` 样本）
 - `tests/v2_verify/`：v2 包加载 + 与旧包全字段指纹比对
@@ -90,6 +93,14 @@ bin/zcontext_cli.exe play samples/v2/imbigboss --load=out/imbigboss.state
 # 11) MCP stdio 服务（由 MCP 宿主以 stdio 启动；也可用 JSONL 管道自测）
 lazbuild tools/zcontext-mcp/zcontext_mcp.lpi
 bin/zcontext_mcp.exe
+# 12) 小黑屋式演示工程：生火 -> 添柴/收留陌生人 -> 尘路探索
+bin/zcontext_cli.exe info demos/darkroom
+bin/zcontext_cli.exe play demos/darkroom --steps=1
+bin/zcontext_cli.exe play demos/darkroom --steps=3
+bin/zcontext_cli.exe play demos/darkroom --steps=1 --choice=0 --save=out/darkroom.state
+bin/zcontext_cli.exe play demos/darkroom --load=out/darkroom.state --choice=1
+bin/zcontext_runner.exe --smoke demos/darkroom --steps=20 --save=out/darkroom_runner.state --result=out/darkroom_runner.txt
+bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
 ```
 
 > `zcontext_mcp.exe` 的 stdout 只输出单行 UTF-8 JSON-RPC 消息（支持 `initialize`、`ping`、`tools/list`、`tools/call`）；诊断信息不写入 stdout。宿主配置命令为 `bin/zcontext_mcp.exe`，无需额外参数。
