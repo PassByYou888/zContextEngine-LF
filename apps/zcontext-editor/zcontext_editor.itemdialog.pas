@@ -12,7 +12,8 @@ uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
   ExtCtrls, LCLType,
   Z.ContextEngine.V2, Z.ContextEditor.Core,
-  zcontext_editor.visuals, zcontext_editor.pascaledit, zcontext_editor.scriptcheck;
+  zcontext_editor.visuals, zcontext_editor.pascaledit, zcontext_editor.scriptcheck,
+  zcontext_editor.controls;
 
 type
   TItemEditorKind = (ikNode, ikTask, ikNumber, ikScriptUnit);
@@ -29,10 +30,10 @@ type
     LblModified: TLabel;
     PanelFooter: TPanel;
     LblDialogStatus: TLabel;
-    BtnExpandScript: TButton;
-    BtnApply: TButton;
-    BtnCancel: TButton;
-    BtnOK: TButton;
+    BtnExpandScript: TZButton;
+    BtnApply: TZButton;
+    BtnCancel: TZButton;
+    BtnOK: TZButton;
     PanelProps: TPanel;
     PanelPropsHeader: TPanel;
     LblPropsHeader: TLabel;
@@ -41,7 +42,7 @@ type
     EdID: TEdit;
     LblClass: TLabel;
     EdClass: TEdit;
-    ChkExpanded: TCheckBox;
+    ChkExpanded: TZCheckBox;
     LblSymbol: TLabel;
     EdSymbol: TEdit;
     LblText: TLabel;
@@ -56,17 +57,17 @@ type
     EdF3: TEdit;
     LblF4: TLabel;
     EdF4: TEdit;
-    ChkVisibledTitle: TCheckBox;
-    ChkPrintTrigger: TCheckBox;
-    ChkVisible: TCheckBox;
-    ChkUsesPopupJump: TCheckBox;
-    ChkUsedPlanJump: TCheckBox;
-    ChkNoVisibleEffect: TCheckBox;
-    ChkTaskExtracted: TCheckBox;
-    ChkTaskSilence: TCheckBox;
-    ChkTaskOpened: TCheckBox;
-    ChkTaskFinished: TCheckBox;
-    ChkTaskTimer: TCheckBox;
+    ChkVisibledTitle: TZCheckBox;
+    ChkPrintTrigger: TZCheckBox;
+    ChkVisible: TZCheckBox;
+    ChkUsesPopupJump: TZCheckBox;
+    ChkUsedPlanJump: TZCheckBox;
+    ChkNoVisibleEffect: TZCheckBox;
+    ChkTaskExtracted: TZCheckBox;
+    ChkTaskSilence: TZCheckBox;
+    ChkTaskOpened: TZCheckBox;
+    ChkTaskFinished: TZCheckBox;
+    ChkTaskTimer: TZCheckBox;
     LblMain: TLabel;
     MemoMain: TMemo;
     LblDetailMemo: TLabel;
@@ -75,12 +76,12 @@ type
     PanelScript: TPanel;
     PanelScriptHeader: TPanel;
     LblScriptTitle: TLabel;
-    ChkScriptActive: TCheckBox;
+    ChkScriptActive: TZCheckBox;
     LblScriptSymbol: TLabel;
     EdScriptSymbol: TEdit;
     LblScriptNote: TLabel;
-    BtnCompletion: TButton;
-    BtnCheckSyntax: TButton;
+    BtnCompletion: TZButton;
+    BtnCheckSyntax: TZButton;
     PanelScriptStatus: TPanel;
     LblScriptStatus: TLabel;
     EditorScript: TPascalEditor;
@@ -117,6 +118,7 @@ type
     FProjectSymbols: TStringList;
     FProjectUnits: TStringList;
     FLastLintOk: Boolean;
+    procedure SetDarkTheme(AValue: Boolean);
     procedure ApplyTheme;
     procedure ApplyModifiedStyle;
     procedure SetSyntaxStatus(const AText: string; AState: Integer);
@@ -144,7 +146,7 @@ type
     procedure BindScriptUnit(AUnit: TV2ScriptUnit; const ADesc: string = '');
     function ApplyEdits: Boolean;
     function CheckScriptSyntax(AShowMessage: Boolean = False): Boolean;
-    property DarkTheme: Boolean read FDarkTheme write FDarkTheme;
+    property DarkTheme: Boolean read FDarkTheme write SetDarkTheme;
     property Modified: Boolean read FModified;
     property OnChanged: TNotifyEvent read FOnChanged write FOnChanged;
     property ExpandScriptOnOpen: Boolean read FScriptExpanded write FScriptExpanded;
@@ -232,6 +234,7 @@ end;
 
 procedure TItemEditorDialog.FormShow(Sender: TObject);
 begin
+  ApplyNativeTitleBarDark(Self, FDarkTheme);
   if FScriptExpanded and EditorScript.Visible then
   begin
     ActiveControl := EditorScript;
@@ -249,6 +252,12 @@ end;
 
 procedure TItemEditorDialog.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
+  if (Key = VK_RETURN) and (ActiveControl is TEdit) then
+  begin
+    BtnOKClick(Sender);
+    Key := 0;
+    Exit;
+  end;
   if Key = VK_F7 then
   begin
     RunSyntaxCheck(True);
@@ -262,13 +271,48 @@ begin
   end;
 end;
 
+procedure ThemeCustomIn(AParent: TWinControl; ADark: Boolean);
+var
+  i: Integer;
+  c: TControl;
+begin
+  if AParent = nil then Exit;
+  for i := 0 to AParent.ControlCount - 1 do
+  begin
+    c := AParent.Controls[i];
+    if c is TZButton then
+    begin
+      TZButton(c).DarkTheme := ADark;
+      c.Invalidate;
+    end
+    else if c is TZCheckBox then
+    begin
+      TZCheckBox(c).DarkTheme := ADark;
+      c.Invalidate;
+    end;
+    if c is TWinControl then
+      ThemeCustomIn(TWinControl(c), ADark);
+  end;
+end;
+
+procedure TItemEditorDialog.SetDarkTheme(AValue: Boolean);
+begin
+  if FDarkTheme = AValue then Exit;
+  FDarkTheme := AValue;
+  ApplyTheme;
+  if HandleAllocated then
+    ApplyNativeTitleBarDark(Self, FDarkTheme);
+end;
+
 procedure TItemEditorDialog.ApplyTheme;
 var
   P: TEditorPalette;
   i: Integer;
   c: TControl;
+  inputBg: TColor;
 begin
   P := MakeEditorPalette(FDarkTheme);
+  inputBg := P.SurfaceAlt;
   Color := P.Bg;
   PanelHeader.Color := P.Surface;
   PanelHeaderAccent.Color := P.Accent;
@@ -278,17 +322,19 @@ begin
   PanelFooter.Color := P.Surface;
   LblDialogStatus.Font.Color := P.TextMuted;
   PanelProps.Color := P.Surface;
-  PanelPropsHeader.Color := P.Surface;
+  PanelPropsHeader.Color := P.SurfaceAlt;
   LblPropsHeader.Font.Color := P.Text;
   ScrollProps.Color := P.Surface;
   PanelScript.Color := P.Surface;
-  PanelScriptHeader.Color := P.Surface;
+  PanelScriptHeader.Color := P.SurfaceAlt;
   LblScriptTitle.Font.Color := P.Text;
   LblScriptNote.Font.Color := P.TextMuted;
   LblScriptSymbol.Font.Color := P.TextMuted;
-  EdScriptSymbol.Color := P.Surface;
+  EdScriptSymbol.BorderStyle := bsNone;
+  EdScriptSymbol.Color := inputBg;
   EdScriptSymbol.Font.Color := P.Text;
   PanelScriptStatus.Color := P.SurfaceAlt;
+  LblScriptStatus.Font.Color := P.TextMuted;
   for i := 0 to ScrollProps.ControlCount - 1 do
   begin
     c := ScrollProps.Controls[i];
@@ -296,27 +342,33 @@ begin
       TLabel(c).Font.Color := P.TextMuted
     else if c is TEdit then
     begin
-      TEdit(c).Color := P.Surface;
+      TEdit(c).BorderStyle := bsNone;
+      TEdit(c).Color := inputBg;
       TEdit(c).Font.Color := P.Text;
       if TEdit(c).ReadOnly then
         TEdit(c).Color := P.SurfaceAlt;
     end
     else if c is TMemo then
     begin
-      TMemo(c).Color := P.Surface;
+      TMemo(c).BorderStyle := bsNone;
+      TMemo(c).Color := inputBg;
       TMemo(c).Font.Color := P.Text;
     end
-    else if c is TCheckBox then
-      TCheckBox(c).Font.Color := P.Text;
+    else if c is TZCheckBox then
+    begin
+      TZCheckBox(c).Font.Color := P.Text;
+      TZCheckBox(c).Color := P.Surface;
+    end;
   end;
   ChkScriptActive.Font.Color := P.Text;
+  ChkScriptActive.Color := PanelScript.Color;
   PnlModified.Color := P.SurfaceAlt;
+  ThemeCustomIn(Self, FDarkTheme);
   EditorScript.DarkTheme := FDarkTheme;
   UpdateKindVisuals;
   ApplyModifiedStyle;
   Invalidate;
 end;
-
 procedure TItemEditorDialog.ApplyModifiedStyle;
 var
   P: TEditorPalette;
@@ -565,7 +617,7 @@ var
     Inc(y, 40);
   end;
 
-  procedure PlaceCheck(ACheck: TCheckBox);
+  procedure PlaceCheck(ACheck: TZCheckBox);
   begin
     if not ACheck.Visible then Exit;
     ACheck.Left := 18;

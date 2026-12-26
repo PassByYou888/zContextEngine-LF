@@ -159,7 +159,7 @@ object ItemEditorDialog: TItemEditorDialog
       Font.Style = []
       ParentFont = False
     end
-    object BtnExpandScript: TButton
+    object BtnExpandScript: TZButton
       Left = 836
       Top = 12
       Width = 118
@@ -169,7 +169,7 @@ object ItemEditorDialog: TItemEditorDialog
       TabOrder = 0
       OnClick = BtnExpandScriptClick
     end
-    object BtnApply: TButton
+    object BtnApply: TZButton
       Left = 966
       Top = 12
       Width = 78
@@ -179,7 +179,7 @@ object ItemEditorDialog: TItemEditorDialog
       TabOrder = 1
       OnClick = BtnApplyClick
     end
-    object BtnCancel: TButton
+    object BtnCancel: TZButton
       Left = 1052
       Top = 12
       Width = 78
@@ -189,13 +189,14 @@ object ItemEditorDialog: TItemEditorDialog
       TabOrder = 2
       OnClick = BtnCancelClick
     end
-    object BtnOK: TButton
+    object BtnOK: TZButton
       Left = 1138
       Top = 12
       Width = 86
       Height = 34
       Anchors = [akTop, akRight]
       Caption = '确定'
+      ButtonStyle = zbsPrimary
       Default = True
       TabOrder = 3
       OnClick = BtnOKClick
@@ -289,7 +290,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 1
         OnChange = ControlChanged
       end
-      object ChkExpanded: TCheckBox
+      object ChkExpanded: TZCheckBox
         Left = 18
         Top = 86
         Width = 450
@@ -445,7 +446,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 9
         OnChange = ControlChanged
       end
-      object ChkVisibledTitle: TCheckBox
+      object ChkVisibledTitle: TZCheckBox
         Left = 18
         Top = 386
         Width = 450
@@ -454,7 +455,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 10
         OnChange = ControlChanged
       end
-      object ChkPrintTrigger: TCheckBox
+      object ChkPrintTrigger: TZCheckBox
         Left = 18
         Top = 416
         Width = 450
@@ -463,7 +464,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 11
         OnChange = ControlChanged
       end
-      object ChkVisible: TCheckBox
+      object ChkVisible: TZCheckBox
         Left = 18
         Top = 446
         Width = 450
@@ -472,7 +473,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 12
         OnChange = ControlChanged
       end
-      object ChkUsesPopupJump: TCheckBox
+      object ChkUsesPopupJump: TZCheckBox
         Left = 18
         Top = 476
         Width = 450
@@ -481,7 +482,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 13
         OnChange = ControlChanged
       end
-      object ChkUsedPlanJump: TCheckBox
+      object ChkUsedPlanJump: TZCheckBox
         Left = 18
         Top = 506
         Width = 450
@@ -490,7 +491,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 14
         OnChange = ControlChanged
       end
-      object ChkNoVisibleEffect: TCheckBox
+      object ChkNoVisibleEffect: TZCheckBox
         Left = 18
         Top = 536
         Width = 450
@@ -499,7 +500,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 15
         OnChange = ControlChanged
       end
-      object ChkTaskExtracted: TCheckBox
+      object ChkTaskExtracted: TZCheckBox
         Left = 18
         Top = 566
         Width = 450
@@ -508,7 +509,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 16
         OnChange = ControlChanged
       end
-      object ChkTaskSilence: TCheckBox
+      object ChkTaskSilence: TZCheckBox
         Left = 18
         Top = 596
         Width = 450
@@ -517,7 +518,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 17
         OnChange = ControlChanged
       end
-      object ChkTaskOpened: TCheckBox
+      object ChkTaskOpened: TZCheckBox
         Left = 18
         Top = 626
         Width = 450
@@ -526,7 +527,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 18
         OnChange = ControlChanged
       end
-      object ChkTaskFinished: TCheckBox
+      object ChkTaskFinished: TZCheckBox
         Left = 18
         Top = 656
         Width = 450
@@ -535,7 +536,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 19
         OnChange = ControlChanged
       end
-      object ChkTaskTimer: TCheckBox
+      object ChkTaskTimer: TZCheckBox
         Left = 18
         Top = 686
         Width = 450
@@ -562,7 +563,7 @@ object ItemEditorDialog: TItemEditorDialog
         Top = 752
         Width = 454
         Height = 104
-        ScrollBars = ssVertical
+        ScrollBars = ssNone
         TabOrder = 21
         OnChange = ControlChanged
       end
@@ -584,7 +585,7 @@ object ItemEditorDialog: TItemEditorDialog
         Top = 900
         Width = 454
         Height = 78
-        ScrollBars = ssVertical
+        ScrollBars = ssNone
         TabOrder = 22
         OnChange = ControlChanged
       end
@@ -631,7 +632,7 @@ object ItemEditorDialog: TItemEditorDialog
         Font.Style = [fsBold]
         ParentFont = False
       end
-      object ChkScriptActive: TCheckBox
+      object ChkScriptActive: TZCheckBox
         Left = 122
         Top = 10
         Width = 96
@@ -675,7 +676,7 @@ object ItemEditorDialog: TItemEditorDialog
         ParentFont = False
         WordWrap = True
       end
-      object BtnCompletion: TButton
+      object BtnCompletion: TZButton
         Left = 526
         Top = 40
         Width = 90
@@ -685,7 +686,7 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 2
         OnClick = BtnCompletionClick
       end
-      object BtnCheckSyntax: TButton
+      object BtnCheckSyntax: TZButton
         Left = 624
         Top = 40
         Width = 96

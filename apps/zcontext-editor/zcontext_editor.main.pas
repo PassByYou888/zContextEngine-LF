@@ -17,7 +17,7 @@ uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
   Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
-  zcontext_editor.visuals, zcontext_editor.scriptcheck;
+  zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.controls;
 
 type
   TContextSel = class
@@ -34,25 +34,32 @@ type
     MainMenu: TMainMenu;
     ImagesTree: TImageList;
     ImagesTool: TImageList;
+    PanelMenu: TPanel;
+    BtnMenuFile: TZButton;
+    BtnMenuScript: TZButton;
+    BtnMenuBuild: TZButton;
+    BtnMenuView: TZButton;
+    BtnMenuHelp: TZButton;
+    LblMenuHint: TLabel;
     PanelHeader: TPanel;
     PaintBrand: TPaintBox;
     LblBrand: TLabel;
     LblSubtitle: TLabel;
     PaintProjectMark: TPaintBox;
     LblProjectInfo: TLabel;
-    ChipNodes: TPanel;
-    ChipTasks: TPanel;
-    ChipNumbers: TPanel;
-    ChipScripts: TPanel;
-    ChipResources: TPanel;
-    ChkDarkTheme: TCheckBox;
+    ChipNodes: TZBadge;
+    ChipTasks: TZBadge;
+    ChipNumbers: TZBadge;
+    ChipScripts: TZBadge;
+    ChipResources: TZBadge;
+    ChkDarkTheme: TZCheckBox;
     PanelQuickBar: TPanel;
-    BtnQuickNew: TBitBtn;
-    BtnQuickOpen: TBitBtn;
-    BtnQuickSave: TBitBtn;
-    BtnQuickValidate: TBitBtn;
-    BtnQuickRun: TBitBtn;
-    BtnQuickPack: TBitBtn;
+    BtnQuickNew: TZButton;
+    BtnQuickOpen: TZButton;
+    BtnQuickSave: TZButton;
+    BtnQuickValidate: TZButton;
+    BtnQuickRun: TZButton;
+    BtnQuickPack: TZButton;
     LblQuickHint: TLabel;
     MenuView: TMenuItem;
     MenuItemViewLight: TMenuItem;
@@ -86,25 +93,37 @@ type
     LogPanel: TPanel;
     PanelLogHeader: TPanel;
     LblLogTitle: TLabel;
-    BtnClearLog: TButton;
-    MemoLog: TMemo;
-    StatusBar: TStatusBar;
+    BtnClearLog: TZButton;
+    MemoLog: TZTextView;
+    StatusBar: TZStatusBar;
+    PanelTabs: TPanel;
+    BtnTabContext: TZButton;
+    BtnTabTask: TZButton;
+    BtnTabNumber: TZButton;
+    BtnTabCode: TZButton;
+    BtnTabResource: TZButton;
+    BtnTabModule: TZButton;
+    HeaderNumbers: TZColumnHeader;
+    HeaderCode: TZColumnHeader;
+    HeaderResources: TZColumnHeader;
+    MenuPopupPanel: TZMenuPanel;
     PageMain: TPageControl;
     TabContext: TTabSheet;
     BarContext: TPanel;
-    BtnNewNode: TBitBtn;
-    BtnPropNode: TBitBtn;
-    BtnNodeUp: TBitBtn;
-    BtnNodeDown: TBitBtn;
-    BtnDeleteNode: TBitBtn;
-    BtnExpandAll: TBitBtn;
-    BtnCollapseAll: TBitBtn;
-    BtnNodeScript: TBitBtn;
+    BtnNewNode: TZButton;
+    BtnPropNode: TZButton;
+    BtnNodeUp: TZButton;
+    BtnNodeDown: TZButton;
+    BtnDeleteNode: TZButton;
+    BtnExpandAll: TZButton;
+    BtnCollapseAll: TZButton;
+    BtnNodeScript: TZButton;
     PanelContextLeft: TPanel;
     PanelContextTreeHeader: TPanel;
     LblContextTreeHeader: TLabel;
     LegendContext: TPaintBox;
     TreeContext: TTreeView;
+    ScrollOverlayContext: TZScrollOverlay;
     SplitterContext: TSplitter;
     PanelContextPreview: TPanel;
     PnlContextPreviewHead: TPanel;
@@ -114,20 +133,21 @@ type
     LblContextMeta: TLabel;
     LblContextStatus: TLabel;
     LblContextSummary: TLabel;
-    MemoContextPreview: TMemo;
+    MemoContextPreview: TZTextView;
     TabTask: TTabSheet;
     BarTask: TPanel;
-    BtnNewTask: TBitBtn;
-    BtnPropTask: TBitBtn;
-    BtnTaskUp: TBitBtn;
-    BtnTaskDown: TBitBtn;
-    BtnDeleteTask: TBitBtn;
-    BtnTaskScript: TBitBtn;
+    BtnNewTask: TZButton;
+    BtnPropTask: TZButton;
+    BtnTaskUp: TZButton;
+    BtnTaskDown: TZButton;
+    BtnDeleteTask: TZButton;
+    BtnTaskScript: TZButton;
     PanelTaskLeft: TPanel;
     PanelTaskTreeHeader: TPanel;
     LblTaskTreeHeader: TLabel;
     LegendTask: TPaintBox;
     TreeTask: TTreeView;
+    ScrollOverlayTask: TZScrollOverlay;
     SplitterTask: TSplitter;
     PanelTaskPreview: TPanel;
     PnlTaskPreviewHead: TPanel;
@@ -137,16 +157,16 @@ type
     LblTaskMeta: TLabel;
     LblTaskStatus: TLabel;
     LblTaskSummary: TLabel;
-    MemoTaskPreview: TMemo;
+    MemoTaskPreview: TZTextView;
     TabNumber: TTabSheet;
     BarNumber: TPanel;
     LblNumberFilter: TLabel;
     EdNumberFilter: TEdit;
-    BtnNewNumber: TBitBtn;
-    BtnPropNumber: TBitBtn;
-    BtnDeleteNumber: TBitBtn;
-    BtnNumberUp: TBitBtn;
-    BtnNumberDown: TBitBtn;
+    BtnNewNumber: TZButton;
+    BtnPropNumber: TZButton;
+    BtnDeleteNumber: TZButton;
+    BtnNumberUp: TZButton;
+    BtnNumberDown: TZButton;
     PanelNumberLeft: TPanel;
     PanelNumberListHeader: TPanel;
     LblNumberListHeader: TLabel;
@@ -161,13 +181,13 @@ type
     LblNumberMeta: TLabel;
     LblNumberStatus: TLabel;
     LblNumberSummary: TLabel;
-    MemoNumberPreview: TMemo;
+    MemoNumberPreview: TZTextView;
     TabCodeHouse: TTabSheet;
     BarCode: TPanel;
-    BtnNewCode: TBitBtn;
-    BtnPropCode: TBitBtn;
-    BtnDeleteCode: TBitBtn;
-    BtnCodeScript: TBitBtn;
+    BtnNewCode: TZButton;
+    BtnPropCode: TZButton;
+    BtnDeleteCode: TZButton;
+    BtnCodeScript: TZButton;
     PanelCodeLeft: TPanel;
     PanelCodeListHeader: TPanel;
     LblCodeListHeader: TLabel;
@@ -182,12 +202,12 @@ type
     LblCodeMeta: TLabel;
     LblCodeStatus: TLabel;
     LblCodeSummary: TLabel;
-    MemoCodePreview: TMemo;
+    MemoCodePreview: TZTextView;
     TabResource: TTabSheet;
     BarResource: TPanel;
-    BtnAddResource: TBitBtn;
-    BtnDeleteResource: TBitBtn;
-    BtnRefreshResource: TBitBtn;
+    BtnAddResource: TZButton;
+    BtnDeleteResource: TZButton;
+    BtnRefreshResource: TZButton;
     PanelResourceLeft: TPanel;
     PanelResourceListHeader: TPanel;
     LblResourceListHeader: TLabel;
@@ -202,7 +222,7 @@ type
     LblResourceMeta: TLabel;
     LblResourceStatus: TLabel;
     LblResourceSummary: TLabel;
-    MemoResourcePreview: TMemo;
+    MemoResourcePreview: TZTextView;
     TabModule: TTabSheet;
     PanelModule: TPanel;
     PanelModuleLeft: TPanel;
@@ -217,14 +237,14 @@ type
     EdWeb: TEdit;
     LblModWelcome: TLabel;
     MemoWelcome: TMemo;
-    ChkLicenseActivated: TCheckBox;
+    ChkLicenseActivated: TZCheckBox;
     LblModLicenseTitle: TLabel;
     EdLicenseTitle: TEdit;
     LblModLicenseText: TLabel;
     MemoLicenseText: TMemo;
     PanelModuleRight: TPanel;
     LblModContentTitle: TLabel;
-    BtnApplyModule: TBitBtn;
+    BtnApplyModule: TZButton;
     SelectProjectDialog: TSelectDirectoryDialog;
     SavePackDialog: TSaveDialog;
     OpenResDialog: TOpenDialog;
@@ -251,7 +271,19 @@ type
     TimerSmoke: TTimer;
 
     procedure FormCreate(Sender: TObject);
-    procedure FormDestroy(Sender: TObject);
+    procedure BtnMenuFileClick(Sender: TObject);
+    procedure BtnMenuScriptClick(Sender: TObject);
+    procedure BtnMenuBuildClick(Sender: TObject);
+    procedure BtnMenuViewClick(Sender: TObject);
+    procedure BtnMenuHelpClick(Sender: TObject);
+    procedure PageMainChanged(Sender: TObject);
+    procedure BtnTabContextClick(Sender: TObject);
+    procedure BtnTabTaskClick(Sender: TObject);
+    procedure BtnTabNumberClick(Sender: TObject);
+    procedure BtnTabCodeClick(Sender: TObject);
+    procedure BtnTabResourceClick(Sender: TObject);
+    procedure BtnTabModuleClick(Sender: TObject);    procedure FormDestroy(Sender: TObject);
+    procedure FormDeactivate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormResize(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -372,7 +404,11 @@ type
     FProjectInfoCompact: string;
 
     procedure LayoutResponsive;
-    procedure SetStatus(const s: string);
+    procedure RefreshTabButtons;
+    procedure ShowMenuItemAtButton(AItem: TMenuItem; AButton: TZButton);
+    procedure ThemeCustomControls(AParent: TWinControl);
+    procedure FitListColumns(AList: TListView; AMin1, AMin2, AMin3, AMin4, AGrowCol: Integer);
+    procedure DrawZTreeItem(Sender: TCustomTreeView; Node: TTreeNode; var DefaultDraw: Boolean; AIsTask: Boolean);    procedure SetStatus(const s: string);
     procedure SetEditorDark(AValue: Boolean);
     procedure ApplyEditorTheme;
     procedure UpdateProjectVisuals;
@@ -609,11 +645,23 @@ begin
   FApplyingTheme := False;
   TreeContext.OnCustomDrawItem := ContextTreeCustomDraw;
   TreeTask.OnCustomDrawItem := TaskTreeCustomDraw;
+  if Assigned(HeaderNumbers) then HeaderNumbers.ListView := ListNumbers;
+  if Assigned(HeaderCode) then HeaderCode.ListView := ListCode;
+  if Assigned(HeaderResources) then HeaderResources.ListView := ListResources;
+  TreeContext.ShowLines := False;
+  TreeTask.ShowLines := False;
+  TreeContext.ScrollBars := ssAutoVertical;
+  TreeTask.ScrollBars := ssAutoVertical;
+  if Assigned(ScrollOverlayContext) then ScrollOverlayContext.Target := TreeContext;
+  if Assigned(ScrollOverlayTask) then ScrollOverlayTask.Target := TreeTask;
   PageMain.BorderSpacing.Top := 4;
+  PageMain.OnChange := PageMainChanged;
   LoadModuleInfo;
   ApplyEditorTheme;
   OnResize := FormResize;
+  OnDeactivate := FormDeactivate;
   LayoutResponsive;
+  RefreshTabButtons;
   UpdateFormCaption;
   SetStatus('就绪');
 end;
@@ -630,8 +678,14 @@ begin
   FProject := nil;
 end;
 
+procedure TMainForm.FormDeactivate(Sender: TObject);
+begin
+  if Assigned(MenuPopupPanel) then MenuPopupPanel.CloseMenu;
+end;
+
 procedure TMainForm.FormResize(Sender: TObject);
 begin
+  if Assigned(MenuPopupPanel) then MenuPopupPanel.CloseMenu;
   LayoutResponsive;
 end;
 
@@ -715,10 +769,21 @@ begin
     else
       LblQuickHint.Caption := '快捷操作 · 双击树节点或列表项可打开属性 / 脚本弹窗 · F7 检测脚本语法 · Ctrl+空格 触发补全';
   end;
+  if Assigned(LblMenuHint) then
+  begin
+    if W < 1240 then
+      LblMenuHint.Caption := 'F9 运行 · F6 脚本'
+    else
+      LblMenuHint.Caption := 'F5 校验   ·   F9 运行   ·   F6 编辑脚本   ·   Ctrl+Space 补全';
+  end;
+  if Assigned(ListNumbers) then FitListColumns(ListNumbers, 125, 95, 90, 140, 3);
+  if Assigned(ListCode) then FitListColumns(ListCode, 160, 115, 70, 0, 0);
+  if Assigned(ListResources) then FitListColumns(ListResources, 190, 75, 150, 0, 2);
 end;
 
 procedure TMainForm.FormShow(Sender: TObject);
 begin
+  ApplyNativeTitleBarDark(Self, FEditorDark);
   if SmokeDir <> '' then
   begin
     TimerSmoke.Enabled := True;
@@ -751,8 +816,6 @@ begin
   if Assigned(MemoLog) then
   begin
     MemoLog.Lines.Add(FormatDateTime('[hh:nn:ss] ', Now) + s);
-    MemoLog.SelStart := Length(MemoLog.Text);
-    MemoLog.SelLength := 0;
   end;
 end;
 
@@ -797,17 +860,34 @@ var
       L.Font.Color := AColor;
   end;
 
+  procedure ThemeInput(AEdit: TEdit; ABg: TColor);
+  begin
+    if not Assigned(AEdit) then Exit;
+    AEdit.Color := ABg;
+    AEdit.Font.Color := P.Text;
+  end;
+
 begin
   if not Assigned(PanelHeader) then Exit;
   P := MakeEditorPalette(FEditorDark);
   Color := P.Bg;
+  if Assigned(PanelMenu) then
+    PanelMenu.Color := P.SurfaceAlt;
+  ThemeLabel(LblMenuHint, P.TextMuted);
   PanelHeader.Color := P.Surface;
   PanelQuickBar.Color := P.SurfaceAlt;
   ThemeLabel(LblBrand, P.Text);
   ThemeLabel(LblSubtitle, P.TextMuted);
   ThemeLabel(LblProjectInfo, P.Text);
   ThemeLabel(LblQuickHint, P.TextMuted);
+  ChkDarkTheme.DarkTheme := FEditorDark;
+  ChkDarkTheme.Color := PanelHeader.Color;
   ChkDarkTheme.Font.Color := P.Text;
+  ChipNodes.DarkTheme := FEditorDark;
+  ChipTasks.DarkTheme := FEditorDark;
+  ChipNumbers.DarkTheme := FEditorDark;
+  ChipScripts.DarkTheme := FEditorDark;
+  ChipResources.DarkTheme := FEditorDark;
   ChipNodes.Color := P.SurfaceAlt;
   ChipTasks.Color := P.SurfaceAlt;
   ChipNumbers.Color := P.SurfaceAlt;
@@ -819,12 +899,21 @@ begin
   ChipScripts.Font.Color := P.Text;
   ChipResources.Font.Color := P.Text;
 
-  BarContext.Color := P.SurfaceAlt;
-  BarTask.Color := P.SurfaceAlt;
-  BarNumber.Color := P.SurfaceAlt;
-  BarCode.Color := P.SurfaceAlt;
-  BarResource.Color := P.SurfaceAlt;
+  if Assigned(PanelTabs) then PanelTabs.Color := P.Surface;
+  RefreshTabButtons;
+
+  BarContext.Color := P.Surface;
+  BarTask.Color := P.Surface;
+  BarNumber.Color := P.Surface;
+  BarCode.Color := P.Surface;
+  BarResource.Color := P.Surface;
   ThemeLabel(LblNumberFilter, P.TextMuted);
+  ThemeInput(EdNumberFilter, P.SurfaceAlt);
+  if Assigned(EdNumberFilter) then
+  begin
+    EdNumberFilter.BorderStyle := bsNone;
+    EdNumberFilter.Height := 28;
+  end;
 
   PanelContextLeft.Color := P.Surface;
   PanelContextTreeHeader.Color := P.SurfaceAlt;
@@ -835,6 +924,7 @@ begin
   ThemeLabel(LblContextPreview, P.Text);
   ThemeLabel(LblContextMeta, P.TextMuted);
   ThemeLabel(LblContextSummary, P.TextMuted);
+  MemoContextPreview.DarkTheme := FEditorDark;
   MemoContextPreview.Color := P.Bg;
   MemoContextPreview.Font.Color := P.Text;
 
@@ -847,6 +937,7 @@ begin
   ThemeLabel(LblTaskPreview, P.Text);
   ThemeLabel(LblTaskMeta, P.TextMuted);
   ThemeLabel(LblTaskSummary, P.TextMuted);
+  MemoTaskPreview.DarkTheme := FEditorDark;
   MemoTaskPreview.Color := P.Bg;
   MemoTaskPreview.Font.Color := P.Text;
 
@@ -859,6 +950,7 @@ begin
   ThemeLabel(LblNumberPreview, P.Text);
   ThemeLabel(LblNumberMeta, P.TextMuted);
   ThemeLabel(LblNumberSummary, P.TextMuted);
+  MemoNumberPreview.DarkTheme := FEditorDark;
   MemoNumberPreview.Color := P.Bg;
   MemoNumberPreview.Font.Color := P.Text;
 
@@ -871,6 +963,7 @@ begin
   ThemeLabel(LblCodePreview, P.Text);
   ThemeLabel(LblCodeMeta, P.TextMuted);
   ThemeLabel(LblCodeSummary, P.TextMuted);
+  MemoCodePreview.DarkTheme := FEditorDark;
   MemoCodePreview.Color := P.Bg;
   MemoCodePreview.Font.Color := P.Text;
 
@@ -883,6 +976,7 @@ begin
   ThemeLabel(LblResourcePreview, P.Text);
   ThemeLabel(LblResourceMeta, P.TextMuted);
   ThemeLabel(LblResourceSummary, P.TextMuted);
+  MemoResourcePreview.DarkTheme := FEditorDark;
   MemoResourcePreview.Color := P.Bg;
   MemoResourcePreview.Font.Color := P.Text;
 
@@ -898,22 +992,29 @@ begin
   ThemeLabel(LblModWelcome, P.TextMuted);
   ThemeLabel(LblModLicenseTitle, P.TextMuted);
   ThemeLabel(LblModLicenseText, P.TextMuted);
+  ChkLicenseActivated.DarkTheme := FEditorDark;
+  ChkLicenseActivated.Color := PanelModuleLeft.Color;
   ChkLicenseActivated.Font.Color := P.Text;
   for i := 0 to PanelModuleLeft.ControlCount - 1 do
   begin
     c := PanelModuleLeft.Controls[i];
     if c is TEdit then
     begin
-      TEdit(c).Color := P.Surface;
+      TEdit(c).Color := P.SurfaceAlt;
       TEdit(c).Font.Color := P.Text;
     end;
   end;
   for i := 0 to PanelModuleRight.ControlCount - 1 do
   begin
     c := PanelModuleRight.Controls[i];
-    if c is TMemo then
+    if c is TEdit then
     begin
-      TMemo(c).Color := P.Surface;
+      TEdit(c).Color := P.SurfaceAlt;
+      TEdit(c).Font.Color := P.Text;
+    end
+    else if c is TMemo then
+    begin
+      TMemo(c).Color := P.SurfaceAlt;
       TMemo(c).Font.Color := P.Text;
     end;
   end;
@@ -921,6 +1022,7 @@ begin
   LogPanel.Color := P.Surface;
   PanelLogHeader.Color := P.SurfaceAlt;
   ThemeLabel(LblLogTitle, P.Text);
+  MemoLog.DarkTheme := FEditorDark;
   MemoLog.Color := P.Bg;
   MemoLog.Font.Color := P.Text;
 
@@ -934,6 +1036,26 @@ begin
   ListCode.Font.Color := P.Text;
   ListResources.Color := P.Bg;
   ListResources.Font.Color := P.Text;
+  if Assigned(HeaderNumbers) then begin HeaderNumbers.DarkTheme := FEditorDark; HeaderNumbers.Invalidate; end;
+  if Assigned(HeaderCode) then begin HeaderCode.DarkTheme := FEditorDark; HeaderCode.Invalidate; end;
+  if Assigned(HeaderResources) then begin HeaderResources.DarkTheme := FEditorDark; HeaderResources.Invalidate; end;
+  if Assigned(StatusBar) then
+  begin
+    StatusBar.DarkTheme := FEditorDark;
+    StatusBar.Color := P.SurfaceAlt;
+    StatusBar.Invalidate;
+  end;
+  if Assigned(SplitterContext) then SplitterContext.Color := P.Bg;
+  if Assigned(SplitterTask) then SplitterTask.Color := P.Bg;
+  if Assigned(SplitterNumber) then SplitterNumber.Color := P.Bg;
+  if Assigned(SplitterCode) then SplitterCode.Color := P.Bg;
+  if Assigned(SplitterResource) then SplitterResource.Color := P.Bg;
+  ThemeCustomControls(Self);
+  TreeContext.Invalidate;
+  TreeTask.Invalidate;
+  ListNumbers.Invalidate;
+  ListCode.Invalidate;
+  ListResources.Invalidate;
 
   if Assigned(PaintBrand) then PaintBrand.Invalidate;
   if Assigned(PaintProjectMark) then PaintProjectMark.Invalidate;
@@ -942,6 +1064,112 @@ begin
   if Assigned(LegendNumber) then LegendNumber.Invalidate;
   if Assigned(LegendCode) then LegendCode.Invalidate;
   if Assigned(LegendResource) then LegendResource.Invalidate;
+  ApplyNativeTitleBarDark(Self, FEditorDark);
+end;
+
+procedure TMainForm.RefreshTabButtons;
+var
+  active: TTabSheet;
+begin
+  if not Assigned(PageMain) then Exit;
+  active := PageMain.ActivePage;
+  if Assigned(BtnTabContext) then BtnTabContext.Selected := active = TabContext;
+  if Assigned(BtnTabTask) then BtnTabTask.Selected := active = TabTask;
+  if Assigned(BtnTabNumber) then BtnTabNumber.Selected := active = TabNumber;
+  if Assigned(BtnTabCode) then BtnTabCode.Selected := active = TabCodeHouse;
+  if Assigned(BtnTabResource) then BtnTabResource.Selected := active = TabResource;
+  if Assigned(BtnTabModule) then BtnTabModule.Selected := active = TabModule;
+end;
+
+procedure TMainForm.PageMainChanged(Sender: TObject);
+begin
+  RefreshTabButtons;
+  if PageMain.ActivePage = TabContext then UpdateContextPreview
+  else if PageMain.ActivePage = TabTask then UpdateTaskPreview
+  else if PageMain.ActivePage = TabNumber then UpdateNumberPreview
+  else if PageMain.ActivePage = TabCodeHouse then UpdateCodePreview
+  else if PageMain.ActivePage = TabResource then UpdateResourcePreview;
+end;
+
+procedure TMainForm.ThemeCustomControls(AParent: TWinControl);
+var
+  i: Integer;
+  c: TControl;
+begin
+  if not Assigned(AParent) then Exit;
+  for i := 0 to AParent.ControlCount - 1 do
+  begin
+    c := AParent.Controls[i];
+    if c is TZButton then
+    begin
+      TZButton(c).DarkTheme := FEditorDark;
+      c.Invalidate;
+    end
+    else if c is TZCheckBox then
+    begin
+      TZCheckBox(c).DarkTheme := FEditorDark;
+      c.Invalidate;
+    end
+    else if c is TZBadge then
+    begin
+      TZBadge(c).DarkTheme := FEditorDark;
+      c.Invalidate;
+    end
+    else if c is TZStatusBar then
+    begin
+      TZStatusBar(c).DarkTheme := FEditorDark;
+      c.Invalidate;
+    end
+    else if c is TZColumnHeader then
+    begin
+      TZColumnHeader(c).DarkTheme := FEditorDark;
+      c.Invalidate;
+    end
+    else if c is TZTextView then
+    begin
+      TZTextView(c).DarkTheme := FEditorDark;
+      c.Invalidate;
+    end
+    else if c is TZScrollOverlay then
+    begin
+      TZScrollOverlay(c).DarkTheme := FEditorDark;
+      c.Invalidate;
+    end
+    else if c is TZMenuPanel then
+    begin
+      TZMenuPanel(c).DarkTheme := FEditorDark;
+      c.Invalidate;
+    end;
+    if c is TWinControl then
+      ThemeCustomControls(TWinControl(c));
+  end;
+end;
+
+procedure TMainForm.FitListColumns(AList: TListView; AMin1, AMin2, AMin3, AMin4, AGrowCol: Integer);
+var
+  avail, used, i: Integer;
+begin
+  if (AList = nil) or (AList.Columns.Count = 0) then Exit;
+  avail := AList.ClientWidth - 2;
+  if avail < 120 then avail := 120;
+  used := 0;
+  for i := 0 to AList.Columns.Count - 1 do
+  begin
+    case i of
+      0: AList.Columns[i].Width := AMin1;
+      1: AList.Columns[i].Width := AMin2;
+      2: AList.Columns[i].Width := AMin3;
+      3: AList.Columns[i].Width := AMin4;
+    else
+      AList.Columns[i].Width := 80;
+    end;
+    Inc(used, AList.Columns[i].Width);
+  end;
+  if (AGrowCol >= 0) and (AGrowCol < AList.Columns.Count) and (avail > used) then
+    AList.Columns[AGrowCol].Width := AList.Columns[AGrowCol].Width + (avail - used);
+  if Assigned(HeaderNumbers) then HeaderNumbers.Invalidate;
+  if Assigned(HeaderCode) then HeaderCode.Invalidate;
+  if Assigned(HeaderResources) then HeaderResources.Invalidate;
 end;
 
 procedure TMainForm.UpdateProjectVisuals;
@@ -1068,6 +1296,79 @@ procedure TMainForm.BtnClearLogClick(Sender: TObject);
 begin
   MemoLog.Lines.Clear;
   SetStatus('输出日志已清空');
+end;
+
+procedure TMainForm.ShowMenuItemAtButton(AItem: TMenuItem; AButton: TZButton);
+begin
+  if (AItem = nil) or (AButton = nil) or (MenuPopupPanel = nil) then Exit;
+  MenuPopupPanel.DarkTheme := FEditorDark;
+  MenuPopupPanel.ShowForMenu(AItem, AButton);
+end;
+
+procedure TMainForm.BtnMenuFileClick(Sender: TObject);
+begin
+  ShowMenuItemAtButton(MenuFile, BtnMenuFile);
+end;
+
+procedure TMainForm.BtnMenuScriptClick(Sender: TObject);
+begin
+  ShowMenuItemAtButton(MenuEdit, BtnMenuScript);
+end;
+
+procedure TMainForm.BtnMenuBuildClick(Sender: TObject);
+begin
+  ShowMenuItemAtButton(MenuCompile, BtnMenuBuild);
+end;
+
+procedure TMainForm.BtnMenuViewClick(Sender: TObject);
+begin
+  ShowMenuItemAtButton(MenuView, BtnMenuView);
+end;
+
+procedure TMainForm.BtnMenuHelpClick(Sender: TObject);
+begin
+  ShowMenuItemAtButton(MenuHelp, BtnMenuHelp);
+end;
+
+procedure TMainForm.BtnTabContextClick(Sender: TObject);
+begin
+  PageMain.ActivePage := TabContext;
+  RefreshTabButtons;
+  UpdateContextPreview;
+end;
+
+procedure TMainForm.BtnTabTaskClick(Sender: TObject);
+begin
+  PageMain.ActivePage := TabTask;
+  RefreshTabButtons;
+  UpdateTaskPreview;
+end;
+
+procedure TMainForm.BtnTabNumberClick(Sender: TObject);
+begin
+  PageMain.ActivePage := TabNumber;
+  RefreshTabButtons;
+  UpdateNumberPreview;
+end;
+
+procedure TMainForm.BtnTabCodeClick(Sender: TObject);
+begin
+  PageMain.ActivePage := TabCodeHouse;
+  RefreshTabButtons;
+  UpdateCodePreview;
+end;
+
+procedure TMainForm.BtnTabResourceClick(Sender: TObject);
+begin
+  PageMain.ActivePage := TabResource;
+  RefreshTabButtons;
+  UpdateResourcePreview;
+end;
+
+procedure TMainForm.BtnTabModuleClick(Sender: TObject);
+begin
+  PageMain.ActivePage := TabModule;
+  RefreshTabButtons;
 end;
 
 procedure TMainForm.MenuItemViewLightClick(Sender: TObject);
@@ -1794,78 +2095,157 @@ begin
   UpdateTaskPreview;
 end;
 
+procedure TMainForm.DrawZTreeItem(Sender: TCustomTreeView; Node: TTreeNode;
+  var DefaultDraw: Boolean; AIsTask: Boolean);
+var
+  P: TEditorPalette;
+  n: TV2Node;
+  t: TV2Task;
+  cls: string;
+  txtColor: TColor;
+  fstyle: TFontStyles;
+  row, expRect, selRect: TRect;
+  cx, cy, ix, iy, tx, ty: Integer;
+  isSel: Boolean;
+begin
+  DefaultDraw := False;
+  if (Sender = nil) or (Node = nil) then Exit;
+  P := MakeEditorPalette(FEditorDark);
+  txtColor := P.Text;
+  fstyle := [];
+  cls := '';
+  if not AIsTask then
+  begin
+    if (Node.Data <> nil) and (TObject(Node.Data) is TContextSel) then
+    begin
+      n := TContextSel(Node.Data).Node;
+      if n <> nil then
+      begin
+        cls := string(n.Cls);
+        if SameText(cls, 'Root') then
+        begin
+          txtColor := TypeClassColorEx(cls, FEditorDark);
+          fstyle := [fsBold];
+        end
+        else if SameText(cls, 'Interactive') then
+        begin
+          txtColor := TypeClassColorEx(cls, FEditorDark);
+          fstyle := [fsBold];
+        end
+        else if SameText(cls, 'InteractiveSub') then
+        begin
+          if n.UsesPopupJump then
+          begin
+            txtColor := P.Danger;
+            fstyle := [fsBold];
+          end
+          else if n.UsedPlanJump then
+          begin
+            txtColor := P.Info;
+            fstyle := [fsBold];
+          end
+          else
+            txtColor := TypeClassColorEx(cls, FEditorDark);
+        end
+        else if SameText(cls, 'Container') then
+        begin
+          txtColor := TypeClassColorEx(cls, FEditorDark);
+          fstyle := [fsBold];
+        end
+        else if SameText(cls, 'Introduce') then
+        begin
+          txtColor := TypeClassColorEx(cls, FEditorDark);
+          fstyle := [fsItalic];
+        end
+        else
+          txtColor := TypeClassColorEx(cls, FEditorDark);
+      end;
+    end;
+  end
+  else if (Node.Data <> nil) and (TObject(Node.Data) is TTaskSel) then
+  begin
+    t := TTaskSel(Node.Data).Task;
+    if t <> nil then
+    begin
+      cls := LclText(t.Cls);
+      if SameText(cls, '!Base') then
+      begin
+        txtColor := TaskAccentColor(False, FEditorDark);
+        fstyle := [fsBold];
+      end
+      else if Pos('CLOCK', UpperCase(cls)) > 0 then
+        txtColor := TaskAccentColor(True, FEditorDark);
+    end;
+  end;
+
+  Sender.Canvas.Brush.Style := bsSolid;
+  Sender.Canvas.Brush.Color := P.Bg;
+  row := Node.DisplayRect(False);
+  Sender.Canvas.FillRect(row);
+
+  isSel := Node.Selected or Node.MultiSelected;
+  if isSel then
+  begin
+    selRect := Rect(row.Left + 4, row.Top + 1, row.Right - 4, row.Bottom - 1);
+    if selRect.Right > Sender.ClientWidth - 4 then
+      selRect.Right := Sender.ClientWidth - 4;
+    if selRect.Right > selRect.Left + 4 then
+      DrawRoundedBox(Sender.Canvas, selRect, 6, P.AccentSoft, P.AccentSoft);
+  end;
+
+  if Node.HasChildren then
+  begin
+    expRect := Node.DisplayExpandSignRect;
+    if (expRect.Right > expRect.Left) and (expRect.Bottom > expRect.Top) then
+    begin
+      cx := (expRect.Left + expRect.Right) div 2;
+      cy := (expRect.Top + expRect.Bottom) div 2;
+      Sender.Canvas.Pen.Style := psSolid;
+      Sender.Canvas.Pen.Width := 1;
+      Sender.Canvas.Pen.Color := P.TextMuted;
+      if Node.Expanded then
+      begin
+        Sender.Canvas.MoveTo(cx - 4, cy - 2);
+        Sender.Canvas.LineTo(cx, cy + 2);
+        Sender.Canvas.LineTo(cx + 4, cy - 2);
+      end
+      else
+      begin
+        Sender.Canvas.MoveTo(cx - 2, cy - 4);
+        Sender.Canvas.LineTo(cx + 2, cy);
+        Sender.Canvas.LineTo(cx - 2, cy + 4);
+      end;
+    end;
+  end;
+
+  if (Sender.Images <> nil) and (Node.ImageIndex >= 0) and
+     (Node.ImageIndex < Sender.Images.Count) then
+  begin
+    ix := Node.DisplayIconLeft;
+    iy := row.Top + (row.Height - Sender.Images.Height) div 2;
+    Sender.Images.Draw(Sender.Canvas, ix, iy, Node.ImageIndex);
+  end;
+
+  Sender.Canvas.Font.Assign(Sender.Font);
+  Sender.Canvas.Font.Style := fstyle;
+  Sender.Canvas.Font.Color := txtColor;
+  Sender.Canvas.Brush.Style := bsClear;
+  tx := Node.DisplayTextLeft;
+  ty := row.Top + (row.Height - Sender.Canvas.TextHeight(Node.Text)) div 2;
+  if tx < 0 then tx := 0;
+  Sender.Canvas.TextOut(tx, ty, Node.Text);
+end;
+
 procedure TMainForm.ContextTreeCustomDraw(Sender: TCustomTreeView;
   Node: TTreeNode; State: TCustomDrawState; var DefaultDraw: Boolean);
-var
-  n: TV2Node;
-  cls: string;
-  P: TEditorPalette;
 begin
-  DefaultDraw := True;
-  if (Node = nil) or (Node.Data = nil) then Exit;
-  n := TContextSel(Node.Data).Node;
-  if n = nil then Exit;
-  P := MakeEditorPalette(FEditorDark);
-  Sender.Canvas.Font.Style := [];
-  Sender.Canvas.Font.Color := P.Text;
-  cls := string(n.Cls);
-  if SameText(cls, 'Root') then
-  begin
-    Sender.Canvas.Font.Color := TypeClassColor(cls);
-    Sender.Canvas.Font.Style := [fsBold];
-  end
-  else if SameText(cls, 'Interactive') then
-  begin
-    Sender.Canvas.Font.Color := TypeClassColor(cls);
-    Sender.Canvas.Font.Style := [fsBold];
-  end
-  else if SameText(cls, 'InteractiveSub') then
-  begin
-    if n.UsesPopupJump then
-    begin
-      Sender.Canvas.Font.Color := P.Danger;
-      Sender.Canvas.Font.Style := [fsBold];
-    end
-    else if n.UsedPlanJump then
-    begin
-      Sender.Canvas.Font.Color := P.Info;
-      Sender.Canvas.Font.Style := [fsBold];
-    end
-    else
-      Sender.Canvas.Font.Color := TypeClassColor(cls);
-  end
-  else if SameText(cls, 'Container') then
-  begin
-    Sender.Canvas.Font.Color := P.TextMuted;
-    Sender.Canvas.Font.Style := [fsBold];
-  end
-  else if SameText(cls, 'Introduce') then
-  begin
-    Sender.Canvas.Font.Color := TypeClassColor(cls);
-    Sender.Canvas.Font.Style := [fsItalic];
-  end;
+  DrawZTreeItem(Sender, Node, DefaultDraw, False);
 end;
 
 procedure TMainForm.TaskTreeCustomDraw(Sender: TCustomTreeView;
   Node: TTreeNode; State: TCustomDrawState; var DefaultDraw: Boolean);
-var
-  t: TV2Task;
-  P: TEditorPalette;
 begin
-  DefaultDraw := True;
-  if (Node = nil) or (Node.Data = nil) then Exit;
-  t := TTaskSel(Node.Data).Task;
-  if t = nil then Exit;
-  P := MakeEditorPalette(FEditorDark);
-  Sender.Canvas.Font.Style := [];
-  Sender.Canvas.Font.Color := P.Text;
-  if SameText(string(t.Cls), '!Base') then
-  begin
-    Sender.Canvas.Font.Color := RGBColor(13, 148, 136);
-    Sender.Canvas.Font.Style := [fsBold];
-  end
-  else if Pos('CLOCK', UpperCase(string(t.Cls))) > 0 then
-    Sender.Canvas.Font.Color := RGBColor(37, 99, 235);
+  DrawZTreeItem(Sender, Node, DefaultDraw, True);
 end;
 
 { ============================== list building ============================= }
