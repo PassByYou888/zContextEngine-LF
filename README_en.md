@@ -1,0 +1,114 @@
+# zContextEngine-LF
+
+A Z-framework reimplementation of a text-adventure / dialogue engine: **reusable engine library + v2 data projects + headless runner + CLI + MCP server + LCL GUI runner and editor**.
+
+The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each title generated 200+ Pascal units. The new model keeps the proven `Z.ContextEngine.*` core (nodes, interactive nodes, tasks, number modules, data engines) and replaces paxCompiler with **Z.PascalScript**, loading UTF-8 JSON projects or packed `.ctxpkg` packages in one generic runner.
+
+## Status
+
+- [x] Core engine units in `src/core/` with FPC 3.2.2 / Lazarus build and `tests/core_smoke`
+- [x] Legacy package loading probe and v2 JSON data model, packer, legacy migrator, and 5 migrated real samples
+- [x] Script host with Z.PascalScript; all 808 sample scripts compile and run
+- [x] Headless session layer + LCL GUI runner (`apps/zcontext-runner`)
+- [x] Editor core + LCL GUI editor (`apps/zcontext-editor`)
+- [x] Headless CLI (`info` / `play` / `validate` / `pack` / `version`)
+- [x] stdio MCP server (`initialize` / `ping` / `tools/list` / `tools/call`, 12 `context_*` tools)
+- [x] Self-contained `dep/CoreLibrary` + `dep/ScriptEngine` closure; `.lpi` files use repo-relative paths
+- [x] A Dark Room style button-loop demo (`demos/darkroom`) verified across CLI, MCP, GUI runner and editor
+- [x] Script text pipeline fixing Chinese literals, `const` strings, host boundaries, click `OnJump`, and script error logging
+- [x] License and compliance files: `LICENSE` (MIT for original work), `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `README_en.md`, `llms.txt`
+- [ ] Remote repository creation and push (pending repository name and push confirmation)
+
+## Repository layout
+
+- `src/core/` — `Z.ContextEngine.GameModule / Node / InteractiveNode / Task / NM_LIB / Interface_LIB` and callback context
+- `src/v2/` — v2 project model, JSON I/O, packer and legacy migrator
+- `src/script/` — Z.PascalScript host and legacy script rewriter
+- `src/runner/` — reusable headless `Z.ContextRunner.Session`
+- `src/editor/` — reusable editor core `Z.ContextEditor.Core`
+- `apps/zcontext-runner/` — LCL GUI runner (`.lfm + .pas`, light/dark themes, `--smoke`)
+- `apps/zcontext-editor/` — LCL GUI editor (`.lfm + .pas`, project tree, properties, script editor, validation, pack, preview, `--smoke`)
+- `tools/ctxmig/` — legacy migrator and packer
+- `tools/zcontext-cli/` — headless CLI
+- `tools/zcontext-mcp/` — stdio MCP JSON-RPC 2.0 server
+- `dep/` — self-contained FPC dependency closure with UTF-8 safe `Z.DFE.pas` and local encoding patches
+- `samples/v2/` — 5 migrated real legacy projects
+- `demos/darkroom/` — A Dark Room style button-loop demo project
+- `tests/` — core, package, v2, script, runner, editor and PascalScript probes
+- `docs/` — design notes, UI design, game design notes and real screenshots
+- `LICENSE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` — licensing and attribution
+
+## Quick start (Windows / Lazarus 4.x / FPC 3.2.2)
+
+Run from the repository root; replace `lazbuild` with your local path:
+
+```powershell
+lazbuild tools/zcontext-cli/zcontext_cli.lpi
+bin/zcontext_cli.exe version
+bin/zcontext_cli.exe info demos/darkroom
+bin/zcontext_cli.exe validate demos/darkroom
+bin/zcontext_cli.exe play demos/darkroom --steps=1
+bin/zcontext_cli.exe play demos/darkroom --steps=3
+bin/zcontext_cli.exe play demos/darkroom --steps=1 --choice=0 --save=out/darkroom.state
+bin/zcontext_cli.exe play demos/darkroom --load=out/darkroom.state --choice=1
+
+lazbuild apps/zcontext-runner/zcontext_runner.lpi
+bin/zcontext_runner.exe --smoke demos/darkroom --steps=20 --save=out/darkroom_runner.state --result=out/darkroom_runner.txt
+lazbuild apps/zcontext-editor/zcontext_editor.lpi
+bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
+lazbuild tools/zcontext-mcp/zcontext_mcp.lpi
+bin/zcontext_mcp.exe
+```
+
+## Verification summary
+
+- `script_smoke`: 6 projects compile with 0 errors (darkroom 4/4; wukong 225; jp 214; yeren 123; en 224; imbigboss 22)
+- `runner_smoke` and `editor_smoke`: PASS for darkroom and all 5 legacy samples
+- GUI runner smoke: `RESULT: PASS fails=0`; GUI editor smoke: `RESULT: PASS` with 0 validation errors
+- MCP JSONL replay: 7 requests, 7 single-line responses, Chinese scene/choices/values intact
+
+## Licensing and legal risk checklist (read before use)
+
+> Engineering self-assessment, not legal advice; no warranty of clean title.
+
+- Original code (`src/`, `apps/`, `tools/`, `tests/`, `demos/`, `samples/`, `docs/`, scripts and README) is released under the MIT License; see `LICENSE` and `LICENSES/MIT.txt`.
+- `dep/CoreLibrary` and `dep/ScriptEngine` are vendored Z-framework sources; original parts are MIT, embedded third-party parts keep their own licenses. See `THIRD_PARTY_NOTICES.md` and `LICENSES/`.
+- `dep/CoreLibrary/Z.Cipher.imp_TBlowfish.inc` is a Pascal port of mbed TLS Blowfish (Apache-2.0).
+- `dep/CoreLibrary/Z.MD5.pas` contains FastMD5 / MD5_Transform-x64 lineage (MPL-2.0 or LGPL-3.0-or-later); disclosed under LGPL-3.0-or-later. Current FPC builds use the pure Pascal fallback; binaries enabling the assembly path must comply with LGPL-3.0-or-later or MPL-2.0.
+- Residual source boundary: `Z.Cipher.imp_TSerpent.inc` and other AES-candidate reference implementations (MARS, Twofish, RC6) may reference public reference code without a separate license file inside the source; confirm upstream terms or replace with independent implementations before commercial distribution.
+- `Z.AES.pas` and `Z.Int128.pas` are clean-room implementations; no legacy EldoS / eStreamSoftware code remains. No paxCompiler, SynEdit, Graphics32 or legacy stylebook is included.
+- Software is provided "AS IS"; keep `LICENSE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` and source headers when redistributing.
+
+## Dependencies
+
+- Build: Lazarus 4.x / Free Pascal 3.2.2 with LCL (standard controls); all `.lpi` files are self-contained via `dep/`.
+- Runtime: no external runtime beyond the target platform Lazarus runtime; CLI and MCP are console executables.
+
+## Code statistics
+
+- `src`: 14 files, 13,946 lines; `apps`: 8 files, 4,820 lines; `tools`: 3 files, 1,334 lines; `tests`: 8 files, 1,559 lines; `demos`: 1 file, 375 lines; `samples`: 5 files, 73,169 lines of migrated project data; `dep`: 108 files, 177,084 lines.
+- AI regeneration rough estimate (not a quote): ~15k original lines ≈ 120k–180k tokens excluding sample JSON and `dep/`.
+
+## Demos and screenshots
+
+- **CLI**: `bin/zcontext_cli.exe info/play/validate/pack` with UTF-8 JSON and save/load.
+- **MCP**: `bin/zcontext_mcp.exe` over stdio with 12 `context_*` tools.
+- **LCL GUI runner**: `bin/zcontext_runner.exe`, light/dark themes, `--smoke`.
+- **LCL GUI editor**: `bin/zcontext_editor.exe`, tree/properties/script/validation/pack/preview, `--smoke`.
+- **Darkroom demo**: `demos/darkroom/`, single-button loop with fire decay, resources, tasks and stranger/road events.
+
+LCL GUI runner in light theme: loads a v2 text adventure project and shows story text, choices and state.
+
+![zcontext runner light](docs/screenshots/runner_light.png)
+
+LCL GUI runner in dark theme: the same project rendered with the dark theme.
+
+![zcontext runner dark](docs/screenshots/runner_dark.png)
+
+LCL GUI editor: project tree, node properties, script editing and validation panel.
+
+![zcontext editor light](docs/screenshots/editor_light.png)
+
+## About the author
+
+老张 (PassByYou888), author of the Z-framework open-source toolchain. GitHub: <https://github.com/PassByYou888>

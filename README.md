@@ -20,7 +20,8 @@
 - [x] 自包含依赖 M4-c：`dep/CoreLibrary` + `dep/ScriptEngine` 最小 FPC 源码闭包；全部 `.lpi` 改为仓库相对路径，不再引用本机外部依赖目录
 - [x] 小黑屋式演示工程（`demos/darkroom`）：单按钮生火循环、实时火势衰减、木材/食物资源、任务解锁与收留陌生人；CLI / MCP / LCL 运行器 / 编辑器全部多入口验证通过
 - [x] 脚本中文字面量修复：`ScriptRewriter` 输出 `#<codepoint>`，由 `Z.PascalScript.Syntax` 解码为系统 ANSI 字符串（含 `const` 常量），宿主边界统一转 UTF-8
-- [ ] 开源发布收尾（LICENSE / 仓库元数据 / 推送待确认）
+- [x] 授权合规与发布文档：`LICENSE`（MIT 原创 + 归属说明）、`THIRD_PARTY_NOTICES.md`、`LICENSES/`、`README_en.md`、`llms.txt`
+- [ ] 远端仓库创建与推送（待确认仓库名与推送指令）
 
 ## 目录
 
@@ -49,6 +50,8 @@
 - `docs/UI_DESIGN.md`：运行器与编辑器 UI 布局、点击路径、截图与 smoke 覆盖
 - `docs/GAME_DESIGN_NOTES.md`：《小黑屋 / A Dark Room》按钮循环、资源与粘性机制研究，以及映射到 v2 引擎的改造建议
 - `docs/screenshots/`：运行器与编辑器真实窗口截图
+- `LICENSE` / `THIRD_PARTY_NOTICES.md` / `LICENSES/`：MIT 原创许可、第三方归属声明与许可全文
+- `README_en.md` / `llms.txt`：英文说明与机器可读项目摘要
 
 ## 构建与使用（Windows / Lazarus 4.x / FPC 3.2.2）
 
@@ -107,6 +110,56 @@ bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
 
 > 全部 `.lpi` 的搜索路径均指向仓库内 `..\..\src`、`..\..\dep\CoreLibrary`、`..\..\dep\ScriptEngine`（`pmmake.pms` 已登记 GUI 工程规则）；在装有 Lazarus 4.x / FPC 3.2.2 的 Windows 机器上可直接克隆后离线构建，不再需要外部 CoreLibrary / Z.PascalScript 目录。
 
+## 授权与法律风险自评清单（使用前必读）
+
+> 本清单是工程自评，不是法律意见，不构成权利无瑕疵担保。
+
+- **原创部分许可**：`src/`、`apps/`、`tools/`、`tests/`、`demos/`、`samples/`、`docs/` 与构建脚本按 MIT License 发布，全文见 `LICENSE` 与 `LICENSES/MIT.txt`。
+- **随仓依赖**：`dep/CoreLibrary` 与 `dep/ScriptEngine` 是 Z 系上游源码副本，原创部分按 MIT，内嵌第三方组件保留各自许可，逐项见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/`。
+- **第三方组件**：`dep/CoreLibrary/Z.Cipher.imp_TBlowfish.inc` 为 mbed TLS Blowfish 移植（Apache-2.0）；`dep/CoreLibrary/Z.MD5.pas` 含 FastMD5 / MD5_Transform-x64 汇编来源（MPL-2.0 或 LGPL-3.0-or-later，本仓库按 LGPL-3.0-or-later 披露）。
+- **尚未完全清零的来源**：`Z.Cipher.imp_TSerpent.inc` 等 AES 候选算法参考实现提示尚无单独许可文本；商业发布前需向上游确认或替换为独立实现。
+- **已清除的来源**：旧 Delphi 编辑器中的 paxCompiler、SynEdit、Graphics32 源码与 9 MB 样式表均未进入本仓库；`Z.AES.pas` 与 `Z.Int128.pas` 已替换为洁净重写版本。
+- **无担保**：软件按“现状”提供；分发源码/二进制时请保留 `LICENSE`、`THIRD_PARTY_NOTICES.md`、`LICENSES/` 与源文件版权头。
+- **快速自评**：只本地运行 → 保留声明即可；要闭源分发二进制（尤其启用 MD5 汇编）→ 先确认 LGPL-3.0-or-later/MPL-2.0 义务；商业发布 → 先处理 Serpent/MARS/Twofish 残余来源提示；不接受任一风险 → 不要分发，或先完成替换。
+
 ## 许可
 
-待定（随重构完成补齐 LICENSE 与第三方声明；旧编辑器里的商业 paxCompiler 源码不会进入本仓库）。
+- 原创代码、样本、工具与文档：MIT License（Copyright (c) 2026 老张 / PassByYou888），见 `LICENSE`。
+- 第三方与随仓依赖：见 `THIRD_PARTY_NOTICES.md`、`LICENSES/README.md` 与 `dep/README.md`。
+
+## 项目依赖关系
+
+- **构建环境**：Lazarus 4.x / Free Pascal 3.2.2（Windows 已验证；LCL 标准控件），仓库内 `.lpi` 全部使用相对路径。
+- **随仓依赖**：`dep/CoreLibrary` 与 `dep/ScriptEngine`，克隆后可离线编译，不依赖外部 CoreLibrary / Z.PascalScript 目录。
+- **外部运行依赖**：无（GUI 需要目标平台 Lazarus LCL 运行时；CLI/MCP 为控制台程序）。
+- **相关项目**：Z 系开源工具链（`zpascal.net` 展示的 Z 系项目）；本项目与其无强制代码依赖，可独立使用。
+
+## 技术与代码统计
+
+- **技术体系**：Free Pascal / Object Pascal + Lazarus LCL（`.lfm + .pas` 成对 UI）+ Z.PascalScript 脚本宿主 + JSON v2 数据格式 + DFE 二进制包 + stdio MCP（JSON-RPC 2.0）。
+- **代码量（当前工作树统计）**：`src` 14 文件 13,946 行；`apps` 8 文件 4,820 行；`tools` 3 文件 1,334 行；`tests` 8 文件 1,559 行；`demos` 1 文件 375 行；`samples` 5 文件 73,169 行（旧作品迁移数据）；`dep` 108 文件 177,084 行（随仓依赖闭包）。
+- **AI 重生成成本假设估算（仅估算）**：原创源码/工具/测试约 1.5 万行，按每行 8~12 tokens 粗估约 12~18 万 tokens；不含旧作品样本 JSON 与 `dep` 依赖闭包。
+
+## Demo 列表与运行截图
+
+- **CLI 运行器**：`bin/zcontext_cli.exe info/validate/play/pack`，支持 v2 工程与 `.ctxpkg`，UTF-8 JSON 输出与存读档。
+- **MCP stdio 服务**：`bin/zcontext_mcp.exe`，12 个 `context_*` 工具，支持 `initialize` / `ping` / `tools/list` / `tools/call`。
+- **LCL GUI 运行器**：`bin/zcontext_runner.exe`，浅/深色主题，`--smoke` 自动验证；见下方实机截图。
+- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，工程树/属性/脚本/校验/打包/预览，`--smoke` 自动验证；见下方实机截图。
+- **小黑屋式演示工程**：`demos/darkroom/`，生火 → 添柴 / 收留陌生人 → 尘路探索，CLI / MCP / GUI 全入口验证。
+
+LCL GUI 运行器浅色主题：加载 v2 文本冒险工程并展示正文、选项与状态。
+
+![zcontext runner light](docs/screenshots/runner_light.png)
+
+LCL GUI 运行器深色主题：同一工程在深色主题下的运行界面。
+
+![zcontext runner dark](docs/screenshots/runner_dark.png)
+
+LCL GUI 编辑器：工程树、节点属性、脚本编辑与结构校验界面。
+
+![zcontext editor light](docs/screenshots/editor_light.png)
+
+## 关于作者
+
+老张（PassByYou888），Z 系开源工具链作者。GitHub：<https://github.com/PassByYou888>

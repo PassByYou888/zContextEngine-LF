@@ -1,0 +1,95 @@
+# zContextEngine-LF
+
+> Machine-readable project summary for LLM agents.
+
+## Summary
+
+zContextEngine-LF is a Z-framework text-adventure / dialogue engine rebuilt with Free Pascal / Lazarus. It separates reusable engine code, UTF-8 v2 data projects, a Z.PascalScript host, a headless session layer, a CLI, an MCP stdio server, and LCL GUI runner/editor applications. It originated from a legacy Delphi TextGame project whose commercial script compiler and per-title generated Pascal projects are intentionally not included.
+
+## Key facts
+
+- Repository: `PassByYou888/zContextEngine-LF` (local development; remote push pending)
+- Language/toolchain: Object Pascal, FPC 3.2.2, Lazarus 4.x LCL; Windows verified
+- Data formats: v2 UTF-8 JSON project (`project.json` + `resources/`) and packed `.ctxpkg`
+- Script runtime: Z.PascalScript with a legacy script rewriter and host bridge
+- UI: LCL `.lfm + .pas` pairs (standard controls), light/dark runner themes
+- Samples: 5 migrated legacy projects; total 808 scripts compile with 0 errors
+- Demo: `demos/darkroom/` A Dark Room style single-button resource loop
+
+## Capabilities
+
+- Node / interactive-node / task / number module engine
+- v2 project model, validation, packing and legacy migration
+- Headless session with scene, choices, numbers, tasks, log, save/load
+- CLI commands: `info`, `play`, `validate`, `pack`, `version`
+- MCP stdio server with 12 `context_*` tools (JSON-RPC 2.0 single-line messages)
+- LCL GUI runner and editor with `--smoke` automation
+- Script text pipeline for UTF-8 literals, `#<codepoint>` decoding, Chinese `const` strings and host boundary conversion
+
+## Quick start
+
+```powershell
+lazbuild tools/zcontext-cli/zcontext_cli.lpi
+bin/zcontext_cli.exe info demos/darkroom
+bin/zcontext_cli.exe play demos/darkroom --steps=3
+lazbuild apps/zcontext-runner/zcontext_runner.lpi
+bin/zcontext_runner.exe --smoke demos/darkroom --steps=20 --result=out/darkroom_runner.txt
+lazbuild apps/zcontext-editor/zcontext_editor.lpi
+bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
+lazbuild tools/zcontext-mcp/zcontext_mcp.lpi
+bin/zcontext_mcp.exe
+```
+
+## API / unit map
+
+- `Z.ContextEngine.GameModule / Node / InteractiveNode / Task / NM_LIB / Interface_LIB` (`src/core/`)
+- `Z.ContextEngine.V2` and `Z.ContextEngine.V2.Legacy` (`src/v2/`)
+- `Z.ContextEngine.ScriptHost`, `Z.ContextEngine.ScriptRewriter` (`src/script/`)
+- `Z.ContextRunner.Session` (`src/runner/`)
+- `Z.ContextEditor.Core` (`src/editor/`)
+- `tools/zcontext-cli/zcontext_cli.lpr`, `tools/zcontext-mcp/zcontext_mcp.lpr`, `tools/ctxmig/`
+- `apps/zcontext-runner/`, `apps/zcontext-editor/`
+
+## Repository index
+
+- `src/` — engine, v2 data model, script host, runner session, editor core
+- `apps/` — LCL GUI runner and editor
+- `tools/` — CLI, MCP server, migrator/packer
+- `dep/CoreLibrary`, `dep/ScriptEngine` — self-contained FPC dependency closure
+- `samples/v2/` — 5 migrated legacy projects
+- `demos/darkroom/` — button-loop demo project
+- `tests/` — core, package, v2, script, runner, editor, zps probes
+- `docs/` — design, UI, game design notes and screenshots
+- `LICENSE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` — licensing and attribution
+
+## Demos / screenshots
+
+- CLI, MCP, LCL runner (`runner_light.png`, `runner_dark.png`), LCL editor (`editor_light.png`), darkroom demo.
+- Screenshots live in `docs/screenshots/` and are embedded in `README.md` / `README_en.md`.
+
+## Verification
+
+- `script_smoke`: all 6 projects compile with `errors=0` (darkroom 4, wukong 225, jp 214, yeren 123, en 224, imbigboss 22)
+- `runner_smoke` / `editor_smoke`: PASS for 6 projects
+- GUI runner `--smoke`: `RESULT: PASS fails=0`; GUI editor `--smoke`: `RESULT: PASS` with 0 errors
+- MCP JSONL replay: 7/7 responses parsed, UTF-8 Chinese intact
+- Privacy scan and Markdown layout scan: 0 violations
+
+## Limits
+
+- Only Windows FPC/Lazarus build is verified in this round; Linux/macOS builds are not yet tested.
+- Old editor capabilities not yet rewritten: translation workbench, Code House, visual stylebook, legacy script round-trip beyond the migrator scope.
+- Shipping samples cover 5 migrated titles; additional legacy titles and script rewrites remain follow-up work.
+- Licensing: original work MIT; vendored dependencies include Apache-2.0 and LGPL-3.0-or-later / MPL-2.0 components, and AES-candidate reference code has residual license uncertainty — see `THIRD_PARTY_NOTICES.md`.
+
+## Related projects
+
+Z-framework open-source toolchain (see <https://zpascal.net>); no mandatory code dependency, usable standalone.
+
+## License
+
+MIT for original code (Copyright (c) 2026 老张 / PassByYou888); third-party and vendored components retain their own licenses. See `LICENSE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/`.
+
+## Keywords
+
+pascal, object-pascal, fpc, lazarus, lcl, text-adventure, dialogue-engine, game-engine, context-engine, pascal-script, mcp, json-rpc, cli, z-framework, dark-room-demo
