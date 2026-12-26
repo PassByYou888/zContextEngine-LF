@@ -1,0 +1,16 @@
+# build outputs
+tests/**/lib/
+tests/**/*.exe
+*.ppu
+*.o
+*.dcu
+*.or
+*.lps
+*.compiled
+*.bak
+# local probe output
+tests/package_probe/probe_out.txt
+# legacy DLLs / Delphi temp
+*.identcache
+*.stat
+__history/
