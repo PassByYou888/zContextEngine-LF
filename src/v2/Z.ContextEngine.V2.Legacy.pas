@@ -1,6 +1,6 @@
 unit Z.ContextEngine.V2.Legacy;
 
-{ Legacy TextGame project (Z:\temp3 "TextGame Project") -> v2 project importer.
+{ Legacy TextGame project -> v2 project importer.
 
   Reads the old editor tree (INI-style TSectionTextData node files + .number /
   .task DFE streams + .moduleinfo + Resource/) and emits a v2 TV2Project.
@@ -29,6 +29,7 @@ type
     NumberCount: Integer;
     NumberScriptCount: Integer;
     ResourceCount: Integer;
+    ScriptUnitCount: Integer;
     ConvertedFromGbk: Integer;
     Warnings: TStringList;
   end;
@@ -384,6 +385,7 @@ type
     function ReadTasksDfe(const fn: UTF8String; P: TV2Project): Boolean;
     procedure ReadModuleInfo(const fn: UTF8String; P: TV2Project);
     procedure ReadResources(const LegacyDir, OutDir: UTF8String; P: TV2Project);
+    procedure ReadScriptUnits(const LegacyDir: UTF8String; P: TV2Project);
   end;
 
 constructor TImporter.Create;
@@ -747,6 +749,52 @@ begin
   end;
 end;
 
+procedure TImporter.ReadScriptUnits(const LegacyDir: UTF8String; P: TV2Project);
+var
+  sr: TSearchRec;
+  names: TStringList;
+  i: Integer;
+  fn: UTF8String;
+  text: UTF8String;
+  converted: Boolean;
+  su: TV2ScriptUnit;
+begin
+  while P.ScriptUnits.Count > 0 do
+  begin
+    TV2ScriptUnit(P.ScriptUnits[0]).Free;
+    P.ScriptUnits.Delete(0);
+  end;
+  names := TStringList.Create;
+  try
+    if FindFirst(JoinPath(LegacyDir, '*.pas'), faAnyFile, sr) = 0 then
+    begin
+      repeat
+        if (sr.Name = '.') or (sr.Name = '..') then
+          Continue;
+        if (sr.Attr and faDirectory) <> 0 then
+          Continue;
+        names.Add(UTF8String(sr.Name));
+      until FindNext(sr) <> 0;
+      FindClose(sr);
+    end;
+    SortListBytes(names);
+    for i := 0 to names.Count - 1 do
+    begin
+      fn := JoinPath(LegacyDir, UTF8String(names[i]));
+      text := DecodeLegacyText(ReadFileBytes(fn), converted);
+      if converted then
+        Inc(Stats.ConvertedFromGbk);
+      su := TV2ScriptUnit.Create;
+      su.Name := UTF8String(ChangeFileExt(string(names[i]), ''));
+      su.Source.Text := string(text);
+      P.ScriptUnits.Add(su);
+      Inc(Stats.ScriptUnitCount);
+    end;
+  finally
+    names.Free;
+  end;
+end;
+
 procedure TImporter.ReadResources(const LegacyDir, OutDir: UTF8String; P: TV2Project);
 var
   srcDir, dstDir, src, dst: UTF8String;
@@ -887,6 +935,7 @@ begin
         imp.Warn('missing .task file');
 
       imp.ReadResources(dir, OutDir, Result);
+      imp.ReadScriptUnits(dir, Result);
 
       // keep a copy of stats; caller must call FreeLegacyStats
       Stats := imp.Stats;

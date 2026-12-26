@@ -44,6 +44,14 @@ type
     function Clone: TV2Script;
   end;
 
+  TV2ScriptUnit = class
+  public
+    Name: UTF8String;
+    Source: TStringList;
+    constructor Create;
+    destructor Destroy; override;
+  end;
+
   TV2Node = class
   public
     ID: Integer;
@@ -133,6 +141,7 @@ type
     TaskRoot: TV2Task;
     Numbers: TList; // of TV2Number
     ResourceNames: TStringList; // sorted file names inside resources/
+    ScriptUnits: TList; // of TV2ScriptUnit - legacy project script library units (*.pas)
     constructor Create;
     destructor Destroy; override;
     function AddNumber: TV2Number;
@@ -796,7 +805,20 @@ begin
   ScriptFromJson(N.Script, JsonObj(O, 'script'));
 end;
 
-{ ================================ TV2Project =============================== }
+{ =============================== TV2Project =============================== }
+
+constructor TV2ScriptUnit.Create;
+begin
+  inherited Create;
+  Name := '';
+  Source := TStringList.Create;
+end;
+
+destructor TV2ScriptUnit.Destroy;
+begin
+  Source.Free;
+  inherited Destroy;
+end;
 
 constructor TV2Project.Create;
 begin
@@ -813,6 +835,7 @@ begin
   TaskRoot := TV2Task.Create('!Base', 0);
   Numbers := TList.Create;
   ResourceNames := TStringList.Create;
+  ScriptUnits := TList.Create;
 end;
 
 destructor TV2Project.Destroy;
@@ -828,6 +851,12 @@ begin
   end;
   Numbers.Free;
   ResourceNames.Free;
+  while ScriptUnits.Count > 0 do
+  begin
+    TV2ScriptUnit(ScriptUnits[0]).Free;
+    ScriptUnits.Delete(0);
+  end;
+  ScriptUnits.Free;
   inherited Destroy;
 end;
 
@@ -888,6 +917,16 @@ begin
 
     rootObj.Add('resources', StringsToJsonArray(ResourceNames));
 
+    arr := TJSONArray.Create;
+    for i := 0 to ScriptUnits.Count - 1 do
+    begin
+      meta := TJSONObject.Create;
+      meta.Add('name', TJSONString.Create(TV2ScriptUnit(ScriptUnits[i]).Name));
+      meta.Add('source', StringsToJsonArray(TV2ScriptUnit(ScriptUnits[i]).Source));
+      arr.Add(meta);
+    end;
+    rootObj.Add('scriptUnits', arr);
+
     s := rootObj.FormatJSON(DefaultFormat, 2);
   finally
     rootObj.Free;
@@ -919,7 +958,7 @@ var
   i: Integer;
   n: TV2Number;
   numObj: TJSONObject;
-  names: TStringList;
+  su: TV2ScriptUnit;
 begin
   j := GetJSON(s);
   if j = nil then
@@ -969,6 +1008,24 @@ begin
 
     ResourceNames.Clear;
     JsonArrToStrings(JsonArr(rootObj, 'resources'), ResourceNames);
+
+    while ScriptUnits.Count > 0 do
+    begin
+      TV2ScriptUnit(ScriptUnits[0]).Free;
+      ScriptUnits.Delete(0);
+    end;
+    arr := JsonArr(rootObj, 'scriptUnits');
+    if arr <> nil then
+      for i := 0 to arr.Count - 1 do
+      begin
+        if arr.Items[i].JSONType <> jtObject then
+          Continue;
+        numObj := TJSONObject(arr.Items[i]);
+        su := TV2ScriptUnit.Create;
+        su.Name := JsonStr(numObj, 'name', '');
+        JsonArrToStrings(JsonArr(numObj, 'source'), su.Source);
+        ScriptUnits.Add(su);
+      end;
   finally
     j.Free;
   end;

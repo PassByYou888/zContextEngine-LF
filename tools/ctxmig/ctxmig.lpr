@@ -50,7 +50,7 @@ begin
     try
       rep.Add('schema=' + string(V2_SCHEMA_NAME));
       rep.Add('schemaVersion=' + IntToStr(V2_SCHEMA_VERSION));
-      rep.Add('legacyDir=' + LegacyDir);
+      rep.Add('legacyDir=' + ExtractFileName(ExcludeTrailingPathDelimiter(LegacyDir)));
       rep.Add('title=' + string(P.Title));
       rep.Add('stateFilePrefix=' + string(P.StateFilePrefix));
       rep.Add('author=' + string(P.Author));
@@ -65,6 +65,7 @@ begin
       rep.Add('numbers=' + IntToStr(Stats.NumberCount));
       rep.Add('numberScripts=' + IntToStr(Stats.NumberScriptCount));
       rep.Add('resources=' + IntToStr(Stats.ResourceCount));
+      rep.Add('scriptUnits=' + IntToStr(Stats.ScriptUnitCount));
       rep.Add('convertedFromGbk=' + IntToStr(Stats.ConvertedFromGbk));
       rep.Add('warnings=' + IntToStr(Stats.Warnings.Count));
       for i := 0 to Stats.Warnings.Count - 1 do
