@@ -9,7 +9,9 @@
 - [x] 核心库 `Z.ContextEngine.*` 6 个单元引入仓库 `src/core/`
 - [x] FPC 3.2.2 / Lazarus 编译验证（`tests/core_smoke`）
 - [x] 旧编辑器生成的游戏包（`C_GamePackageBuffer`）可直接被 FPC 版核心引擎加载（`tests/package_probe`，样本：悟空与牛魔王）
-- [ ] 新数据格式（v2，带脚本）与旧工程迁移器
+- [x] 新数据格式 v2（`src/v2/Z.ContextEngine.V2.pas`，UTF-8 JSON 工程 + 打包器）+ 旧工程迁移器（`tools/ctxmig`）
+- [x] 5 个真实旧作品迁移 → 打包 → 运行核心加载，与旧包全量指纹逐项一致（`tests/v2_verify` + `samples/v2`）
+- [x] 核心 `ManualMacro` 改为 UTF-8 / 字节透明（不再依赖系统 ANSI 代码页；旧 GBK 包与 v2 UTF-8 包都能正确展开）
 - [ ] 脚本宿主（Z.PascalScript 取代 paxCompiler）
 - [ ] 通用运行器（Lazarus/FPC）
 - [ ] 编辑器（Lazarus/FPC）
@@ -19,15 +21,26 @@
 
 - `src/core/`：`Z.ContextEngine.GameModule / Node / InteractiveNode / Task / NM_LIB / Interface_LIB`
 - `src/Z.Define.inc`：Z 系编译开关头（与核心库配套）
+- `src/v2/`：v2 数据模型 + JSON 读写 + 打包器（`Z.ContextEngine.V2.pas`）、旧工程迁移器（`Z.ContextEngine.V2.Legacy.pas`）
+- `tools/ctxmig/`：命令行工具：`migrate`（旧工程→v2 工程）/ `pack`（v2 工程→`.ctxpkg`）/ `info` / `legacy-info`
+- `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
-- `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 `wukong.pkg` 样本）
-- `docs/DESIGN.md`：重构设计说明
+- `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 6 个 `.pkg` 样本）
+- `tests/v2_verify/`：v2 包加载 + 与旧包全字段指纹比对
+- `docs/DESIGN.md`：重构设计说明与 v2 数据格式
 
-## 构建（Windows / Lazarus 4.x / FPC 3.2.2）
+## 构建与使用（Windows / Lazarus 4.x / FPC 3.2.2）
 
 ```powershell
-& 'C:\lazarus\lazbuild.exe' --build-all R:\zContextEngine-LF\tests\core_smoke\core_smoke.lpi
-R:\zContextEngine-LF\tests\core_smoke\core_smoke.exe
+# 1) 编译迁移/打包工具
+& 'C:\lazarus\lazbuild.exe' R:\zContextEngine-LF\tools\ctxmig\ctxmig.lpi
+# 2) 旧工程 -> v2 工程（project.json + resources/ + migration-report.txt）
+R:\zContextEngine-LF\tools\ctxmig\ctxmig.exe migrate 'Z:\temp3\TextGame Project\西游记之水帘洞篇 - 新版' R:\zContextEngine-LF\out\wukong
+# 3) v2 工程 -> 运行包（核心 TContextInterfaceDataEngine 可直接加载）
+R:\zContextEngine-LF\tools\ctxmig\ctxmig.exe pack R:\zContextEngine-LF\out\wukong R:\zContextEngine-LF\out\wukong\v2.ctxpkg
+# 4) 校验（可选：与旧编辑器编译的 .pkg 逐项比对）
+& 'C:\lazarus\lazbuild.exe' R:\zContextEngine-LF\tests\v2_verify\v2_verify.lpi
+R:\zContextEngine-LF\tests\v2_verify\v2_verify.exe R:\zContextEngine-LF\out\wukong\v2.ctxpkg R:\zContextEngine-LF\tests\package_probe\samples\悟空与牛魔王.pkg
 ```
 
 > 目前 lpi 的搜索路径指向本机 CoreLibrary 验证副本；自包含 `dep/` 与 `pmmake.pms` 将随后补齐。

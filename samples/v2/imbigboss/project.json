@@ -1,0 +1,1665 @@
+﻿{
+  "schema" : "zcontext-v2",
+  "schemaVersion" : 2,
+  "meta" : {
+    "title" : "我是大老板中文版",
+    "stateFilePrefix" : "imbigboss_cn",
+    "author" : "细雨纷飞",
+    "web" : "",
+    "welcome" : [
+      "游戏介绍：",
+      "",
+      "从小职员到大老板的传奇人生",
+      "",
+      "create by,600585"
+    ]
+  },
+  "license" : {
+    "activated" : false,
+    "title" : "",
+    "text" : [
+    ]
+  },
+  "root" : {
+    "id" : 0,
+    "class" : "Root",
+    "text" : "Root",
+    "entry" : "0:3",
+    "children" : [
+      {
+        "id" : 3,
+        "class" : "Interactive",
+        "text" : "序章",
+        "visibledTitle" : false,
+        "originText" : [
+          "选择观看序章 or 跳过章节"
+        ],
+        "printTriggerInfo" : true,
+        "activeOriginTextIndex" : -1,
+        "originTextTable" : [
+        ],
+        "script" : {
+          "active" : true,
+          "style" : "pascal",
+          "code" : [
+            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game;",
+            "",
+            "var Node : TContextEngineInteractiveNode;",
+            "",
+            "procedure InHere;",
+            "begin",
+            "Game.InterfaceEngine.SetFeelEnviroments;",
+            "end;",
+            "",
+            "procedure OutHere;",
+            "begin",
+            "end;",
+            "",
+            "procedure OnDestroy;",
+            "begin",
+            "end;",
+            "",
+            "procedure Loaded;",
+            "begin",
+            "// place init code here",
+            "Node := TContextEngineInteractiveNode(Instance.Data);",
+            "end;",
+            "",
+            "",
+            "procedure Progress(deltaTime : Double);",
+            "begin",
+            "end;",
+            "",
+            "begin",
+            "end."
+          ]
+        },
+        "children" : [
+          {
+            "id" : 1,
+            "class" : "InteractiveSub",
+            "text" : "开始序章",
+            "usesPopupJump" : false,
+            "jump" : "0:3:1:1",
+            "visible" : true,
+            "detail" : "",
+            "usedPlanJump" : false,
+            "planJumpTable" : [
+            ],
+            "activePlanIndex" : -1,
+            "noVisibleTimeCanShowEffect" : false,
+            "linkTaskProgress" : -1,
+            "children" : [
+              {
+                "id" : 1,
+                "class" : "Interactive",
+                "text" : "自我介绍-序章",
+                "visibledTitle" : false,
+                "originText" : [
+                  "从前，我是一名小职员，兢兢业业工作着，月薪3838",
+                  "",
+                  "并且，没房没车没老婆。。。。。。"
+                ],
+                "printTriggerInfo" : true,
+                "activeOriginTextIndex" : -1,
+                "originTextTable" : [
+                ],
+                "children" : [
+                  {
+                    "id" : 1,
+                    "class" : "InteractiveSub",
+                    "text" : "最要命的",
+                    "usesPopupJump" : false,
+                    "jump" : "0:3:1:1:1:1",
+                    "visible" : true,
+                    "detail" : "",
+                    "usedPlanJump" : false,
+                    "planJumpTable" : [
+                    ],
+                    "activePlanIndex" : -1,
+                    "noVisibleTimeCanShowEffect" : false,
+                    "linkTaskProgress" : -1,
+                    "children" : [
+                      {
+                        "id" : 1,
+                        "class" : "Interactive",
+                        "text" : "被逼加班",
+                        "visibledTitle" : false,
+                        "originText" : [
+                          "每天被逼加班到10点，并且周六周日照常上班"
+                        ],
+                        "printTriggerInfo" : true,
+                        "activeOriginTextIndex" : -1,
+                        "originTextTable" : [
+                        ],
+                        "children" : [
+                          {
+                            "id" : 2,
+                            "class" : "InteractiveSub",
+                            "text" : "毫无人生乐趣",
+                            "usesPopupJump" : false,
+                            "jump" : "0:3:1:1:1:1:2:1",
+                            "visible" : true,
+                            "detail" : "",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "children" : [
+                              {
+                                "id" : 1,
+                                "class" : "Interactive",
+                                "text" : "摆脱厄运",
+                                "visibledTitle" : false,
+                                "originText" : [
+                                  "日复一日，年复一年。。。。",
+                                  "穷困潦倒犹如厄运。。。。。"
+                                ],
+                                "printTriggerInfo" : true,
+                                "activeOriginTextIndex" : -1,
+                                "originTextTable" : [
+                                ],
+                                "children" : [
+                                  {
+                                    "id" : 1,
+                                    "class" : "InteractiveSub",
+                                    "text" : "我要摆脱厄运",
+                                    "usesPopupJump" : false,
+                                    "jump" : "0:3:1:1:1:1:2:1:1:1",
+                                    "visible" : true,
+                                    "detail" : "",
+                                    "usedPlanJump" : false,
+                                    "planJumpTable" : [
+                                    ],
+                                    "activePlanIndex" : -1,
+                                    "noVisibleTimeCanShowEffect" : false,
+                                    "linkTaskProgress" : -1,
+                                    "children" : [
+                                      {
+                                        "id" : 1,
+                                        "class" : "Interactive",
+                                        "text" : "立志",
+                                        "visibledTitle" : false,
+                                        "originText" : [
+                                          "于是，我立志要成为一名大老板"
+                                        ],
+                                        "printTriggerInfo" : true,
+                                        "activeOriginTextIndex" : -1,
+                                        "originTextTable" : [
+                                        ],
+                                        "children" : [
+                                          {
+                                            "id" : 1,
+                                            "class" : "InteractiveSub",
+                                            "text" : "开始奋斗",
+                                            "expanded" : false,
+                                            "usesPopupJump" : false,
+                                            "jump" : "0:2",
+                                            "visible" : true,
+                                            "detail" : "完成序章",
+                                            "usedPlanJump" : false,
+                                            "planJumpTable" : [
+                                            ],
+                                            "activePlanIndex" : -1,
+                                            "noVisibleTimeCanShowEffect" : false,
+                                            "linkTaskProgress" : -1,
+                                            "children" : [
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id" : 2,
+            "class" : "InteractiveSub",
+            "text" : "开始奋斗",
+            "expanded" : false,
+            "usesPopupJump" : false,
+            "jump" : "0:2",
+            "visible" : true,
+            "detail" : "完成序章",
+            "usedPlanJump" : false,
+            "planJumpTable" : [
+            ],
+            "activePlanIndex" : -1,
+            "noVisibleTimeCanShowEffect" : false,
+            "linkTaskProgress" : -1,
+            "children" : [
+            ]
+          }
+        ]
+      },
+      {
+        "id" : 2,
+        "class" : "Interactive",
+        "text" : "主线",
+        "visibledTitle" : false,
+        "originText" : [
+          "我的终极目标是存款达到1亿"
+        ],
+        "printTriggerInfo" : false,
+        "activeOriginTextIndex" : -1,
+        "originTextTable" : [
+        ],
+        "children" : [
+          {
+            "id" : 1,
+            "class" : "InteractiveSub",
+            "text" : "然后",
+            "expanded" : false,
+            "usesPopupJump" : false,
+            "jump" : "0:1",
+            "visible" : true,
+            "detail" : "",
+            "usedPlanJump" : false,
+            "planJumpTable" : [
+            ],
+            "activePlanIndex" : -1,
+            "noVisibleTimeCanShowEffect" : false,
+            "linkTaskProgress" : -1,
+            "script" : {
+              "active" : true,
+              "style" : "pascal",
+              "code" : [
+                "uses Bytecode, DataFrameEngine, ContextEngine, System, Game, BigBoss;",
+                "",
+                "var Node : TContextEngineInteractiveSubNode;",
+                "",
+                "procedure OnVisible;",
+                "begin",
+                "end;",
+                "",
+                "procedure OnJump;",
+                "begin",
+                "Game.InterfaceEngine.TaskOpenInfo := False;",
+                "Game.InterfaceEngine.TaskFinishInfo := False;",
+                "",
+                "Game.NM_GameStartTime.AsDouble:=Now;",
+                "Game.NM_GameCalcTime.AsDouble:=Game.NM_GameStartTime.AsDouble;",
+                "",
+                "UsedGameTime(0);",
+                "",
+                "Game.InterfaceEngine.OpenNumber(Game.NM_MyWeight, True);",
+                "Game.InterfaceEngine.OpenNumber(Game.NM_NowYear, True);",
+                "Game.InterfaceEngine.OpenNumber(Game.NM_NowDate, False);",
+                "Game.InterfaceEngine.OpenNumber(Game.NM_NowTime, False);",
+                "",
+                "Game.InterfaceEngine.OpenNumber(Game.NM_daikuan, True);",
+                "Game.InterfaceEngine.OpenNumber(Game.NM_Money, True);",
+                "",
+                "Game.T_GameTime.Open;",
+                "",
+                "Game.InterfaceEngine.SetFeelEnviroments;",
+                "end;",
+                "",
+                "procedure OnDestroy;",
+                "begin",
+                "end;",
+                "",
+                "procedure Loaded;",
+                "begin",
+                "// place init code here",
+                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                "end;",
+                "",
+                "",
+                "procedure Progress(deltaTime : Double);",
+                "begin",
+                "end;",
+                "",
+                "begin",
+                "end."
+              ]
+            },
+            "children" : [
+            ]
+          }
+        ]
+      },
+      {
+        "id" : 1,
+        "class" : "Interactive",
+        "text" : "主菜单",
+        "visibledTitle" : false,
+        "originText" : [
+          "现在你想怎么做？"
+        ],
+        "printTriggerInfo" : false,
+        "activeOriginTextIndex" : -1,
+        "originTextTable" : [
+        ],
+        "script" : {
+          "active" : true,
+          "style" : "pascal",
+          "code" : [
+            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game;",
+            "",
+            "var Node : TContextEngineInteractiveNode;",
+            "",
+            "procedure InHere;",
+            "begin",
+            "end;",
+            "",
+            "procedure OutHere;",
+            "begin",
+            "end;",
+            "",
+            "procedure OnDestroy;",
+            "begin",
+            "end;",
+            "",
+            "procedure Loaded;",
+            "begin",
+            "// place init code here",
+            "Node := TContextEngineInteractiveNode(Instance.Data);",
+            "end;",
+            "",
+            "",
+            "procedure Progress(deltaTime : Double);",
+            "begin",
+            "end;",
+            "",
+            "begin",
+            "end."
+          ]
+        },
+        "children" : [
+          {
+            "id" : 1,
+            "class" : "Introduce",
+            "text" : "Introduce",
+            "expanded" : false,
+            "introduceNode" : "0:5",
+            "children" : [
+            ]
+          }
+        ]
+      },
+      {
+        "id" : 5,
+        "class" : "Container",
+        "text" : "主菜单引导",
+        "children" : [
+          {
+            "id" : 2,
+            "class" : "InteractiveSub",
+            "text" : "时间机器",
+            "usesPopupJump" : true,
+            "jump" : "0:5:2:3",
+            "visible" : true,
+            "detail" : "时间只能前进不能倒退",
+            "usedPlanJump" : false,
+            "planJumpTable" : [
+            ],
+            "activePlanIndex" : -1,
+            "noVisibleTimeCanShowEffect" : false,
+            "linkTaskProgress" : -1,
+            "children" : [
+              {
+                "id" : 3,
+                "class" : "Interactive",
+                "text" : "时间机器",
+                "visibledTitle" : false,
+                "originText" : [
+                ],
+                "printTriggerInfo" : false,
+                "activeOriginTextIndex" : -1,
+                "originTextTable" : [
+                ],
+                "children" : [
+                  {
+                    "id" : 1,
+                    "class" : "InteractiveSub",
+                    "text" : "时间流逝",
+                    "usesPopupJump" : false,
+                    "jump" : "0:5:2:3:1:1",
+                    "visible" : true,
+                    "detail" : "调节时间速率",
+                    "usedPlanJump" : false,
+                    "planJumpTable" : [
+                    ],
+                    "activePlanIndex" : -1,
+                    "noVisibleTimeCanShowEffect" : false,
+                    "linkTaskProgress" : -1,
+                    "children" : [
+                      {
+                        "id" : 1,
+                        "class" : "Interactive",
+                        "text" : "时光流逝",
+                        "visibledTitle" : false,
+                        "originText" : [
+                        ],
+                        "printTriggerInfo" : false,
+                        "activeOriginTextIndex" : -1,
+                        "originTextTable" : [
+                        ],
+                        "children" : [
+                          {
+                            "id" : 1,
+                            "class" : "InteractiveSub",
+                            "text" : "一般的时间",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:1:1",
+                            "visible" : true,
+                            "detail" : "单位:分/秒",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "Node.Visible:=not(Game.NM_TimeSpeed.AsDouble > 1.0);",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "Game.NM_TimeSpeed.AsDouble:=60;",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 3,
+                            "class" : "InteractiveSub",
+                            "text" : "稍快的时间",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:1:1",
+                            "visible" : true,
+                            "detail" : "单位:小时/秒",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "Node.Visible:=not(Game.NM_TimeSpeed.AsDouble > 1.0);",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "Game.NM_TimeSpeed.AsDouble:=60*60;",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 5,
+                            "class" : "InteractiveSub",
+                            "text" : "很快的时间",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:1:1",
+                            "visible" : true,
+                            "detail" : "单位:日/秒",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "Node.Visible:=not(Game.NM_TimeSpeed.AsDouble > 1.0);",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "Game.NM_TimeSpeed.AsDouble:=60*60*24;",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 2,
+                            "class" : "InteractiveSub",
+                            "text" : "时间恢复",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:1:1",
+                            "visible" : true,
+                            "detail" : "单位1:1",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "Node.Visible:=(Game.NM_TimeSpeed.AsDouble > 1.0);",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "Game.NM_TimeSpeed.AsDouble:=1;",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 4,
+                            "class" : "InteractivePopupBack",
+                            "text" : "返回",
+                            "expanded" : false,
+                            "visible" : true,
+                            "children" : [
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id" : 2,
+                    "class" : "InteractiveSub",
+                    "text" : "时间步进",
+                    "usesPopupJump" : false,
+                    "jump" : "0:5:2:3:2:1",
+                    "visible" : true,
+                    "detail" : "",
+                    "usedPlanJump" : false,
+                    "planJumpTable" : [
+                    ],
+                    "activePlanIndex" : -1,
+                    "noVisibleTimeCanShowEffect" : false,
+                    "linkTaskProgress" : -1,
+                    "children" : [
+                      {
+                        "id" : 1,
+                        "class" : "Interactive",
+                        "text" : "时间步进",
+                        "visibledTitle" : false,
+                        "originText" : [
+                        ],
+                        "printTriggerInfo" : false,
+                        "activeOriginTextIndex" : -1,
+                        "originTextTable" : [
+                        ],
+                        "children" : [
+                          {
+                            "id" : 1,
+                            "class" : "InteractiveSub",
+                            "text" : "1分钟",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 2,
+                            "class" : "InteractiveSub",
+                            "text" : "5分钟",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*5);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 3,
+                            "class" : "InteractiveSub",
+                            "text" : "30分钟",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*30);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 4,
+                            "class" : "InteractiveSub",
+                            "text" : "60分钟",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*60);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 5,
+                            "class" : "InteractiveSub",
+                            "text" : "5小时",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "300分钟",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*300);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 6,
+                            "class" : "InteractiveSub",
+                            "text" : "12小时",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "720分钟",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*720);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 7,
+                            "class" : "InteractiveSub",
+                            "text" : "1天",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "24小时=1440分钟",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*1440);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 8,
+                            "class" : "InteractiveSub",
+                            "text" : "3天",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "72小时",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*60*24*3);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 9,
+                            "class" : "InteractiveSub",
+                            "text" : "5天",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "120小时",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*60*24*5);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 10,
+                            "class" : "InteractiveSub",
+                            "text" : "一周",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "7天",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*60*24*7);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 11,
+                            "class" : "InteractiveSub",
+                            "text" : "二周",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "14天",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*60*24*14);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 12,
+                            "class" : "InteractiveSub",
+                            "text" : "四周",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "28天",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*60*24*28);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 13,
+                            "class" : "InteractiveSub",
+                            "text" : "一年",
+                            "expanded" : false,
+                            "usesPopupJump" : false,
+                            "jump" : "0:5:2:3:2:1",
+                            "visible" : true,
+                            "detail" : "365天",
+                            "usedPlanJump" : false,
+                            "planJumpTable" : [
+                            ],
+                            "activePlanIndex" : -1,
+                            "noVisibleTimeCanShowEffect" : false,
+                            "linkTaskProgress" : -1,
+                            "script" : {
+                              "active" : true,
+                              "style" : "pascal",
+                              "code" : [
+                                "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+                                "",
+                                "var Node : TContextEngineInteractiveSubNode;",
+                                "",
+                                "procedure OnVisible;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure OnJump;",
+                                "begin",
+                                "BigBoss.UsedGameTime(60*60*24*365);",
+                                "end;",
+                                "",
+                                "procedure OnDestroy;",
+                                "begin",
+                                "end;",
+                                "",
+                                "procedure Loaded;",
+                                "begin",
+                                "// place init code here",
+                                "Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                                "end;",
+                                "",
+                                "",
+                                "procedure Progress(deltaTime : Double);",
+                                "begin",
+                                "end;",
+                                "",
+                                "begin",
+                                "end."
+                              ]
+                            },
+                            "children" : [
+                            ]
+                          },
+                          {
+                            "id" : 14,
+                            "class" : "InteractivePopupBack",
+                            "text" : "返回",
+                            "expanded" : false,
+                            "visible" : true,
+                            "children" : [
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id" : 3,
+                    "class" : "InteractivePopupBack",
+                    "text" : "返回",
+                    "expanded" : false,
+                    "visible" : true,
+                    "children" : [
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id" : 1,
+            "class" : "InteractiveSub",
+            "text" : "业余生活",
+            "expanded" : false,
+            "usesPopupJump" : false,
+            "jump" : "0:5",
+            "visible" : true,
+            "detail" : "饮食,运动,社交,学习...",
+            "usedPlanJump" : false,
+            "planJumpTable" : [
+            ],
+            "activePlanIndex" : -1,
+            "noVisibleTimeCanShowEffect" : false,
+            "linkTaskProgress" : -1,
+            "children" : [
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "tasks" : {
+    "class" : "!Base",
+    "id" : 0,
+    "visible" : true,
+    "extracted" : true,
+    "silence" : false,
+    "name" : "",
+    "flag" : "",
+    "text" : "",
+    "description" : [
+    ],
+    "stateInformation" : "",
+    "stateOpened" : false,
+    "stateFinished" : false,
+    "log" : [
+    ],
+    "script" : {
+      "active" : false,
+      "style" : "pascal",
+      "code" : [
+      ]
+    },
+    "children" : [
+      {
+        "class" : "!Base",
+        "id" : 1,
+        "visible" : false,
+        "extracted" : false,
+        "silence" : true,
+        "name" : "T_GameTime",
+        "flag" : "",
+        "text" : "时间计时器",
+        "description" : [
+        ],
+        "stateInformation" : "",
+        "stateOpened" : false,
+        "stateFinished" : false,
+        "log" : [
+        ],
+        "script" : {
+          "active" : true,
+          "style" : "pascal",
+          "code" : [
+            "uses Bytecode, DataFrameEngine, ContextEngine, Game, BigBoss;",
+            "",
+            "var task : TTaskBase;",
+            "",
+            "procedure GetStateInformation;",
+            "begin",
+            "end;",
+            "",
+            "procedure Finish(ID:Integer);",
+            "begin",
+            "end;",
+            "",
+            "procedure UnFinish(ID:Integer);",
+            "begin",
+            "end;",
+            "",
+            "procedure Open(ID:Integer);",
+            "begin",
+            "end;",
+            "",
+            "procedure Close(ID:Integer);",
+            "begin",
+            "end;",
+            "",
+            "procedure OnDestroy;",
+            "begin",
+            "end;",
+            "",
+            "procedure Loaded;",
+            "begin",
+            "  // place init code here",
+            "  task := TTaskBase(Instance.Data);",
+            "end;",
+            "",
+            "",
+            "procedure Progress(deltaTime : Double);",
+            "begin",
+            "  UsedGameTime(deltaTime*Game.NM_TimeSpeed.AsDouble);",
+            "end;",
+            "",
+            "begin",
+            "end.",
+            "",
+            ""
+          ]
+        },
+        "children" : [
+        ]
+      }
+    ]
+  },
+  "numbers" : [
+    {
+      "name" : "NM_daikuan",
+      "symbolName" : "NM_daikuan",
+      "description" : "银行.贷款",
+      "detailDescription" : "我在银行的贷款金额",
+      "origin" : 0,
+      "current" : 0,
+      "script" : {
+        "active" : true,
+        "style" : "pascal",
+        "code" : [
+          "uses Bytecode, DataFrameEngine, ContextEngine, Game;",
+          "",
+          "var NM : TNumberModule;",
+          "",
+          "procedure OnClick(var Handled: Boolean);",
+          "begin",
+          "end;",
+          "",
+          "procedure NMChanged(OldValue, NewValue: Variant);",
+          "begin",
+          "end;",
+          "",
+          "procedure Loaded;",
+          "begin",
+          "  // place init code here",
+          "  NM := TNumberModule(Instance.Data);",
+          "end;",
+          "",
+          "procedure OnDestroy;",
+          "begin",
+          "end;",
+          "",
+          "",
+          "begin",
+          "end.",
+          "",
+          ""
+        ]
+      }
+    },
+    {
+      "name" : "NM_Money",
+      "symbolName" : "NM_Money",
+      "description" : "银行.现金存款",
+      "detailDescription" : "我的现金",
+      "origin" : 0,
+      "current" : 0
+    },
+    {
+      "name" : "NM_GameCalcTime",
+      "symbolName" : "NM_GameCalcTime",
+      "description" : "日常生活.计算用时间",
+      "detailDescription" : "",
+      "origin" : 0,
+      "current" : 0
+    },
+    {
+      "name" : "NM_GameStartTime",
+      "symbolName" : "NM_GameStartTime",
+      "description" : "日常生活.游戏开始时间",
+      "detailDescription" : "",
+      "origin" : 0,
+      "current" : 0
+    },
+    {
+      "name" : "NM_NowTime",
+      "symbolName" : "NM_NowTime",
+      "description" : "日常生活.时间",
+      "detailDescription" : "现在时间是<NM_NowTime>",
+      "origin" : "0点0分",
+      "current" : "0点0分"
+    },
+    {
+      "name" : "NM_NowDate",
+      "symbolName" : "NM_NowDate",
+      "description" : "日常生活.日期",
+      "detailDescription" : "今天是<NM_NowDate>",
+      "origin" : "200年1月1日",
+      "current" : "200年1月1日"
+    },
+    {
+      "name" : "NM_NowYear",
+      "symbolName" : "NM_NowYear",
+      "description" : "日常生活.奋斗",
+      "detailDescription" : "奋斗<NM_NowYear>",
+      "origin" : "1年",
+      "current" : "1年"
+    },
+    {
+      "name" : "NM_TimeSpeed",
+      "symbolName" : "NM_TimeSpeed",
+      "description" : "日常生活.时间速度",
+      "detailDescription" : "",
+      "origin" : 1.0000000000000000E+000,
+      "current" : 1.0000000000000000E+000
+    },
+    {
+      "name" : "NM_MyWeight",
+      "symbolName" : "NM_MyWeight",
+      "description" : "日常生活.我的体重",
+      "detailDescription" : "我的体重是<NM_MyWeight>斤",
+      "origin" : 120,
+      "current" : 120
+    }
+  ],
+  "resources" : [
+  ]
+}

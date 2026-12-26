@@ -1,7 +1,7 @@
 # 设计说明（zContextEngine-LF）
 
 日期：2026-12-26
-状态：进行中（M1 骨架 + 包格式验证已完成）
+状态：进行中（M1 完成：核心库 + v2 数据格式 + 迁移器 + 打包器 + 5 个真实作品全量校验通过）
 
 ## 1. 来源与目标
 
@@ -18,7 +18,7 @@
 3. 已在 FPC 3.2.2（lazbuild，Win64）验证：
    - `src/core` 6 单元 + `Z.Core / Z.DFE / Z.ListEngine …` 编译通过（`tests/core_smoke`）；
    - 纯数据包直接加载并推进：title=悟空与牛魔王、root children=20、Loaded 后进入 `0:2:4`（5 行文本、2 个可见选项）。
-4. 旧包内文本是 **GBK（ANSI）** 字节（`OriginText` 原样为 GBK）；`Macro()` 后在本机变成 `?`——运行器需做 GBK→UTF-8 转码，并在 FPC 下核查 `ManualMacro` 行为（待办）。
+4. 旧包内文本是 **GBK（ANSI）** 字节（`OriginText` 原样为 GBK）；旧核心的 `ManualMacro` 经 `U_String` 按系统 ANSI 代码页转换，在非 UTF-8 系统会把文本变成 `?`。**fork 已改为字节透明扫描**（分隔符是 ASCII，UTF-8 与旧 GBK 都能原样保留/展开），v2 统一存 UTF-8，`Macro()` 后中文正常。
 5. 旧脚本不是独立数据，而是编辑器译进生成的 Pascal 单元事件钩子（`SetInteractiveSubNodeTriggerIntf(...)` 等）；脚本原文在旧工程节点 txt 的 `[Script]` 段里。新模型必须把脚本变成数据，由脚本 VM 统一挂载。
 
 ## 3. 目标架构
@@ -40,14 +40,55 @@
 ## 4. 旧工程数据格式要点（供迁移器使用）
 
 - 目录树：每个节点一个目录 + 同名 `.txt`，父节点 `[Nodes]` 段列出子节点 `ID=ClassName`（旧版用 `id:ClassName`）。
+- 分隔符：新文件 `Key=Value`，更老的文件 `Key:Value`（同一工程内混用，实测《野人传奇》等为冒号写法）。解析时取 `=`/`:` 中最先出现者切分，允许值里再含另一种符号。
 - 节：`[Main]`（ID、Class、Text）、`[Editor]`、`[Jump]`、`[Visible]`、`[Detail]`、`[ScriptOptions]`、`[Script]`（Pascal 片段）、`[PlanJump]`、`[PlanJumpTable]`、`[Text]`、`[view]` 等。
-- 字符串有 Base64（UTF-8）与明文两种历史写法；需要兼容读取。
-- 数值模块、任务、翻译表、资源文件：各工程根目录下独立文件（`.ini/.moduleinfo/.ct/.resource` 等，迁移器逐项适配）。
+- 字符串有 `___base64:<base64 of UTF-8>` 与明文两种历史写法（实测仅 `Detail` 字段出现 29 处）；迁移时解码为明文 UTF-8。
+- 编码：优先 UTF-8；非法 UTF-8 时按 GBK(cp936) 解码转 UTF-8（实测 5 个真实工程均为 UTF-8 文件，GBK 转换计数 0）。
+- 数值模块 `.number` 是 DFE：逐项 `Name / SymbolName / Description / DetailDescription / OriginValue(Variant) / CurrentValue(Variant) / ScriptActived(bool) / ScriptCode(strings) / ScriptStyle(string)`；打包时只写前 6 项（与运行核心 `TNumberModuleList.LoadFromStream` 对齐），脚本保留进 v2。
+- 任务 `.task` 是 DFE：`Class(!Base|ClockTimeBase) / ChildCount / ID / Visible / Extracted / Silence / Name / Flag / Text / Description(strings) / StateInformation / States(opened,finished) / Log(strings) / UserVariants / ScriptActived / ScriptStyle / ScriptCode(strings)`，`ClockTimeBase` 追加 `EnabledTimer / TriggerCycle / UsedTime`；子任务为递归 DataFrame。打包时省略脚本三字段（与运行核心 `TTaskBase.LoadFromDataFrame` 对齐）。
+- 资源：旧工程 `Resource/` 目录复制到 v2 `resources/`，打包时按旧编辑器方式写入 `TObjectDataManager` 流（`/` 下按文件名索引）。
+
+## 4.1 v2 数据格式（`schema: zcontext-v2`, `schemaVersion: 2`）
+
+一个 v2 工程是一个目录：`project.json`（UTF-8，2 空格缩进，可 git diff）+ `resources/*`（原始资源文件）+ 迁移器附带的 `migration-report.txt`。
+
+```
+project.json
+  schema / schemaVersion
+  meta: title, stateFilePrefix, author, web, welcome[]
+  license: activated, title, text[]          # 仅编辑器/发布用，不进运行包
+  root: Node                                  # 节点树（含 root 的 entry 路径）
+  tasks: Task                                 # 任务树根（!Base）
+  numbers: Number[]                           # 数值模块
+  resources: string[]                         # resources/ 下的文件名（排序）
+```
+
+节点通用字段：`id, class, text, expanded?, script?, children[]`；脚本：`{active, style, code[], usedSymbolName?, symbolName?}`（脚本整段原文保留，后续由 Z.PascalScript 宿主消费）。
+
+| class | 专有字段 |
+|---|---|
+| `Root` | `entry`（入口交互节点路径，如 `0:2:4`） |
+| `Interactive` | `visibledTitle, originText[], printTriggerInfo, activeOriginTextIndex, originTextTable[][]` |
+| `InteractiveSub` | `usesPopupJump, jump, visible, detail, usedPlanJump, planJumpTable[], activePlanIndex, noVisibleTimeCanShowEffect, linkTaskProgress` |
+| `InteractivePopupBack` | `visible` |
+| `Introduce` | `introduceNode` |
+| `Container` / `Base` | （无，仅通用字段） |
+
+任务字段：`class, id, visible, extracted, silence, name, flag, text, description[], stateInformation, stateOpened, stateFinished, log[], userVariants{}, script, clock?{enabledTimer, triggerCycle, usedTime}, children[]`。
+
+数值字段：`name, symbolName, description, detailDescription, origin, current, script?`（Variant 以 JSON 标量保存；打包时按自然类型还原为 Variant）。
+
+打包（`TV2Project.Pack`）输出的 `.ctxpkg` 与旧 `C_GamePackageBuffer` **完全同构**：`[ASize:int32][zlib( DFE{NodeStream, TaskStream, NumStream, ResStream, Title, StateFilePrefix, Author, Web, Welcome[]} )]`，所以现有 `TContextInterfaceDataEngine.Create` 不需要改动即可加载。
 
 ## 5. 里程碑
 
-- **M1-a（本日已完成）**：仓库骨架、核心库入仓、FPC 编译冒烟、旧包加载探针。
-- **M1-b**：v2 数据模型 + 迁移器（旧工程 → v2）+ 打包器（v2 → DFE 包，或运行时直建对象）+ 文本编码处理。
+- **M1-a（已完成）**：仓库骨架、核心库入仓、FPC 编译冒烟、旧包加载探针。
+- **M1-b（已完成）**：
+  - `src/v2/Z.ContextEngine.V2.pas`：v2 模型、fpjson 读写、DFE 打包器（节点/任务/数值/资源四流）；
+  - `src/v2/Z.ContextEngine.V2.Legacy.pas`：旧工程迁移器（`Key=Value`/`Key:Value`、`___base64:`、GBK 回退、`.moduleinfo/.number/.task/Resource/`）；
+  - `tools/ctxmig` 命令行：`migrate / pack / info / legacy-info`；
+  - 5 个真实旧作品迁移 → 打包 → 核心加载，与旧包节点树/数值/任务/资源/点击状态全量指纹一致（`tests/v2_verify`，全 PASS）；
+  - 核心 `ManualMacro` 改为字节透明（UTF-8 / GBK 都不再被系统代码页破坏）。
 - **M2**：运行器（LCL）加载 v2 包，跑通样板全流程与存档；脚本宿主 Z.PascalScript 接入，老旧脚本先跑一个最小样例。
 - **M3**：编辑器（LCL）。
 - **M4**：CLI/MCP、Demo 矩阵、文档截图、双平台发布与知识库回写。
