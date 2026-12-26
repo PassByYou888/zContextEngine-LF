@@ -93,9 +93,47 @@ function RunnerSysToUtf8(const s: SystemString): string;
 
 implementation
 
+function U8FromSys(const s: SystemString): UTF8String;
+begin
+  SetLength(Result, Length(s));
+  if Length(s) > 0 then
+    Move(s[1], Result[1], Length(s));
+end;
+
+function U8FromStr(const s: string): UTF8String;
+begin
+  SetLength(Result, Length(s));
+  if Length(s) > 0 then
+    Move(s[1], Result[1], Length(s));
+end;
+
+function U8Var(const v: Variant): UTF8String;
+begin
+  if VarIsFloat(v) then
+    Result := UTF8String(IntToStr(Round(Double(v))))
+  else if VarIsNull(v) or VarIsEmpty(v) then
+    Result := ''
+  else if VarIsStr(v) then
+    Result := UTF8Encode(VarToWideStr(v))
+  else
+    Result := U8FromStr(VarToStr(v));
+end;
+
+function RawToStr(const u: UTF8String): string;
+begin
+  SetLength(Result, Length(u));
+  if Length(u) > 0 then
+    Move(u[1], Result[1], Length(u));
+end;
+
 function RunnerSysToUtf8(const s: SystemString): string;
 begin
-  Result := string(U8Str(s));
+  Result := RawToStr(U8FromSys(s));
+end;
+
+function RunnerVarToUtf8(const v: Variant): string;
+begin
+  Result := RawToStr(U8Var(v));
 end;
 
 constructor TContextRunnerSession.Create;
@@ -198,13 +236,13 @@ end;
 procedure TContextRunnerSession.PostImage(Sender: TContextInterfaceDataEngine; TopText, ImageFileName, BottomText: SystemString;
   DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
 begin
-  AppendLog('[图片] ' + RunnerSysToUtf8(TopText + ImageFileName + BottomText));
+  AppendLog(RawToStr(UTF8String('[图片] ') + U8FromSys(TopText + ImageFileName + BottomText)));
 end;
 
 procedure TContextRunnerSession.PostObjectImage(Sender: TContextInterfaceDataEngine; Obj: TCore_Object;
   TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
 begin
-  AppendLog('[图片] ' + RunnerSysToUtf8(TopText + ImageFileName + BottomText));
+  AppendLog(RawToStr(UTF8String('[图片] ') + U8FromSys(TopText + ImageFileName + BottomText)));
 end;
 
 procedure TContextRunnerSession.RebuildLists;
@@ -272,7 +310,7 @@ begin
     on E: Exception do
     begin
       FLastError := stage + ': ' + E.Message;
-      FLog.Add('加载失败: ' + FLastError);
+      AppendLog(RawToStr(UTF8String('加载失败: ') + U8FromStr(FLastError)));
       Result := False;
     end;
   end;
@@ -290,7 +328,7 @@ begin
   projFile := dir + 'project.json';
   if not FileExists(projFile) then
   begin
-    FLastError := '未找到 project.json: ' + projFile;
+    FLastError := RawToStr(UTF8String('未找到 project.json: ') + U8FromStr(projFile));
     Exit;
   end;
   try
@@ -316,7 +354,7 @@ begin
     on E: Exception do
     begin
       FLastError := stage + ': ' + E.Message;
-      FLog.Add('加载失败: ' + FLastError);
+      AppendLog(RawToStr(UTF8String('加载失败: ') + U8FromStr(FLastError)));
       Result := False;
     end;
   end;
@@ -330,7 +368,7 @@ begin
   FLog.Clear;
   if not FileExists(AFile) then
   begin
-    FLastError := '未找到游戏包: ' + AFile;
+    FLastError := RawToStr(UTF8String('未找到游戏包: ') + U8FromStr(AFile));
     Exit;
   end;
   try
@@ -350,7 +388,7 @@ begin
     on E: Exception do
     begin
       FLastError := E.Message;
-      FLog.Add('加载失败: ' + E.Message);
+      AppendLog(RawToStr(UTF8String('加载失败: ') + U8FromStr(E.Message)));
       Result := False;
     end;
   end;
@@ -404,7 +442,7 @@ begin
     on E: Exception do
     begin
       FLastError := E.Message;
-      FLog.Add('点击失败: ' + E.Message);
+      AppendLog(RawToStr(UTF8String('点击失败: ') + U8FromStr(E.Message)));
     end;
   end;
 end;
@@ -433,7 +471,7 @@ begin
     on E: Exception do
     begin
       FLastError := E.Message;
-      FLog.Add('数值操作失败: ' + E.Message);
+      AppendLog(RawToStr(UTF8String('数值操作失败: ') + U8FromStr(E.Message)));
     end;
   end;
 end;
@@ -457,7 +495,7 @@ begin
     on E: Exception do
     begin
       FLastError := E.Message;
-      FLog.Add('存档失败: ' + E.Message);
+      AppendLog(RawToStr(UTF8String('存档失败: ') + U8FromStr(E.Message)));
     end;
   end;
 end;
@@ -470,7 +508,7 @@ begin
   if FEngine = nil then Exit;
   if not FileExists(AFile) then
   begin
-    FLastError := '未找到存档: ' + AFile;
+    FLastError := RawToStr(UTF8String('未找到存档: ') + U8FromStr(AFile));
     Exit;
   end;
   try
@@ -489,7 +527,7 @@ begin
     on E: Exception do
     begin
       FLastError := E.Message;
-      FLog.Add('读档失败: ' + E.Message);
+      AppendLog(RawToStr(UTF8String('读档失败: ') + U8FromStr(E.Message)));
     end;
   end;
 end;
@@ -522,15 +560,15 @@ end;
 function TContextRunnerSession.NumberText(AIndex: Integer): string;
 var
   n: TNumberModule;
-  nm: string;
+  nm: UTF8String;
 begin
   Result := '';
   if (AIndex < 0) or (AIndex >= FNumbers.Count) then Exit;
   n := TNumberModule(FNumbers[AIndex]);
   if n = nil then Exit;
-  nm := RunnerSysToUtf8(n.Name);
-  if nm = '' then nm := RunnerSysToUtf8(n.SymbolName);
-  Result := nm + '  =  ' + RunnerSysToUtf8(NMVarToStr(n.CurrentValue));
+  nm := U8FromSys(n.Name);
+  if nm = '' then nm := U8FromSys(n.SymbolName);
+  Result := RawToStr(nm + UTF8String('  =  ') + U8Var(n.CurrentValue));
 end;
 
 function TContextRunnerSession.TaskCount: Integer;
@@ -541,16 +579,16 @@ end;
 function TContextRunnerSession.TaskText(AIndex: Integer): string;
 var
   t: TTaskBase;
-  st: string;
+  st: UTF8String;
 begin
   Result := '';
   if (AIndex < 0) or (AIndex >= FTasks.Count) then Exit;
   t := TTaskBase(FTasks[AIndex]);
   if t = nil then Exit;
-  if t.IsFinished then st := '已完成'
-  else if t.IsOpened then st := '进行中'
-  else st := '未开启';
-  Result := RunnerSysToUtf8(t.Name) + '  [' + st + ']';
+  if t.IsFinished then st := UTF8String('已完成')
+  else if t.IsOpened then st := UTF8String('进行中')
+  else st := UTF8String('未开启');
+  Result := RawToStr(U8FromSys(t.Name) + UTF8String('  [') + st + UTF8String(']'));
 end;
 
 function TContextRunnerSession.GetTitle: string;

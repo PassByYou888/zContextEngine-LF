@@ -2,8 +2,10 @@
 // Generate / correct the Lazarus project files and build the desktop apps:
 //   pmmake.exe pmmake.pms --build --mode=Release
 //
-// Note: CoreLibrary and Z.PascalScript live on separate local volumes today;
-// pmmake drops cross-volume relative unit paths, so the .lpi files keep those
+// Note: dep/CoreLibrary holds the repo-local patched Z.DFE (UTF-8 safe
+// Variant string serialization); the remaining CoreLibrary and
+// Z.PascalScript units still live on separate local volumes today. pmmake
+// drops cross-volume relative unit paths, so the .lpi files keep those
 // external unit paths explicitly until the self-contained dep/ layout (M4)
 // lands. Keep this file free of machine-specific absolute paths.
 
@@ -21,6 +23,7 @@ project zcontext_runner begin
   unit      = 'apps\zcontext-runner\zcontext_runner.main.pas',
               'src\runner\Z.ContextRunner.Session.pas';
   unitpath  = 'src',
+              'dep\CoreLibrary',
               'src\core',
               'src\v2',
               'src\script',
@@ -34,6 +37,7 @@ project zcontext_editor begin
   unit      = 'apps\zcontext-editor\zcontext_editor.main.pas',
               'src\editor\Z.ContextEditor.Core.pas';
   unitpath  = 'src',
+              'dep\CoreLibrary',
               'src\core',
               'src\v2',
               'src\editor';

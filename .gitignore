@@ -3,6 +3,7 @@ tests/**/lib/
 tests/**/*.exe
 tools/**/lib/
 tools/**/*.exe
+tools/**/build/
 out/
 bin/
 apps/**/build/
