@@ -934,17 +934,20 @@ begin
 end;
 
 procedure TV2Project.SaveJsonFile(const FileName: UTF8String);
+const
+  UTF8_BOM: array[0..2] of Byte = ($EF, $BB, $BF);
+  EOL: array[0..1] of Byte = ($0D, $0A);
 var
   fs: TFileStream;
   s: UTF8String;
-  data: RawByteString;
 begin
   SaveJsonTo(s);
-  data := #$EF#$BB#$BF + RawByteString(s) + #13#10;
   fs := TFileStream.Create(FileName, fmCreate);
   try
-    if Length(data) > 0 then
-      fs.WriteBuffer(data[1], Length(data));
+    fs.WriteBuffer(UTF8_BOM[0], SizeOf(UTF8_BOM));
+    if Length(s) > 0 then
+      fs.WriteBuffer(s[1], Length(s));
+    fs.WriteBuffer(EOL[0], SizeOf(EOL));
   finally
     fs.Free;
   end;
