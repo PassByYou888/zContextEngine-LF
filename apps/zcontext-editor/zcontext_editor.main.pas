@@ -15,7 +15,7 @@ interface
 
 uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ComCtrls, ExtCtrls, Menus, LCLType, LResources,
+  ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
   zcontext_editor.visuals, zcontext_editor.scriptcheck;
 
@@ -252,6 +252,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure FormResize(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure BrandMarkPaint(Sender: TObject);
@@ -365,7 +366,10 @@ type
     FEditorAccent: TColor;
     FEditorAccentName: string;
     FIconOk: Boolean;
+    FProjectInfoFull: string;
+    FProjectInfoCompact: string;
 
+    procedure LayoutResponsive;
     procedure SetStatus(const s: string);
     procedure SetEditorDark(AValue: Boolean);
     procedure ApplyEditorTheme;
@@ -604,6 +608,8 @@ begin
   TreeTask.OnCustomDrawItem := TaskTreeCustomDraw;
   LoadModuleInfo;
   ApplyEditorTheme;
+  OnResize := FormResize;
+  LayoutResponsive;
   UpdateFormCaption;
   SetStatus('就绪');
 end;
@@ -618,6 +624,93 @@ begin
   FNumberView.Free;
   FProject.Free;
   FProject := nil;
+end;
+
+procedure TMainForm.FormResize(Sender: TObject);
+begin
+  LayoutResponsive;
+end;
+
+function FitLabelText(ACanvas: TCanvas; const AText: string; AMaxWidth: Integer): string;
+var
+  chars, ellipsisW: Integer;
+  s: string;
+begin
+  Result := AText;
+  if (ACanvas = nil) or (AText = '') or (AMaxWidth <= 0) then Exit;
+  if ACanvas.TextWidth(Result) <= AMaxWidth then Exit;
+  ellipsisW := ACanvas.TextWidth('…');
+  chars := UTF8Length(AText);
+  while chars > 1 do
+  begin
+    s := UTF8Copy(AText, 1, chars);
+    if ACanvas.TextWidth(s) + ellipsisW <= AMaxWidth then
+      Exit(s + '…');
+    Dec(chars);
+  end;
+  Result := UTF8Copy(AText, 1, 1) + '…';
+end;
+
+procedure TMainForm.LayoutResponsive;
+var
+  W, chipW, gap, right: Integer;
+  infoW: Integer;
+  baseInfo: string;
+begin
+  if not Assigned(PanelHeader) or not Assigned(ChipNodes) then Exit;
+  W := PanelHeader.ClientWidth;
+  if W <= 0 then Exit;
+  if W < 1240 then
+  begin
+    chipW := 70;
+    gap := 6;
+  end
+  else
+  begin
+    chipW := 86;
+    gap := 8;
+  end;
+  right := W - 14;
+  if Assigned(ChkDarkTheme) then
+  begin
+    ChkDarkTheme.Left := right - ChkDarkTheme.Width;
+    right := ChkDarkTheme.Left - gap;
+  end;
+  ChipResources.Width := chipW;
+  ChipResources.Left := right - chipW;
+  right := ChipResources.Left - gap;
+  ChipScripts.Width := chipW;
+  ChipScripts.Left := right - chipW;
+  right := ChipScripts.Left - gap;
+  ChipNumbers.Width := chipW;
+  ChipNumbers.Left := right - chipW;
+  right := ChipNumbers.Left - gap;
+  ChipTasks.Width := chipW;
+  ChipTasks.Left := right - chipW;
+  right := ChipTasks.Left - gap;
+  ChipNodes.Width := chipW;
+  ChipNodes.Left := right - chipW;
+  if Assigned(LblProjectInfo) then
+  begin
+    LblProjectInfo.AutoSize := False;
+    infoW := ChipNodes.Left - 12 - LblProjectInfo.Left;
+    if infoW < 60 then infoW := 60;
+    LblProjectInfo.Width := infoW;
+    if W < 1240 then baseInfo := FProjectInfoCompact else baseInfo := FProjectInfoFull;
+    if baseInfo = '' then baseInfo := LblProjectInfo.Hint;
+    if baseInfo = '' then baseInfo := LblProjectInfo.Caption;
+    LblProjectInfo.Caption := FitLabelText(LblProjectInfo.Canvas, baseInfo, infoW);
+  end;
+  if Assigned(LblQuickHint) and Assigned(PanelQuickBar) then
+  begin
+    LblQuickHint.AutoSize := False;
+    LblQuickHint.Width := PanelQuickBar.ClientWidth - LblQuickHint.Left - 12;
+    if LblQuickHint.Width < 0 then LblQuickHint.Width := 0;
+    if LblQuickHint.Width < 680 then
+      LblQuickHint.Caption := 'F7 检测语法 · Ctrl+空格 补全'
+    else
+      LblQuickHint.Caption := '快捷操作 · 双击树节点或列表项可打开属性 / 脚本弹窗 · F7 检测脚本语法 · Ctrl+空格 触发补全';
+  end;
 end;
 
 procedure TMainForm.FormShow(Sender: TObject);
@@ -855,11 +948,13 @@ begin
   if FHasProject and (FProject <> nil) then
   begin
     FEditorAccent := ProjectAccentColor(LclText(FProject.Title), string(FProjectDir), FEditorAccentName);
+    FProjectInfoCompact := LclText(FProject.Title);
     if FProjectDir <> '' then
-      LblProjectInfo.Caption := '工程：' + LclText(FProject.Title) + '  ·  ' +
+      FProjectInfoFull := '工程：' + LclText(FProject.Title) + '  ·  ' +
         ExtractFileName(ExcludeTrailingPathDelimiter(string(FProjectDir)))
     else
-      LblProjectInfo.Caption := '工程：' + LclText(FProject.Title) + '  ·  未保存';
+      FProjectInfoFull := '工程：' + LclText(FProject.Title) + '  ·  未保存';
+    LblProjectInfo.Caption := FProjectInfoFull;
     ChipNodes.Caption := '节点 ' + IntToStr(CountNodesIn(FProject.Root));
     tasks := CountTasksIn(FProject.TaskRoot) - 1;
     if tasks < 0 then tasks := 0;
@@ -871,13 +966,18 @@ begin
   else
   begin
     FEditorAccent := MakeEditorPalette(FEditorDark).Accent;
-    LblProjectInfo.Caption := '未打开工程  ·  新建或打开对话工程开始编辑';
+    FProjectInfoFull := '未打开工程  ·  新建或打开对话工程开始编辑';
+    FProjectInfoCompact := '未打开工程';
+    LblProjectInfo.Caption := FProjectInfoFull;
     ChipNodes.Caption := '节点 0';
     ChipTasks.Caption := '任务 0';
     ChipNumbers.Caption := '数值 0';
     ChipScripts.Caption := '脚本 0';
     ChipResources.Caption := '资源 0';
   end;
+  if Assigned(LblProjectInfo) then
+    LblProjectInfo.Hint := LblProjectInfo.Caption;
+  LayoutResponsive;
   if Assigned(PaintProjectMark) then
     PaintProjectMark.Invalidate;
   if Assigned(PaintBrand) then
