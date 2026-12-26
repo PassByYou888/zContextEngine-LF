@@ -142,7 +142,7 @@ type
     function FnUVGet(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function FnUVSet(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function FnNMVarToStr(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
-    function FnDeleteFirstStr(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+        function FnDeleteFirstStr(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function FnRandomRange(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function FnIncMilliSecond(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function FnLongDateToStr(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
@@ -295,6 +295,34 @@ uses Math,
 var
   GActiveRuntime: TContextScriptRuntime = nil;
   GHandlers: TObject = nil;
+
+function ScriptToHostText(const s: string): SystemString;
+{ Z.PascalScript string values use the system ANSI codepage on FPC (CP936
+  here); zContextEngine core strings are raw UTF-8.  Convert at the boundary
+  without tagging the result as CP_UTF8, so plain AnsiString assignments keep
+  the UTF-8 bytes untouched. }
+var
+  u: UnicodeString;
+  b: RawByteString;
+begin
+  if s = '' then
+    Exit('');
+  u := UnicodeString(s);
+  b := UTF8Encode(u);
+  SetLength(Result, Length(b));
+  if Length(b) > 0 then
+    Move(b[1], Result[1], Length(b));
+end;
+
+function HostToScriptText(const s: SystemString): string;
+var
+  u: UnicodeString;
+begin
+  if s = '' then
+    Exit('');
+  u := UTF8Decode(RawByteString(s));
+  Result := string(u);
+end;
 
 function ActiveContextScriptRuntime: TContextScriptRuntime;
 begin
@@ -491,12 +519,12 @@ end;
 
 function TContextScriptHostHandlers.FnNMVarToStr(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  Result := ZPSStr(NMVarToStr(NativeToVariant(ZPSArg(AArgs, 0))));
+  Result := ZPSStr(HostToScriptText(NMVarToStr(NativeToVariant(ZPSArg(AArgs, 0)))));
 end;
 
 function TContextScriptHostHandlers.FnDeleteFirstStr(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  Result := ZPSStr(DeleteFirstStr(ZPSArgStr(AArgs, 0), ZPSArgStr(AArgs, 1)));
+  Result := ZPSStr(HostToScriptText(DeleteFirstStr(ScriptToHostText(ZPSArgStr(AArgs, 0)), ScriptToHostText(ZPSArgStr(AArgs, 1)))));
 end;
 
 function TContextScriptHostHandlers.FnRandomRange(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
@@ -644,7 +672,7 @@ end;
 function TContextScriptHostHandlers.Node_GetText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextEngineNodeBase then
-    Result := ZPSStr(TContextEngineNodeBase(AInstance).Text)
+    Result := ZPSStr(HostToScriptText(TContextEngineNodeBase(AInstance).Text))
   else
     Result := ZPSStr('');
 end;
@@ -652,7 +680,7 @@ end;
 function TContextScriptHostHandlers.Node_SetText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextEngineNodeBase then
-    TContextEngineNodeBase(AInstance).Text := ZPSArgStr(AArgs, 0);
+    TContextEngineNodeBase(AInstance).Text := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
@@ -713,7 +741,7 @@ end;
 function TContextScriptHostHandlers.Node_GetDetail(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextEngineInteractiveSubNode then
-    Result := ZPSStr(TContextEngineInteractiveSubNode(AInstance).detail)
+    Result := ZPSStr(HostToScriptText(TContextEngineInteractiveSubNode(AInstance).detail))
   else
     Result := ZPSStr('');
 end;
@@ -721,7 +749,7 @@ end;
 function TContextScriptHostHandlers.Node_SetDetail(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextEngineInteractiveSubNode then
-    TContextEngineInteractiveSubNode(AInstance).detail := ZPSArgStr(AArgs, 0);
+    TContextEngineInteractiveSubNode(AInstance).detail := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
@@ -872,7 +900,7 @@ end;
 function TContextScriptHostHandlers.Task_GetName(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TTaskBase then
-    Result := ZPSStr(TTaskBase(AInstance).Name)
+    Result := ZPSStr(HostToScriptText(TTaskBase(AInstance).Name))
   else
     Result := ZPSStr('');
 end;
@@ -880,14 +908,14 @@ end;
 function TContextScriptHostHandlers.Task_SetName(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TTaskBase then
-    TTaskBase(AInstance).Name := ZPSArgStr(AArgs, 0);
+    TTaskBase(AInstance).Name := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
 function TContextScriptHostHandlers.Task_GetText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TTaskBase then
-    Result := ZPSStr(TTaskBase(AInstance).Text)
+    Result := ZPSStr(HostToScriptText(TTaskBase(AInstance).Text))
   else
     Result := ZPSStr('');
 end;
@@ -895,14 +923,14 @@ end;
 function TContextScriptHostHandlers.Task_SetText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TTaskBase then
-    TTaskBase(AInstance).Text := ZPSArgStr(AArgs, 0);
+    TTaskBase(AInstance).Text := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
 function TContextScriptHostHandlers.Task_GetStateInformation(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TTaskBase then
-    Result := ZPSStr(TTaskBase(AInstance).StateInformation)
+    Result := ZPSStr(HostToScriptText(TTaskBase(AInstance).StateInformation))
   else
     Result := ZPSStr('');
 end;
@@ -1025,12 +1053,12 @@ end;
 
 function TContextScriptHostHandlers.NM_GetCurrentAsString(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TNumberModule then Result := ZPSStr(TNumberModule(AInstance).CurrentAsString) else Result := ZPSStr('');
+  if AInstance is TNumberModule then Result := ZPSStr(HostToScriptText(TNumberModule(AInstance).CurrentAsString)) else Result := ZPSStr('');
 end;
 
 function TContextScriptHostHandlers.NM_SetCurrentAsString(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TNumberModule then TNumberModule(AInstance).CurrentAsString := ZPSArgStr(AArgs, 0);
+  if AInstance is TNumberModule then TNumberModule(AInstance).CurrentAsString := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
@@ -1080,12 +1108,12 @@ end;
 
 function TContextScriptHostHandlers.NM_GetName(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TNumberModule then Result := ZPSStr(TNumberModule(AInstance).Name) else Result := ZPSStr('');
+  if AInstance is TNumberModule then Result := ZPSStr(HostToScriptText(TNumberModule(AInstance).Name)) else Result := ZPSStr('');
 end;
 
 function TContextScriptHostHandlers.NM_SetName(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TNumberModule then TNumberModule(AInstance).Name := ZPSArgStr(AArgs, 0);
+  if AInstance is TNumberModule then TNumberModule(AInstance).Name := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
@@ -1096,23 +1124,23 @@ end;
 
 function TContextScriptHostHandlers.NM_GetDescription(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TNumberModule then Result := ZPSStr(TNumberModule(AInstance).Description) else Result := ZPSStr('');
+  if AInstance is TNumberModule then Result := ZPSStr(HostToScriptText(TNumberModule(AInstance).Description)) else Result := ZPSStr('');
 end;
 
 function TContextScriptHostHandlers.NM_SetDescription(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TNumberModule then TNumberModule(AInstance).Description := ZPSArgStr(AArgs, 0);
+  if AInstance is TNumberModule then TNumberModule(AInstance).Description := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
 function TContextScriptHostHandlers.NM_GetDetailDescription(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TNumberModule then Result := ZPSStr(TNumberModule(AInstance).DetailDescription) else Result := ZPSStr('');
+  if AInstance is TNumberModule then Result := ZPSStr(HostToScriptText(TNumberModule(AInstance).DetailDescription)) else Result := ZPSStr('');
 end;
 
 function TContextScriptHostHandlers.NM_SetDetailDescription(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TNumberModule then TNumberModule(AInstance).DetailDescription := ZPSArgStr(AArgs, 0);
+  if AInstance is TNumberModule then TNumberModule(AInstance).DetailDescription := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
@@ -1161,7 +1189,7 @@ end;
 function TContextScriptHostHandlers.SL_Add(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TStrings then
-    Result := ZPSInt(TStrings(AInstance).Add(ZPSArgStr(AArgs, 0)))
+    Result := ZPSInt(TStrings(AInstance).Add(ScriptToHostText(ZPSArgStr(AArgs, 0))))
   else
     Result := ZPSInt(-1);
 end;
@@ -1173,12 +1201,12 @@ end;
 
 function TContextScriptHostHandlers.SL_GetText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TStrings then Result := ZPSStr(TStrings(AInstance).Text) else Result := ZPSStr('');
+  if AInstance is TStrings then Result := ZPSStr(HostToScriptText(TStrings(AInstance).Text)) else Result := ZPSStr('');
 end;
 
 function TContextScriptHostHandlers.SL_SetText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
-  if AInstance is TStrings then TStrings(AInstance).Text := ZPSArgStr(AArgs, 0);
+  if AInstance is TStrings then TStrings(AInstance).Text := ScriptToHostText(ZPSArgStr(AArgs, 0));
   Result := ZPSVoid;
 end;
 
@@ -1316,7 +1344,7 @@ end;
 function TContextScriptHostHandlers.Eng_PostTextInfo(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextInterfaceDataEngine then
-    TContextInterfaceDataEngine(AInstance).PostTextInfo(ZPSArgStr(AArgs, 0));
+    TContextInterfaceDataEngine(AInstance).PostTextInfo(ScriptToHostText(ZPSArgStr(AArgs, 0)));
   Result := ZPSVoid;
 end;
 
@@ -1327,9 +1355,9 @@ begin
   begin
     obj := ZPSArgObj(AArgs, 0);
     if obj is TCore_Object then
-      TContextInterfaceDataEngine(AInstance).PostObjectTextInfo(TCore_Object(obj), ZPSArgStr(AArgs, 1))
+      TContextInterfaceDataEngine(AInstance).PostObjectTextInfo(TCore_Object(obj), ScriptToHostText(ZPSArgStr(AArgs, 1)))
     else if obj = nil then
-      TContextInterfaceDataEngine(AInstance).PostTextInfo(ZPSArgStr(AArgs, 1));
+      TContextInterfaceDataEngine(AInstance).PostTextInfo(ScriptToHostText(ZPSArgStr(AArgs, 1)));
   end;
   Result := ZPSVoid;
 end;
@@ -1340,7 +1368,7 @@ begin
   // rewriter; interactive click dispatch is supplied by the UI runner later.
   if AInstance is TContextInterfaceDataEngine then
     TContextInterfaceDataEngine(AInstance).PostHighlightText(
-      ZPSArgStr(AArgs, 0), ZPSArgStr(AArgs, 1), ZPSArgStr(AArgs, 2),
+      ScriptToHostText(ZPSArgStr(AArgs, 0)), ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)),
       ZPSArgBool(AArgs, 3), NativeToVariant(ZPSArg(AArgs, 4)), nil);
   Result := ZPSVoid;
 end;
@@ -1353,7 +1381,7 @@ begin
     obj := ZPSArgObj(AArgs, 0);
     if obj is TCore_Object then
       TContextInterfaceDataEngine(AInstance).PostObjectHighlightText(TCore_Object(obj),
-        ZPSArgStr(AArgs, 1), ZPSArgStr(AArgs, 2), ZPSArgStr(AArgs, 3),
+        ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)), ScriptToHostText(ZPSArgStr(AArgs, 3)),
         ZPSArgBool(AArgs, 4), NativeToVariant(ZPSArg(AArgs, 5)), nil);
   end;
   Result := ZPSVoid;
@@ -1369,7 +1397,7 @@ end;
 function TContextScriptHostHandlers.Eng_GetInteractiveText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextInterfaceDataEngine then
-    Result := ZPSStr(TContextInterfaceDataEngine(AInstance).InteractiveText)
+    Result := ZPSStr(HostToScriptText(TContextInterfaceDataEngine(AInstance).InteractiveText))
   else
     Result := ZPSStr('');
 end;
@@ -1525,7 +1553,7 @@ begin
   ARegistry.AddFunctionSimple('UVGet', [zvObject, zvString], zvVariant, H.FnUVGet);
   ARegistry.AddFunctionSimple('UVSet', [zvObject, zvString, zvVariant], zvVoid, H.FnUVSet);
   ARegistry.AddFunctionSimple('NMVarToStr', [zvVariant], zvString, H.FnNMVarToStr);
-  ARegistry.AddFunctionSimple('DeleteFirstStr', [zvString, zvString], zvString, H.FnDeleteFirstStr);
+    ARegistry.AddFunctionSimple('DeleteFirstStr', [zvString, zvString], zvString, H.FnDeleteFirstStr);
   ARegistry.AddFunctionSimple('RandomRange', [zvInteger, zvInteger], zvInteger, H.FnRandomRange);
   ARegistry.AddFunctionSimple('IncMilliSecond', [zvFloat, zvInteger], zvFloat, H.FnIncMilliSecond);
   ARegistry.AddFunctionSimple('LongDateToStr', [zvFloat], zvString, H.FnLongDateToStr);

@@ -1463,17 +1463,18 @@ end;
 
 function EscapeNonAsciiForScript(const sRaw: string): string;
 { Z.PascalScript source is plain ASCII on FPC; non-ASCII literals break the
-  tokenizer.  The AnsiString handed to us is either UTF-8 (if the caller kept
-  UTF-8 codepage) or the legacy ANSI/GBK encoding chosen by TStringList on
-  this Windows machine.  Normalise to UTF-16, then encode non-ASCII characters
-  inside string literals as Pascal #<codepoint> tokens and neutralise
-  non-ASCII characters inside comments. }
+  tokenizer.  Normalise the incoming text to UTF-16, then encode non-ASCII
+  characters inside string literals as Pascal #<codepoint> character tokens.
+  The script parser (ParsePrefix -> DecodePascalTextLiteral) decodes those
+  tokens into UTF-8 bytes, so both runtime expressions and const declarations
+  keep the original text.  ASCII runs remain ordinary quoted literals, and
+  comments keep ASCII only. }
 var
   s: UnicodeString;
   i, n, start: Integer;
   c: WideChar;
   buf: UnicodeString;
-  hadContent: Boolean;
+  litEmitted: Boolean;
   hasNonAscii: Boolean;
 
   procedure FlushBuf;
@@ -1482,21 +1483,22 @@ var
     begin
       Result := Result + '''' + UTF8Encode(buf) + '''';
       buf := '';
+      litEmitted := True;
     end;
   end;
 
-  procedure EmitUnit(ACode: Cardinal);
+  procedure EmitCodePoint(ACode: Cardinal);
   begin
+    FlushBuf;
     Result := Result + '#' + IntToStr(ACode);
+    litEmitted := True;
   end;
 
 begin
   if IsValidUtf8Text(sRaw, hasNonAscii) and hasNonAscii then
     s := UTF8Decode(sRaw)
   else
-  begin
     s := sRaw; // RTL converts using the string's codepage (GBK on this host)
-  end;
 
   Result := '';
   i := 1;
@@ -1506,9 +1508,9 @@ begin
     c := s[i];
     if c = '''' then
     begin
-      Inc(i);
       buf := '';
-      hadContent := False;
+      litEmitted := False;
+      Inc(i);
       while i <= n do
       begin
         if s[i] = '''' then
@@ -1516,7 +1518,6 @@ begin
           if (i < n) and (s[i + 1] = '''') then
           begin
             buf := buf + '''''';
-            hadContent := True;
             Inc(i, 2);
             Continue;
           end;
@@ -1526,20 +1527,22 @@ begin
         if Ord(s[i]) < $80 then
         begin
           buf := buf + s[i];
-          hadContent := True;
           Inc(i);
+        end
+        else if (Ord(s[i]) >= $D800) and (Ord(s[i]) <= $DBFF) and
+                (i < n) and (Ord(s[i + 1]) >= $DC00) and (Ord(s[i + 1]) <= $DFFF) then
+        begin
+          EmitCodePoint($10000 + ((Ord(s[i]) - $D800) shl 10) + (Ord(s[i + 1]) - $DC00));
+          Inc(i, 2);
         end
         else
         begin
-          FlushBuf;
-          EmitUnit(Ord(s[i]));
-          hadContent := True;
+          EmitCodePoint(Ord(s[i]));
           Inc(i);
         end;
       end;
-      if buf <> '' then
-        FlushBuf
-      else if (not hadContent) then
+      FlushBuf;
+      if not litEmitted then
         Result := Result + '''''';
       Continue;
     end;

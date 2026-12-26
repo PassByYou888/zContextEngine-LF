@@ -1199,6 +1199,93 @@ begin
       Result := 0;
 end;
 
+function DecodePascalTextLiteral(const tok: string): string;
+{ Z.ContextEngine rewrites non-ASCII literals as Pascal #<codepoint> tokens
+  (see ScriptRewriter.EscapeNonAsciiForScript).  Decode quoted segments and
+  #<decimal>/#$<hex> character literals into Unicode code points, then return
+  the string in the system ANSI codepage (the encoding script runtime values
+  use in FPC Variants) so const declarations and dynamic expressions both
+  carry correct text to host APIs. }
+var
+  i, n, code: Integer;
+  ch: Char;
+  u: UnicodeString;
+
+  procedure AppendCodePoint(cp: Cardinal);
+  begin
+    if cp <= $FFFF then
+      u := u + WideChar(cp)
+    else
+    begin
+      Dec(cp, $10000);
+      u := u + WideChar($D800 + (cp shr 10));
+      u := u + WideChar($DC00 + (cp and $3FF));
+    end;
+  end;
+
+begin
+  u := '';
+  i := 1;
+  n := Length(tok);
+  while i <= n do
+  begin
+    ch := tok[i];
+    if ch = '''' then
+    begin
+      Inc(i);
+      while i <= n do
+      begin
+        if tok[i] = '''' then
+        begin
+          if (i < n) and (tok[i + 1] = '''') then
+          begin
+            u := u + '''';
+            Inc(i, 2);
+            Continue;
+          end;
+          Inc(i);
+          Break;
+        end;
+        u := u + tok[i];
+        Inc(i);
+      end;
+    end
+    else if ch = '#' then
+    begin
+      Inc(i);
+      while (i <= n) and (tok[i] in [' ', #9, #13, #10]) do
+        Inc(i);
+      code := 0;
+      if (i <= n) and (tok[i] = '$') then
+      begin
+        Inc(i);
+        while (i <= n) and (tok[i] in ['0'..'9', 'a'..'f', 'A'..'F']) do
+        begin
+          if tok[i] in ['0'..'9'] then
+            code := code * 16 + Ord(tok[i]) - Ord('0')
+          else
+            code := code * 16 + Ord(UpCase(tok[i])) - Ord('A') + 10;
+          Inc(i);
+        end;
+      end
+      else
+      begin
+        while (i <= n) and (tok[i] in ['0'..'9']) do
+        begin
+          code := code * 10 + Ord(tok[i]) - Ord('0');
+          Inc(i);
+        end;
+      end;
+      AppendCodePoint(Cardinal(code));
+    end
+    else
+    begin
+      u := u + ch;
+      Inc(i);
+    end;
+  end;
+  Result := string(u);
+end;
 function TSyntaxParser.ParsePrefix: TExpression;
 { Prefix layer: literals, grouped expressions, unary operators, inherited,
   identifiers. Postfix forms (field/index/call) are folded into the returned
@@ -1320,12 +1407,7 @@ begin
 
   if t^.tokenType = ttTextDecl then
     begin
-      s := t^.Text.Text;
-      if (Length(s) >= 2) and (s[1] = '''') and (s[Length(s)] = '''') then
-        begin
-          s := Copy(s, 2, Length(s) - 2);
-          s := StringReplace(s, '''''', '''', [rfReplaceAll]);
-        end;
+      s := DecodePascalTextLiteral(t^.Text.Text);
       Advance;
       Result := TStringExpr.Create;
       TStringExpr(Result).Value := TP_String(s);

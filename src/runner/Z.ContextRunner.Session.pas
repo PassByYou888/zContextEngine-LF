@@ -39,6 +39,8 @@ type
     FTasks: TList;
     FLastError: string;
     FExecutedCalls: Integer;
+    FScriptErrorCount: Integer;
+    procedure SyncScriptErrors;
     procedure ClearLoaded;
     procedure AttachEvents;
     procedure DetachEvents;
@@ -181,6 +183,7 @@ begin
   FSceneText := '';
   FIsProject := False;
   FExecutedCalls := 0;
+  FScriptErrorCount := 0;
 end;
 
 procedure TContextRunnerSession.AttachEvents;
@@ -209,6 +212,20 @@ procedure TContextRunnerSession.AppendLog(const s: string);
 begin
   if s <> '' then
     FLog.Add(s);
+end;
+
+procedure TContextRunnerSession.SyncScriptErrors;
+begin
+  if FRuntime = nil then
+  begin
+    FScriptErrorCount := 0;
+    Exit;
+  end;
+  while FScriptErrorCount < FRuntime.Errors.Count do
+  begin
+    AppendLog(RawToStr(UTF8String('脚本错误: ') + U8FromSys(FRuntime.Errors[FScriptErrorCount])));
+    Inc(FScriptErrorCount);
+  end;
 end;
 
 procedure TContextRunnerSession.PostText(Sender: TContextInterfaceDataEngine; Textinfo: SystemString);
@@ -296,6 +313,8 @@ begin
     FRuntime := TContextScriptRuntime.Create(FEngine, FProject);
     stage := 'runtime build';
     FRuntime.Build;
+    FScriptErrorCount := 0;
+    SyncScriptErrors;
     FExecutedCalls := FRuntime.ExecutedCalls;
     stage := 'engine install';
     FEngine.Install;
@@ -436,6 +455,7 @@ begin
     FEngine.Update;
     if FRuntime <> nil then
       FExecutedCalls := FRuntime.ExecutedCalls;
+    SyncScriptErrors;
     Refresh;
     Result := True;
   except

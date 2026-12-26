@@ -51,6 +51,34 @@ var
 
 implementation
 
+function ScriptToHostText(const s: string): string;
+{ Script strings use the system ANSI codepage on FPC (CP936 here), while
+  zContextEngine core strings are raw UTF-8.  Convert at the host boundary
+  without tagging the result as CP_UTF8, because FPC would otherwise convert
+  it back to the system codepage when it is stored in a plain AnsiString. }
+var
+  u: UnicodeString;
+  b: RawByteString;
+begin
+  if s = '' then
+    Exit('');
+  u := UnicodeString(s);
+  b := UTF8Encode(u);
+  SetLength(Result, Length(b));
+  if Length(b) > 0 then
+    Move(b[1], Result[1], Length(b));
+end;
+
+function HostToScriptText(const s: string): string;
+var
+  u: UnicodeString;
+begin
+  if s = '' then
+    Exit('');
+  u := UTF8Decode(RawByteString(s));
+  Result := string(u);
+end;
+
 function TZPSBuiltinHostModule.TObject_Create(AInstance: TObject;
   const Args: TZPSArgs): TZPSValue;
 begin
@@ -76,7 +104,7 @@ function TZPSBuiltinHostModule.TStringList_Add(AInstance: TObject;
   const Args: TZPSArgs): TZPSValue;
 begin
   if AInstance is TStringList then
-      Result := ZPSInt(TStringList(AInstance).Add(ZPSArgStr(Args, 0)))
+      Result := ZPSInt(TStringList(AInstance).Add(ScriptToHostText(ZPSArgStr(Args, 0))))
   else
       Result := ZPSVoid;
 end;
@@ -127,7 +155,7 @@ function TZPSBuiltinHostModule.TStringList_Text_Get(AInstance: TObject;
   const Args: TZPSArgs): TZPSValue;
 begin
   if AInstance is TStringList then
-      Result := ZPSStr(TStringList(AInstance).Text)
+      Result := ZPSStr(HostToScriptText(TStringList(AInstance).Text))
   else
       Result := ZPSVoid;
 end;
@@ -136,7 +164,7 @@ function TZPSBuiltinHostModule.TStringList_Text_Set(AInstance: TObject;
   const Args: TZPSArgs): TZPSValue;
 begin
   if AInstance is TStringList then
-      TStringList(AInstance).Text := ZPSArgStr(Args, 0);
+      TStringList(AInstance).Text := ScriptToHostText(ZPSArgStr(Args, 0));
   Result := ZPSVoid;
 end;
 

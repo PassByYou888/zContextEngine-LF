@@ -977,7 +977,7 @@ end;
 
 procedure TContextInterfaceDataEngine.Click(n: TContextEngineNodeBase);
 begin
-  InternalClick(n, False);
+  InternalClick(n, True);
 end;
 
 procedure TContextInterfaceDataEngine.InternalClick(n: TContextEngineNodeBase; TriggerOnJump: Boolean);
