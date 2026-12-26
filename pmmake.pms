@@ -33,12 +33,17 @@ end
 project zcontext_editor begin
   source    = 'apps\zcontext-editor\zcontext_editor.lpr';
   unit      = 'apps\zcontext-editor\zcontext_editor.main.pas',
+              'apps\zcontext-editor\zcontext_editor.itemdialog.pas',
+              'apps\zcontext-editor\zcontext_editor.visuals.pas',
+              'apps\zcontext-editor\zcontext_editor.pascaledit.pas',
+              'apps\zcontext-editor\zcontext_editor.scriptcheck.pas',
               'src\editor\Z.ContextEditor.Core.pas';
   unitpath  = 'src',
               'dep\CoreLibrary',
               'dep\ScriptEngine',
               'src\core',
               'src\v2',
+              'src\script',
               'src\editor';
   intdir    = 'build\zcontext_editor';
   output    = 'bin';

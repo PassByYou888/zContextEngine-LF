@@ -10,7 +10,37 @@ program zcontext_editor;
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
-  Interfaces, Forms, SysUtils, zcontext_editor.main;
+  Interfaces, Forms, SysUtils, Classes, zcontext_editor.main;
+
+procedure DumpStartupError(E: Exception);
+var
+  sl: TStringList;
+  fn: string;
+begin
+  fn := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'zcontext_editor_error.log';
+  sl := TStringList.Create;
+  try
+    sl.Add(FormatDateTime('yyyy-mm-dd hh:nn:ss', Now));
+    sl.Add(E.ClassName + ': ' + E.Message);
+    sl.SaveToFile(fn);
+  finally
+    sl.Free;
+  end;
+end;
+
+type
+  TAppErrorHandler = class
+    procedure Handle(Sender: TObject; E: Exception);
+  end;
+
+procedure TAppErrorHandler.Handle(Sender: TObject; E: Exception);
+begin
+  DumpStartupError(E);
+  Application.Terminate;
+end;
+
+var
+  ErrHandler: TAppErrorHandler;
 
 var
   i: Integer;
@@ -25,7 +55,17 @@ begin
   RequireDerivedFormResource := True;
   Application.Scaled := False;
   Application.Initialize;
-  Application.CreateForm(TMainForm, MainForm);
+  ErrHandler := TAppErrorHandler.Create;
+  Application.OnException := ErrHandler.Handle;
+  try
+    Application.CreateForm(TMainForm, MainForm);
+  except
+    on E: Exception do
+    begin
+      DumpStartupError(E);
+      Halt(2);
+    end;
+  end;
   i := 1;
   while i <= ParamCount do
   begin

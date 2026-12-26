@@ -21,7 +21,7 @@
                     </Target>
                     <SearchPaths>
                         <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
-                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\editor;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\editor;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
                         <UnitOutputDirectory Value="build\zcontext_editor"/>
                     </SearchPaths>
                     <CodeGeneration>
@@ -52,7 +52,7 @@
                     </Target>
                     <SearchPaths>
                         <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
-                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\editor;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\editor;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
                         <UnitOutputDirectory Value="build\zcontext_editor"/>
                     </SearchPaths>
                     <CodeGeneration>
@@ -109,7 +109,7 @@
         </Target>
         <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
-            <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\editor;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+            <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\editor;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
             <UnitOutputDirectory Value="build\zcontext_editor"/>
         </SearchPaths>
         <CodeGeneration>

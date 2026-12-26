@@ -15,8 +15,9 @@ interface
 
 uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ComCtrls, ExtCtrls, Menus,
-  Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog;
+  ComCtrls, ExtCtrls, Menus, LCLType, LResources,
+  Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
+  zcontext_editor.visuals, zcontext_editor.scriptcheck;
 
 type
   TContextSel = class
@@ -31,6 +32,37 @@ type
 
   TMainForm = class(TForm)
     MainMenu: TMainMenu;
+    ImagesTree: TImageList;
+    PanelHeader: TPanel;
+    PaintBrand: TPaintBox;
+    LblBrand: TLabel;
+    LblSubtitle: TLabel;
+    PaintProjectMark: TPaintBox;
+    LblProjectInfo: TLabel;
+    ChipNodes: TPanel;
+    ChipTasks: TPanel;
+    ChipNumbers: TPanel;
+    ChipScripts: TPanel;
+    ChipResources: TPanel;
+    ChkDarkTheme: TCheckBox;
+    PanelQuickBar: TPanel;
+    BtnQuickNew: TButton;
+    BtnQuickOpen: TButton;
+    BtnQuickSave: TButton;
+    BtnQuickValidate: TButton;
+    BtnQuickRun: TButton;
+    BtnQuickPack: TButton;
+    LblQuickHint: TLabel;
+    MenuView: TMenuItem;
+    MenuItemViewLight: TMenuItem;
+    MenuItemViewDark: TMenuItem;
+    MenuItemViewSep1: TMenuItem;
+    MenuItemViewReset: TMenuItem;
+    MenuHelp: TMenuItem;
+    MenuItemHelpShortcuts: TMenuItem;
+    MenuItemHelpAbout: TMenuItem;
+    MenuEdit: TMenuItem;
+    MenuItemEditCheckAll: TMenuItem;
     MenuFile: TMenuItem;
     MenuItemFileNew: TMenuItem;
     MenuItemFileOpen: TMenuItem;
@@ -40,6 +72,7 @@ type
     MenuItemFileExit: TMenuItem;
     MenuCompile: TMenuItem;
     MenuItemCompileScript: TMenuItem;
+    MenuItemCompileCheckAll: TMenuItem;
     MenuItemCompileCleanCache: TMenuItem;
     MenuItemCompileValidate: TMenuItem;
     MenuItemCompileSimulate: TMenuItem;
@@ -50,7 +83,9 @@ type
     MenuItemCompileExportTrans: TMenuItem;
     MenuItemCompileImportTrans: TMenuItem;
     LogPanel: TPanel;
+    PanelLogHeader: TPanel;
     LblLogTitle: TLabel;
+    BtnClearLog: TButton;
     MemoLog: TMemo;
     StatusBar: TStatusBar;
     PageMain: TPageControl;
@@ -65,10 +100,19 @@ type
     BtnCollapseAll: TButton;
     BtnNodeScript: TButton;
     PanelContextLeft: TPanel;
+    PanelContextTreeHeader: TPanel;
+    LblContextTreeHeader: TLabel;
+    LegendContext: TPaintBox;
     TreeContext: TTreeView;
     SplitterContext: TSplitter;
     PanelContextPreview: TPanel;
+    PnlContextPreviewHead: TPanel;
+    PnlContextBadge: TPanel;
+    LblContextBadge: TLabel;
     LblContextPreview: TLabel;
+    LblContextMeta: TLabel;
+    LblContextStatus: TLabel;
+    LblContextSummary: TLabel;
     MemoContextPreview: TMemo;
     TabTask: TTabSheet;
     BarTask: TPanel;
@@ -79,10 +123,19 @@ type
     BtnDeleteTask: TButton;
     BtnTaskScript: TButton;
     PanelTaskLeft: TPanel;
+    PanelTaskTreeHeader: TPanel;
+    LblTaskTreeHeader: TLabel;
+    LegendTask: TPaintBox;
     TreeTask: TTreeView;
     SplitterTask: TSplitter;
     PanelTaskPreview: TPanel;
+    PnlTaskPreviewHead: TPanel;
+    PnlTaskBadge: TPanel;
+    LblTaskBadge: TLabel;
     LblTaskPreview: TLabel;
+    LblTaskMeta: TLabel;
+    LblTaskStatus: TLabel;
+    LblTaskSummary: TLabel;
     MemoTaskPreview: TMemo;
     TabNumber: TTabSheet;
     BarNumber: TPanel;
@@ -94,9 +147,19 @@ type
     BtnNumberUp: TButton;
     BtnNumberDown: TButton;
     PanelNumberLeft: TPanel;
+    PanelNumberListHeader: TPanel;
+    LblNumberListHeader: TLabel;
+    LegendNumber: TPaintBox;
     ListNumbers: TListView;
     SplitterNumber: TSplitter;
     PanelNumberPreview: TPanel;
+    PnlNumberPreviewHead: TPanel;
+    PnlNumberBadge: TPanel;
+    LblNumberBadge: TLabel;
+    LblNumberPreview: TLabel;
+    LblNumberMeta: TLabel;
+    LblNumberStatus: TLabel;
+    LblNumberSummary: TLabel;
     MemoNumberPreview: TMemo;
     TabCodeHouse: TTabSheet;
     BarCode: TPanel;
@@ -105,9 +168,19 @@ type
     BtnDeleteCode: TButton;
     BtnCodeScript: TButton;
     PanelCodeLeft: TPanel;
+    PanelCodeListHeader: TPanel;
+    LblCodeListHeader: TLabel;
+    LegendCode: TPaintBox;
     ListCode: TListView;
     SplitterCode: TSplitter;
     PanelCodePreview: TPanel;
+    PnlCodePreviewHead: TPanel;
+    PnlCodeBadge: TPanel;
+    LblCodeBadge: TLabel;
+    LblCodePreview: TLabel;
+    LblCodeMeta: TLabel;
+    LblCodeStatus: TLabel;
+    LblCodeSummary: TLabel;
     MemoCodePreview: TMemo;
     TabResource: TTabSheet;
     BarResource: TPanel;
@@ -115,12 +188,24 @@ type
     BtnDeleteResource: TButton;
     BtnRefreshResource: TButton;
     PanelResourceLeft: TPanel;
+    PanelResourceListHeader: TPanel;
+    LblResourceListHeader: TLabel;
+    LegendResource: TPaintBox;
     ListResources: TListView;
     SplitterResource: TSplitter;
     PanelResourcePreview: TPanel;
+    PnlResourcePreviewHead: TPanel;
+    PnlResourceBadge: TPanel;
+    LblResourceBadge: TLabel;
+    LblResourcePreview: TLabel;
+    LblResourceMeta: TLabel;
+    LblResourceStatus: TLabel;
+    LblResourceSummary: TLabel;
     MemoResourcePreview: TMemo;
     TabModule: TTabSheet;
     PanelModule: TPanel;
+    PanelModuleLeft: TPanel;
+    LblModGeneralTitle: TLabel;
     LblModTitle: TLabel;
     EdTitle: TEdit;
     LblModPrefix: TLabel;
@@ -136,6 +221,8 @@ type
     EdLicenseTitle: TEdit;
     LblModLicenseText: TLabel;
     MemoLicenseText: TMemo;
+    PanelModuleRight: TPanel;
+    LblModContentTitle: TLabel;
     BtnApplyModule: TButton;
     SelectProjectDialog: TSelectDirectoryDialog;
     SavePackDialog: TSaveDialog;
@@ -166,6 +253,22 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure BrandMarkPaint(Sender: TObject);
+    procedure ProjectMarkPaint(Sender: TObject);
+    procedure LegendContextPaint(Sender: TObject);
+    procedure LegendTaskPaint(Sender: TObject);
+    procedure LegendNumberPaint(Sender: TObject);
+    procedure LegendCodePaint(Sender: TObject);
+    procedure LegendResourcePaint(Sender: TObject);
+    procedure ChkDarkThemeChange(Sender: TObject);
+    procedure BtnClearLogClick(Sender: TObject);
+    procedure MenuItemViewLightClick(Sender: TObject);
+    procedure MenuItemViewDarkClick(Sender: TObject);
+    procedure MenuItemViewResetClick(Sender: TObject);
+    procedure MenuItemHelpShortcutsClick(Sender: TObject);
+    procedure MenuItemHelpAboutClick(Sender: TObject);
+    procedure MenuItemCompileCheckAllClick(Sender: TObject);
     procedure MenuItemFileNewClick(Sender: TObject);
     procedure MenuItemFileOpenClick(Sender: TObject);
     procedure MenuItemFileSaveClick(Sender: TObject);
@@ -235,6 +338,10 @@ type
     procedure NewNodePopupPopup(Sender: TObject);
     procedure NewNodeClassClick(Sender: TObject);
     procedure TimerSmokeTimer(Sender: TObject);
+    procedure ContextTreeCustomDraw(Sender: TCustomTreeView; Node: TTreeNode;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure TaskTreeCustomDraw(Sender: TCustomTreeView; Node: TTreeNode;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
   private
     FProject: TV2Project;
     FProjectDir: UTF8String;
@@ -253,8 +360,16 @@ type
     FTaskSels: TList;
     FNumberView: TList;
     FLastStatus: string;
+    FEditorDark: Boolean;
+    FApplyingTheme: Boolean;
+    FEditorAccent: TColor;
+    FEditorAccentName: string;
+    FIconOk: Boolean;
 
     procedure SetStatus(const s: string);
+    procedure SetEditorDark(AValue: Boolean);
+    procedure ApplyEditorTheme;
+    procedure UpdateProjectVisuals;
     procedure LogLine(const s: string);
     procedure UpdateFormCaption;
     procedure ClearContextSels;
@@ -279,10 +394,6 @@ type
     function FindTaskItem(T: TV2Task): TTreeNode;
     function ContextCaption(N: TV2Node): string;
     function TaskCaption(T: TV2Task): string;
-    procedure ContextTreeCustomDraw(Sender: TCustomTreeView; Node: TTreeNode;
-      State: TCustomDrawState; var DefaultDraw: Boolean);
-    procedure TaskTreeCustomDraw(Sender: TCustomTreeView; Node: TTreeNode;
-      State: TCustomDrawState; var DefaultDraw: Boolean);
     function OpenNodeDialog(AFocusScript: Boolean): Boolean;
     function OpenTaskDialog(AFocusScript: Boolean): Boolean;
     function OpenNumberDialog(AFocusScript: Boolean): Boolean;
@@ -466,6 +577,7 @@ end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
 begin
+  TimerSmoke.Enabled := False;
   FContextSels := TList.Create;
   FTaskSels := TList.Create;
   FNumberView := TList.Create;
@@ -483,9 +595,15 @@ begin
   FCodeIdx := -1;
   FResName := '';
   FLastStatus := '就绪';
+  FEditorDark := False;
+  FApplyingTheme := True;
+  FEditorAccent := ProjectAccentColor('', '', FEditorAccentName);
+  FIconOk := LoadEditorIcons(ImagesTree);
+  FApplyingTheme := False;
   TreeContext.OnCustomDrawItem := ContextTreeCustomDraw;
   TreeTask.OnCustomDrawItem := TaskTreeCustomDraw;
   LoadModuleInfo;
+  ApplyEditorTheme;
   UpdateFormCaption;
   SetStatus('就绪');
 end;
@@ -510,7 +628,10 @@ begin
     Exit;
   end;
   if (ParamCount >= 1) and (Copy(ParamStr(1), 1, 2) <> '--') then
+  begin
     LoadProjectDir(ParamStr(1), False);
+  end;
+  Visible := True;
 end;
 
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -538,6 +659,368 @@ begin
   end;
 end;
 
+procedure TMainForm.SetEditorDark(AValue: Boolean);
+begin
+  if FApplyingTheme or (FEditorDark = AValue) then
+  begin
+    FApplyingTheme := True;
+    try
+      ChkDarkTheme.Checked := AValue;
+    finally
+      FApplyingTheme := False;
+    end;
+    Exit;
+  end;
+  FEditorDark := AValue;
+  FApplyingTheme := True;
+  try
+    ChkDarkTheme.Checked := AValue;
+  finally
+    FApplyingTheme := False;
+  end;
+  ApplyEditorTheme;
+  UpdateProjectVisuals;
+  UpdateContextPreview;
+  UpdateTaskPreview;
+  UpdateNumberPreview;
+  UpdateCodePreview;
+  UpdateResourcePreview;
+  SetStatus('已切换为' + BoolToStr(not FEditorDark, '浅色主题', '深色主题'));
+end;
+
+procedure TMainForm.ApplyEditorTheme;
+var
+  P: TEditorPalette;
+  i: Integer;
+  c: TControl;
+
+  procedure ThemeLabel(L: TLabel; AColor: TColor);
+  begin
+    if Assigned(L) then
+      L.Font.Color := AColor;
+  end;
+
+begin
+  if not Assigned(PanelHeader) then Exit;
+  P := MakeEditorPalette(FEditorDark);
+  Color := P.Bg;
+  PanelHeader.Color := P.Surface;
+  PanelQuickBar.Color := P.SurfaceAlt;
+  ThemeLabel(LblBrand, P.Text);
+  ThemeLabel(LblSubtitle, P.TextMuted);
+  ThemeLabel(LblProjectInfo, P.Text);
+  ThemeLabel(LblQuickHint, P.TextMuted);
+  ChkDarkTheme.Font.Color := P.Text;
+  ChipNodes.Color := P.SurfaceAlt;
+  ChipTasks.Color := P.SurfaceAlt;
+  ChipNumbers.Color := P.SurfaceAlt;
+  ChipScripts.Color := P.SurfaceAlt;
+  ChipResources.Color := P.SurfaceAlt;
+  ChipNodes.Font.Color := P.Text;
+  ChipTasks.Font.Color := P.Text;
+  ChipNumbers.Font.Color := P.Text;
+  ChipScripts.Font.Color := P.Text;
+  ChipResources.Font.Color := P.Text;
+
+  BarContext.Color := P.SurfaceAlt;
+  BarTask.Color := P.SurfaceAlt;
+  BarNumber.Color := P.SurfaceAlt;
+  BarCode.Color := P.SurfaceAlt;
+  BarResource.Color := P.SurfaceAlt;
+  ThemeLabel(LblNumberFilter, P.TextMuted);
+
+  PanelContextLeft.Color := P.Surface;
+  PanelContextTreeHeader.Color := P.SurfaceAlt;
+  LegendContext.Color := P.SurfaceAlt;
+  ThemeLabel(LblContextTreeHeader, P.Text);
+  PanelContextPreview.Color := P.Bg;
+  PnlContextPreviewHead.Color := P.Surface;
+  ThemeLabel(LblContextPreview, P.Text);
+  ThemeLabel(LblContextMeta, P.TextMuted);
+  ThemeLabel(LblContextSummary, P.TextMuted);
+  MemoContextPreview.Color := P.Bg;
+  MemoContextPreview.Font.Color := P.Text;
+
+  PanelTaskLeft.Color := P.Surface;
+  PanelTaskTreeHeader.Color := P.SurfaceAlt;
+  LegendTask.Color := P.SurfaceAlt;
+  ThemeLabel(LblTaskTreeHeader, P.Text);
+  PanelTaskPreview.Color := P.Bg;
+  PnlTaskPreviewHead.Color := P.Surface;
+  ThemeLabel(LblTaskPreview, P.Text);
+  ThemeLabel(LblTaskMeta, P.TextMuted);
+  ThemeLabel(LblTaskSummary, P.TextMuted);
+  MemoTaskPreview.Color := P.Bg;
+  MemoTaskPreview.Font.Color := P.Text;
+
+  PanelNumberLeft.Color := P.Surface;
+  PanelNumberListHeader.Color := P.SurfaceAlt;
+  LegendNumber.Color := P.SurfaceAlt;
+  ThemeLabel(LblNumberListHeader, P.Text);
+  PanelNumberPreview.Color := P.Bg;
+  PnlNumberPreviewHead.Color := P.Surface;
+  ThemeLabel(LblNumberPreview, P.Text);
+  ThemeLabel(LblNumberMeta, P.TextMuted);
+  ThemeLabel(LblNumberSummary, P.TextMuted);
+  MemoNumberPreview.Color := P.Bg;
+  MemoNumberPreview.Font.Color := P.Text;
+
+  PanelCodeLeft.Color := P.Surface;
+  PanelCodeListHeader.Color := P.SurfaceAlt;
+  LegendCode.Color := P.SurfaceAlt;
+  ThemeLabel(LblCodeListHeader, P.Text);
+  PanelCodePreview.Color := P.Bg;
+  PnlCodePreviewHead.Color := P.Surface;
+  ThemeLabel(LblCodePreview, P.Text);
+  ThemeLabel(LblCodeMeta, P.TextMuted);
+  ThemeLabel(LblCodeSummary, P.TextMuted);
+  MemoCodePreview.Color := P.Bg;
+  MemoCodePreview.Font.Color := P.Text;
+
+  PanelResourceLeft.Color := P.Surface;
+  PanelResourceListHeader.Color := P.SurfaceAlt;
+  LegendResource.Color := P.SurfaceAlt;
+  ThemeLabel(LblResourceListHeader, P.Text);
+  PanelResourcePreview.Color := P.Bg;
+  PnlResourcePreviewHead.Color := P.Surface;
+  ThemeLabel(LblResourcePreview, P.Text);
+  ThemeLabel(LblResourceMeta, P.TextMuted);
+  ThemeLabel(LblResourceSummary, P.TextMuted);
+  MemoResourcePreview.Color := P.Bg;
+  MemoResourcePreview.Font.Color := P.Text;
+
+  PanelModule.Color := P.Bg;
+  PanelModuleLeft.Color := P.Surface;
+  PanelModuleRight.Color := P.Surface;
+  ThemeLabel(LblModGeneralTitle, P.Text);
+  ThemeLabel(LblModContentTitle, P.Text);
+  ThemeLabel(LblModTitle, P.TextMuted);
+  ThemeLabel(LblModPrefix, P.TextMuted);
+  ThemeLabel(LblModAuthor, P.TextMuted);
+  ThemeLabel(LblModWeb, P.TextMuted);
+  ThemeLabel(LblModWelcome, P.TextMuted);
+  ThemeLabel(LblModLicenseTitle, P.TextMuted);
+  ThemeLabel(LblModLicenseText, P.TextMuted);
+  ChkLicenseActivated.Font.Color := P.Text;
+  for i := 0 to PanelModuleLeft.ControlCount - 1 do
+  begin
+    c := PanelModuleLeft.Controls[i];
+    if c is TEdit then
+    begin
+      TEdit(c).Color := P.Surface;
+      TEdit(c).Font.Color := P.Text;
+    end;
+  end;
+  for i := 0 to PanelModuleRight.ControlCount - 1 do
+  begin
+    c := PanelModuleRight.Controls[i];
+    if c is TMemo then
+    begin
+      TMemo(c).Color := P.Surface;
+      TMemo(c).Font.Color := P.Text;
+    end;
+  end;
+
+  LogPanel.Color := P.Surface;
+  PanelLogHeader.Color := P.SurfaceAlt;
+  ThemeLabel(LblLogTitle, P.Text);
+  MemoLog.Color := P.Bg;
+  MemoLog.Font.Color := P.Text;
+
+  TreeContext.Color := P.Bg;
+  TreeContext.Font.Color := P.Text;
+  TreeTask.Color := P.Bg;
+  TreeTask.Font.Color := P.Text;
+  ListNumbers.Color := P.Bg;
+  ListNumbers.Font.Color := P.Text;
+  ListCode.Color := P.Bg;
+  ListCode.Font.Color := P.Text;
+  ListResources.Color := P.Bg;
+  ListResources.Font.Color := P.Text;
+
+  if Assigned(PaintBrand) then PaintBrand.Invalidate;
+  if Assigned(PaintProjectMark) then PaintProjectMark.Invalidate;
+  if Assigned(LegendContext) then LegendContext.Invalidate;
+  if Assigned(LegendTask) then LegendTask.Invalidate;
+  if Assigned(LegendNumber) then LegendNumber.Invalidate;
+  if Assigned(LegendCode) then LegendCode.Invalidate;
+  if Assigned(LegendResource) then LegendResource.Invalidate;
+end;
+
+procedure TMainForm.UpdateProjectVisuals;
+var
+  tasks: Integer;
+begin
+  if not Assigned(LblProjectInfo) or not Assigned(ChipNodes) then Exit;
+  if FHasProject and (FProject <> nil) then
+  begin
+    FEditorAccent := ProjectAccentColor(LclText(FProject.Title), string(FProjectDir), FEditorAccentName);
+    if FProjectDir <> '' then
+      LblProjectInfo.Caption := '工程：' + LclText(FProject.Title) + '  ·  ' +
+        ExtractFileName(ExcludeTrailingPathDelimiter(string(FProjectDir)))
+    else
+      LblProjectInfo.Caption := '工程：' + LclText(FProject.Title) + '  ·  未保存';
+    ChipNodes.Caption := '节点 ' + IntToStr(CountNodesIn(FProject.Root));
+    tasks := CountTasksIn(FProject.TaskRoot) - 1;
+    if tasks < 0 then tasks := 0;
+    ChipTasks.Caption := '任务 ' + IntToStr(tasks);
+    ChipNumbers.Caption := '数值 ' + IntToStr(FProject.Numbers.Count);
+    ChipScripts.Caption := '脚本 ' + IntToStr(FProject.ScriptUnits.Count);
+    ChipResources.Caption := '资源 ' + IntToStr(FProject.ResourceNames.Count);
+  end
+  else
+  begin
+    FEditorAccent := MakeEditorPalette(FEditorDark).Accent;
+    LblProjectInfo.Caption := '未打开工程  ·  新建或打开对话工程开始编辑';
+    ChipNodes.Caption := '节点 0';
+    ChipTasks.Caption := '任务 0';
+    ChipNumbers.Caption := '数值 0';
+    ChipScripts.Caption := '脚本 0';
+    ChipResources.Caption := '资源 0';
+  end;
+  if Assigned(PaintProjectMark) then
+    PaintProjectMark.Invalidate;
+  if Assigned(PaintBrand) then
+    PaintBrand.Invalidate;
+end;
+
+procedure TMainForm.BrandMarkPaint(Sender: TObject);
+var
+  P: TEditorPalette;
+  r: TRect;
+  oldFont: TFont;
+begin
+  P := MakeEditorPalette(FEditorDark);
+  PaintBrand.Canvas.Brush.Style := bsSolid;
+  PaintBrand.Canvas.Brush.Color := PanelHeader.Color;
+  PaintBrand.Canvas.FillRect(PaintBrand.ClientRect);
+  r := Rect(2, 2, PaintBrand.Width - 2, PaintBrand.Height - 2);
+  DrawRoundedBox(PaintBrand.Canvas, r, 9, FEditorAccent, FEditorAccent);
+  oldFont := TFont.Create;
+  try
+    oldFont.Assign(PaintBrand.Canvas.Font);
+    PaintBrand.Canvas.Font.Name := 'Microsoft YaHei UI';
+    PaintBrand.Canvas.Font.Height := -24;
+    PaintBrand.Canvas.Font.Style := [fsBold];
+    PaintBrand.Canvas.Font.Color := clWhite;
+    PaintBrand.Canvas.Brush.Style := bsClear;
+    PaintBrand.Canvas.TextOut((PaintBrand.Width - PaintBrand.Canvas.TextWidth('Z')) div 2,
+      (PaintBrand.Height - PaintBrand.Canvas.TextHeight('Z')) div 2, 'Z');
+    PaintBrand.Canvas.Font.Assign(oldFont);
+  finally
+    oldFont.Free;
+  end;
+end;
+
+procedure TMainForm.ProjectMarkPaint(Sender: TObject);
+var
+  P: TEditorPalette;
+  c: TColor;
+begin
+  if not Assigned(PaintProjectMark) then Exit;
+  P := MakeEditorPalette(FEditorDark);
+  PaintProjectMark.Canvas.Brush.Color := PanelHeader.Color;
+  PaintProjectMark.Canvas.FillRect(PaintProjectMark.ClientRect);
+  if FHasProject and (FProject <> nil) then
+    c := FEditorAccent
+  else
+    c := P.Border;
+  DrawRoundedBox(PaintProjectMark.Canvas,
+    Rect(2, 2, PaintProjectMark.Width - 2, PaintProjectMark.Height - 2), 4, c, c);
+end;
+
+procedure TMainForm.LegendContextPaint(Sender: TObject);
+begin
+  DrawLegend(LegendContext.Canvas, LegendContext.ClientRect, 0, MakeEditorPalette(FEditorDark));
+end;
+
+procedure TMainForm.LegendTaskPaint(Sender: TObject);
+begin
+  DrawLegend(LegendTask.Canvas, LegendTask.ClientRect, 1, MakeEditorPalette(FEditorDark));
+end;
+
+procedure TMainForm.LegendNumberPaint(Sender: TObject);
+begin
+  DrawLegend(LegendNumber.Canvas, LegendNumber.ClientRect, 2, MakeEditorPalette(FEditorDark));
+end;
+
+procedure TMainForm.LegendCodePaint(Sender: TObject);
+begin
+  DrawLegend(LegendCode.Canvas, LegendCode.ClientRect, 3, MakeEditorPalette(FEditorDark));
+end;
+
+procedure TMainForm.LegendResourcePaint(Sender: TObject);
+begin
+  DrawLegend(LegendResource.Canvas, LegendResource.ClientRect, 4, MakeEditorPalette(FEditorDark));
+end;
+
+procedure TMainForm.ChkDarkThemeChange(Sender: TObject);
+begin
+  if FApplyingTheme then Exit;
+  SetEditorDark(ChkDarkTheme.Checked);
+end;
+
+procedure TMainForm.BtnClearLogClick(Sender: TObject);
+begin
+  MemoLog.Lines.Clear;
+  SetStatus('输出日志已清空');
+end;
+
+procedure TMainForm.MenuItemViewLightClick(Sender: TObject);
+begin
+  SetEditorDark(False);
+end;
+
+procedure TMainForm.MenuItemViewDarkClick(Sender: TObject);
+begin
+  SetEditorDark(True);
+end;
+
+procedure TMainForm.MenuItemViewResetClick(Sender: TObject);
+begin
+  UpdateProjectVisuals;
+  LogLine('已按工程标题重新计算项目识别色：' + FEditorAccentName);
+  SetStatus('项目识别色：' + FEditorAccentName);
+end;
+
+procedure TMainForm.MenuItemHelpShortcutsClick(Sender: TObject);
+begin
+  MessageDlg('常用快捷键与脚本提示：' + LineEnding +
+    'Ctrl+N 新建工程 · Ctrl+O 打开工程 · Ctrl+S 保存' + LineEnding +
+    'F5 校验工程 · F6 编辑当前对象脚本 · F9 运行预览' + LineEnding +
+    '按 F7 或点击“检测语法”做脚本语法检测' + LineEnding +
+    '脚本编辑器中输入“.”或按 Ctrl+空格触发补全；输入“(”显示参数签名提示。',
+    mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.MenuItemHelpAboutClick(Sender: TObject);
+begin
+  MessageDlg('Z Context 对话引擎编辑器' + LineEnding +
+    'Z.PascalScript 脚本宿主 · 游戏级文本对话开发工具' + LineEnding +
+    '保留旧 TextGame 的 TreeView + 六页签 + 模态属性/脚本弹窗体系，' + LineEnding +
+    '并升级为中文视觉界面、语法高亮、成员补全、参数提示、语法检测与深浅主题。',
+    mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = 0 then Exit;
+  if ssCtrl in Shift then
+  begin
+    case Key of
+      Ord('N'): begin MenuItemFileNewClick(Sender); Key := 0; end;
+      Ord('O'): begin MenuItemFileOpenClick(Sender); Key := 0; end;
+      Ord('S'): begin MenuItemFileSaveClick(Sender); Key := 0; end;
+    end;
+    Exit;
+  end;
+  case Key of
+    VK_F5: begin MenuItemCompileValidateClick(Sender); Key := 0; end;
+    VK_F6: begin MenuItemCompileScriptClick(Sender); Key := 0; end;
+    VK_F9: begin LaunchRunner; Key := 0; end;
+  end;
+end;
+
 procedure TMainForm.UpdateFormCaption;
 var
   s: string;
@@ -553,6 +1036,8 @@ begin
   else
     s := 'Z Context 对话引擎编辑器';
   Caption := s;
+  if Assigned(LblProjectInfo) then
+    UpdateProjectVisuals;
 end;
 
 procedure TMainForm.ClearContextSels;
@@ -672,19 +1157,38 @@ procedure TMainForm.UpdateContextPreview;
 var
   sl: TStringList;
   n: TV2Node;
-  cls: string;
+  cls, badge: string;
   i: Integer;
+  color: TColor;
 begin
   if not Assigned(MemoContextPreview) then Exit;
+  n := FContextNode;
+  if (not FHasProject) or (FProject = nil) or (n = nil) then
+  begin
+    MemoContextPreview.Lines.Clear;
+    PnlContextBadge.Color := MakeEditorPalette(FEditorDark).SurfaceAlt;
+    LblContextBadge.Caption := '—';
+    LblContextBadge.Font.Color := MakeEditorPalette(FEditorDark).TextMuted;
+    LblContextPreview.Caption := '上下文节点预览';
+    LblContextMeta.Caption := '未选中上下文节点';
+    LblContextStatus.Caption := '';
+    LblContextSummary.Caption := '在左侧树中选择节点；双击或点击“编辑属性”打开属性/脚本弹窗。';
+    Exit;
+  end;
   sl := TStringList.Create;
   try
-    n := FContextNode;
-    if (not FHasProject) or (FProject = nil) or (n = nil) then
-    begin
-      MemoContextPreview.Lines.Clear;
-      Exit;
-    end;
     cls := string(n.Cls);
+    badge := TypeClassBadge(cls);
+    color := TypeClassColor(cls);
+    PnlContextBadge.Color := color;
+    LblContextBadge.Caption := badge;
+    LblContextBadge.Font.Color := clWhite;
+    LblContextPreview.Caption := '上下文节点预览';
+    LblContextMeta.Caption := TypeClassLabel(cls) + '  ·  路径 ' + LclText(PathOfNodeIn(FProject, n)) +
+      '  ·  ID ' + IntToStr(n.ID);
+    LblContextStatus.Caption := cls;
+    LblContextStatus.Font.Color := color;
+    LblContextSummary.Caption := '显示文本：' + FirstLineOf(LclText(n.Text)) + '  ·  双击节点打开属性与脚本弹窗';
     sl.Add('路径: ' + string(PathOfNodeIn(FProject, n)));
     sl.Add('类 Class: ' + cls);
     sl.Add('ID: ' + IntToStr(n.ID));
@@ -720,7 +1224,7 @@ begin
           sl.Add('  ' + LclText(n.PlanJumpTable[i]));
       end;
     end
-    else if SameText(cls, 'InteractivePopupBack') then
+    else if IsPopupBackClass(cls) then
       sl.Add('可见 Visible: ' + BoolToStr(n.Visible, True))
     else if SameText(cls, 'Introduce') then
       sl.Add('引导目标 introduceNode: ' + LclText(n.IntroduceNode));
@@ -743,16 +1247,47 @@ var
   sl: TStringList;
   t: TV2Task;
   i: Integer;
+  isClock: Boolean;
+  badge: string;
+  color: TColor;
 begin
   if not Assigned(MemoTaskPreview) then Exit;
+  t := FTaskNode;
+  if (not FHasProject) or (FProject = nil) or (t = nil) then
+  begin
+    MemoTaskPreview.Lines.Clear;
+    PnlTaskBadge.Color := MakeEditorPalette(FEditorDark).SurfaceAlt;
+    LblTaskBadge.Caption := '—';
+    LblTaskBadge.Font.Color := MakeEditorPalette(FEditorDark).TextMuted;
+    LblTaskPreview.Caption := '任务预览';
+    LblTaskMeta.Caption := '未选中任务';
+    LblTaskStatus.Caption := '';
+    LblTaskSummary.Caption := '在左侧任务树中选择任务；双击或点击“编辑属性”打开弹窗。';
+    Exit;
+  end;
   sl := TStringList.Create;
   try
-    t := FTaskNode;
-    if (not FHasProject) or (FProject = nil) or (t = nil) then
+    isClock := Pos('CLOCK', UpperCase(string(t.Cls))) > 0;
+    if isClock then
     begin
-      MemoTaskPreview.Lines.Clear;
-      Exit;
+      badge := '时';
+      color := RGBColor(37, 99, 235);
+    end
+    else
+    begin
+      badge := '任';
+      color := RGBColor(13, 148, 136);
     end;
+    PnlTaskBadge.Color := color;
+    LblTaskBadge.Caption := badge;
+    LblTaskBadge.Font.Color := clWhite;
+    LblTaskPreview.Caption := '任务预览';
+    LblTaskMeta.Caption := LclText(t.Cls) + '  ·  路径 ' + LclText(PathOfTaskIn(FProject, t)) +
+      '  ·  ID ' + IntToStr(t.ID);
+    LblTaskStatus.Caption := BoolToStr(t.EnabledTimer, '计时已启用', '计时未启用');
+    LblTaskStatus.Font.Color := color;
+    LblTaskSummary.Caption := '任务名称：' + FirstLineOf(LclText(t.Name)) +
+      '  ·  双击任务打开属性与脚本弹窗';
     sl.Add('路径: ' + string(PathOfTaskIn(FProject, t)));
     sl.Add('类 Class: ' + LclText(t.Cls));
     sl.Add('ID: ' + IntToStr(t.ID));
@@ -793,16 +1328,43 @@ var
   sl: TStringList;
   n: TV2Number;
   i: Integer;
+  P: TEditorPalette;
 begin
   if not Assigned(MemoNumberPreview) then Exit;
   sl := TStringList.Create;
   try
+    P := MakeEditorPalette(FEditorDark);
     n := FNumber;
     if (not FHasProject) or (FProject = nil) or (n = nil) then
     begin
       MemoNumberPreview.Lines.Clear;
+      PnlNumberBadge.Color := P.SurfaceAlt;
+      LblNumberBadge.Caption := '—';
+      LblNumberBadge.Font.Color := P.TextMuted;
+      LblNumberPreview.Caption := '数值模块预览';
+      LblNumberMeta.Caption := '未选中数值模块';
+      LblNumberStatus.Caption := '';
+      LblNumberSummary.Caption := '在左侧列表中选择数值模块；双击或点击“编辑属性”打开弹窗。';
       Exit;
     end;
+    PnlNumberBadge.Color := RGBColor(234, 88, 12);
+    LblNumberBadge.Caption := '数';
+    LblNumberBadge.Font.Color := clWhite;
+    LblNumberPreview.Caption := '数值模块预览';
+    LblNumberMeta.Caption := '符号 ' + LclText(n.SymbolName) +
+      '  ·  初值 ' + VarToStr(n.Origin) + ' → 当前 ' + VarToStr(n.Current);
+    if (n.Script <> nil) and n.Script.Active then
+    begin
+      LblNumberStatus.Caption := '脚本启用';
+      LblNumberStatus.Font.Color := P.Success;
+    end
+    else
+    begin
+      LblNumberStatus.Caption := '脚本未启用';
+      LblNumberStatus.Font.Color := P.TextMuted;
+    end;
+    LblNumberSummary.Caption := '显示名称：' + FirstLineOf(LclText(n.Name)) +
+      '  ·  双击列表项打开属性与脚本弹窗';
     sl.Add('符号名 SymbolName: ' + LclText(n.SymbolName));
     sl.Add('显示名称 Name: ' + LclText(n.Name));
     sl.Add('初值 Origin: ' + VarToStr(n.Origin));
@@ -832,18 +1394,35 @@ var
   sl: TStringList;
   u: TV2ScriptUnit;
   i: Integer;
+  P: TEditorPalette;
 begin
   if not Assigned(MemoCodePreview) then Exit;
+  P := MakeEditorPalette(FEditorDark);
   if (not FHasProject) or (FProject = nil) or (FCodeIdx < 0) or
      (FCodeIdx >= FProject.ScriptUnits.Count) then
   begin
     MemoCodePreview.Lines.Clear;
+    PnlCodeBadge.Color := P.SurfaceAlt;
+    LblCodeBadge.Caption := '—';
+    LblCodeBadge.Font.Color := P.TextMuted;
+    LblCodePreview.Caption := '脚本库单元预览';
+    LblCodeMeta.Caption := '未选中脚本库单元';
+    LblCodeStatus.Caption := '';
+    LblCodeSummary.Caption := '在左侧列表中选择脚本库单元；双击或点击“编辑脚本”打开代码编辑器。';
     Exit;
   end;
   u := TV2ScriptUnit(FProject.ScriptUnits[FCodeIdx]);
+  PnlCodeBadge.Color := RGBColor(79, 70, 229);
+  LblCodeBadge.Caption := '码';
+  LblCodeBadge.Font.Color := clWhite;
+  LblCodePreview.Caption := '脚本库单元预览';
+  LblCodeMeta.Caption := '单元名称：' + LclText(u.Name) + '  ·  ' + IntToStr(u.Source.Count) + ' 行源码';
+  LblCodeStatus.Caption := 'PascalScript';
+  LblCodeStatus.Font.Color := P.Info;
+  LblCodeSummary.Caption := '双击列表项打开带语法高亮、补全、参数提示与语法检测的编辑器。';
   sl := TStringList.Create;
   try
-    sl.Add('// Script Unit: ' + LclText(u.Name) + ' (Z.PascalScript)');
+    sl.Add('// 脚本库单元：' + LclText(u.Name) + '（Z.PascalScript）');
     sl.Add('');
     for i := 0 to u.Source.Count - 1 do
       sl.Add(LclText(u.Source[i]));
@@ -861,20 +1440,49 @@ var
   size: Int64;
   buf: string;
   n: Integer;
+  P: TEditorPalette;
+  hasFile: Boolean;
 begin
   if not Assigned(MemoResourcePreview) then Exit;
+  P := MakeEditorPalette(FEditorDark);
+  if (not FHasProject) or (FProject = nil) or (FResName = '') then
+  begin
+    MemoResourcePreview.Lines.Clear;
+    PnlResourceBadge.Color := P.SurfaceAlt;
+    LblResourceBadge.Caption := '—';
+    LblResourceBadge.Font.Color := P.TextMuted;
+    LblResourcePreview.Caption := '资源文件预览';
+    LblResourceMeta.Caption := '未选中资源文件';
+    LblResourceStatus.Caption := '';
+    LblResourceSummary.Caption := '在左侧列表中选择资源文件；缺失资源会以红色标记提醒。';
+    Exit;
+  end;
   sl := TStringList.Create;
   try
-    if (not FHasProject) or (FProject = nil) or (FResName = '') then
-    begin
-      MemoResourcePreview.Lines.Clear;
-      Exit;
-    end;
     path := string(FProjectDir) + 'resources' + PathDelim + string(FResName);
+    hasFile := FileExists(path);
+    if hasFile then
+    begin
+      PnlResourceBadge.Color := RGBColor(14, 116, 144);
+      LblResourceBadge.Caption := '资';
+      LblResourceStatus.Caption := '资源存在';
+      LblResourceStatus.Font.Color := P.Success;
+    end
+    else
+    begin
+      PnlResourceBadge.Color := P.Danger;
+      LblResourceBadge.Caption := '缺';
+      LblResourceStatus.Caption := '资源缺失';
+      LblResourceStatus.Font.Color := P.Danger;
+    end;
+    LblResourceBadge.Font.Color := clWhite;
+    LblResourcePreview.Caption := '资源文件预览';
+    LblResourceMeta.Caption := 'resources/' + LclText(FResName);
+    LblResourceSummary.Caption := '资源文件：' + LclText(FResName) + '  ·  名称变更后请刷新或重新添加资源引用';
     sl.Add('资源文件: ' + LclText(FResName));
     sl.Add('相对路径: resources/' + LclText(FResName));
     sl.Add('完整路径: ' + path);
-    if not FileExists(path) then
+    if not hasFile then
       sl.Add('状态: 缺失')
     else
     begin
@@ -905,7 +1513,6 @@ begin
   end;
 end;
 
-{ ============================== tree building ============================= }
 
 function TMainForm.ContextCaption(N: TV2Node): string;
 var
@@ -966,6 +1573,8 @@ begin
     tn := TreeContext.Items.AddObject(nil, ContextCaption(N), sel)
   else
     tn := TreeContext.Items.AddChildObject(ParentItem, ContextCaption(N), sel);
+  tn.ImageIndex := TypeClassIcon(string(N.Cls));
+  tn.SelectedIndex := tn.ImageIndex;
   for i := 0 to N.Children.Count - 1 do
     AddContextTree(tn, TV2Node(N.Children[i]), Depth + 1);
   if (Depth = 0) or N.Expanded then
@@ -1029,6 +1638,8 @@ begin
     tn := TreeTask.Items.AddObject(nil, TaskCaption(T), sel)
   else
     tn := TreeTask.Items.AddChildObject(ParentItem, TaskCaption(T), sel);
+  tn.ImageIndex := TaskIcon(Pos('CLOCK', UpperCase(LclText(T.Cls))) > 0);
+  tn.SelectedIndex := tn.ImageIndex;
   for i := 0 to T.Children.Count - 1 do
     AddTaskTree(tn, TV2Task(T.Children[i]), Depth + 1);
   if Depth = 0 then
@@ -1084,47 +1695,49 @@ procedure TMainForm.ContextTreeCustomDraw(Sender: TCustomTreeView;
 var
   n: TV2Node;
   cls: string;
+  P: TEditorPalette;
 begin
   DefaultDraw := True;
   if (Node = nil) or (Node.Data = nil) then Exit;
   n := TContextSel(Node.Data).Node;
   if n = nil then Exit;
+  P := MakeEditorPalette(FEditorDark);
   Sender.Canvas.Font.Style := [];
-  Sender.Canvas.Font.Color := clBlack;
+  Sender.Canvas.Font.Color := P.Text;
   cls := string(n.Cls);
   if SameText(cls, 'Root') then
   begin
-    Sender.Canvas.Font.Color := clRed;
+    Sender.Canvas.Font.Color := TypeClassColor(cls);
     Sender.Canvas.Font.Style := [fsBold];
   end
   else if SameText(cls, 'Interactive') then
   begin
-    Sender.Canvas.Font.Color := clGreen;
+    Sender.Canvas.Font.Color := TypeClassColor(cls);
     Sender.Canvas.Font.Style := [fsBold];
   end
   else if SameText(cls, 'InteractiveSub') then
   begin
     if n.UsesPopupJump then
     begin
-      Sender.Canvas.Font.Color := clRed;
+      Sender.Canvas.Font.Color := P.Danger;
       Sender.Canvas.Font.Style := [fsBold];
     end
     else if n.UsedPlanJump then
     begin
-      Sender.Canvas.Font.Color := clBlue;
+      Sender.Canvas.Font.Color := P.Info;
       Sender.Canvas.Font.Style := [fsBold];
     end
     else
-      Sender.Canvas.Font.Color := clMaroon;
+      Sender.Canvas.Font.Color := TypeClassColor(cls);
   end
   else if SameText(cls, 'Container') then
   begin
-    Sender.Canvas.Font.Color := clGray;
+    Sender.Canvas.Font.Color := P.TextMuted;
     Sender.Canvas.Font.Style := [fsBold];
   end
   else if SameText(cls, 'Introduce') then
   begin
-    Sender.Canvas.Font.Color := clGray;
+    Sender.Canvas.Font.Color := TypeClassColor(cls);
     Sender.Canvas.Font.Style := [fsItalic];
   end;
 end;
@@ -1133,20 +1746,22 @@ procedure TMainForm.TaskTreeCustomDraw(Sender: TCustomTreeView;
   Node: TTreeNode; State: TCustomDrawState; var DefaultDraw: Boolean);
 var
   t: TV2Task;
+  P: TEditorPalette;
 begin
   DefaultDraw := True;
   if (Node = nil) or (Node.Data = nil) then Exit;
   t := TTaskSel(Node.Data).Task;
   if t = nil then Exit;
+  P := MakeEditorPalette(FEditorDark);
   Sender.Canvas.Font.Style := [];
-  Sender.Canvas.Font.Color := clBlack;
+  Sender.Canvas.Font.Color := P.Text;
   if SameText(string(t.Cls), '!Base') then
   begin
-    Sender.Canvas.Font.Color := clTeal;
+    Sender.Canvas.Font.Color := RGBColor(13, 148, 136);
     Sender.Canvas.Font.Style := [fsBold];
   end
-  else if SameText(string(t.Cls), 'ClockTimeBase') then
-    Sender.Canvas.Font.Color := clBlue;
+  else if Pos('CLOCK', UpperCase(string(t.Cls))) > 0 then
+    Sender.Canvas.Font.Color := RGBColor(37, 99, 235);
 end;
 
 { ============================== list building ============================= }
@@ -1178,6 +1793,7 @@ begin
           if (filter <> '') and (Pos(filter, hay) = 0) then
             Continue;
           item := ListNumbers.Items.Add;
+          item.ImageIndex := EditorIconNumber;
           item.Caption := LclText(n.Name);
           item.SubItems.Add(LclText(n.SymbolName));
           if n.Script <> nil then
@@ -1238,6 +1854,7 @@ begin
         begin
           u := TV2ScriptUnit(FProject.ScriptUnits[i]);
           item := ListCode.Items.Add;
+          item.ImageIndex := EditorIconScript;
           item.Caption := LclText(u.Name);
           item.SubItems.Add('Z.PascalScript');
           item.SubItems.Add(IntToStr(u.Source.Count));
@@ -1282,9 +1899,15 @@ begin
           item := ListResources.Items.Add;
           item.Caption := rn;
           if FileExists(path) then
-            item.SubItems.Add('存在')
+          begin
+            item.ImageIndex := EditorIconResource;
+            item.SubItems.Add('存在');
+          end
           else
+          begin
+            item.ImageIndex := EditorIconWarning;
             item.SubItems.Add('缺失');
+          end;
           item.SubItems.Add('resources/' + rn);
           if (Length(FResName) > 0) and SameText(string(FResName), rn) then
             idx := i;
@@ -1486,6 +2109,8 @@ begin
   try
     dlg.ExpandScriptOnOpen := AFocusScript;
     dlg.OnChanged := ItemDialogChanged;
+    dlg.DarkTheme := FEditorDark;
+    dlg.SetProjectContext(FProject);
     dlg.BindNode(n, desc);
     dlg.Caption := '节点属性编辑器 - ' + desc;
     Result := dlg.ShowModal = mrOk;
@@ -1516,6 +2141,8 @@ begin
   try
     dlg.ExpandScriptOnOpen := AFocusScript;
     dlg.OnChanged := ItemDialogChanged;
+    dlg.DarkTheme := FEditorDark;
+    dlg.SetProjectContext(FProject);
     dlg.BindTask(t, desc);
     dlg.Caption := '任务属性编辑器 - ' + desc;
     Result := dlg.ShowModal = mrOk;
@@ -1543,6 +2170,8 @@ begin
   try
     dlg.ExpandScriptOnOpen := AFocusScript;
     dlg.OnChanged := ItemDialogChanged;
+    dlg.DarkTheme := FEditorDark;
+    dlg.SetProjectContext(FProject);
     dlg.BindNumber(num, desc);
     dlg.Caption := '数值模块属性编辑器 - ' + desc;
     Result := dlg.ShowModal = mrOk;
@@ -1569,6 +2198,8 @@ begin
   dlg := TItemEditorDialog.Create(Self);
   try
     dlg.OnChanged := ItemDialogChanged;
+    dlg.DarkTheme := FEditorDark;
+    dlg.SetProjectContext(FProject);
     dlg.BindScriptUnit(u, desc);
     dlg.Caption := '脚本库单元编辑器 - ' + desc;
     Result := dlg.ShowModal = mrOk;
@@ -2694,6 +3325,109 @@ begin
   SetStatus('已输出模块 / 宏信息到日志');
 end;
 
+procedure TMainForm.MenuItemCompileCheckAllClick(Sender: TObject);
+var
+  units, errors: TStringList;
+  checkedCount: Integer;
+
+  function CheckOne(const AName, ACode: string; AKind: TZEditorScriptKind): Boolean;
+  var
+    rpt: string;
+  begin
+    Result := True;
+    if Trim(ACode) = '' then Exit;
+    Inc(checkedCount);
+    if not CheckPascalScriptSource(ACode, AKind, AName, units, rpt) then
+    begin
+      errors.Add(AName + '：' + StringReplace(StringReplace(rpt, #13#10, '；', [rfReplaceAll]),
+        #10, '；', [rfReplaceAll]));
+      Result := False;
+    end;
+  end;
+
+  procedure CheckScript(const AName: string; AScript: TV2Script);
+  begin
+    if (AScript <> nil) and (AScript.Code.Count > 0) then
+      CheckOne(AName, string(AScript.Code.Text), eskLegacyFragment);
+  end;
+
+  procedure WalkNodes(N: TV2Node);
+  var
+    i: Integer;
+  begin
+    if N = nil then Exit;
+    CheckScript('节点 ' + string(PathOfNodeIn(FProject, N)) + ' 脚本', N.Script);
+    for i := 0 to N.Children.Count - 1 do
+      WalkNodes(TV2Node(N.Children[i]));
+  end;
+
+  procedure WalkTasks(T: TV2Task);
+  var
+    i: Integer;
+  begin
+    if T = nil then Exit;
+    if T.Children.Count > 0 then
+      CheckScript('任务 ' + LclText(T.Name) + ' 脚本', T.Script);
+    for i := 0 to T.Children.Count - 1 do
+      WalkTasks(TV2Task(T.Children[i]));
+  end;
+
+var
+  i: Integer;
+  u: TV2ScriptUnit;
+  num: TV2Number;
+  src, head: string;
+begin
+  if not FHasProject or (FProject = nil) then Exit;
+  ApplyModuleInfo;
+  units := TStringList.Create;
+  errors := TStringList.Create;
+  checkedCount := 0;
+  try
+    for i := 0 to FProject.ScriptUnits.Count - 1 do
+    begin
+      u := TV2ScriptUnit(FProject.ScriptUnits[i]);
+      if Trim(string(u.Name)) <> '' then
+        units.Add(string(u.Name));
+    end;
+    MemoLog.Lines.Clear;
+    WalkNodes(FProject.Root);
+    WalkTasks(FProject.TaskRoot);
+    for i := 0 to FProject.Numbers.Count - 1 do
+    begin
+      num := TV2Number(FProject.Numbers[i]);
+      CheckScript('数值 ' + LclText(num.SymbolName) + ' 脚本', num.Script);
+    end;
+    for i := 0 to FProject.ScriptUnits.Count - 1 do
+    begin
+      u := TV2ScriptUnit(FProject.ScriptUnits[i]);
+      src := string(u.Source.Text);
+      if Trim(src) = '' then Continue;
+      head := Trim(Copy(StringReplace(src, #13#10, #10, [rfReplaceAll]), 1, 5));
+      if SameText(Copy(head, 1, 5), 'unit ') or SameText(head, 'unit'#10) then
+        CheckOne('脚本库 ' + LclText(u.Name), src, eskPascalUnit)
+      else
+        CheckOne('脚本库 ' + LclText(u.Name), src, eskLegacyLibrary);
+    end;
+    if errors.Count = 0 then
+    begin
+      LogLine('全工程脚本语法检查通过：共检查 ' + IntToStr(checkedCount) + ' 段脚本。');
+      SetStatus('脚本语法检查通过：' + IntToStr(checkedCount) + ' 段');
+    end
+    else
+    begin
+      for i := 0 to errors.Count - 1 do
+        MemoLog.Lines.Add(errors[i]);
+      LogLine('全工程脚本语法检查未通过：' + IntToStr(errors.Count) + ' 处问题，已检查 ' +
+        IntToStr(checkedCount) + ' 段。');
+      SetStatus('脚本语法检查未通过：' + IntToStr(errors.Count) + ' 处问题');
+    end;
+  finally
+    units.Free;
+    errors.Free;
+  end;
+end;
+
 procedure TMainForm.MenuItemCompileExportTransClick(Sender: TObject);
 begin
   LogLine('导出翻译源功能在当前版本尚未启用，入口保留在 Compile 菜单。');
@@ -2710,7 +3444,7 @@ end;
 
 procedure TMainForm.RunSmoke;
 var
-  res, origLines, codeOrig: TStringList;
+  res, origLines, codeOrig, tmpLines: TStringList;
   msg, origText, origOrigin, nodePath, origNumName, origNumSym, smokeTmp: string;
   dlg: TItemEditorDialog;
   keepNode: TV2Node;
@@ -2756,15 +3490,21 @@ begin
           try
             codeOrig.Assign(keepNode.Script.Code);
             dlg.BindNode(keepNode, 'smoke');
-            dlg.MemoScript.Lines.Assign(codeOrig);
-            dlg.MemoScript.Lines.Add('// smoke');
+            tmpLines := TStringList.Create;
+            try
+              tmpLines.Assign(codeOrig);
+              tmpLines.Add('// smoke');
+              dlg.EditorScript.SetLines(tmpLines);
+            finally
+              tmpLines.Free;
+            end;
             if not dlg.ApplyEdits then
               raise Exception.Create('script apply failed');
             if (keepNode.Script.Code.Count <> codeOrig.Count + 1) or
                (Trim(keepNode.Script.Code[keepNode.Script.Code.Count - 1]) <> '// smoke') then
               raise Exception.Create('script edit not applied');
             dlg.BindNode(keepNode, 'smoke');
-            dlg.MemoScript.Lines.Assign(codeOrig);
+            dlg.EditorScript.SetLines(codeOrig);
             if not dlg.ApplyEdits then
               raise Exception.Create('script restore apply failed');
             if keepNode.Script.Code.Count <> codeOrig.Count then
@@ -2924,4 +3664,6 @@ begin
   end;
 end;
 
+initialization
+  {$I zcontext_editor.icons.lrs}
 end.
