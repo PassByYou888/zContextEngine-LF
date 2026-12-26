@@ -1,0 +1,517 @@
+object ItemEditorDialog: TItemEditorDialog
+  Left = 0
+  Top = 0
+  Caption = '属性编辑器'
+  ClientHeight = 780
+  ClientWidth = 1080
+  Constraints.MinHeight = 640
+  Constraints.MinWidth = 920
+  Font.Height = -16
+  Font.Name = 'Microsoft YaHei UI'
+  Position = poMainFormCenter
+  OnCreate = FormCreate
+  object BarTop: TPanel
+    Left = 0
+    Top = 0
+    Width = 1080
+    Height = 44
+    Align = alTop
+    BevelOuter = bvNone
+    Color = 16448250
+    ParentBackground = False
+    TabOrder = 0
+    object LblKind: TLabel
+      Left = 12
+      Top = 10
+      Width = 700
+      Height = 24
+      Anchors = [akTop, akLeft, akRight]
+      Caption = '编辑对象'
+      Font.Height = -17
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object LblModified: TLabel
+      Left = 860
+      Top = 12
+      Width = 208
+      Height = 20
+      Anchors = [akTop, akRight]
+      Alignment = taRightJustify
+      Caption = '未修改'
+      Font.Color = 8410241
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+    end
+  end
+  object PanelBottom: TPanel
+    Left = 0
+    Top = 732
+    Width = 1080
+    Height = 48
+    Align = alBottom
+    BevelOuter = bvNone
+    Color = 16448250
+    ParentBackground = False
+    TabOrder = 1
+    object BtnOK: TButton
+      Left = 12
+      Top = 8
+      Width = 88
+      Height = 32
+      Caption = 'OK'
+      TabOrder = 0
+      OnClick = BtnOKClick
+    end
+    object BtnCancel: TButton
+      Left = 108
+      Top = 8
+      Width = 88
+      Height = 32
+      Caption = 'Cancel'
+      TabOrder = 1
+      OnClick = BtnCancelClick
+    end
+    object BtnApply: TButton
+      Left = 204
+      Top = 8
+      Width = 88
+      Height = 32
+      Caption = 'Apply'
+      TabOrder = 2
+      OnClick = BtnApplyClick
+    end
+    object BtnExpandScript: TButton
+      Left = 308
+      Top = 8
+      Width = 168
+      Height = 32
+      Caption = '展开脚本编辑'
+      TabOrder = 3
+      OnClick = BtnExpandScriptClick
+    end
+    object LblDialogStatus: TLabel
+      Left = 492
+      Top = 14
+      Width = 576
+      Height = 20
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = '修改后点击 Apply 应用到内存，点击 OK 应用并关闭。'
+      Font.Color = 8410241
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+    end
+  end
+  object PanelProps: TPanel
+    Left = 0
+    Top = 44
+    Width = 540
+    Height = 688
+    Align = alLeft
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    TabOrder = 2
+    object PropScroll: TScrollBox
+      Left = 0
+      Top = 0
+      Width = 540
+      Height = 688
+      Align = alClient
+      HorzScrollBar.Visible = False
+      TabOrder = 0
+      object LblID: TLabel
+        Left = 12
+        Top = 12
+        Width = 60
+        Height = 20
+        Caption = 'ID'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdID: TEdit
+        Left = 92
+        Top = 8
+        Width = 96
+        Height = 28
+        TabOrder = 0
+        OnChange = ControlChanged
+      end
+      object LblClass: TLabel
+        Left = 208
+        Top = 12
+        Width = 60
+        Height = 20
+        Caption = '类 Class'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdClass: TEdit
+        Left = 280
+        Top = 8
+        Width = 246
+        Height = 28
+        Anchors = [akTop, akLeft, akRight]
+        ReadOnly = True
+        TabOrder = 1
+      end
+      object ChkExpanded: TCheckBox
+        Left = 12
+        Top = 44
+        Width = 150
+        Height = 24
+        Caption = '在树中展开 Expanded'
+        TabOrder = 2
+        OnClick = ControlChanged
+      end
+      object LblSymbol: TLabel
+        Left = 12
+        Top = 78
+        Width = 92
+        Height = 20
+        Caption = '符号 / 参数'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdSymbol: TEdit
+        Left = 112
+        Top = 74
+        Width = 414
+        Height = 28
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 3
+        OnChange = ControlChanged
+      end
+      object LblText: TLabel
+        Left = 12
+        Top = 110
+        Width = 92
+        Height = 20
+        Caption = '文本 Text'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdText: TEdit
+        Left = 112
+        Top = 106
+        Width = 414
+        Height = 28
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 4
+        OnChange = ControlChanged
+      end
+      object LblDetail: TLabel
+        Left = 12
+        Top = 142
+        Width = 92
+        Height = 20
+        Caption = '详情 Detail'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdDetail: TEdit
+        Left = 112
+        Top = 138
+        Width = 414
+        Height = 28
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 5
+        OnChange = ControlChanged
+      end
+      object LblF1: TLabel
+        Left = 12
+        Top = 174
+        Width = 130
+        Height = 20
+        Caption = '字段 1'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdF1: TEdit
+        Left = 150
+        Top = 170
+        Width = 376
+        Height = 28
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 6
+        OnChange = ControlChanged
+      end
+      object LblF2: TLabel
+        Left = 12
+        Top = 206
+        Width = 130
+        Height = 20
+        Caption = '字段 2'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdF2: TEdit
+        Left = 150
+        Top = 202
+        Width = 376
+        Height = 28
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 7
+        OnChange = ControlChanged
+      end
+      object LblF3: TLabel
+        Left = 12
+        Top = 238
+        Width = 130
+        Height = 20
+        Caption = '字段 3'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdF3: TEdit
+        Left = 150
+        Top = 234
+        Width = 376
+        Height = 28
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 8
+        OnChange = ControlChanged
+      end
+      object LblF4: TLabel
+        Left = 12
+        Top = 270
+        Width = 130
+        Height = 20
+        Caption = '字段 4'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdF4: TEdit
+        Left = 150
+        Top = 266
+        Width = 376
+        Height = 28
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 9
+        OnChange = ControlChanged
+      end
+      object ChkVisibledTitle: TCheckBox
+        Left = 12
+        Top = 306
+        Width = 240
+        Height = 24
+        Caption = '标题可见 VisibledTitle'
+        TabOrder = 10
+        OnClick = ControlChanged
+      end
+      object ChkPrintTrigger: TCheckBox
+        Left = 270
+        Top = 306
+        Width = 250
+        Height = 24
+        Caption = '打印触发信息 PrintTriggerInfo'
+        TabOrder = 11
+        OnClick = ControlChanged
+      end
+      object ChkVisible: TCheckBox
+        Left = 12
+        Top = 338
+        Width = 240
+        Height = 24
+        Caption = '可见 Visible'
+        TabOrder = 12
+        OnClick = ControlChanged
+      end
+      object ChkUsesPopupJump: TCheckBox
+        Left = 270
+        Top = 338
+        Width = 250
+        Height = 24
+        Caption = '弹窗跳转 UsesPopupJump'
+        TabOrder = 13
+        OnClick = ControlChanged
+      end
+      object ChkUsedPlanJump: TCheckBox
+        Left = 12
+        Top = 370
+        Width = 240
+        Height = 24
+        Caption = '计划跳转 UsedPlanJump'
+        TabOrder = 14
+        OnClick = ControlChanged
+      end
+      object ChkNoVisibleEffect: TCheckBox
+        Left = 270
+        Top = 370
+        Width = 250
+        Height = 24
+        Caption = '无可见时生效 NoVisibleTimeCanShowEffect'
+        TabOrder = 15
+        OnClick = ControlChanged
+      end
+      object ChkTaskExtracted: TCheckBox
+        Left = 12
+        Top = 402
+        Width = 240
+        Height = 24
+        Caption = '已提取 Extracted'
+        TabOrder = 16
+        OnClick = ControlChanged
+      end
+      object ChkTaskSilence: TCheckBox
+        Left = 270
+        Top = 402
+        Width = 250
+        Height = 24
+        Caption = '静默 Silence'
+        TabOrder = 17
+        OnClick = ControlChanged
+      end
+      object ChkTaskOpened: TCheckBox
+        Left = 12
+        Top = 434
+        Width = 240
+        Height = 24
+        Caption = '已打开 StateOpened'
+        TabOrder = 18
+        OnClick = ControlChanged
+      end
+      object ChkTaskFinished: TCheckBox
+        Left = 270
+        Top = 434
+        Width = 250
+        Height = 24
+        Caption = '已完成 StateFinished'
+        TabOrder = 19
+        OnClick = ControlChanged
+      end
+      object ChkTaskTimer: TCheckBox
+        Left = 12
+        Top = 466
+        Width = 240
+        Height = 24
+        Caption = '启用计时 EnabledTimer'
+        TabOrder = 20
+        OnClick = ControlChanged
+      end
+      object LblMain: TLabel
+        Left = 12
+        Top = 502
+        Width = 500
+        Height = 20
+        Anchors = [akTop, akLeft, akRight]
+        Caption = '正文 / 文本'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object MemoMain: TMemo
+        Left = 12
+        Top = 526
+        Width = 514
+        Height = 84
+        Anchors = [akTop, akLeft, akRight]
+        Font.Height = -15
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ScrollBars = ssAutoBoth
+        TabOrder = 21
+        WordWrap = True
+        OnChange = ControlChanged
+      end
+      object LblDetailMemo: TLabel
+        Left = 12
+        Top = 618
+        Width = 500
+        Height = 20
+        Anchors = [akTop, akLeft, akRight]
+        Caption = '描述 / 详情'
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object MemoDetail: TMemo
+        Left = 12
+        Top = 642
+        Width = 514
+        Height = 110
+        Anchors = [akTop, akLeft, akRight]
+        Font.Height = -15
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ScrollBars = ssAutoBoth
+        TabOrder = 22
+        WordWrap = True
+        OnChange = ControlChanged
+      end
+    end
+  end
+  object SplitterProps: TSplitter
+    Left = 540
+    Top = 44
+    Width = 6
+    Height = 688
+    Align = alLeft
+    ResizeStyle = rsUpdate
+  end
+  object PanelScript: TPanel
+    Left = 546
+    Top = 44
+    Width = 534
+    Height = 688
+    Align = alClient
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    TabOrder = 3
+    object ChkScriptActive: TCheckBox
+      Left = 8
+      Top = 10
+      Width = 150
+      Height = 24
+      Caption = '启用脚本 Active'
+      TabOrder = 0
+      OnClick = ControlChanged
+    end
+    object LblScriptSymbol: TLabel
+      Left = 168
+      Top = 14
+      Width = 104
+      Height = 20
+      Caption = '脚本符号名'
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+    end
+    object EdScriptSymbol: TEdit
+      Left = 280
+      Top = 8
+      Width = 246
+      Height = 28
+      Anchors = [akTop, akLeft, akRight]
+      TabOrder = 1
+      OnChange = ControlChanged
+    end
+    object LblScriptNote: TLabel
+      Left = 8
+      Top = 44
+      Width = 518
+      Height = 36
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = '脚本源代码：节点/任务/数值保留旧脚本原文，由 Z.PascalScript 重写器编译；脚本库单元直接使用 PascalScript 源码。'
+      Font.Color = 8410241
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      WordWrap = True
+    end
+    object MemoScript: TMemo
+      Left = 8
+      Top = 86
+      Width = 518
+      Height = 594
+      Anchors = [akTop, akLeft, akRight, akBottom]
+      Font.Height = -15
+      Font.Name = 'Consolas'
+      ParentFont = False
+      ScrollBars = ssAutoBoth
+      TabOrder = 2
+      WordWrap = False
+      OnChange = ControlChanged
+    end
+  end
+end
