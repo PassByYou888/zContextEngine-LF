@@ -158,6 +158,7 @@ type
     { game proxy }
     function Game_GetEngine(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Game_NM(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Game_NumberExists(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Game_Task(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Game_Node(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     { node }
@@ -629,6 +630,14 @@ begin
   end
   else
     Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Game_NumberExists(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextGameHost then
+    Result := ZPSBool(TContextGameHost(AInstance).NM(ZPSArgStr(AArgs, 0)) <> nil)
+  else
+    Result := ZPSBool(False);
 end;
 
 function TContextScriptHostHandlers.Game_Task(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
@@ -1574,6 +1583,7 @@ begin
   { ----- Game proxy ----- }
   c := ARegistry.AddClass('TContextGameHost', 'TObject', TContextGameHost);
   c.AddMethodSimple('NM', [zvString], zvObject, H.Game_NM);
+  c.AddMethodSimple('NumberExists', [zvString], zvBoolean, H.Game_NumberExists);
   c.AddMethodSimple('Task', [zvString], zvObject, H.Game_Task);
   c.AddMethodSimple('Node', [zvString], zvObject, H.Game_Node);
   RegisterProperty(c, 'Engine', zvObject, H.Game_GetEngine);

@@ -847,6 +847,72 @@ begin
       word := ReadWordAt(s, j);
       low := AsciiLower(word);
 
+      { Game.InterfaceEngine.Number[name] / Number.Exists(name) legacy access }
+      if (low = 'number') and (Length(res) >= 18) and
+         (Copy(res, Length(res) - 17, 18) = 'HostGame().Engine.') then
+      begin
+        k := j;
+        while (k <= Length(s)) and IsWs(s[k]) do Inc(k);
+        if (k <= Length(s)) and (s[k] = '[') then
+        begin
+          depth := 1;
+          p := k + 1;
+          while (p <= Length(s)) and (depth > 0) do
+          begin
+            if s[p] = '''' then begin CopyStringLit(s, p); Continue; end;
+            if s[p] = '[' then Inc(depth)
+            else if s[p] = ']' then
+            begin
+              Dec(depth);
+              if depth = 0 then Break;
+            end;
+            Inc(p);
+          end;
+          if depth = 0 then
+          begin
+            expr := Copy(s, k + 1, p - k - 1);
+            exprT := MainTransform(expr, AProcNames, AProjectUnits, inner);
+            res := Copy(res, 1, Length(res) - 7) + 'NM(' + exprT + ')';
+            i := p + 1;
+            Continue;
+          end;
+        end
+        else if (k <= Length(s)) and (s[k] = '.') then
+        begin
+          p := k + 1;
+          while (p <= Length(s)) and IsWs(s[p]) do Inc(p);
+          if SameText(PeekWord(s, p), 'Exists') then
+          begin
+            p := p + Length('Exists');
+            while (p <= Length(s)) and IsWs(s[p]) do Inc(p);
+            if (p <= Length(s)) and (s[p] = '(') then
+            begin
+              depth := 1;
+              closePos := p + 1;
+              while (closePos <= Length(s)) and (depth > 0) do
+              begin
+                if s[closePos] = '''' then begin CopyStringLit(s, closePos); Continue; end;
+                if s[closePos] = '(' then Inc(depth)
+                else if s[closePos] = ')' then
+                begin
+                  Dec(depth);
+                  if depth = 0 then Break;
+                end;
+                Inc(closePos);
+              end;
+              if depth = 0 then
+              begin
+                expr := Copy(s, p + 1, closePos - p - 1);
+                exprT := MainTransform(expr, AProcNames, AProjectUnits, inner);
+                res := Copy(res, 1, Length(res) - 7) + 'NumberExists(' + exprT + ')';
+                i := closePos + 1;
+                Continue;
+              end;
+            end;
+          end;
+        end;
+      end;
+
       { Game.<...> }
       if (low = 'game') then
       begin

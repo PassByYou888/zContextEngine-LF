@@ -2239,7 +2239,12 @@ begin
       Exit(1);
   if (A.ObjectRef <> nil) or (B.ObjectRef <> nil) then
     begin
-      if A.ObjectRef = B.ObjectRef then
+      if (A.ObjectRef <> nil) and (B.ObjectRef <> nil) and
+         (not A.ObjectRef.Freed) and (not B.ObjectRef.Freed) and
+         (A.ObjectRef.Instance <> nil) and
+         (A.ObjectRef.Instance = B.ObjectRef.Instance) then
+          Result := 0
+      else if A.ObjectRef = B.ObjectRef then
           Result := 0
       else if A.ObjectRef = nil then
           Result := -1
