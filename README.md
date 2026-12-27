@@ -20,6 +20,9 @@
 - [x] MCP M4-b：stdio JSON-RPC 服务 `tools/zcontext-mcp`（单行消息；`initialize` / `ping` / `tools/list` / `tools/call`；12 个 `context_*` 工具覆盖查询、游玩、校验、打包、会话与存读档）
 - [x] 自包含依赖 M4-c：`dep/CoreLibrary` + `dep/ScriptEngine` 最小 FPC 源码闭包；全部 `.lpi` 改为仓库相对路径，不再引用本机外部依赖目录
 - [x] 小黑屋式演示工程（`demos/darkroom`）：单按钮生火循环、实时火势衰减、木材/食物资源、任务解锁与收留陌生人；CLI / MCP / LCL 运行器 / 编辑器全部多入口验证通过
+- [x] 运行端补齐（手机式四页 UI）：启动器 / 游戏 / 系统选单 / 四槽存读档；支持事件流、可点击高亮回调、数值/任务卡片、浅深主题、定时推进与 `--smoke`，语义对齐旧 Delphi 手机端（详见 `docs/RUNTIME_AND_DARKROOM.md`）
+- [x] 《小黑屋》完整可玩复刻（`games/a-dark-room/project.json`）：火势/生火添柴、收留陌生人、营地建造、尘路/矿洞/雾林探索、烽火台结局与 9 个可点击回调；`tests/darkroom_probe` 项目目录与 `.ctxpkg` 全流程 `RESULT: PASS iter=126`
+- [x] `.ctxpkg` v2 脚本携带：打包在旧 DFE 压缩包后追加 `[v2 JSON][magic "ZCTX2JPK"][jsonLen]` trailer，运行端/CLI/MCP 可从包重建脚本运行时，旧包仍走兼容加载路径
 - [x] 脚本中文字面量修复：`ScriptRewriter` 输出 `#<codepoint>`，由 `Z.PascalScript.Syntax` 解码为系统 ANSI 字符串（含 `const` 常量），宿主边界统一转 UTF-8
 - [x] 授权合规与发布文档：`LICENSE`（MIT 原创 + 归属说明）、`THIRD_PARTY_NOTICES.md`、`LICENSES/`、`README_en.md`、`llms.txt`
 - [ ] 远端仓库创建与推送（待确认仓库名与推送指令）
@@ -40,15 +43,19 @@
 - `dep/`：自包含 FPC 依赖闭包：`dep/CoreLibrary/`（40 个核心单元 + `.inc`，含 UTF-8 安全补丁 `Z.DFE.pas`）、`dep/ScriptEngine/`（12 个 `Z.PascalScript` 单元）、`dep/Z.Define.inc`；详见 `dep/README.md`
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `demos/darkroom/`：小黑屋式按钮循环演示工程（v2 JSON，可直接被 CLI / MCP / 运行器 / 编辑器加载）
+- `games/a-dark-room/`：《小黑屋》完整可玩 v2 工程（26 个交互节点、7 个任务、28 个数值、9 个可点击回调；支持项目目录与 `.ctxpkg` 运行）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
 - `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 6 个 `.pkg` 样本）
 - `tests/v2_verify/`：v2 包加载 + 与旧包全字段指纹比对
 - `tests/script_smoke/`：脚本宿主编译 / 生命周期 / 交互 / 数字模块点击冒烟 `script_smoke <v2_project_dir> [--run] [--play=N] [--clicknm] [--errors] [--dumplib] [--dumpscript] [--dumpname=<substr>]`
 - `tests/runner_smoke/`：无头会话层回归（5 样本 + `.ctxpkg`，含点击/数值/存读档）
+- `tests/runtime_fixture/` + `tests/runtime_probe/`：运行端事件流/可点击高亮/数值点击/存读档夹具与无头探针
+- `tests/darkroom_probe/`：《小黑屋》全流程无头探针（火灭重生、建筑、9 个回调、胜利交互、4 槽存读档；支持项目目录与 `.ctxpkg`）
 - `tests/editor_smoke/`：编辑器核心回归（5 样本加载/校验/增删操作/保存重载/打包往返）
 - `tests/zps_probe/`：Z.PascalScript 词法/解析最小探针
 - `docs/DESIGN.md`：重构设计说明、v2 数据格式与 M2 脚本/运行器、M3 编辑器、M4 CLI/MCP/自包含依赖设计
 - `docs/UI_DESIGN.md`：运行器与编辑器 UI 布局、点击路径、截图与 smoke 覆盖
+- `docs/RUNTIME_AND_DARKROOM.md`：手机式运行端结构/点击路径/与旧 Delphi 端对齐要点、`.ctxpkg` v2 trailer 格式、《小黑屋》玩法与验证矩阵
 - `docs/GAME_DESIGN_NOTES.md`：《小黑屋 / A Dark Room》按钮循环、资源与粘性机制研究，以及映射到 v2 引擎的改造建议
 - `docs/screenshots/`：运行器与编辑器真实窗口截图
 - `LICENSE` / `THIRD_PARTY_NOTICES.md` / `LICENSES/`：MIT 原创许可、第三方归属声明与许可全文
