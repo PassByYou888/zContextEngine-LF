@@ -23,6 +23,10 @@ function LocalizeSyntaxReport(const AReport: string; ALineOffset: Integer = 0): 
 function LintPascalLocally(const ASource: string; out AReport: string): Boolean;
 { 从报告里提取第一条诊断的源行号（1 基）；无行号返回 0。 }
 function FirstDiagnosticLine(const AReport: string): Integer;
+{ 把旧脚本改写后的诊断行号映射回编辑器里的原始行号。ARewrittenLine 为改写后
+  源码中的 1 基行号，AHeaderLines 为改写时在最前面插入的头部行数。 }
+function MapRewrittenLineToOriginal(const AOriginal, ARewritten: string;
+  ARewrittenLine, AHeaderLines: Integer): Integer;
 { 按 Lazarus 内置 Delphi 配色方案配置 Object Pascal 语法高亮：
   关键字/修饰符藏青加粗、注释绿色斜体、字符串与数字蓝色、指令青色。 }
 procedure ConfigureDelphiPascalHighlighter(AHighlighter: TSynPasSyn);
@@ -111,6 +115,127 @@ begin
     Inc(q);
   end;
   if n > 0 then Result := n;
+end;
+
+function NormalizeLineForMatch(const S: string): string;
+var
+  i: Integer;
+  c: Char;
+begin
+  Result := '';
+  for i := 1 to Length(S) do
+  begin
+    c := S[i];
+    if c in [' ', #9, #13, #10] then Continue;
+    if c in ['A'..'Z'] then
+      c := Chr(Ord(c) + 32);
+    Result := Result + c;
+  end;
+end;
+
+function LineSimilarity(const A, B: string): Double;
+var
+  prev, cur: array of Integer;
+  i, j, n, m: Integer;
+begin
+  n := Length(A);
+  m := Length(B);
+  if (n = 0) and (m = 0) then
+    Exit(0);
+  if (n = 0) or (m = 0) then
+    Exit(0);
+  if A = B then
+    Exit(1);
+  SetLength(prev, m + 1);
+  SetLength(cur, m + 1);
+  for j := 0 to m do prev[j] := 0;
+  for i := 1 to n do
+  begin
+    cur[0] := 0;
+    for j := 1 to m do
+      if A[i] = B[j] then
+        cur[j] := prev[j - 1] + 1
+      else if prev[j] >= cur[j - 1] then
+        cur[j] := prev[j]
+      else
+        cur[j] := cur[j - 1];
+    for j := 0 to m do prev[j] := cur[j];
+  end;
+  Result := (2.0 * prev[m]) / (n + m);
+end;
+
+function MapRewrittenLineToOriginal(const AOriginal, ARewritten: string;
+  ARewrittenLine, AHeaderLines: Integer): Integer;
+var
+  origLines, rewLines: TStringList;
+  normOrig: array of string;
+  guess, i, best: Integer;
+  origText, rewText: string;
+  sim, bestScore, score: Double;
+
+  function GetLine(AList: TStringList; AIndex: Integer): string;
+  begin
+    if (AIndex >= 0) and (AIndex < AList.Count) then
+      Result := AList[AIndex]
+    else
+      Result := '';
+  end;
+
+begin
+  Result := 0;
+  if ARewrittenLine < 1 then Exit;
+  origLines := TStringList.Create;
+  rewLines := TStringList.Create;
+  try
+    { 先在一个局部字符串里把 CRLF / CR 统一成 LF，再赋给 TStringList；
+      不能对 TStringList.Text 连续做替换，否则读回时已变成系统换行符，二次替换会把换行加倍。 }
+    origText := StringReplace(AOriginal, #13#10, #10, [rfReplaceAll]);
+    origText := StringReplace(origText, #13, #10, [rfReplaceAll]);
+    origLines.Text := origText;
+    rewText := StringReplace(ARewritten, #13#10, #10, [rfReplaceAll]);
+    rewText := StringReplace(rewText, #13, #10, [rfReplaceAll]);
+    rewLines.Text := rewText;
+    if (origLines.Count = 0) or (rewLines.Count = 0) then Exit;
+    if ARewrittenLine > rewLines.Count then
+      ARewrittenLine := rewLines.Count;
+    SetLength(normOrig, origLines.Count);
+    for i := 0 to origLines.Count - 1 do
+      normOrig[i] := NormalizeLineForMatch(origLines[i]);
+
+    guess := ARewrittenLine - AHeaderLines;
+    if guess < 1 then guess := 1;
+    if guess > origLines.Count then guess := origLines.Count;
+
+    best := guess;
+    bestScore := -1.0;
+    for i := 0 to origLines.Count - 1 do
+    begin
+      sim := LineSimilarity(NormalizeLineForMatch(GetLine(rewLines, ARewrittenLine - 1)),
+        normOrig[i]);
+      { 邻近行上下文用于消歧重复的 begin/end 行。 }
+      score := sim;
+      if (ARewrittenLine > 1) and (i > 0) then
+        score := score + 0.20 * LineSimilarity(
+          NormalizeLineForMatch(GetLine(rewLines, ARewrittenLine - 2)), normOrig[i - 1]);
+      if (ARewrittenLine < rewLines.Count) and (i + 1 < origLines.Count) then
+        score := score + 0.20 * LineSimilarity(
+          NormalizeLineForMatch(GetLine(rewLines, ARewrittenLine)), normOrig[i + 1]);
+      { 行号越接近估算位置，优先度略高。 }
+      score := score - 0.002 * Abs(i + 1 - guess);
+      if score > bestScore then
+      begin
+        bestScore := score;
+        best := i + 1;
+      end;
+    end;
+    if bestScore >= 0.35 then
+      Result := best
+    else
+      Result := guess;
+  finally
+    origLines.Free;
+    rewLines.Free;
+  end;
 end;
 
 function LocalizeSyntaxReport(const AReport: string; ALineOffset: Integer): string;
@@ -461,6 +586,32 @@ begin
     Result := stubs + ' ' + Result;
 end;
 
+function CountFragmentHeaderLines(const ARewritten: string): Integer;
+var
+  sl: TStringList;
+  i: Integer;
+  s, txt: string;
+begin
+  Result := 0;
+  sl := TStringList.Create;
+  try
+    txt := StringReplace(ARewritten, #13#10, #10, [rfReplaceAll]);
+    txt := StringReplace(txt, #13, #10, [rfReplaceAll]);
+    sl.Text := txt;
+    for i := 0 to sl.Count - 1 do
+    begin
+      s := LowerCase(Trim(sl[i]));
+      if Copy(s, 1, Length('implementation')) = 'implementation' then
+      begin
+        Result := i + 1;
+        Exit;
+      end;
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
 function CheckPascalScriptSource(const ASource: string; AKind: TZEditorScriptKind;
   const AUnitName: string; AProjectUnits: TStrings; out AReport: string): Boolean;
 var
@@ -468,6 +619,7 @@ var
   units: TStringList;
   e: TZPascalScriptEngine;
   kind: TZEditorScriptKind;
+  engLine, mappedLine, headerLines: Integer;
 begin
   AReport := '';
   units := TStringList.Create;
@@ -499,7 +651,21 @@ begin
 
     if not Result then
     begin
-      AReport := LocalizeSyntaxReport(engineReport);
+      if kind = eskPascalUnit then
+        AReport := LocalizeSyntaxReport(engineReport)
+      else
+      begin
+        engLine := FirstDiagnosticLine(engineReport);
+        if kind = eskLegacyFragment then
+          headerLines := CountFragmentHeaderLines(src)
+        else
+          headerLines := 0;
+        mappedLine := MapRewrittenLineToOriginal(ASource, src, engLine, headerLines);
+        if (engLine > 0) and (mappedLine > 0) and (mappedLine <> engLine) then
+          AReport := LocalizeSyntaxReport(engineReport, engLine - mappedLine)
+        else
+          AReport := LocalizeSyntaxReport(engineReport);
+      end;
       if AReport = '' then
         AReport := '第 1 行：语法检查未通过';
     end
