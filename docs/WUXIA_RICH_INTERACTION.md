@@ -65,7 +65,8 @@ bin\zcontext_web.exe --game=games\wuxia-jianghu --port=8090
 
 - 纯 Pascal/FPC 的轻量 HTTP 服务 + 单页 `web/index.html`，通过 `/api/state`、`/api/choose`、`/api/menu`、`/api/battle`、`/api/reset` 等接口驱动同一 `TContextRunnerSession`；
 - 支持多图与 lightbox 放大、内嵌 `<video>` 播放、BGM/点击音效（由浏览器策略决定首次交互后开始播放）、子菜单底部弹层、三种战斗模式（duel/tactical/quick）界面与结束结算；
-- `/res/` 静态资源直接流式输出，保证图片/音频/视频字节与源文件 SHA256 一致。
+- `/res/` 静态资源直接流式输出，保证图片/音频/视频字节与源文件 SHA256 一致；
+- **全屏沉浸阅读模式**：顶部栏新增 `⛶` 按钮、系统选单新增“进入/退出全屏沉浸阅读”；开启后隐藏页面顶部栏与底部状态/行动 dock，信息流占满视口，并尝试调用浏览器 Fullscreen API（Android Chrome 等支持原生全屏；不支持时自动降级为纯 CSS 沉浸布局）。悬浮条保留“菜单 / 静音 / 主题 / 退出全屏”，底部“行动 (N) ▴”按钮可拉起状态与行动底部抽屉（可“收起”或点击遮罩关闭），执行任一行动后抽屉自动收起；主题、静音与沉浸状态记入 `localStorage`。
 
 ## 3. 编辑器扩展（`apps/zcontext-editor`）
 
@@ -88,6 +89,8 @@ bin\zcontext_web.exe --game=games\wuxia-jianghu --port=8090
 
 Web 端（390×844@2x）：
 
+- 全屏沉浸阅读（隐藏顶部栏与底部 dock，悬浮菜单/音频/主题/退出）：`docs/screenshots/web_wuxia_fullscreen.png`
+- 全屏模式行动底部抽屉：`docs/screenshots/web_wuxia_fullscreen_dock.png`
 - 客栈初始页（多图 + BGM）：`docs/screenshots/web_wuxia_inn.png`
 - 客栈见闻子菜单弹层：`docs/screenshots/web_wuxia_submenu.png`
 - 山道（多图 + 视频卡片）：`docs/screenshots/web_wuxia_road.png`
@@ -116,6 +119,7 @@ LCL 运行端（442×792）：
 | `zcontext_cli validate games\wuxia-jianghu` | 工程结构 + 新资源/菜单/战斗/音频校验 | `ok=true`，errors/warnings 为空 |
 | `tests\wuxia_probe` / Web API 全流程 | 客栈→子菜单→山道→duel→山寨→tactical→古井→破庙→quick→终章，含音频与图片/视频资源校验 | 全部通过，`calls=507 audioSeq=53` |
 | Web 手机尺寸 E2E（CDP 390×844@2x） | 图片/视频加载、lightbox、子菜单、三模式战斗、终章 | `errors: []`、`finalOverflow: 0`、图片 `ok:true`、视频 `ready:4` |
+| Web 全屏沉浸模式 E2E（390×844 与 360×740） | 隐藏 topbar/dock、信息流高度扩展、行动抽屉开关与执行后自动收起、悬浮菜单/退出、浅色主题、360 宽无横向溢出 | 全部通过，`errors: []`；`feedH 462→844`，顶栏 `scrollWidth=360` |
 | LCL 运行端实机点击 | 客栈子菜单关闭、duel 战斗胜利、山道视频卡片与战后选项 | 无崩溃，界面刷新正确 |
 | `zcontext_editor.exe --smoke games\wuxia-jianghu --smoke-save` | 节点富字段往返、扩展对话框应用/回滚、保存重载保留字段与扩展 | `RESULT: PASS project=wuxia-jianghu tree=24 summary=错误 0 项，提示 0 项` |
 | 编辑器保存副本 → `zcontext_cli validate` / Web `/api/state` | 编辑器保存产物可被运行端读取（含节点图片、BGM、菜单/战斗字段） | 校验通过；初始状态含 `img/inn.png`、`audio/theme.wav` |

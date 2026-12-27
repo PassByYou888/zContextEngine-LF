@@ -48,7 +48,7 @@
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `demos/darkroom/`：小黑屋式按钮循环演示工程（v2 JSON，可直接被 CLI / MCP / 运行器 / 编辑器加载）
 - `games/a-dark-room/`：《小黑屋》完整可玩 v2 工程（26 个交互节点、7 个任务、28 个数值、9 个可点击回调；支持项目目录与 `.ctxpkg` 运行）
-- `apps/zcontext-web/`：Web 运行端（纯 Pascal HTTP 服务 `zcontext_web.lpr` + 手机端单页 `web/index.html`，与 LCL 运行端共用 `TContextRunnerSession`，支持多图/视频/BGM/音效、子菜单与三模式战斗）
+- `apps/zcontext-web/`：Web 运行端（纯 Pascal HTTP 服务 `zcontext_web.lpr` + 手机端单页 `web/index.html`，与 LCL 运行端共用 `TContextRunnerSession`，支持多图/视频/BGM/音效、子菜单与三模式战斗、全屏沉浸阅读与行动底部抽屉）
 - `games/wuxia-jianghu/`：《武侠仿真 · 江湖行》v2 示例工程（多图/视频/音频、3 个屏幕弹出式子菜单、3 场 duel/tactical/quick 战斗；资源与 `project.json` 由 `tools/gen_assets.py` / `tools/build_project.py` 程序化生成，可在编辑器继续编辑）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
 - `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 6 个 `.pkg` 样本）

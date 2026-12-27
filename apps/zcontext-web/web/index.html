@@ -597,6 +597,119 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
   text-align: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
+
+/* ---------- fullscreen / immersive reading ---------- */
+#immersiveBar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: calc(6px + env(safe-area-inset-top));
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+#immersiveBar .im-chip { pointer-events: auto; }
+.im-chip {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  touch-action: manipulation;
+  opacity: 0.94;
+}
+.im-chip.icon-only { width: 36px; padding: 0; font-size: 16px; }
+.im-chip.primary { background: var(--primary-bg); color: var(--primary-text); border-color: var(--accent); }
+.im-chip:active { transform: scale(0.96); }
+#fsMenuBtn { margin-right: auto; }
+#fsActionsBtn {
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 46;
+  min-width: 150px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#fsActionsBtn:active { transform: translateX(-50%) scale(0.97); }
+.dock-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  background: rgba(0, 0, 0, 0.46);
+}
+.dock-collapse {
+  display: none;
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  z-index: 5;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+body.immersive { padding: 0; }
+body.immersive .topbar { display: none; }
+body.immersive #phone {
+  max-width: 820px;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+body.immersive .feed {
+  padding-top: calc(44px + env(safe-area-inset-top));
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+body.immersive .dock { display: none; }
+body.immersive.dock-open .dock {
+  display: flex;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 62vh;
+  max-height: 62dvh;
+  min-height: 0;
+  z-index: 45;
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -16px 56px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+body.immersive.dock-open .status-pane,
+body.immersive.dock-open .actions-pane { padding-top: 40px; }
+body.immersive.dock-open .dock-collapse { display: block; }
+body.immersive.dock-open #fsActionsBtn { display: none !important; }
 </style>
 </head>
 <body>
@@ -605,6 +718,7 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
     <button class="pill-btn" id="menuBtn" type="button" aria-label="打开系统选单">☰ 菜单</button>
     <div class="task-banner" id="topTask">正在载入…</div>
     <button class="pill-btn icon-only" id="soundBtn" type="button" aria-label="静音或开启声音">🔊</button>
+    <button class="pill-btn icon-only" id="fsBtn" type="button" aria-label="进入全屏沉浸阅读" title="全屏沉浸阅读">⛶</button>
     <button class="pill-btn icon-only" id="themeBtn" type="button" aria-label="切换浅色或深色主题">☀</button>
   </header>
 
@@ -614,11 +728,13 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
     <div class="empty-feed">正在载入《小黑屋》…</div>
   </main>
 
+  <div id="dockBackdrop" class="dock-backdrop hidden"></div>
   <section class="dock" aria-label="状态与行动">
     <div class="status-pane" id="statusPane">
       <div class="empty-col">暂无状态</div>
     </div>
     <div class="actions-pane" id="actionsPane"></div>
+    <button class="dock-collapse" id="dockCollapseBtn" type="button" aria-label="收起状态与行动">收起 ▾</button>
   </section>
 
   <div id="menuMask" class="overlay hidden" aria-hidden="true">
@@ -641,6 +757,7 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
           <button class="menu-item" id="btnLoad" type="button">读取进度</button>
           <button class="menu-item" id="btnClear" type="button">清空屏幕</button>
           <button class="menu-item full" id="btnTheme2" type="button">切换浅色 / 深色</button>
+          <button class="menu-item full" id="btnFullscreen" type="button">进入全屏沉浸阅读</button>
         </div>
       </div>
     </section>
@@ -690,6 +807,13 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
     <img id="lightboxImg" alt="大图">
   </div>
 
+  <div id="immersiveBar" class="hidden" aria-label="全屏阅读控制">
+    <button class="im-chip" id="fsMenuBtn" type="button" aria-label="打开系统选单">☰ 菜单</button>
+    <button class="im-chip icon-only" id="fsSoundBtn" type="button" aria-label="静音或开启声音">🔊</button>
+    <button class="im-chip icon-only" id="fsThemeBtn" type="button" aria-label="切换浅色或深色主题">☀</button>
+    <button class="im-chip primary" id="fsExitBtn" type="button" aria-label="退出全屏">✕ 退出全屏</button>
+  </div>
+  <button id="fsActionsBtn" class="hidden" type="button" aria-label="展开状态与行动">行动 <span id="fsActionCount"></span> ▴</button>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 
@@ -730,6 +854,17 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
   const battleHide = document.getElementById('battleHide');
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightboxImg');
+  const fsBtn = document.getElementById('fsBtn');
+  const btnFullscreen = document.getElementById('btnFullscreen');
+  const immersiveBar = document.getElementById('immersiveBar');
+  const fsMenuBtn = document.getElementById('fsMenuBtn');
+  const fsSoundBtn = document.getElementById('fsSoundBtn');
+  const fsThemeBtn = document.getElementById('fsThemeBtn');
+  const fsExitBtn = document.getElementById('fsExitBtn');
+  const fsActionsBtn = document.getElementById('fsActionsBtn');
+  const fsActionCount = document.getElementById('fsActionCount');
+  const dockBackdrop = document.getElementById('dockBackdrop');
+  const dockCollapseBtn = document.getElementById('dockCollapseBtn');
 
   let state = null;
   let menuOpen = false;
@@ -752,6 +887,9 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
   try { muted = localStorage.getItem('zctx_muted') === '1'; } catch (e) {}
   let subSig = '';
   let battleSig = '';
+  let immersive = false;
+  try { immersive = localStorage.getItem('zctx_immersive') === '1'; } catch (e) {}
+  let nativeFsActive = false;
 
   function el(tag, className, text) {
     const n = document.createElement(tag);
@@ -768,6 +906,76 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2000);
   }
+
+  function setDockOpen(open) {
+    const on = !!open && immersive;
+    document.body.classList.toggle('dock-open', on);
+    dockBackdrop.classList.toggle('hidden', !on);
+  }
+
+  function syncImmersiveUi() {
+    document.body.classList.toggle('immersive', immersive);
+    immersiveBar.classList.toggle('hidden', !immersive);
+    if (!immersive) setDockOpen(false);
+    const n = (state && state.choices) ? state.choices.length : 0;
+    fsActionsBtn.classList.toggle('hidden', !immersive || n <= 0);
+    fsActionCount.textContent = n > 0 ? ('(' + n + ')') : '';
+    btnFullscreen.textContent = immersive ? '退出全屏沉浸阅读' : '进入全屏沉浸阅读';
+  }
+
+  function requestNativeFullscreen() {
+    const root = document.documentElement;
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      const ret = req.call(root);
+      if (ret && typeof ret.catch === 'function') ret.catch(function () {});
+    } catch (e) {}
+  }
+
+  function exitNativeFullscreen() {
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!ex) return;
+    try {
+      const ret = ex.call(document);
+      if (ret && typeof ret.catch === 'function') ret.catch(function () {});
+    } catch (e) {}
+  }
+
+  function setImmersiveMode(on, withNative) {
+    const next = !!on;
+    if (next === immersive) {
+      if (next && withNative) requestNativeFullscreen();
+      syncImmersiveUi();
+      return;
+    }
+    immersive = next;
+    try { localStorage.setItem('zctx_immersive', immersive ? '1' : '0'); } catch (e) {}
+    if (immersive) {
+      setDockOpen(false);
+      syncImmersiveUi();
+      requestAnimationFrame(function () { if (feedEl) feedEl.scrollTop = feedEl.scrollHeight; });
+      if (withNative) requestNativeFullscreen();
+    } else {
+      exitNativeFullscreen();
+      nativeFsActive = false;
+      setDockOpen(false);
+      syncImmersiveUi();
+    }
+  }
+
+  function onFullscreenChange() {
+    const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (active) { nativeFsActive = true; return; }
+    if (nativeFsActive && immersive) {
+      nativeFsActive = false;
+      setImmersiveMode(false, false);
+    } else {
+      nativeFsActive = false;
+    }
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
   function setOnline(v) {
     online = v;
@@ -853,7 +1061,9 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
   }
 
   function updateSoundBtn() {
-    soundBtn.textContent = muted ? '🔇' : '🔊';
+    const icon = muted ? '🔇' : '🔊';
+    soundBtn.textContent = icon;
+    if (fsSoundBtn) fsSoundBtn.textContent = icon;
   }
 
   function renderSubMenu(menu) {
@@ -1054,7 +1264,9 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
     forceScroll = true;
     document.body.classList.add('busy');
     try {
-      return await postAction(path, payload);
+      const res = await postAction(path, payload);
+      if (res && res.ok !== false && immersive) setDockOpen(false);
+      return res;
     } finally {
       actionPending = false;
       document.body.classList.remove('busy');
@@ -1281,6 +1493,7 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem('zctx_theme', t); } catch (e) {}
     themeBtn.textContent = t === 'dark' ? '☀' : '☾';
+    if (fsThemeBtn) fsThemeBtn.textContent = themeBtn.textContent;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', t === 'dark' ? '#12100e' : '#f7f0e4');
     btnTheme2.textContent = t === 'dark' ? '切换为浅色主题' : '切换为深色主题';
@@ -1420,6 +1633,7 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
     processAudio(data.audio);
     renderSubMenu(data.menu || null);
     renderBattle(data.battle || null);
+    syncImmersiveUi();
   }
 
   function schedulePoll() {
@@ -1434,7 +1648,7 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
 
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
   document.addEventListener('keydown', unlockAudio);
-  soundBtn.addEventListener('click', function () {
+  function toggleMute() {
     muted = !muted;
     try { localStorage.setItem('zctx_muted', muted ? '1' : '0'); } catch (e) {}
     updateSoundBtn();
@@ -1446,7 +1660,9 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
     } else if (bgmAudio) {
       bgmAudio.pause();
     }
-  });
+  }
+  soundBtn.addEventListener('click', toggleMute);
+  fsSoundBtn.addEventListener('click', toggleMute);
   updateSoundBtn();
   subMenuMask.addEventListener('click', function (e) { if (e.target === subMenuMask) runAction('/api/menu', { action: 'close' }); });
   document.getElementById('subMenuClose').addEventListener('click', function () {
@@ -1461,6 +1677,14 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
   });
 
   menuBtn.addEventListener('click', openMenu);
+  fsBtn.addEventListener('click', function () { setImmersiveMode(!immersive, true); });
+  btnFullscreen.addEventListener('click', function () { closeMenu(); setImmersiveMode(!immersive, true); });
+  fsExitBtn.addEventListener('click', function () { setImmersiveMode(false, true); });
+  fsMenuBtn.addEventListener('click', function () { setDockOpen(false); openMenu(); });
+  fsThemeBtn.addEventListener('click', toggleTheme);
+  fsActionsBtn.addEventListener('click', function () { setDockOpen(true); });
+  dockBackdrop.addEventListener('click', function () { setDockOpen(false); });
+  dockCollapseBtn.addEventListener('click', function () { setDockOpen(false); });
   document.getElementById('menuClose').addEventListener('click', closeMenu);
   document.getElementById('btnResume').addEventListener('click', closeMenu);
   menuMask.addEventListener('click', function (e) { if (e.target === menuMask) closeMenu(); });
@@ -1496,6 +1720,7 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
   let savedTheme = 'dark';
   try { savedTheme = localStorage.getItem('zctx_theme') || 'dark'; } catch (e) {}
   applyTheme(savedTheme);
+  syncImmersiveUi();
 
   getState(false).then(function () {
     schedulePoll();
