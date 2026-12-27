@@ -150,7 +150,7 @@ type
     procedure LoadScriptFields;
     procedure SetModified(AValue: Boolean);
     procedure ScheduleLint;
-    function RunSyntaxCheck(AShowMessage: Boolean): Boolean;
+    function RunSyntaxCheck(AShowMessage: Boolean; AJumpToError: Boolean = True): Boolean;
   public
     procedure SetProjectContext(AProject: TV2Project);
     procedure SetProjectSymbols(ASymbols: TStrings);
@@ -244,6 +244,7 @@ begin
     ScrollProps.HorzScrollBar.Visible := False;
   LoadToolIcons(ImagesDialog);
   FHighlighter := TSynFreePascalSyn.Create(Self);
+  ConfigureDelphiPascalHighlighter(FHighlighter);
   EditorScript.Highlighter := FHighlighter;
   EditorScript.Font.Name := 'Consolas';
   EditorScript.Font.Height := -16;
@@ -400,7 +401,8 @@ procedure TItemEditorDialog.TimerLintTimer(Sender: TObject);
 begin
   TimerLint.Enabled := False;
   if FLoading then Exit;
-  RunSyntaxCheck(False);
+  { 自动检查只更新状态，不抢光标/选区，避免打断输入。 }
+  RunSyntaxCheck(False, False);
 end;
 
 procedure TItemEditorDialog.JumpToDiagnosticLine(ALine: Integer);
@@ -424,7 +426,7 @@ begin
   EditorScript.MoveCaretToVisibleArea;
 end;
 
-function TItemEditorDialog.RunSyntaxCheck(AShowMessage: Boolean): Boolean;
+function TItemEditorDialog.RunSyntaxCheck(AShowMessage: Boolean; AJumpToError: Boolean): Boolean;
 var
   kind: TZEditorScriptKind;
   report, firstPart, src, unitName, head: string;
@@ -471,8 +473,13 @@ begin
     errLine := FirstDiagnosticLine(report);
     if errLine > 0 then
     begin
-      JumpToDiagnosticLine(errLine);
-      LblDialogStatus.Caption := '语法检测未通过，已定位到第 ' + IntToStr(errLine) + ' 行。';
+      if AJumpToError then
+      begin
+        JumpToDiagnosticLine(errLine);
+        LblDialogStatus.Caption := '语法检测未通过，已定位到第 ' + IntToStr(errLine) + ' 行。';
+      end
+      else
+        LblDialogStatus.Caption := '语法检测未通过（第 ' + IntToStr(errLine) + ' 行）：' + firstPart;
     end
     else
       LblDialogStatus.Caption := '语法检测未通过：' + firstPart;

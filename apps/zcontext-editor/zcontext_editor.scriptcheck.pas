@@ -8,7 +8,7 @@ unit zcontext_editor.scriptcheck;
 interface
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, Graphics, SynHighlighterPas;
 
 type
   TZEditorScriptKind = (eskLegacyFragment, eskLegacyLibrary, eskPascalUnit);
@@ -23,11 +23,35 @@ function LocalizeSyntaxReport(const AReport: string; ALineOffset: Integer = 0): 
 function LintPascalLocally(const ASource: string; out AReport: string): Boolean;
 { 从报告里提取第一条诊断的源行号（1 基）；无行号返回 0。 }
 function FirstDiagnosticLine(const AReport: string): Integer;
+{ 按 Lazarus 内置 Delphi 配色方案配置 Object Pascal 语法高亮：
+  关键字/修饰符藏青加粗、注释绿色斜体、字符串与数字蓝色、指令青色。 }
+procedure ConfigureDelphiPascalHighlighter(AHighlighter: TSynPasSyn);
 
 implementation
 
 uses
   Z.Core, Z.PascalScript.Engine, Z.ContextEngine.ScriptRewriter;
+
+procedure ConfigureDelphiPascalHighlighter(AHighlighter: TSynPasSyn);
+begin
+  if not Assigned(AHighlighter) then Exit;
+  { 与 Lazarus ColorDelphi.xml 的 LangObjectPascal 方案一致。 }
+  AHighlighter.KeyAttri.Foreground := clNavy;
+  AHighlighter.KeyAttri.Style := [fsBold];
+  AHighlighter.ModifierAttri.Foreground := clNavy;
+  AHighlighter.ModifierAttri.Style := [fsBold];
+  AHighlighter.CommentAttri.Foreground := clGreen;
+  AHighlighter.CommentAttri.Style := [fsItalic];
+  AHighlighter.StringAttri.Foreground := clBlue;
+  AHighlighter.NumberAttri.Foreground := clBlue;
+  AHighlighter.DirectiveAttri.Foreground := clTeal;
+  AHighlighter.DirectiveAttri.Style := [];
+  AHighlighter.AsmAttri.Foreground := clBlack;
+  AHighlighter.IdentifierAttri.Foreground := clBlack;
+  AHighlighter.IdentifierAttri.Style := [];
+  AHighlighter.SymbolAttri.Foreground := clBlack;
+  AHighlighter.SymbolAttri.Style := [];
+end;
 
 function StartsWithUnit(const ASource: string): Boolean;
 var

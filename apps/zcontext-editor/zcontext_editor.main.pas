@@ -718,6 +718,7 @@ begin
   ListResources.Height := PanelResourceLeft.ClientHeight - ListResources.Top;
 
   FPreviewHighlighter := TSynFreePascalSyn.Create(Self);
+  ConfigureDelphiPascalHighlighter(FPreviewHighlighter);
   if Assigned(EditorContextScript) then
   begin
     EditorContextScript.Highlighter := FPreviewHighlighter;
