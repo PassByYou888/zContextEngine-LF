@@ -11,6 +11,7 @@ program zcontext_runner;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, SysUtils, zcontext_runner.main;
+{$R *.res}
 
 begin
   { FPC/LazUtils on Windows: the very first WideCompareText call can raise a
@@ -20,7 +21,7 @@ begin
   except
   end;
   RequireDerivedFormResource := True;
-  Application.Scaled := False;
+  Application.Scaled := True;
   Application.Initialize;
   Application.CreateForm(TMainForm, MainForm);
   Application.Run;

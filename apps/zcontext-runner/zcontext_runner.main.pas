@@ -1,10 +1,11 @@
 unit zcontext_runner.main;
 
-{ Main window of the generic context engine runner.
+{ Mobile-style desktop front-end for the generic context engine runner.
 
-  The full visual layout lives in zcontext_runner.main.lfm; this unit only owns
-  events, state binding and the reusable session. Choice buttons are fixed
-  controls declared in the .lfm and shown/hidden by option count. }
+  The static page scaffold (launcher, game chrome, system menu, save/load slot
+  page) is declared in zcontext_runner.main.lfm.  Only the variable-length
+  list rows (feed entries, state numbers, action buttons) are created at
+  runtime inside the declared scroll boxes. }
 
 {$mode delphi}{$H+}
 {$CODEPAGE UTF8}
@@ -17,71 +18,127 @@ uses
   Z.ContextRunner.Session;
 
 type
+  TUiTheme = record
+    Bg: TColor;
+    Panel: TColor;
+    Card: TColor;
+    FeedBg: TColor;
+    StateBg: TColor;
+    TaskBg: TColor;
+    SystemBg: TColor;
+    HighlightBg: TColor;
+    Border: TColor;
+    Text: TColor;
+    Muted: TColor;
+    Accent: TColor;
+    Link: TColor;
+    Danger: TColor;
+    ButtonBg: TColor;
+    ButtonFg: TColor;
+  end;
+
   TMainForm = class(TForm)
-    TopPanel: TPanel;
-    LblBrand: TLabel;
-    LblSource: TLabel;
-    ToolPanel: TPanel;
-    BtnOpenProject: TButton;
-    BtnOpenPackage: TButton;
-    BtnSave: TButton;
-    BtnLoad: TButton;
-    BtnRestart: TButton;
-    BtnAbout: TButton;
-    ChkDark: TCheckBox;
-    LblPath: TLabel;
-    StatusBar: TStatusBar;
-    WorkPanel: TPanel;
-    RightPanel: TPanel;
-    LblNumbers: TLabel;
-    ListNumbers: TListBox;
-    BtnNumberClick: TButton;
-    LblTasks: TLabel;
-    ListTasks: TListBox;
-    LblLog: TLabel;
-    MemoLog: TMemo;
-    SplitterRunner: TSplitter;
-    LeftPanel: TPanel;
-    LblSceneTitle: TLabel;
-    MemoScene: TMemo;
-    PanelChoices: TPanel;
-    ScrollChoices: TScrollBox;
-    ChoiceBtn1: TButton;
-    ChoiceBtn2: TButton;
-    ChoiceBtn3: TButton;
-    ChoiceBtn4: TButton;
-    ChoiceBtn5: TButton;
-    ChoiceBtn6: TButton;
-    ChoiceBtn7: TButton;
-    ChoiceBtn8: TButton;
+    BgPanel: TPanel;
+    PageLauncher: TPanel;
+    LauncherHeader: TPanel;
+    LblLauncherBadge: TLabel;
+    LblLauncherTitle: TLabel;
+    LblLauncherSub: TLabel;
+    ChkLauncherDark: TCheckBox;
+    LauncherFooter: TPanel;
+    BtnLauncherPlay: TButton;
+    BtnLauncherOpenProject: TButton;
+    BtnLauncherOpenPackage: TButton;
+    LauncherBody: TPanel;
+    LblLauncherList: TLabel;
+    LblLauncherHint: TLabel;
+    ListLauncher: TListBox;
+    PageGame: TPanel;
+    GameHeader: TPanel;
+    LblCurrentTask: TLabel;
+    BtnMenu: TButton;
+    OpPanel: TPanel;
+    StatePanel: TPanel;
+    LblStateTitle: TLabel;
+    ScrollState: TScrollBox;
+    ChoicePanel: TPanel;
+    LblChoiceTitle: TLabel;
+    ScrollChoice: TScrollBox;
+    FeedPanel: TPanel;
+    ScrollFeed: TScrollBox;
+    PageMenu: TPanel;
+    MenuHeader: TPanel;
+    LblMenuTitle: TLabel;
+    MenuFooter: TPanel;
+    BtnMenuBack: TButton;
+    MenuBody: TScrollBox;
+    LblGameTitle: TLabel;
+    LblGameMeta: TLabel;
+    LblGameStatus: TLabel;
+    BtnMenuRestart: TButton;
+    BtnMenuSave: TButton;
+    BtnMenuLoad: TButton;
+    BtnMenuTasks: TButton;
+    BtnMenuClear: TButton;
+    ChkMenuDark: TCheckBox;
+    BtnMenuQuit: TButton;
+    PageSlots: TPanel;
+    SlotsHeader: TPanel;
+    LblSlotsTitle: TLabel;
+    SlotsFooter: TPanel;
+    BtnSlotsBack: TButton;
+    SlotsBody: TPanel;
+    LblSlotsHint: TLabel;
+    SlotBtn1: TButton;
+    SlotBtn2: TButton;
+    SlotBtn3: TButton;
+    SlotBtn4: TButton;
     DlgOpenProject: TSelectDirectoryDialog;
     DlgOpenPackage: TOpenDialog;
-    DlgSaveState: TSaveDialog;
-    DlgOpenState: TOpenDialog;
     TimerPulse: TTimer;
     TimerSmoke: TTimer;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure FormResize(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure BtnLauncherPlayClick(Sender: TObject);
+    procedure ListLauncherDblClick(Sender: TObject);
     procedure BtnOpenProjectClick(Sender: TObject);
     procedure BtnOpenPackageClick(Sender: TObject);
-    procedure BtnSaveClick(Sender: TObject);
-    procedure BtnLoadClick(Sender: TObject);
-    procedure BtnRestartClick(Sender: TObject);
-    procedure BtnAboutClick(Sender: TObject);
+    procedure BtnMenuClick(Sender: TObject);
+    procedure LblCurrentTaskClick(Sender: TObject);
+    procedure BtnMenuBackClick(Sender: TObject);
+    procedure BtnMenuRestartClick(Sender: TObject);
+    procedure BtnMenuSaveClick(Sender: TObject);
+    procedure BtnMenuLoadClick(Sender: TObject);
+    procedure BtnMenuTasksClick(Sender: TObject);
+    procedure BtnMenuClearClick(Sender: TObject);
+    procedure BtnMenuQuitClick(Sender: TObject);
     procedure ChkDarkChange(Sender: TObject);
+    procedure BtnSlotsBackClick(Sender: TObject);
+    procedure SlotBtnClick(Sender: TObject);
     procedure ChoiceBtnClick(Sender: TObject);
-    procedure ScrollChoicesResize(Sender: TObject);
-    procedure RightPanelResize(Sender: TObject);
-    procedure BtnNumberClickClick(Sender: TObject);
-    procedure ListNumbersDblClick(Sender: TObject);
-    procedure ListTasksClick(Sender: TObject);
-    procedure LblTasksClick(Sender: TObject);
+    procedure StateNumberClick(Sender: TObject);
+    procedure FeedClickLabelClick(Sender: TObject);
     procedure TimerPulseTimer(Sender: TObject);
     procedure TimerSmokeTimer(Sender: TObject);
   private
     FSession: TContextRunnerSession;
+    FMeasureBmp: TBitmap;
+    FTheme: TUiTheme;
+    FRecentPaths: TStringList;
+    FLauncherPaths: TStringList;
+    FLauncherTitles: TStringList;
+    FLastChoiceSig: string;
+    FLastStateSig: string;
+    FLastHeaderSig: string;
+    FLastFeedVersion: Integer;
+    FLastFeedWidth: Integer;
+    FSlotModeSave: Boolean;
+    FInMenu: Boolean;
+    FInSlots: Boolean;
     FShownOnce: Boolean;
+    FSyncingTheme: Boolean;
     FSmokeMode: Boolean;
     FSmokePath: string;
     FSmokeSaveFile: string;
@@ -89,20 +146,39 @@ type
     FSmokeSteps: Integer;
     FSmokeFailed: Boolean;
     FSmokeOutput: TStringList;
-    FExtraChoiceBtns: TList;
-    FChoiceCount: Integer;
-    FLayoutChoiceLock: Boolean;
-    function ChoiceButton(AIndex: Integer): TButton;
-    procedure ClearExtraChoiceButtons;
-    procedure SyncChoiceButtons;
-    procedure LayoutChoiceButtons;
-    procedure LayoutRightPanel;
-    procedure ShowTaskDetail(AIndex: Integer);
+    function MakeFont(ASizePt: Integer; ABold, AItalic, AUnderline: Boolean; AColor: TColor): TFont;
+    function LineHeightFor(AFont: TFont): Integer;
+    function WrapText(const AText: string; AFont: TFont; AMaxWidth: Integer; out ALineCount: Integer): string;
+    function MakeWrappedLabel(AParent: TWinControl; ALeft, ATop, AWidth: Integer;
+      const AText: string; AFont: TFont; AColor: TColor;
+      AAlign: TAlignment = taLeftJustify): TLabel;
+    procedure ClearChildren(AControl: TWinControl);
+    procedure InvalidateUiSignatures;
     procedure ApplyTheme;
-    procedure RefreshUI;
-    procedure LoadPathAndRefresh(const APath: string);
+    procedure SyncThemeChecks(ADark: Boolean);
+    procedure BuildLauncherList;
+    procedure AddRecent(const APath: string);
+    procedure LoadRecent;
+    procedure SaveRecent;
+    function RepoRoot: string;
+    function RecentFileName: string;
+    function ReadProjectTitle(const ADir: string): string;
+    procedure ShowLauncherPage;
+    procedure ShowGamePage;
+    procedure OpenMenuPage;
+    procedure OpenSlots(ASave: Boolean);
+    procedure RefreshMenuInfo;
+    procedure RefreshSlots;
+    procedure RefreshUI(AForceFeed: Boolean = False);
+    procedure RefreshHeader;
+    procedure RefreshState;
+    procedure RefreshChoices;
+    procedure RefreshFeed(AForce: Boolean = False);
+    function BuildFeedRow(AIndex, ATop, AWidth: Integer): Integer;
+    procedure LoadPathAndStart(const APath: string);
+    function SlotButton(N: Integer): TButton;
     procedure RunSmoke;
-    procedure SmokeLog(const s: string);
+    procedure SmokeLog(const S: string);
   public
   end;
 
@@ -113,226 +189,1753 @@ implementation
 
 {$R *.lfm}
 
-function ChoiceButtonInstance(AForm: TMainForm; AIndex: Integer): TButton;
+const
+  UiFontName = 'Microsoft YaHei UI';
+
+function L(const S: UTF8String): string;
 begin
-  case AIndex of
-    0: Result := AForm.ChoiceBtn1;
-    1: Result := AForm.ChoiceBtn2;
-    2: Result := AForm.ChoiceBtn3;
-    3: Result := AForm.ChoiceBtn4;
-    4: Result := AForm.ChoiceBtn5;
-    5: Result := AForm.ChoiceBtn6;
-    6: Result := AForm.ChoiceBtn7;
-    7: Result := AForm.ChoiceBtn8;
+  SetLength(Result, Length(S));
+  if Length(S) > 0 then
+    Move(S[1], Result[1], Length(S));
+end;
+
+function ReadRawFile(const AFile: string): string;
+var
+  fs: TFileStream;
+begin
+  Result := '';
+  if not FileExists(AFile) then Exit;
+  fs := TFileStream.Create(AFile, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength(Result, fs.Size);
+    if fs.Size > 0 then
+      fs.ReadBuffer(Result[1], fs.Size);
+  finally
+    fs.Free;
+  end;
+end;
+
+procedure WriteRawFile(const AFile, AText: string);
+var
+  fs: TFileStream;
+begin
+  ForceDirectories(ExtractFileDir(AFile));
+  fs := TFileStream.Create(AFile, fmCreate);
+  try
+    if Length(AText) > 0 then
+      fs.WriteBuffer(AText[1], Length(AText));
+  finally
+    fs.Free;
+  end;
+end;
+
+function TMainForm.SlotButton(N: Integer): TButton;
+begin
+  case N of
+    1: Result := SlotBtn1;
+    2: Result := SlotBtn2;
+    3: Result := SlotBtn3;
+    4: Result := SlotBtn4;
   else
     Result := nil;
   end;
 end;
 
-function TMainForm.ChoiceButton(AIndex: Integer): TButton;
+function TMainForm.MakeFont(ASizePt: Integer; ABold, AItalic, AUnderline: Boolean; AColor: TColor): TFont;
 begin
-  if (AIndex >= 0) and (AIndex < 8) then
-    Result := ChoiceButtonInstance(Self, AIndex)
-  else if (AIndex >= 8) and (FExtraChoiceBtns <> nil) and
-    (AIndex - 8 < FExtraChoiceBtns.Count) then
-    Result := TButton(FExtraChoiceBtns[AIndex - 8])
+  Result := TFont.Create;
+  Result.Name := UiFontName;
+  Result.Height := -Round(ASizePt * 96.0 / 72.0);
+  Result.Style := [];
+  if ABold then Result.Style := Result.Style + [fsBold];
+  if AItalic then Result.Style := Result.Style + [fsItalic];
+  if AUnderline then Result.Style := Result.Style + [fsUnderline];
+  Result.Color := AColor;
+end;
+
+function TMainForm.LineHeightFor(AFont: TFont): Integer;
+begin
+  Result := Round(Abs(AFont.Height) * 1.45);
+  if Result < 20 then Result := 20;
+end;
+
+function TMainForm.WrapText(const AText: string; AFont: TFont; AMaxWidth: Integer; out ALineCount: Integer): string;
+var
+  u, paraU, curU, tokenU: UnicodeString;
+  lines: TStringList;
+  i, j, k, start: Integer;
+  sToken, sTry: string;
+
+  procedure SplitOversized(const AToken: UnicodeString);
+  var
+    q: Integer;
+    piece: string;
+  begin
+    for q := 1 to Length(AToken) do
+    begin
+      piece := UTF8Encode(curU + AToken[q]);
+      if (curU <> '') and (FMeasureBmp.Canvas.TextWidth(piece) > AMaxWidth) then
+      begin
+        lines.Add(UTF8Encode(curU));
+        curU := AToken[q];
+      end
+      else
+        curU := curU + AToken[q];
+    end;
+  end;
+
+begin
+  if AMaxWidth < 40 then AMaxWidth := 40;
+  FMeasureBmp.Canvas.Font.Assign(AFont);
+  lines := TStringList.Create;
+  try
+    u := UTF8Decode(AText);
+    i := 1;
+    while i <= Length(u) do
+    begin
+      start := i;
+      while (i <= Length(u)) and (u[i] <> #13) and (u[i] <> #10) do
+        Inc(i);
+      paraU := Copy(u, start, i - start);
+      if (i <= Length(u)) and (u[i] = #13) then Inc(i);
+      if (i <= Length(u)) and (u[i] = #10) then Inc(i);
+
+      if paraU = '' then
+        lines.Add('')
+      else
+      begin
+        curU := '';
+        j := 1;
+        while j <= Length(paraU) do
+        begin
+          if Ord(paraU[j]) >= 128 then
+          begin
+            tokenU := paraU[j];
+            k := j + 1;
+          end
+          else
+          begin
+            k := j;
+            while (k <= Length(paraU)) and (Ord(paraU[k]) < 128) and (paraU[k] <> ' ') do
+              Inc(k);
+            if k = j then
+            begin
+              tokenU := paraU[j];
+              k := j + 1;
+            end
+            else
+              tokenU := Copy(paraU, j, k - j);
+          end;
+
+          sToken := UTF8Encode(tokenU);
+          if curU = '' then
+          begin
+            if FMeasureBmp.Canvas.TextWidth(sToken) <= AMaxWidth then
+              curU := tokenU
+            else
+              SplitOversized(tokenU);
+          end
+          else
+          begin
+            sTry := UTF8Encode(curU + tokenU);
+            if FMeasureBmp.Canvas.TextWidth(sTry) <= AMaxWidth then
+              curU := curU + tokenU
+            else
+            begin
+              lines.Add(UTF8Encode(curU));
+              curU := '';
+              if FMeasureBmp.Canvas.TextWidth(sToken) <= AMaxWidth then
+                curU := tokenU
+              else
+                SplitOversized(tokenU);
+            end;
+          end;
+          j := k;
+        end;
+        if curU <> '' then
+          lines.Add(UTF8Encode(curU));
+      end;
+    end;
+
+    if lines.Count = 0 then
+      lines.Add('');
+    ALineCount := lines.Count;
+    Result := '';
+    for i := 0 to lines.Count - 1 do
+    begin
+      if i > 0 then
+        Result := Result + #13#10;
+      Result := Result + lines[i];
+    end;
+  finally
+    lines.Free;
+  end;
+end;
+
+function TMainForm.MakeWrappedLabel(AParent: TWinControl; ALeft, ATop, AWidth: Integer;
+  const AText: string; AFont: TFont; AColor: TColor; AAlign: TAlignment): TLabel;
+var
+  wrapped: string;
+  lines: Integer;
+begin
+  wrapped := WrapText(AText, AFont, AWidth, lines);
+  Result := TLabel.Create(AParent);
+  Result.Parent := AParent;
+  Result.AutoSize := False;
+  Result.WordWrap := False;
+  Result.Transparent := True;
+  Result.Font.Name := AFont.Name;
+  Result.Font.Height := AFont.Height;
+  Result.Font.Style := AFont.Style;
+  Result.Font.Color := AColor;
+  Result.Alignment := AAlign;
+  Result.Layout := tlTop;
+  Result.SetBounds(ALeft, ATop, AWidth, lines * LineHeightFor(AFont) + 2);
+  Result.Caption := wrapped;
+end;
+
+procedure TMainForm.ClearChildren(AControl: TWinControl);
+var
+  c: TControl;
+begin
+  if AControl = nil then Exit;
+  while AControl.ControlCount > 0 do
+  begin
+    c := AControl.Controls[AControl.ControlCount - 1];
+    c.Parent := nil;
+    c.Free;
+  end;
+end;
+
+procedure TMainForm.InvalidateUiSignatures;
+begin
+  FLastChoiceSig := #1;
+  FLastStateSig := #1;
+  FLastHeaderSig := #1;
+  FLastFeedVersion := -1;
+  FLastFeedWidth := -1;
+end;
+
+procedure TMainForm.SyncThemeChecks(ADark: Boolean);
+begin
+  FSyncingTheme := True;
+  try
+    ChkLauncherDark.Checked := ADark;
+    ChkMenuDark.Checked := ADark;
+  finally
+    FSyncingTheme := False;
+  end;
+end;
+
+procedure TMainForm.ApplyTheme;
+var
+  dark: Boolean;
+  i: Integer;
+begin
+  dark := ChkMenuDark.Checked;
+  if dark then
+  begin
+    FTheme.Bg := RGBToColor(20, 18, 16);
+    FTheme.Panel := RGBToColor(30, 27, 24);
+    FTheme.Card := RGBToColor(40, 36, 31);
+    FTheme.FeedBg := RGBToColor(24, 22, 19);
+    FTheme.StateBg := RGBToColor(28, 25, 22);
+    FTheme.TaskBg := RGBToColor(48, 40, 30);
+    FTheme.SystemBg := RGBToColor(46, 36, 24);
+    FTheme.HighlightBg := RGBToColor(32, 38, 35);
+    FTheme.Border := RGBToColor(76, 64, 54);
+    FTheme.Text := RGBToColor(239, 231, 220);
+    FTheme.Muted := RGBToColor(168, 156, 143);
+    FTheme.Accent := RGBToColor(245, 176, 86);
+    FTheme.Link := RGBToColor(132, 211, 178);
+    FTheme.Danger := RGBToColor(238, 124, 101);
+    FTheme.ButtonBg := RGBToColor(238, 230, 218);
+    FTheme.ButtonFg := RGBToColor(36, 30, 24);
+  end
   else
-    Result := nil;
+  begin
+    FTheme.Bg := RGBToColor(246, 242, 234);
+    FTheme.Panel := RGBToColor(255, 252, 246);
+    FTheme.Card := RGBToColor(255, 255, 255);
+    FTheme.FeedBg := RGBToColor(247, 243, 235);
+    FTheme.StateBg := RGBToColor(250, 246, 239);
+    FTheme.TaskBg := RGBToColor(253, 244, 226);
+    FTheme.SystemBg := RGBToColor(253, 241, 220);
+    FTheme.HighlightBg := RGBToColor(235, 246, 241);
+    FTheme.Border := RGBToColor(214, 204, 190);
+    FTheme.Text := RGBToColor(38, 32, 26);
+    FTheme.Muted := RGBToColor(112, 102, 90);
+    FTheme.Accent := RGBToColor(172, 93, 24);
+    FTheme.Link := RGBToColor(18, 112, 88);
+    FTheme.Danger := RGBToColor(178, 52, 38);
+    FTheme.ButtonBg := RGBToColor(233, 223, 208);
+    FTheme.ButtonFg := RGBToColor(42, 34, 26);
+  end;
+
+  Color := FTheme.Bg;
+  BgPanel.Color := FTheme.Bg;
+  BgPanel.ParentBackground := False;
+
+  PageLauncher.Color := FTheme.Bg;
+  LauncherHeader.Color := FTheme.Panel;
+  LauncherHeader.ParentBackground := False;
+  LauncherFooter.Color := FTheme.Bg;
+  LauncherBody.Color := FTheme.Bg;
+  LblLauncherBadge.Font.Color := FTheme.Accent;
+  LblLauncherTitle.Font.Color := FTheme.Text;
+  LblLauncherSub.Font.Color := FTheme.Muted;
+  LblLauncherList.Font.Color := FTheme.Text;
+  LblLauncherHint.Font.Color := FTheme.Muted;
+  ChkLauncherDark.Font.Color := FTheme.Text;
+  ListLauncher.Color := FTheme.Card;
+  ListLauncher.Font.Color := FTheme.Text;
+  ListLauncher.Font.Name := UiFontName;
+  ListLauncher.Font.Height := -17;
+
+  PageGame.Color := FTheme.Bg;
+  GameHeader.Color := FTheme.Panel;
+  GameHeader.ParentBackground := False;
+  LblCurrentTask.Font.Color := FTheme.Text;
+  OpPanel.Color := FTheme.Bg;
+  StatePanel.Color := FTheme.StateBg;
+  StatePanel.ParentBackground := False;
+  ScrollState.Color := FTheme.StateBg;
+  ChoicePanel.Color := FTheme.Bg;
+  ChoicePanel.ParentBackground := False;
+  ScrollChoice.Color := FTheme.Bg;
+  LblStateTitle.Font.Color := FTheme.Accent;
+  LblChoiceTitle.Font.Color := FTheme.Accent;
+  FeedPanel.Color := FTheme.FeedBg;
+  FeedPanel.ParentBackground := False;
+  ScrollFeed.Color := FTheme.FeedBg;
+
+  PageMenu.Color := FTheme.Bg;
+  MenuHeader.Color := FTheme.Panel;
+  MenuHeader.ParentBackground := False;
+  MenuFooter.Color := FTheme.Bg;
+  MenuBody.Color := FTheme.Bg;
+  LblMenuTitle.Font.Color := FTheme.Text;
+  LblGameTitle.Font.Color := FTheme.Text;
+  LblGameMeta.Font.Color := FTheme.Muted;
+  LblGameStatus.Font.Color := FTheme.Accent;
+  ChkMenuDark.Font.Color := FTheme.Text;
+
+  PageSlots.Color := FTheme.Bg;
+  SlotsHeader.Color := FTheme.Panel;
+  SlotsHeader.ParentBackground := False;
+  SlotsFooter.Color := FTheme.Bg;
+  SlotsBody.Color := FTheme.Bg;
+  LblSlotsTitle.Font.Color := FTheme.Text;
+  LblSlotsHint.Font.Color := FTheme.Muted;
+
+  for i := 0 to ComponentCount - 1 do
+    if Components[i] is TButton then
+    begin
+      TButton(Components[i]).Font.Name := UiFontName;
+      if TButton(Components[i]).Font.Height > -16 then
+        TButton(Components[i]).Font.Height := -16;
+      TButton(Components[i]).Color := FTheme.ButtonBg;
+      TButton(Components[i]).Font.Color := FTheme.ButtonFg;
+    end;
+  BtnLauncherPlay.Font.Height := -17;
+  BtnLauncherPlay.Font.Style := [fsBold];
+  BtnMenuBack.Font.Style := [fsBold];
+
+  InvalidateUiSignatures;
+  if (FSession <> nil) and PageGame.Visible then
+    RefreshUI(True);
 end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
-var
-  i: Integer;
-  b: TButton;
 begin
-  FChoiceCount := 0;
-  FExtraChoiceBtns := TList.Create;
   FSession := TContextRunnerSession.Create;
-  FShownOnce := False;
+  FMeasureBmp := TBitmap.Create;
+  FMeasureBmp.SetSize(8, 8);
+  FRecentPaths := TStringList.Create;
+  FLauncherPaths := TStringList.Create;
+  FLauncherTitles := TStringList.Create;
   FSmokeOutput := TStringList.Create;
-  for i := 0 to 7 do
-  begin
-    b := ChoiceButton(i);
-    if b <> nil then
-    begin
-      b.Font.Name := 'Microsoft YaHei UI';
-      b.Font.Height := -16;
-    end;
-  end;
+  FLastChoiceSig := #1;
+  FLastStateSig := #1;
+  FLastHeaderSig := #1;
+  FLastFeedVersion := -1;
+  FLastFeedWidth := -1;
+  FSyncingTheme := True;
+  ChkLauncherDark.Checked := False;
+  ChkMenuDark.Checked := False;
+  FSyncingTheme := False;
+  LoadRecent;
   ApplyTheme;
-  LayoutRightPanel;
-  RefreshUI;
-  LayoutChoiceButtons;
+  ShowLauncherPage;
+  BuildLauncherList;
 end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
 begin
-  ClearExtraChoiceButtons;
-  FreeAndNil(FExtraChoiceBtns);
   FreeAndNil(FSession);
+  FreeAndNil(FMeasureBmp);
+  FreeAndNil(FRecentPaths);
+  FreeAndNil(FLauncherPaths);
+  FreeAndNil(FLauncherTitles);
   FreeAndNil(FSmokeOutput);
 end;
 
-procedure TMainForm.ClearExtraChoiceButtons;
+procedure TMainForm.FormResize(Sender: TObject);
 begin
-  if FExtraChoiceBtns = nil then Exit;
-  while FExtraChoiceBtns.Count > 0 do
-  begin
-    TObject(FExtraChoiceBtns[FExtraChoiceBtns.Count - 1]).Free;
-    FExtraChoiceBtns.Delete(FExtraChoiceBtns.Count - 1);
-  end;
+  if (FSession = nil) or (not PageGame.Visible) then Exit;
+  RefreshFeed(False);
 end;
 
-procedure TMainForm.SyncChoiceButtons;
+function TMainForm.RepoRoot: string;
 var
-  i, count: Integer;
-  b: TButton;
-  cap: string;
+  d: string;
 begin
-  if FExtraChoiceBtns = nil then Exit;
-  if FSession = nil then
-    count := 0
+  d := ExtractFileDir(ExtractFileDir(ParamStr(0)));
+  if DirectoryExists(IncludeTrailingPathDelimiter(d) + 'demos') or
+     DirectoryExists(IncludeTrailingPathDelimiter(d) + 'games') then
+    Result := ExcludeTrailingPathDelimiter(d)
   else
-    count := FSession.ChoiceCount;
-
-  if count <> FChoiceCount then
-  begin
-    ClearExtraChoiceButtons;
-    for i := 8 to count - 1 do
-    begin
-      b := TButton.Create(ScrollChoices);
-      b.Parent := ScrollChoices;
-      b.Tag := i;
-      b.Anchors := [akLeft, akTop];
-      b.Font.Name := 'Microsoft YaHei UI';
-      b.Font.Height := -16;
-      b.Font.Color := clBlack;
-      b.Visible := True;
-      b.TabOrder := i;
-      b.OnClick := ChoiceBtnClick;
-      FExtraChoiceBtns.Add(b);
-    end;
-    FChoiceCount := count;
-    if ScrollChoices <> nil then
-      ScrollChoices.VertScrollBar.Position := 0;
-  end;
-
-  for i := 0 to count - 1 do
-  begin
-    b := ChoiceButton(i);
-    if b = nil then Continue;
-    if FSession <> nil then
-      cap := FSession.ChoiceText(i)
-    else
-      cap := '';
-    if Trim(cap) = '' then
-      cap := '（空白选项）';
-    b.Caption := cap;
-    b.Visible := True;
-    b.Enabled := True;
-  end;
-
-  for i := count to 7 do
-  begin
-    b := ChoiceButton(i);
-    if b <> nil then b.Visible := False;
-  end;
+    Result := ExcludeTrailingPathDelimiter(GetCurrentDir);
 end;
 
-procedure TMainForm.LayoutChoiceButtons;
-var
-  i, w, rows, need: Integer;
-  b: TButton;
+function TMainForm.RecentFileName: string;
 begin
-  if (ScrollChoices = nil) or FLayoutChoiceLock then Exit;
-  FLayoutChoiceLock := True;
+  Result := IncludeTrailingPathDelimiter(GetAppConfigDir(False)) + 'recent.txt';
+end;
+
+procedure TMainForm.LoadRecent;
+var
+  raw: string;
+  sl: TStringList;
+  i: Integer;
+  p: string;
+begin
+  if FRecentPaths = nil then Exit;
+  FRecentPaths.Clear;
+  raw := ReadRawFile(RecentFileName);
+  if raw = '' then Exit;
+  sl := TStringList.Create;
   try
-    w := (ScrollChoices.ClientWidth - 24) div 2;
-    if w < 120 then w := 120;
-    for i := 0 to FChoiceCount - 1 do
+    sl.Text := raw;
+    for i := 0 to sl.Count - 1 do
     begin
-      b := ChoiceButton(i);
-      if b = nil then Continue;
-      b.Anchors := [akLeft, akTop];
-      b.SetBounds(6 + (i mod 2) * (w + 12), 6 + (i div 2) * 50, w, 44);
+      p := Trim(sl[i]);
+      if p = '' then Continue;
+      if DirectoryExists(p) or FileExists(p) then
+        FRecentPaths.Add(p);
+      if FRecentPaths.Count >= 8 then Break;
     end;
-    rows := (FChoiceCount + 1) div 2;
-    if rows < 1 then rows := 1;
-    need := 6 + rows * 50 + 4;
-    if need < ScrollChoices.ClientHeight then
-      need := ScrollChoices.ClientHeight;
-    ScrollChoices.VertScrollBar.Range := need;
   finally
-    FLayoutChoiceLock := False;
+    sl.Free;
   end;
 end;
 
-procedure TMainForm.ScrollChoicesResize(Sender: TObject);
-begin
-  LayoutChoiceButtons;
-end;
-
-procedure TMainForm.LayoutRightPanel;
+procedure TMainForm.SaveRecent;
 var
-  h, remaining, logH, rem2, numH, taskH, y: Integer;
+  i: Integer;
+  raw: string;
 begin
-  if (RightPanel = nil) or (ListNumbers = nil) or (ListTasks = nil) or
-    (MemoLog = nil) or (LblNumbers = nil) or (LblTasks = nil) or
-    (LblLog = nil) or (BtnNumberClick = nil) then Exit;
-  h := RightPanel.ClientHeight;
-  if h < 320 then Exit;
-
-  { Reserve 150 px for labels, button and margins; share the rest between
-    the numbers list, tasks list and event log with a readable log floor. }
-  remaining := h - 150;
-  if remaining < 180 then remaining := 180;
-  logH := (remaining * 178) div 548;
-  if logH < 100 then logH := 100;
-  rem2 := remaining - logH;
-  if rem2 < 150 then
+  raw := '';
+  for i := 0 to FRecentPaths.Count - 1 do
   begin
-    rem2 := 150;
-    logH := remaining - rem2;
-    if logH < 90 then logH := 90;
+    raw := raw + FRecentPaths[i] + #13#10;
   end;
-  numH := (rem2 * 230) div 370;
-  if numH < 90 then numH := 90;
-  taskH := rem2 - numH;
-  if taskH < 60 then
+  try
+    WriteRawFile(RecentFileName, raw);
+  except
+  end;
+end;
+
+procedure TMainForm.AddRecent(const APath: string);
+var
+  p: string;
+  idx: Integer;
+begin
+  p := ExcludeTrailingPathDelimiter(Trim(APath));
+  if p = '' then Exit;
+  idx := FRecentPaths.IndexOf(p);
+  if idx >= 0 then
+    FRecentPaths.Delete(idx);
+  FRecentPaths.Insert(0, p);
+  while FRecentPaths.Count > 8 do
+    FRecentPaths.Delete(FRecentPaths.Count - 1);
+  SaveRecent;
+end;
+
+function TMainForm.ReadProjectTitle(const ADir: string): string;
+var
+  fn, raw, s: string;
+  p, q: Integer;
+begin
+  Result := '';
+  fn := IncludeTrailingPathDelimiter(ADir) + 'project.json';
+  raw := ReadRawFile(fn);
+  if raw = '' then
   begin
-    taskH := 60;
-    numH := rem2 - taskH;
+    Result := ExtractFileName(ExcludeTrailingPathDelimiter(ADir));
+    Exit;
+  end;
+  p := Pos('"title"', raw);
+  if p <= 0 then
+  begin
+    Result := ExtractFileName(ExcludeTrailingPathDelimiter(ADir));
+    Exit;
+  end;
+  p := p + Length('"title"');
+  while (p <= Length(raw)) and (raw[p] <> ':') do Inc(p);
+  if p > Length(raw) then Exit;
+  Inc(p);
+  while (p <= Length(raw)) and (raw[p] <> '"') do Inc(p);
+  if p > Length(raw) then Exit;
+  Inc(p);
+  q := p;
+  while q <= Length(raw) do
+  begin
+    if raw[q] = '\' then Inc(q, 2)
+    else if raw[q] = '"' then Break
+    else Inc(q);
+  end;
+  if q > Length(raw) then Exit;
+  s := Copy(raw, p, q - p);
+  Result := s;
+  if Trim(Result) = '' then
+    Result := ExtractFileName(ExcludeTrailingPathDelimiter(ADir));
+end;
+
+procedure TMainForm.BuildLauncherList;
+var
+  bases: array[0..1] of string;
+  b, base, p, title: string;
+  sr: TSearchRec;
+  i: Integer;
+
+  procedure AddPath(const APath: string; ARecent: Boolean);
+  var
+    t, key, kind: string;
+  begin
+    if DirectoryExists(APath) then
+    begin
+      if not FileExists(IncludeTrailingPathDelimiter(APath) + 'project.json') then Exit;
+      key := ExcludeTrailingPathDelimiter(ExpandFileName(APath));
+      t := ReadProjectTitle(key);
+      kind := ExtractFileName(key);
+    end
+    else if FileExists(APath) then
+    begin
+      key := ExpandFileName(APath);
+      t := ExtractFileName(key);
+      kind := '游戏包';
+    end
+    else
+      Exit;
+    if FLauncherPaths.IndexOf(key) >= 0 then Exit;
+    FLauncherPaths.Add(key);
+    FLauncherTitles.Add(t);
+    if ARecent then
+      ListLauncher.Items.Add(L('最近 · ') + t + '  [' + kind + ']')
+    else
+      ListLauncher.Items.Add(t + '  ·  ' + kind);
   end;
 
+begin
+  ListLauncher.Items.BeginUpdate;
+  FLauncherPaths.Clear;
+  FLauncherTitles.Clear;
+  ListLauncher.Items.Clear;
+  try
+    bases[0] := IncludeTrailingPathDelimiter(RepoRoot) + 'games';
+    bases[1] := IncludeTrailingPathDelimiter(RepoRoot) + 'demos';
+    for i := 0 to 1 do
+    begin
+      base := bases[i];
+      if not DirectoryExists(base) then Continue;
+      if FindFirst(IncludeTrailingPathDelimiter(base) + '*', faDirectory, sr) = 0 then
+      begin
+        try
+          repeat
+            if (sr.Name <> '.') and (sr.Name <> '..') and
+               ((sr.Attr and faDirectory) <> 0) then
+            begin
+              p := IncludeTrailingPathDelimiter(base) + sr.Name;
+              AddPath(p, False);
+            end;
+          until FindNext(sr) <> 0;
+        finally
+          FindClose(sr);
+        end;
+      end;
+    end;
+    for i := 0 to FRecentPaths.Count - 1 do
+      AddPath(FRecentPaths[i], True);
+  finally
+    ListLauncher.Items.EndUpdate;
+  end;
+  if ListLauncher.Items.Count > 0 then
+    ListLauncher.ItemIndex := 0;
+end;
+
+procedure TMainForm.ShowLauncherPage;
+begin
+  PageLauncher.Visible := True;
+  PageGame.Visible := False;
+  PageMenu.Visible := False;
+  PageSlots.Visible := False;
+  FInMenu := False;
+  FInSlots := False;
+  TimerPulse.Enabled := False;
+  Caption := 'Z Context 运行端';
+  PageLauncher.BringToFront;
+end;
+
+procedure TMainForm.ShowGamePage;
+begin
+  PageLauncher.Visible := False;
+  PageMenu.Visible := False;
+  PageSlots.Visible := False;
+  PageGame.Visible := True;
+  PageGame.BringToFront;
+  FInMenu := False;
+  FInSlots := False;
+  if FSession <> nil then
+  begin
+    if FSession.Title <> '' then
+      Caption := 'Z Context 运行端 - ' + FSession.Title
+    else
+      Caption := 'Z Context 运行端';
+    TimerPulse.Enabled := (FSession.Engine <> nil) and (not FSmokeMode);
+  end
+  else
+    TimerPulse.Enabled := False;
+  RefreshUI(True);
+end;
+
+procedure TMainForm.OpenMenuPage;
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  FInMenu := True;
+  FInSlots := False;
+  PageGame.Visible := False;
+  PageSlots.Visible := False;
+  PageMenu.Visible := True;
+  PageMenu.BringToFront;
+  RefreshMenuInfo;
+end;
+
+procedure TMainForm.OpenSlots(ASave: Boolean);
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  FSlotModeSave := ASave;
+  FInMenu := True;
+  FInSlots := True;
+  PageGame.Visible := False;
+  PageMenu.Visible := False;
+  PageSlots.Visible := True;
+  PageSlots.BringToFront;
+  RefreshSlots;
+end;
+
+procedure TMainForm.RefreshMenuInfo;
+var
+  meta, s, wrappedMeta, wrappedStatus: string;
+  metaLines, statusLines, y, wrapW: Integer;
+  function LineH: Integer;
+  begin
+    Result := LineHeightFor(LblGameMeta.Font);
+  end;
+  procedure PlaceButton(btn: TButton; AHeight: Integer);
+  begin
+    btn.Top := y;
+    btn.Height := AHeight;
+    Inc(y, AHeight + 8);
+  end;
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  if FSession.Title <> '' then
+    LblGameTitle.Caption := FSession.Title
+  else
+    LblGameTitle.Caption := L('未命名作品');
+  meta := '';
+  if FSession.ModuleAuthor <> '' then
+    meta := L('作者：') + FSession.ModuleAuthor;
+  if FSession.ModuleWeb <> '' then
+  begin
+    if meta <> '' then meta := meta + #13#10;
+    meta := meta + L('网站：') + FSession.ModuleWeb;
+  end;
+  if FSession.ModuleWelcome <> '' then
+  begin
+    if meta <> '' then meta := meta + #13#10;
+    meta := meta + FSession.ModuleWelcome;
+  end;
+  if meta = '' then
+    meta := L('这是一个由 v2 数据与 Pascal 脚本驱动的文字对话作品。');
+  // Reserve the vertical scrollbar width so wrapped text is never clipped by it.
+  wrapW := MenuBody.Width - 36 - 22;
+  if wrapW < 160 then
+    wrapW := 160;
+  wrappedMeta := WrapText(meta, LblGameMeta.Font, wrapW, metaLines);
+  LblGameMeta.WordWrap := False;
+  LblGameMeta.Caption := wrappedMeta;
+  LblGameMeta.Height := metaLines * LineH + 2;
+
+  s := Format(L('选项 %d ｜ 数值 %d ｜ 任务 %d ｜ 脚本调用 %d'),
+    [FSession.ChoiceCount, FSession.OpenNumberCount, FSession.TaskCount,
+     FSession.ExecutedCalls]);
+  wrappedStatus := WrapText(s, LblGameStatus.Font, wrapW, statusLines);
+  LblGameStatus.WordWrap := False;
+  LblGameStatus.Caption := wrappedStatus;
+  LblGameStatus.Height := statusLines * LineH + 2;
+
+  y := 44;
+  LblGameMeta.Top := y;
+  Inc(y, LblGameMeta.Height + 6);
+  LblGameStatus.Top := y;
+  Inc(y, LblGameStatus.Height + 10);
+
+  PlaceButton(BtnMenuRestart, 38);
+  PlaceButton(BtnMenuSave, 38);
+  PlaceButton(BtnMenuLoad, 38);
+  PlaceButton(BtnMenuTasks, 38);
+  PlaceButton(BtnMenuClear, 38);
+  ChkMenuDark.Top := y;
+  Inc(y, 28 + 8);
+  PlaceButton(BtnMenuQuit, 38);
+
+  BtnMenuSave.Enabled := FSession.CanSave;
+  BtnMenuLoad.Enabled := FSession.CanSave;
+  if y + 12 > MenuBody.ClientHeight then
+    MenuBody.VertScrollBar.Range := y + 12
+  else
+    MenuBody.VertScrollBar.Range := MenuBody.ClientHeight;
+  MenuBody.VertScrollBar.Position := 0;
+end;
+
+procedure TMainForm.RefreshSlots;
+var
+  i: Integer;
+  btn: TButton;
+  exists: Boolean;
+  cap: string;
+  info: string;
+begin
+  if FSession = nil then Exit;
+  if FSlotModeSave then
+  begin
+    LblSlotsTitle.Caption := L('保存进度');
+    LblSlotsHint.Caption := L('点击一个存档位保存当前进度；如果该位置已有进度，会先询问是否覆盖。');
+  end
+  else
+  begin
+    LblSlotsTitle.Caption := L('读取进度');
+    LblSlotsHint.Caption := L('点击一个已有存档位读取进度；空存档位会显示“空存档”。');
+  end;
+  for i := 1 to ContextRunnerSlotCount do
+  begin
+    btn := SlotButton(i);
+    if btn = nil then Continue;
+    exists := FSession.SlotExists(i);
+    info := FSession.SlotInfo(i);
+    if FSlotModeSave then
+    begin
+      if exists then
+        cap := Format(L('[%d] 覆盖保存 · '), [i]) + info
+      else
+        cap := Format(L('[%d] 保存到空存档位 · 空存档'), [i]);
+    end
+    else
+    begin
+      if exists then
+        cap := Format(L('[%d] 读取进度 · '), [i]) + info
+      else
+        cap := Format(L('[%d] 空存档'), [i]);
+    end;
+    btn.Caption := cap;
+    btn.Font.Height := -16;
+    btn.Font.Color := FTheme.ButtonFg;
+    btn.Color := FTheme.ButtonBg;
+  end;
+end;
+
+procedure TMainForm.LoadPathAndStart(const APath: string);
+var
+  src: string;
+begin
+  if (FSession = nil) or (Trim(APath) = '') then Exit;
+  src := APath;
+  if not FSession.LoadPath(src) then
+  begin
+    MessageDlg(L('无法载入作品') + LineEnding + FSession.LastError, mtError, [mbOK], 0);
+    Exit;
+  end;
+  if FSession.SourceName <> '' then
+    AddRecent(FSession.SourceName)
+  else
+    AddRecent(src);
+  InvalidateUiSignatures;
+  ShowGamePage;
+end;
+
+procedure TMainForm.BtnLauncherPlayClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  idx := ListLauncher.ItemIndex;
+  if (idx < 0) or (idx >= FLauncherPaths.Count) then
+  begin
+    LblLauncherHint.Caption := L('请先在列表中选择一个作品，或使用下方按钮打开工程或游戏包。');
+    Exit;
+  end;
+  LoadPathAndStart(FLauncherPaths[idx]);
+end;
+
+procedure TMainForm.ListLauncherDblClick(Sender: TObject);
+begin
+  BtnLauncherPlayClick(Sender);
+end;
+
+procedure TMainForm.BtnOpenProjectClick(Sender: TObject);
+begin
+  DlgOpenProject.InitialDir := RepoRoot;
+  if DlgOpenProject.Execute then
+    LoadPathAndStart(DlgOpenProject.FileName);
+end;
+
+procedure TMainForm.BtnOpenPackageClick(Sender: TObject);
+begin
+  DlgOpenPackage.InitialDir := RepoRoot;
+  if DlgOpenPackage.Execute then
+    LoadPathAndStart(DlgOpenPackage.FileName);
+end;
+
+procedure TMainForm.BtnMenuClick(Sender: TObject);
+begin
+  OpenMenuPage;
+end;
+
+procedure TMainForm.LblCurrentTaskClick(Sender: TObject);
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  if FSession.ToggleCurrentTaskCard then
+    RefreshUI(False)
+  else
+    Beep;
+end;
+
+procedure TMainForm.BtnMenuBackClick(Sender: TObject);
+begin
+  ShowGamePage;
+end;
+
+procedure TMainForm.BtnMenuRestartClick(Sender: TObject);
+var
+  src: string;
+begin
+  if (FSession = nil) or (FSession.SourceName = '') then Exit;
+  if MessageDlg(L('确定重新开始当前作品吗？未存档的进度会丢失。'),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+  src := FSession.SourceName;
+  if FSession.LoadPath(src) then
+  begin
+    InvalidateUiSignatures;
+    ShowGamePage;
+  end
+  else
+    MessageDlg(L('重新开始失败') + LineEnding + FSession.LastError,
+      mtError, [mbOK], 0);
+end;
+
+procedure TMainForm.BtnMenuSaveClick(Sender: TObject);
+begin
+  OpenSlots(True);
+end;
+
+procedure TMainForm.BtnMenuLoadClick(Sender: TObject);
+begin
+  OpenSlots(False);
+end;
+
+procedure TMainForm.BtnMenuTasksClick(Sender: TObject);
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  if FSession.ShowAllDisplayTasks = 0 then
+  begin
+    MessageDlg(L('当前作品没有显示中的任务。'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  InvalidateUiSignatures;
+  ShowGamePage;
+end;
+
+procedure TMainForm.BtnMenuClearClick(Sender: TObject);
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  FSession.ClearScreen;
+  InvalidateUiSignatures;
+  ShowGamePage;
+end;
+
+procedure TMainForm.BtnMenuQuitClick(Sender: TObject);
+begin
+  if MessageDlg(L('确定要退出当前游戏并返回启动页吗？未保存的进度会丢失。'),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+  ShowLauncherPage;
+  BuildLauncherList;
+end;
+
+procedure TMainForm.BtnSlotsBackClick(Sender: TObject);
+begin
+  PageSlots.Visible := False;
+  FInSlots := False;
+  PageMenu.Visible := True;
+  PageMenu.BringToFront;
+  FInMenu := True;
+  RefreshMenuInfo;
+end;
+
+procedure TMainForm.SlotBtnClick(Sender: TObject);
+var
+  n: Integer;
+  info: string;
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  if Sender is TButton then
+    n := TButton(Sender).Tag
+  else
+    Exit;
+  if (n < 1) or (n > ContextRunnerSlotCount) then Exit;
+
+  if FSlotModeSave then
+  begin
+    if FSession.SlotExists(n) then
+    begin
+      info := FSession.SlotInfo(n);
+      if MessageDlg(Format(L('存档位 %d 已经有进度：'), [n]) + LineEnding + info +
+        LineEnding + LineEnding + L('确定要覆盖这个进度吗？'),
+        mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+    end;
+    if FSession.SaveSlot(n) then
+    begin
+      RefreshSlots;
+      LblSlotsHint.Caption := Format(L('进度已经保存到存档位 %d。'), [n]);
+    end
+    else
+      MessageDlg(L('保存进度失败') + LineEnding + FSession.LastError,
+        mtError, [mbOK], 0);
+  end
+  else
+  begin
+    if not FSession.SlotExists(n) then
+    begin
+      MessageDlg(L('空存档'), mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    if FSession.LoadSlot(n) then
+    begin
+      InvalidateUiSignatures;
+      ShowGamePage;
+    end
+    else
+      MessageDlg(L('读取进度失败') + LineEnding + FSession.LastError,
+        mtError, [mbOK], 0);
+  end;
+end;
+
+procedure TMainForm.ChkDarkChange(Sender: TObject);
+begin
+  if FSyncingTheme then Exit;
+  if Sender = ChkLauncherDark then
+    SyncThemeChecks(ChkLauncherDark.Checked)
+  else
+    SyncThemeChecks(ChkMenuDark.Checked);
+  ApplyTheme;
+  if PageLauncher.Visible then
+    BuildLauncherList;
+  if PageMenu.Visible then
+    RefreshMenuInfo;
+  if PageSlots.Visible then
+    RefreshSlots;
+end;
+
+procedure TMainForm.RefreshUI(AForceFeed: Boolean);
+begin
+  if FSession = nil then Exit;
+  RefreshHeader;
+  RefreshState;
+  RefreshChoices;
+  RefreshFeed(AForceFeed);
+end;
+
+procedure TMainForm.RefreshHeader;
+var
+  s: string;
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then
+  begin
+    LblCurrentTask.Caption := L('暂无任务');
+    Exit;
+  end;
+  s := Trim(FSession.CurrentTaskText);
+  if s = '' then
+  begin
+    s := Trim(FSession.HeaderText);
+    if s = '' then
+      s := L('暂无任务');
+  end;
+  if s <> FLastHeaderSig then
+  begin
+    FLastHeaderSig := s;
+    LblCurrentTask.Caption := s;
+    LblCurrentTask.Cursor := crHandPoint;
+  end;
+end;
+
+procedure TMainForm.RefreshState;
+var
+  sig, group, name, val, lastGroup: string;
+  i, y, w, rowH, lineH: Integer;
+  p: TPanel;
+  lblName, lblVal: TLabel;
+  f, fBold: TFont;
+  clickable: Boolean;
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then
+  begin
+    ClearChildren(ScrollState);
+    FLastStateSig := #1;
+    Exit;
+  end;
+
+  sig := '';
+  for i := 0 to FSession.OpenNumberCount - 1 do
+    sig := sig + FSession.OpenNumberGroup(i) + #1 + FSession.OpenNumberName(i) + #1 +
+      FSession.OpenNumberValue(i) + #1;
+  if sig = FLastStateSig then Exit;
+  FLastStateSig := sig;
+
+  ClearChildren(ScrollState);
+  w := ScrollState.ClientWidth - 20;
+  if w < 72 then w := 72;
+  y := 4;
+  lastGroup := '';
+  for i := 0 to FSession.OpenNumberCount - 1 do
+  begin
+    group := FSession.OpenNumberGroup(i);
+    if (i = 0) or (group <> lastGroup) then
+    begin
+      fBold := MakeFont(12, True, False, False, FTheme.Accent);
+      try
+        lblName := MakeWrappedLabel(ScrollState, 6, y, w, group, fBold, FTheme.Accent);
+        lblName.Tag := -1;
+        Inc(y, lblName.Height + 2);
+      finally
+        fBold.Free;
+      end;
+      lastGroup := group;
+    end;
+
+    clickable := FSession.OpenNumberClickable(i);
+    name := FSession.OpenNumberName(i);
+    val := FSession.OpenNumberValue(i);
+    f := MakeFont(12, False, False, False, FTheme.Text);
+    try
+      fBold := MakeFont(12, clickable, False, clickable, FTheme.Link);
+      if not clickable then
+      begin
+        fBold.Free;
+        fBold := MakeFont(12, False, False, False, FTheme.Danger);
+      end;
+      try
+        rowH := LineHeightFor(f) + 12;
+        p := TPanel.Create(ScrollState);
+        p.Parent := ScrollState;
+        p.BevelOuter := bvNone;
+        p.ParentBackground := False;
+        p.Color := FTheme.StateBg;
+        p.Anchors := [akLeft, akTop, akRight];
+        p.SetBounds(0, y, w, rowH);
+        p.Tag := i;
+        p.Cursor := crHandPoint;
+        p.OnClick := StateNumberClick;
+
+        lblName := MakeWrappedLabel(p, 8, 6, w - 62, name, f, FTheme.Text);
+        lblName.Tag := i;
+        lblName.Cursor := crHandPoint;
+        lblName.OnClick := StateNumberClick;
+        lblName.ShowHint := True;
+        lblName.Hint := FSession.OpenNumberDesc(i);
+
+        lblVal := MakeWrappedLabel(p, w - 54, 6, 48, val, fBold, fBold.Color, taRightJustify);
+        lblVal.Anchors := [akTop, akRight];
+        lblVal.Tag := i;
+        lblVal.Cursor := crHandPoint;
+        lblVal.OnClick := StateNumberClick;
+        lblVal.ShowHint := True;
+        lblVal.Hint := FSession.OpenNumberDesc(i);
+
+        Inc(y, rowH + 2);
+      finally
+        fBold.Free;
+      end;
+    finally
+      f.Free;
+    end;
+  end;
+  if FSession.OpenNumberCount = 0 then
+  begin
+    f := MakeFont(12, False, False, False, FTheme.Muted);
+    try
+      lblName := MakeWrappedLabel(ScrollState, 8, 8, w, L('暂时没有显示中的状态数值'), f, FTheme.Muted);
+      lblName.Tag := -1;
+      Inc(y, lblName.Height + 8);
+    finally
+      f.Free;
+    end;
+  end;
+  ScrollState.VertScrollBar.Range := y + 8;
+  ScrollState.HorzScrollBar.Visible := False;
+  ScrollState.VertScrollBar.Visible := (y + 8) > ScrollState.ClientHeight;
+end;
+
+procedure TMainForm.RefreshChoices;
+var
+  sig, cap, detail: string;
+  i, y, w, h: Integer;
+  b: TButton;
+  lbl: TLabel;
+  f: TFont;
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then
+  begin
+    ClearChildren(ScrollChoice);
+    FLastChoiceSig := #1;
+    Exit;
+  end;
+  sig := '';
+  for i := 0 to FSession.ChoiceCount - 1 do
+    sig := sig + FSession.ChoiceText(i) + #1;
+  if sig = FLastChoiceSig then Exit;
+  FLastChoiceSig := sig;
+
+  ClearChildren(ScrollChoice);
+  w := ScrollChoice.ClientWidth - 16;
+  if w < 100 then w := 100;
+  y := 6;
+  for i := 0 to FSession.ChoiceCount - 1 do
+  begin
+    cap := Trim(FSession.ChoiceText(i));
+    if cap = '' then
+      cap := L('（继续）');
+    detail := Trim(FSession.ChoiceDetail(i));
+    b := TButton.Create(ScrollChoice);
+    b.Parent := ScrollChoice;
+    b.Anchors := [akLeft, akTop, akRight];
+    b.AutoSize := False;
+    b.SetBounds(8, y, w, 46);
+    b.Font.Name := UiFontName;
+    b.Font.Height := -16;
+    b.Font.Color := FTheme.ButtonFg;
+    b.Color := FTheme.ButtonBg;
+    b.Caption := cap;
+    b.Tag := i;
+    b.ShowHint := detail <> '';
+    b.Hint := detail;
+    b.TabOrder := i;
+    b.OnClick := ChoiceBtnClick;
+    Inc(y, 52);
+  end;
+  if FSession.ChoiceCount = 0 then
+  begin
+    f := MakeFont(12, False, False, False, FTheme.Muted);
+    try
+      lbl := MakeWrappedLabel(ScrollChoice, 10, 10, w - 4,
+        L('当前没有可用的行动按钮。可以打开系统选单读取进度、重新开始或退出。'),
+        f, FTheme.Muted);
+      lbl.Tag := -1;
+      Inc(y, lbl.Height + 16);
+    finally
+      f.Free;
+    end;
+  end;
+  ScrollChoice.VertScrollBar.Range := y + 8;
+  ScrollChoice.HorzScrollBar.Visible := False;
+  ScrollChoice.VertScrollBar.Visible := (y + 8) > ScrollChoice.ClientHeight;
+  if ScrollChoice.VertScrollBar.Position > 0 then
+    ScrollChoice.VertScrollBar.Position := 0;
+end;
+
+function TMainForm.BuildFeedRow(AIndex, ATop, AWidth: Integer): Integer;
+const
+  Pad = 12;
+var
+  it: TContextFeedItem;
+  p, accentBar, barBg, barFill: TPanel;
+  lbl, lbl2, lbl3: TLabel;
+  f, f2: TFont;
+  txt, title, body, norm: string;
+  kind: TContextFeedKind;
+  style: TContextFeedStyle;
+  y, innerW, h, prog, barW: Integer;
+  clickable, isImageClick: Boolean;
+
+  procedure StylePanel(APanel: TPanel; AColor: TColor);
+  begin
+    APanel.BevelOuter := bvNone;
+    APanel.ParentBackground := False;
+    APanel.Color := AColor;
+    APanel.Anchors := [akLeft, akTop, akRight];
+  end;
+
+  procedure MakeClickable(AControl: TControl);
+  begin
+    AControl.Tag := AIndex;
+    AControl.Cursor := crHandPoint;
+    AControl.OnClick := FeedClickLabelClick;
+  end;
+
+begin
+  Result := 0;
+  if (FSession = nil) or (AIndex < 0) or (AIndex >= FSession.FeedCount) then Exit;
+  it := FSession.FeedItem(AIndex);
+  if it = nil then Exit;
+  kind := it.Kind;
+  style := it.Style;
+  innerW := AWidth - Pad * 2;
+  if innerW < 80 then innerW := 80;
+
+  if kind = cfkText then
+  begin
+    txt := it.Text;
+    if txt = '' then
+    begin
+      Result := 4;
+      Exit;
+    end;
+    norm := StringReplace(txt, #13#10, #10, [rfReplaceAll]);
+    norm := StringReplace(norm, #13, #10, [rfReplaceAll]);
+
+    if style = cfsScene then
+    begin
+      title := '';
+      body := norm;
+      y := Pos(#10, norm);
+      if y > 0 then
+      begin
+        title := Copy(norm, 1, y - 1);
+        body := Copy(norm, y + 1, MaxInt);
+      end;
+      f := MakeFont(12, False, False, False, FTheme.Text);
+      f2 := MakeFont(16, True, False, False, FTheme.Text);
+      try
+        h := Pad;
+        if title <> '' then
+        begin
+          lbl := nil;
+          // compute wrapped height without a label
+          WrapText(title, f2, innerW, y);
+          h := h + y * LineHeightFor(f2) + 2 + 6;
+        end;
+        if Trim(body) <> '' then
+        begin
+          WrapText(body, f, innerW, y);
+          h := h + y * LineHeightFor(f) + 2;
+        end;
+        h := h + Pad;
+        if h < 44 then h := 44;
+
+        p := TPanel.Create(ScrollFeed);
+        p.Parent := ScrollFeed;
+        StylePanel(p, FTheme.Card);
+        p.SetBounds(8, ATop, AWidth, h);
+
+        accentBar := TPanel.Create(p);
+        accentBar.Parent := p;
+        accentBar.BevelOuter := bvNone;
+        accentBar.ParentBackground := False;
+        accentBar.Color := FTheme.Accent;
+        accentBar.SetBounds(0, 0, 4, h);
+        accentBar.Anchors := [akLeft, akTop, akBottom];
+
+        y := Pad;
+        if title <> '' then
+        begin
+          lbl := MakeWrappedLabel(p, Pad + 4, y, innerW - 4, title, f2, FTheme.Text);
+          lbl.Tag := -1;
+          Inc(y, lbl.Height + 6);
+        end;
+        if Trim(body) <> '' then
+        begin
+          lbl := MakeWrappedLabel(p, Pad + 4, y, innerW - 4, body, f, FTheme.Text);
+          lbl.Tag := -1;
+        end;
+        Result := h + 10;
+      finally
+        f.Free;
+        f2.Free;
+      end;
+      Exit;
+    end;
+
+    if style = cfsHeader then
+    begin
+      f := MakeFont(14, True, False, False, FTheme.Accent);
+      try
+        txt := StringReplace(norm, #10, #13#10, [rfReplaceAll]);
+        lbl := MakeWrappedLabel(ScrollFeed, 12, ATop, AWidth - 24, txt, f, FTheme.Accent);
+        lbl.Tag := -1;
+        Result := lbl.Height + 8;
+      finally
+        f.Free;
+      end;
+      Exit;
+    end;
+
+    if style = cfsFooter then
+    begin
+      f := MakeFont(12, False, True, False, FTheme.Muted);
+      try
+        txt := StringReplace(norm, #10, #13#10, [rfReplaceAll]);
+        lbl := MakeWrappedLabel(ScrollFeed, 12, ATop, AWidth - 24, txt, f, FTheme.Muted, taCenter);
+        lbl.Tag := -1;
+        Result := lbl.Height + 8;
+      finally
+        f.Free;
+      end;
+      Exit;
+    end;
+
+    if style = cfsNumberInfo then
+    begin
+      f := MakeFont(12, False, False, False, FTheme.Muted);
+      f2 := MakeFont(12, True, False, False, FTheme.Text);
+      try
+        txt := StringReplace(norm, #10, #13#10, [rfReplaceAll]);
+        WrapText(txt, f, innerW, y);
+        h := Pad + y * LineHeightFor(f) + 2 + Pad;
+        p := TPanel.Create(ScrollFeed);
+        p.Parent := ScrollFeed;
+        StylePanel(p, FTheme.Card);
+        p.SetBounds(8, ATop, AWidth, h);
+        lbl := MakeWrappedLabel(p, Pad, Pad, innerW, txt, f, FTheme.Muted);
+        lbl.Tag := -1;
+        Result := h + 8;
+      finally
+        f.Free;
+        f2.Free;
+      end;
+      Exit;
+    end;
+
+    if style = cfsSystem then
+    begin
+      f := MakeFont(12, True, False, False, FTheme.Accent);
+      try
+        txt := StringReplace(norm, #10, #13#10, [rfReplaceAll]);
+        WrapText(txt, f, innerW, y);
+        h := Pad + y * LineHeightFor(f) + 2 + Pad - 2;
+        p := TPanel.Create(ScrollFeed);
+        p.Parent := ScrollFeed;
+        StylePanel(p, FTheme.SystemBg);
+        p.SetBounds(8, ATop, AWidth, h);
+        lbl := MakeWrappedLabel(p, Pad, Pad - 2, innerW, txt, f, FTheme.Accent);
+        lbl.Tag := -1;
+        Result := h + 8;
+      finally
+        f.Free;
+      end;
+      Exit;
+    end;
+
+    { normal text }
+    f := MakeFont(12, False, False, False, FTheme.Text);
+    try
+      txt := StringReplace(norm, #10, #13#10, [rfReplaceAll]);
+      WrapText(txt, f, AWidth - 16, y);
+      h := y * LineHeightFor(f) + 4;
+      p := TPanel.Create(ScrollFeed);
+      p.Parent := ScrollFeed;
+      StylePanel(p, FTheme.FeedBg);
+      p.SetBounds(8, ATop, AWidth, h);
+      lbl := MakeWrappedLabel(p, 4, 2, AWidth - 16, txt, f, FTheme.Text);
+      lbl.Tag := -1;
+      Result := h + 8;
+    finally
+      f.Free;
+    end;
+    Exit;
+  end;
+
+  if kind = cfkHighlight then
+  begin
+    clickable := it.HasClick;
+    txt := it.LeftText + it.ClickText + it.RightText;
+    if clickable then
+      txt := '▸ ' + txt;
+    f := MakeFont(12, clickable, False, clickable, FTheme.Link);
+    if not clickable then
+      f.Color := FTheme.Text;
+    try
+      txt := StringReplace(txt, #13#10, #10, [rfReplaceAll]);
+      txt := StringReplace(txt, #10, #13#10, [rfReplaceAll]);
+      WrapText(txt, f, innerW, y);
+      h := Pad + y * LineHeightFor(f) + 2 + Pad - 4;
+      if clickable then
+        p := TPanel.Create(ScrollFeed)
+      else
+        p := TPanel.Create(ScrollFeed);
+      p.Parent := ScrollFeed;
+      if clickable then
+        StylePanel(p, FTheme.HighlightBg)
+      else
+        StylePanel(p, FTheme.FeedBg);
+      p.SetBounds(8, ATop, AWidth, h);
+      lbl := MakeWrappedLabel(p, Pad, Pad - 2, innerW, txt, f, f.Color);
+      if clickable then
+      begin
+        MakeClickable(p);
+        MakeClickable(lbl);
+      end
+      else
+        lbl.Tag := -1;
+      Result := h + 8;
+    finally
+      f.Free;
+    end;
+    Exit;
+  end;
+
+  if kind = cfkImage then
+  begin
+    isImageClick := it.HasClick;
+    title := L('[图片] ');
+    if it.ImageFile <> '' then title := title + it.ImageFile;
+    body := '';
+    if it.TopText <> '' then body := it.TopText;
+    if it.BottomText <> '' then
+    begin
+      if body <> '' then body := body + #13#10;
+      body := body + it.BottomText;
+    end;
+    f := MakeFont(12, isImageClick, False, isImageClick, FTheme.Link);
+    if not isImageClick then f.Color := FTheme.Accent;
+    try
+      WrapText(title, f, innerW, y);
+      h := Pad + y * LineHeightFor(f) + 2 + Pad;
+      if body <> '' then
+      begin
+        WrapText(body, f, innerW, y);
+        h := h + y * LineHeightFor(f) + 8;
+      end;
+      p := TPanel.Create(ScrollFeed);
+      p.Parent := ScrollFeed;
+      StylePanel(p, FTheme.Card);
+      p.SetBounds(8, ATop, AWidth, h);
+      lbl := MakeWrappedLabel(p, Pad, Pad, innerW, title, f, f.Color);
+      if isImageClick then MakeClickable(lbl) else lbl.Tag := -1;
+      if body <> '' then
+      begin
+        f2 := MakeFont(12, False, False, False, FTheme.Muted);
+        try
+          lbl2 := MakeWrappedLabel(p, Pad, Pad + lbl.Height + 4, innerW, body, f2, FTheme.Muted);
+          if isImageClick then MakeClickable(lbl2) else lbl2.Tag := -1;
+        finally
+          f2.Free;
+        end;
+      end;
+      if isImageClick then MakeClickable(p);
+      Result := h + 8;
+    finally
+      f.Free;
+    end;
+    Exit;
+  end;
+
+  { cfkTask }
+  txt := FSession.FeedTitle(AIndex);
+  body := FSession.FeedBody(AIndex);
+  prog := FSession.FeedProgress(AIndex);
+  if prog < 0 then prog := 0;
+  if prog > 100 then prog := 100;
+  f2 := MakeFont(13, True, False, False, FTheme.Accent);
+  f := MakeFont(12, False, False, False, FTheme.Muted);
+  try
+    WrapText(txt, f2, innerW, y);
+    h := Pad + y * LineHeightFor(f2) + 2 + 8;
+    barW := innerW - 4;
+    if barW < 40 then barW := 40;
+    h := h + 10 + 8;
+    if Trim(body) <> '' then
+    begin
+      WrapText(body, f, innerW, y);
+      h := h + y * LineHeightFor(f) + 2;
+    end;
+    h := h + Pad - 2;
+    p := TPanel.Create(ScrollFeed);
+    p.Parent := ScrollFeed;
+    StylePanel(p, FTheme.TaskBg);
+    p.SetBounds(8, ATop, AWidth, h);
+
+    lbl := MakeWrappedLabel(p, Pad, Pad - 2, innerW, txt, f2, FTheme.Accent);
+    lbl.Tag := -1;
+    y := Pad + lbl.Height + 8;
+
+    barBg := TPanel.Create(p);
+    barBg.Parent := p;
+    barBg.BevelOuter := bvNone;
+    barBg.ParentBackground := False;
+    barBg.Color := FTheme.Border;
+    barBg.SetBounds(Pad, y, barW, 10);
+    barFill := TPanel.Create(p);
+    barFill.Parent := p;
+    barFill.BevelOuter := bvNone;
+    barFill.ParentBackground := False;
+    barFill.Color := FTheme.Accent;
+    barFill.SetBounds(Pad, y, (barW * prog) div 100, 10);
+    Inc(y, 18);
+    if Trim(body) <> '' then
+    begin
+      lbl2 := MakeWrappedLabel(p, Pad, y, innerW, body, f, FTheme.Muted);
+      lbl2.Tag := -1;
+    end;
+    Result := h + 10;
+  finally
+    f.Free;
+    f2.Free;
+  end;
+end;
+
+procedure TMainForm.RefreshFeed(AForce: Boolean);
+var
+  i, y, w, rowH: Integer;
+  keepVersion: Integer;
+begin
+  if (FSession = nil) or (ScrollFeed = nil) then Exit;
+  w := ScrollFeed.ClientWidth - 20;
+  if w < 120 then w := 120;
+  if (not AForce) and (FLastFeedVersion = FSession.FeedVersion) and
+     (FLastFeedWidth = w) then Exit;
+
+  keepVersion := FSession.FeedVersion;
+  ClearChildren(ScrollFeed);
+  ScrollFeed.VertScrollBar.Position := 0;
   y := 8;
-  LblNumbers.Top := y;
-  Inc(y, 26);
-  ListNumbers.Top := y;
-  ListNumbers.Height := numH;
-  Inc(y, numH + 8);
-  BtnNumberClick.Top := y;
-  Inc(y, 40);
-  LblTasks.Top := y;
-  Inc(y, 26);
-  ListTasks.Top := y;
-  ListTasks.Height := taskH;
-  Inc(y, taskH + 8);
-  LblLog.Top := y;
-  Inc(y, 26);
-  MemoLog.Top := y;
-  MemoLog.Height := h - y - 8;
-  if MemoLog.Height < 40 then MemoLog.Height := 40;
+  for i := 0 to FSession.FeedCount - 1 do
+  begin
+    rowH := BuildFeedRow(i, y, w);
+    if rowH > 0 then
+      Inc(y, rowH);
+  end;
+  if y < 24 then y := 24;
+  ScrollFeed.VertScrollBar.Range := y + 12;
+  ScrollFeed.HorzScrollBar.Visible := False;
+  if (y + 12) > ScrollFeed.ClientHeight then
+  begin
+    ScrollFeed.VertScrollBar.Visible := True;
+    ScrollFeed.VertScrollBar.Position := (y + 12) - ScrollFeed.ClientHeight;
+  end
+  else
+  begin
+    ScrollFeed.VertScrollBar.Position := 0;
+    ScrollFeed.VertScrollBar.Visible := False;
+  end;
+  FLastFeedVersion := keepVersion;
+  FLastFeedWidth := w;
 end;
 
-procedure TMainForm.RightPanelResize(Sender: TObject);
+procedure TMainForm.ChoiceBtnClick(Sender: TObject);
+var
+  idx: Integer;
 begin
-  LayoutRightPanel;
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  if not (Sender is TButton) then Exit;
+  idx := TButton(Sender).Tag;
+  if not FSession.ClickChoice(idx) then
+  begin
+    if FSession.LastError <> '' then
+      MessageDlg(L('选项处理失败') + LineEnding + FSession.LastError,
+        mtError, [mbOK], 0);
+  end;
+  RefreshUI(False);
 end;
 
-procedure TMainForm.SmokeLog(const s: string);
+procedure TMainForm.StateNumberClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  if Sender is TControl then
+    idx := TControl(Sender).Tag
+  else
+    Exit;
+  if idx < 0 then Exit;
+  if not FSession.ClickOpenNumber(idx) then
+  begin
+    if FSession.LastError <> '' then
+      MessageDlg(L('数值操作失败') + LineEnding + FSession.LastError,
+        mtError, [mbOK], 0);
+  end;
+  RefreshUI(False);
+end;
+
+procedure TMainForm.FeedClickLabelClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  if Sender is TControl then
+    idx := TControl(Sender).Tag
+  else
+    Exit;
+  if idx < 0 then Exit;
+  if not FSession.ClickFeed(idx) then
+  begin
+    if FSession.LastError <> '' then
+      MessageDlg(L('交互失败') + LineEnding + FSession.LastError,
+        mtError, [mbOK], 0);
+  end;
+  RefreshUI(False);
+end;
+
+procedure TMainForm.TimerPulseTimer(Sender: TObject);
+begin
+  if FSmokeMode then Exit;
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  if (not PageGame.Visible) or FInMenu or FInSlots then Exit;
+  FSession.Progress(0.1);
+  RefreshUI(False);
+end;
+
+procedure TMainForm.TimerSmokeTimer(Sender: TObject);
+begin
+  TimerSmoke.Enabled := False;
+  Close;
+end;
+
+procedure TMainForm.SmokeLog(const S: string);
 begin
   if FSmokeOutput <> nil then
-    FSmokeOutput.Add(s);
+    FSmokeOutput.Add(S);
+end;
+
+procedure TMainForm.RunSmoke;
+var
+  i, fails, stepsRun, clickIdx: Integer;
+  beforeScene, resultText: string;
+begin
+  fails := 0;
+  stepsRun := 0;
+  SmokeLog('smoke: path=' + FSmokePath);
+  if not FSession.LoadPath(FSmokePath) then
+  begin
+    Inc(fails);
+    SmokeLog('load=FAIL ' + FSession.LastError);
+  end
+  else
+  begin
+    SmokeLog('load=OK title=' + FSession.Title);
+    SmokeLog(Format('sceneLen=%d choices=%d numbers=%d openNumbers=%d tasks=%d feed=%d scripts=%s calls=%d',
+      [Length(FSession.SceneText), FSession.ChoiceCount, FSession.NumberCount,
+       FSession.OpenNumberCount, FSession.TaskCount, FSession.FeedCount,
+       BoolToStr(FSession.HasScripts, True), FSession.ExecutedCalls]));
+    if (FSession.SceneText = '') and (FSession.FeedCount = 0) then
+    begin
+      Inc(fails);
+      SmokeLog('scene=FAIL empty');
+    end;
+    for i := 1 to FSmokeSteps do
+    begin
+      if FSession.ChoiceCount = 0 then
+      begin
+        SmokeLog('step ' + IntToStr(i) + '=STOP no choices');
+        Break;
+      end;
+      if not FSession.ClickChoice(0) then
+      begin
+        Inc(fails);
+        SmokeLog('click=' + IntToStr(i) + ' FAIL ' + FSession.LastError);
+        Break;
+      end;
+      Inc(stepsRun);
+    end;
+    SmokeLog(Format('stepsRun=%d calls=%d feed=%d openNumbers=%d',
+      [stepsRun, FSession.ExecutedCalls, FSession.FeedCount, FSession.OpenNumberCount]));
+
+    if FSession.OpenNumberCount > 0 then
+      if not FSession.ClickOpenNumber(0) then
+      begin
+        Inc(fails);
+        SmokeLog('openNumberClick=FAIL ' + FSession.LastError);
+      end
+      else
+        SmokeLog('openNumberClick=OK');
+
+    clickIdx := -1;
+    for i := 0 to FSession.FeedCount - 1 do
+      if FSession.FeedHasClick(i) then
+      begin
+        clickIdx := i;
+        Break;
+      end;
+    if clickIdx >= 0 then
+    begin
+      if not FSession.ClickFeed(clickIdx) then
+      begin
+        Inc(fails);
+        SmokeLog('feedClick=FAIL ' + FSession.LastError);
+      end
+      else
+        SmokeLog('feedClick=OK index=' + IntToStr(clickIdx));
+    end;
+
+    if FSmokeSaveFile <> '' then
+    begin
+      beforeScene := FSession.SceneText;
+      if not FSession.SaveState(FSmokeSaveFile) then
+      begin
+        Inc(fails);
+        SmokeLog('save=FAIL ' + FSession.LastError);
+      end
+      else
+      begin
+        SmokeLog('save=OK ' + FSmokeSaveFile);
+        if not FSession.LoadState(FSmokeSaveFile) then
+        begin
+          Inc(fails);
+          SmokeLog('loadstate=FAIL ' + FSession.LastError);
+        end
+        else
+        begin
+          if FSession.SceneText <> beforeScene then
+          begin
+            Inc(fails);
+            SmokeLog('loadstate=FAIL scene changed');
+          end
+          else
+            SmokeLog('loadstate=OK sceneSame=TRUE choices=' + IntToStr(FSession.ChoiceCount));
+        end;
+      end;
+    end;
+    if FSession.HasScripts and (FSession.ExecutedCalls = 0) then
+    begin
+      Inc(fails);
+      SmokeLog('scripts=FAIL never executed');
+    end;
+  end;
+  FSmokeFailed := fails <> 0;
+  SmokeLog('RESULT: ' + BoolToStr(not FSmokeFailed, 'PASS', 'FAIL') + ' fails=' + IntToStr(fails));
+  resultText := '';
+  for i := 0 to FSmokeOutput.Count - 1 do
+  begin
+    if i > 0 then resultText := resultText + #13#10;
+    resultText := resultText + FSmokeOutput[i];
+  end;
+  resultText := resultText + #13#10;
+  if FSmokeResultFile <> '' then
+  begin
+    try
+      WriteRawFile(FSmokeResultFile, resultText);
+    except
+    end;
+  end;
 end;
 
 procedure TMainForm.FormShow(Sender: TObject);
@@ -370,456 +1973,7 @@ begin
     TimerSmoke.Enabled := True;
   end
   else if argPath <> '' then
-    LoadPathAndRefresh(argPath);
-end;
-
-procedure TMainForm.ApplyTheme;
-var
-  bg, card, fg: TColor;
-  i: Integer;
-  b: TButton;
-begin
-  if ChkDark.Checked then
-  begin
-    bg := $00202020;
-    card := $002B2B2B;
-    fg := $00E8E8E8;
-  end
-  else
-  begin
-    bg := $00F5F5F5;
-    card := clWhite;
-    fg := $00202020;
-  end;
-  Color := bg;
-  TopPanel.Color := bg;
-  ToolPanel.Color := bg;
-  WorkPanel.Color := bg;
-  PanelChoices.Color := bg;
-  ScrollChoices.Color := bg;
-  LeftPanel.Color := card;
-  RightPanel.Color := card;
-  MemoScene.Color := card;
-  MemoScene.Font.Color := fg;
-  MemoLog.Color := card;
-  MemoLog.Font.Color := fg;
-  ListNumbers.Color := card;
-  ListNumbers.Font.Color := fg;
-  ListTasks.Color := card;
-  ListTasks.Font.Color := fg;
-  LblBrand.Font.Color := fg;
-  LblSource.Font.Color := fg;
-  LblPath.Font.Color := fg;
-  LblSceneTitle.Font.Color := fg;
-  LblNumbers.Font.Color := fg;
-  LblTasks.Font.Color := fg;
-  LblLog.Font.Color := fg;
-  ChkDark.Font.Color := fg;
-  for i := 0 to FChoiceCount - 1 do
-  begin
-    b := ChoiceButton(i);
-    if b <> nil then
-      b.Font.Color := clBlack;
-  end;
-  for i := 0 to 7 do
-  begin
-    b := ChoiceButton(i);
-    if b <> nil then
-      b.Font.Color := clBlack;
-  end;
-end;
-
-procedure TMainForm.RefreshUI;
-var
-  i, first: Integer;
-  sl: TStringList;
-  hint: string;
-begin
-  MemoScene.Lines.BeginUpdate;
-  ListNumbers.Items.BeginUpdate;
-  ListTasks.Items.BeginUpdate;
-  MemoLog.Lines.BeginUpdate;
-  try
-    if FSession = nil then
-    begin
-      MemoScene.Lines.Clear;
-      ListNumbers.Items.Clear;
-      ListTasks.Items.Clear;
-      MemoLog.Lines.Clear;
-      SyncChoiceButtons;
-      LayoutChoiceButtons;
-      StatusBar.SimpleText := '就绪：请点击“打开工程”或“打开游戏包”';
-      Exit;
-    end;
-
-    MemoScene.Lines.Text := FSession.SceneText;
-
-    SyncChoiceButtons;
-    LayoutChoiceButtons;
-    hint := '';
-    if FSession.ChoiceCount > 8 then
-      hint := Format('（共 %d 个选项，可滚动查看）', [FSession.ChoiceCount]);
-
-    ListNumbers.Items.Clear;
-    for i := 0 to FSession.NumberCount - 1 do
-      ListNumbers.Items.Add(FSession.NumberText(i));
-
-    ListTasks.Items.Clear;
-    for i := 0 to FSession.TaskCount - 1 do
-      ListTasks.Items.Add(FSession.TaskText(i));
-
-    MemoLog.Lines.Clear;
-    first := FSession.Log.Count - 120;
-    if first < 0 then first := 0;
-    for i := first to FSession.Log.Count - 1 do
-      MemoLog.Lines.Add(FSession.Log[i]);
-    if MemoLog.Lines.Count > 1 then
-      MemoLog.SelStart := Length(MemoLog.Lines.Text);
-
-    LblPath.Caption := ExtractFileName(ExcludeTrailingPathDelimiter(FSession.SourceName));
-    if FSession.Title <> '' then
-      Caption := 'Z Context 运行器 - ' + FSession.Title
-    else
-      Caption := 'Z Context 运行器';
-    StatusBar.SimpleText := Format(
-      '已载入: %s | 选项 %d%s | 数值 %d | 任务 %d | 脚本调用 %d',
-      [FSession.Title, FSession.ChoiceCount, hint, FSession.NumberCount,
-       FSession.TaskCount, FSession.ExecutedCalls]);
-  finally
-    MemoScene.Lines.EndUpdate;
-    ListNumbers.Items.EndUpdate;
-    ListTasks.Items.EndUpdate;
-    MemoLog.Lines.EndUpdate;
-  end;
-end;
-
-procedure TMainForm.LoadPathAndRefresh(const APath: string);
-begin
-  if FSession.LoadPath(APath) then
-  begin
-    TimerPulse.Enabled := True;
-    RefreshUI;
-  end
-  else
-  begin
-    TimerPulse.Enabled := False;
-    RefreshUI;
-    StatusBar.SimpleText := '载入失败: ' + FSession.LastError;
-    MessageDlg('无法载入作品' + LineEnding + FSession.LastError, mtError, [mbOK], 0);
-  end;
-end;
-
-procedure TMainForm.BtnOpenProjectClick(Sender: TObject);
-begin
-  if DlgOpenProject.Execute then
-    LoadPathAndRefresh(DlgOpenProject.FileName);
-end;
-
-procedure TMainForm.BtnOpenPackageClick(Sender: TObject);
-begin
-  if DlgOpenPackage.Execute then
-    LoadPathAndRefresh(DlgOpenPackage.FileName);
-end;
-
-procedure TMainForm.BtnSaveClick(Sender: TObject);
-var
-  fn: string;
-begin
-  if (FSession = nil) or not FSession.HasScripts then
-  begin
-    // packages without scripts still have state; only reject when nothing loaded
-    if (FSession = nil) or (FSession.Engine = nil) then
-    begin
-      StatusBar.SimpleText := '尚未载入作品，无法存档';
-      Exit;
-    end;
-  end;
-  if FSession.SourceName <> '' then
-    DlgSaveState.InitialDir := ExtractFileDir(FSession.SourceName);
-  DlgSaveState.FileName := 'save.state';
-  if not DlgSaveState.Execute then Exit;
-  fn := DlgSaveState.FileName;
-  if FSession.SaveState(fn) then
-  begin
-    TimerPulse.Enabled := True;
-    StatusBar.SimpleText := '已存档: ' + ExtractFileName(fn);
-  end
-  else
-  begin
-    StatusBar.SimpleText := '存档失败: ' + FSession.LastError;
-    MessageDlg('存档失败' + LineEnding + FSession.LastError, mtError, [mbOK], 0);
-  end;
-end;
-
-procedure TMainForm.BtnLoadClick(Sender: TObject);
-begin
-  if (FSession = nil) or (FSession.Engine = nil) then
-  begin
-    StatusBar.SimpleText := '请先载入作品再读档';
-    Exit;
-  end;
-  if FSession.SourceName <> '' then
-    DlgOpenState.InitialDir := ExtractFileDir(FSession.SourceName);
-  if not DlgOpenState.Execute then Exit;
-  if FSession.LoadState(DlgOpenState.FileName) then
-  begin
-    RefreshUI;
-    StatusBar.SimpleText := '已读档: ' + ExtractFileName(DlgOpenState.FileName);
-  end
-  else
-  begin
-    StatusBar.SimpleText := '读档失败: ' + FSession.LastError;
-    MessageDlg('读档失败' + LineEnding + FSession.LastError, mtError, [mbOK], 0);
-  end;
-end;
-
-procedure TMainForm.BtnRestartClick(Sender: TObject);
-var
-  src: string;
-begin
-  if (FSession = nil) or (FSession.SourceName = '') then
-  begin
-    StatusBar.SimpleText := '尚未载入作品，无法重新开始';
-    Exit;
-  end;
-  if MessageDlg('确定重新开始当前作品吗？未存档的进度会丢失。',
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
-  src := FSession.SourceName;
-  if FSession.LoadPath(src) then
-  begin
-    TimerPulse.Enabled := True;
-    RefreshUI;
-    StatusBar.SimpleText := '已重新开始: ' + ExtractFileName(ExcludeTrailingPathDelimiter(src));
-  end
-  else
-  begin
-    TimerPulse.Enabled := False;
-    RefreshUI;
-    StatusBar.SimpleText := '重新开始失败: ' + FSession.LastError;
-    MessageDlg('重新开始失败' + LineEnding + FSession.LastError, mtError, [mbOK], 0);
-  end;
-end;
-
-procedure TMainForm.BtnAboutClick(Sender: TObject);
-var
-  sl: TStringList;
-  s: string;
-begin
-  if (FSession = nil) or (FSession.SourceName = '') then
-  begin
-    StatusBar.SimpleText := '尚未载入作品，无法查看作品信息';
-    Exit;
-  end;
-  sl := TStringList.Create;
-  try
-    s := FSession.Title;
-    if s <> '' then sl.Add('标题：' + s);
-    s := FSession.ModuleAuthor;
-    if s <> '' then sl.Add('作者：' + s);
-    s := FSession.ModuleWeb;
-    if s <> '' then sl.Add('网站：' + s);
-    sl.Add('来源：' + FSession.SourceName);
-    s := FSession.ModuleWelcome;
-    if s <> '' then
-    begin
-      sl.Add('');
-      sl.Add('欢迎信息：');
-      sl.Add(s);
-    end;
-    sl.Add('');
-    if FSession.HasScripts then
-      sl.Add('脚本引擎：Z.PascalScript')
-    else
-      sl.Add('脚本引擎：未载入脚本');
-    sl.Add(Format('当前状态：选项 %d | 数值 %d | 任务 %d | 脚本调用 %d',
-      [FSession.ChoiceCount, FSession.NumberCount, FSession.TaskCount,
-       FSession.ExecutedCalls]));
-    MessageDlg(sl.Text, mtInformation, [mbOK], 0);
-  finally
-    sl.Free;
-  end;
-end;
-
-procedure TMainForm.ShowTaskDetail(AIndex: Integer);
-var
-  detail: string;
-begin
-  if (FSession = nil) or (AIndex < 0) or (AIndex >= FSession.TaskCount) then Exit;
-  detail := FSession.TaskDetail(AIndex);
-  if detail = '' then Exit;
-  MessageDlg(detail, mtInformation, [mbOK], 0);
-end;
-
-procedure TMainForm.ListTasksClick(Sender: TObject);
-begin
-  if (FSession = nil) or (ListTasks.ItemIndex < 0) then Exit;
-  ShowTaskDetail(ListTasks.ItemIndex);
-end;
-
-procedure TMainForm.LblTasksClick(Sender: TObject);
-begin
-  if (FSession = nil) or (FSession.TaskCount = 0) then
-  begin
-    StatusBar.SimpleText := '当前作品没有任务';
-    Exit;
-  end;
-  if ListTasks.ItemIndex >= 0 then
-    ShowTaskDetail(ListTasks.ItemIndex)
-  else
-    ShowTaskDetail(0);
-end;
-
-procedure TMainForm.ChkDarkChange(Sender: TObject);
-begin
-  ApplyTheme;
-end;
-
-procedure TMainForm.ChoiceBtnClick(Sender: TObject);
-var
-  idx: Integer;
-begin
-  if (FSession = nil) or (FSession.Engine = nil) then Exit;
-  if not (Sender is TButton) then Exit;
-  idx := TButton(Sender).Tag;
-  if FSession.ClickChoice(idx) then
-    RefreshUI
-  else
-    StatusBar.SimpleText := '选项处理失败: ' + FSession.LastError;
-end;
-
-procedure TMainForm.BtnNumberClickClick(Sender: TObject);
-begin
-  if (FSession = nil) or (FSession.Engine = nil) then Exit;
-  if ListNumbers.ItemIndex < 0 then
-  begin
-    StatusBar.SimpleText := '请先在数值列表中选择一项';
-    Exit;
-  end;
-  if FSession.NumberClick(ListNumbers.ItemIndex) then
-    RefreshUI
-  else
-    StatusBar.SimpleText := '数值动作失败: ' + FSession.LastError;
-end;
-
-procedure TMainForm.ListNumbersDblClick(Sender: TObject);
-begin
-  BtnNumberClickClick(Sender);
-end;
-
-procedure TMainForm.TimerPulseTimer(Sender: TObject);
-begin
-  if (FSession = nil) or (FSession.Engine = nil) then Exit;
-  FSession.Progress(0.1);
-  RefreshUI;
-end;
-
-procedure TMainForm.TimerSmokeTimer(Sender: TObject);
-begin
-  TimerSmoke.Enabled := False;
-  Close;
-end;
-
-procedure TMainForm.RunSmoke;
-var
-  i, fails, stepsRun: Integer;
-  beforeScene, beforeNum, resultText: string;
-  fs: TFileStream;
-  u8: UTF8String;
-begin
-  fails := 0;
-  stepsRun := 0;
-  SmokeLog('smoke: path=' + FSmokePath);
-  if not FSession.LoadPath(FSmokePath) then
-  begin
-    Inc(fails);
-    SmokeLog('load=FAIL ' + FSession.LastError);
-  end
-  else
-  begin
-    SmokeLog('load=OK title=' + FSession.Title);
-    SmokeLog(Format('sceneLen=%d choices=%d numbers=%d tasks=%d scripts=%s calls=%d',
-      [Length(FSession.SceneText), FSession.ChoiceCount, FSession.NumberCount,
-       FSession.TaskCount, BoolToStr(FSession.HasScripts, True), FSession.ExecutedCalls]));
-    if FSession.SceneText = '' then
-    begin
-      Inc(fails);
-      SmokeLog('scene=FAIL empty');
-    end;
-    for i := 1 to FSmokeSteps do
-    begin
-      if FSession.ChoiceCount = 0 then
-      begin
-        SmokeLog('step ' + IntToStr(i) + '=STOP no choices');
-        Break;
-      end;
-      if not FSession.ClickChoice(0) then
-      begin
-        Inc(fails);
-        SmokeLog('click=' + IntToStr(i) + ' FAIL ' + FSession.LastError);
-        Break;
-      end;
-      Inc(stepsRun);
-    end;
-    SmokeLog(Format('stepsRun=%d calls=%d', [stepsRun, FSession.ExecutedCalls]));
-    if (FSession.NumberCount > 0) and not FSession.NumberClick(0) then
-    begin
-      Inc(fails);
-      SmokeLog('numberClick=FAIL ' + FSession.LastError);
-    end;
-
-    if FSmokeSaveFile <> '' then
-    begin
-      beforeScene := FSession.SceneText;
-      beforeNum := '';
-      SmokeLog(Format('afterAction sceneLen=%d choices=%d numbers=%d tasks=%d',
-        [Length(beforeScene), FSession.ChoiceCount, FSession.NumberCount, FSession.TaskCount]));
-      if not FSession.SaveState(FSmokeSaveFile) then
-      begin
-        Inc(fails);
-        SmokeLog('save=FAIL ' + FSession.LastError);
-      end
-      else
-      begin
-        SmokeLog('save=OK ' + FSmokeSaveFile);
-        if not FSession.LoadState(FSmokeSaveFile) then
-        begin
-          Inc(fails);
-          SmokeLog('loadstate=FAIL ' + FSession.LastError);
-        end
-        else
-        begin
-          if FSession.SceneText <> beforeScene then
-          begin
-            Inc(fails);
-            SmokeLog('loadstate=FAIL scene changed');
-          end
-          else
-            SmokeLog('loadstate=OK sceneSame=TRUE choices=' + IntToStr(FSession.ChoiceCount));
-        end;
-      end;
-    end;
-    if FSession.HasScripts and (FSession.ExecutedCalls = 0) then
-    begin
-      Inc(fails);
-      SmokeLog('scripts=FAIL never executed');
-    end;
-  end;
-  FSmokeFailed := fails <> 0;
-  SmokeLog('RESULT: ' + BoolToStr(not FSmokeFailed, 'PASS', 'FAIL') + ' fails=' + IntToStr(fails));
-  resultText := FSmokeOutput.Text;
-  if FSmokeResultFile <> '' then
-  begin
-    fs := TFileStream.Create(FSmokeResultFile, fmCreate);
-    try
-      u8 := UTF8String(resultText);
-      if Length(u8) > 0 then
-        fs.WriteBuffer(u8[1], Length(u8));
-    finally
-      fs.Free;
-    end;
-  end;
-  StatusBar.SimpleText := Trim(StringReplace(resultText, LineEnding, ' | ', [rfReplaceAll]));
-  RefreshUI;
+    LoadPathAndStart(argPath);
 end;
 
 end.
