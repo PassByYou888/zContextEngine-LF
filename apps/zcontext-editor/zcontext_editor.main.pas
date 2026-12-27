@@ -18,7 +18,8 @@ uses
   Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8, SynEdit, SynEditTypes, SynHighlighterPas,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
   zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.controls,
-  zcontext_editor.intellisense, zcontext_editor.quickjump, zcontext_editor.templates;
+  zcontext_editor.intellisense, zcontext_editor.quickjump, zcontext_editor.templates,
+  zcontext_editor.gametemplates, zcontext_editor.templatelib;
 
 type
   TContextSel = class
@@ -266,6 +267,11 @@ type
     LblModContentTitle: TLabel;
     BtnApplyModule: TBitBtn;
     BtnOpenExtras: TBitBtn;
+    BtnOpenTemplates: TBitBtn;
+    MenuTemplate: TMenuItem;
+    MenuItemTemplateLib: TMenuItem;
+    MenuItemTemplateBattle: TMenuItem;
+    MenuItemTemplateMini: TMenuItem;
     SelectProjectDialog: TSelectDirectoryDialog;
     SavePackDialog: TSaveDialog;
     OpenResDialog: TOpenDialog;
@@ -305,6 +311,10 @@ type
     procedure BtnTabResourceClick(Sender: TObject);
     procedure BtnTabModuleClick(Sender: TObject);
     procedure BtnOpenExtrasClick(Sender: TObject);
+    procedure BtnOpenTemplatesClick(Sender: TObject);
+    procedure MenuItemTemplateLibClick(Sender: TObject);
+    procedure MenuItemTemplateBattleClick(Sender: TObject);
+    procedure MenuItemTemplateMiniClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -409,6 +419,7 @@ type
   private
     FProject: TV2Project;
     FProjectDir: UTF8String;
+    FLastTemplateNode: TV2Node;
     FHasProject: Boolean;
     FDirty: Boolean;
     FSmokeMode: Boolean;
@@ -505,6 +516,9 @@ type
     procedure ExpandContextSubtree(AExpand: Boolean);
     procedure GenerateScriptTemplateForCurrent;
     procedure RunSmoke;
+    procedure OpenTemplateLibrary(AKind: Integer);
+    procedure HandleTemplateInsert(Sender: TObject; AKind, AIndex: Integer;
+      out AMessage: string);
   public
     SmokeDir: string;
     SmokeResultFile: string;
@@ -4574,6 +4588,99 @@ begin
     end;
   finally
     dlg.Free;
+  end;
+end;
+
+procedure TMainForm.BtnOpenTemplatesClick(Sender: TObject);
+begin
+  OpenTemplateLibrary(TemplateKindBattle);
+end;
+
+procedure TMainForm.MenuItemTemplateLibClick(Sender: TObject);
+begin
+  OpenTemplateLibrary(TemplateKindBattle);
+end;
+
+procedure TMainForm.MenuItemTemplateBattleClick(Sender: TObject);
+begin
+  OpenTemplateLibrary(TemplateKindBattle);
+end;
+
+procedure TMainForm.MenuItemTemplateMiniClick(Sender: TObject);
+begin
+  OpenTemplateLibrary(TemplateKindMiniGame);
+end;
+
+procedure TMainForm.HandleTemplateInsert(Sender: TObject; AKind, AIndex: Integer;
+  out AMessage: string);
+var
+  node: TV2Node;
+  info: string;
+  ok: Boolean;
+begin
+  node := nil;
+  info := '';
+  if (not FHasProject) or (FProject = nil) then
+  begin
+    AMessage := '请先打开或新建工程，再插入模板。';
+    Exit;
+  end;
+  if AKind = TemplateKindBattle then
+    ok := InsertBattleTemplate(FProject, AIndex, node, info)
+  else
+    ok := InsertMiniGameTemplate(FProject, AIndex, node, info);
+  if ok then
+  begin
+    FLastTemplateNode := node;
+    FDirty := True;
+    UpdateFormCaption;
+    LogLine(info);
+    SetStatus(info);
+  end;
+  AMessage := info;
+end;
+
+procedure TMainForm.OpenTemplateLibrary(AKind: Integer);
+var
+  dlg: TGameTemplateDialog;
+begin
+  if (not FHasProject) or (FProject = nil) then
+  begin
+    ShowMessage('请先在“文件”菜单中新建或打开一个工程，再使用模板库。');
+    Exit;
+  end;
+  try
+    try
+      dlg := TGameTemplateDialog.Create(Self);
+    except
+      on E: Exception do
+      begin
+        LogLine('打开模板库失败：' + E.ClassName + ': ' + E.Message);
+        ShowMessage('打开模板库失败：' + E.ClassName + ': ' + E.Message);
+        Exit;
+      end;
+    end;
+    try
+      dlg.OnInsertTemplate := HandleTemplateInsert;
+      dlg.SelectKind(AKind);
+      dlg.ShowModal;
+    finally
+      dlg.Free;
+      dlg := nil;
+    end;
+  except
+    on E: Exception do
+    begin
+      LogLine('模板库异常：' + E.ClassName + ': ' + E.Message);
+      ShowMessage('模板库异常：' + E.ClassName + ': ' + E.Message);
+    end;
+  end;
+  if FLastTemplateNode <> nil then
+  begin
+    RebuildAll;
+    PageMain.ActivePage := TabContext;
+    SelectContextNode(FLastTemplateNode);
+    FLastTemplateNode := nil;
   end;
 end;
 

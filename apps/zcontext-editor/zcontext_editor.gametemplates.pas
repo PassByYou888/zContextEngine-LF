@@ -1,0 +1,1521 @@
+unit zcontext_editor.gametemplates;
+
+{ 内置“战斗 / 小游戏”模板库。
+
+  设计目标：
+  - 战斗模板：每个模板是一套固定战斗规则（模式、数值、回合、冷却、回调、文本全部固定），
+    插入时会在工程中注册战斗定义，并在根节点下生成一个可直接运行、可“再战一场”的战斗章节。
+  - 小游戏模板：每个模板是一个自包含的“小游戏章节 + 子菜单 + 脚本”包，
+    用于在剧情场景中嵌入点数字、猜谜、对棋、心算、猜数字、打地鼠、石头剪刀布等小型互动，
+    增强文本对话的表现力。插入后可在任意选项里用跳转指向该章节。
+
+  所有模板均为纯 v2 文本数据（菜单 / 战斗 / 脚本 / 节点），不依赖额外图片或音频资源。 }
+
+{$mode delphi}{$H+}{$CODEPAGE UTF8}
+
+interface
+
+uses
+  SysUtils, Classes, Variants,
+  Z.ContextEngine.V2, Z.ContextEditor.Core;
+
+const
+  TemplateKindBattle = 0;
+  TemplateKindMiniGame = 1;
+
+type
+  TBattleTemplateSpec = record
+    Key: string;
+    Title: string;
+    Mode: string;
+    Summary: string;
+    Description: string;
+    Intro: string;
+    WinText: string;
+    LoseText: string;
+    FleeText: string;
+    Seed: Integer;
+    MaxRounds: Integer;
+    AllowFlee: Boolean;
+    PlayerName: string;
+    PlayerTitle: string;
+    PlayerHp: Integer;
+    PlayerAtk: Integer;
+    PlayerDef: Integer;
+    PlayerQi: Integer;
+    PlayerSpeed: Integer;
+    PlayerCrit: Integer;
+    EnemyName: string;
+    EnemyTitle: string;
+    EnemyHp: Integer;
+    EnemyAtk: Integer;
+    EnemyDef: Integer;
+    EnemyQi: Integer;
+    EnemySpeed: Integer;
+    EnemyCrit: Integer;
+  end;
+
+  TMiniGameTemplateSpec = record
+    Key: string;
+    Title: string;
+    Summary: string;
+  end;
+
+function BattleTemplateCount: Integer;
+function BattleTemplateSpecAt(AIndex: Integer): TBattleTemplateSpec;
+function BattleTemplatePreview(AIndex: Integer): UTF8String;
+
+function MiniGameTemplateCount: Integer;
+function MiniGameTemplateSpecAt(AIndex: Integer): TMiniGameTemplateSpec;
+function MiniGameTemplatePreview(AIndex: Integer): UTF8String;
+
+function InsertBattleTemplate(AProject: TV2Project; AIndex: Integer;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+function InsertMiniGameTemplate(AProject: TV2Project; AIndex: Integer;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+
+implementation
+
+const
+  SCRIPT_USES = 'uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;';
+
+  { 每个内嵌脚本都包含标准 uses / Loaded / OutHere / 生命周期过程，
+    兼容 Z.PascalScript 的旧式片段编译（eskLegacyFragment）。 }
+
+function BattleTemplateCount: Integer;
+begin
+  Result := 6;
+end;
+
+function BattleTemplateSpecAt(AIndex: Integer): TBattleTemplateSpec;
+begin
+  Result.Key := '';
+  Result.Title := '';
+  Result.Mode := 'duel';
+  Result.Summary := '';
+  Result.Description := '';
+  Result.Intro := '';
+  Result.WinText := '';
+  Result.LoseText := '';
+  Result.FleeText := '';
+  Result.Seed := 20261228;
+  Result.MaxRounds := 20;
+  Result.AllowFlee := True;
+  Result.PlayerName := '挑战者';
+  Result.PlayerTitle := '模板固定阵容';
+  Result.PlayerHp := 100;
+  Result.PlayerAtk := 18;
+  Result.PlayerDef := 8;
+  Result.PlayerQi := 60;
+  Result.PlayerSpeed := 12;
+  Result.PlayerCrit := 12;
+  Result.EnemyName := '对手';
+  Result.EnemyTitle := '模板敌人';
+  Result.EnemyHp := 60;
+  Result.EnemyAtk := 12;
+  Result.EnemyDef := 4;
+  Result.EnemyQi := 20;
+  Result.EnemySpeed := 8;
+  Result.EnemyCrit := 6;
+
+  case AIndex of
+    0:
+      begin
+        Result.Key := 'duel_bandit';
+        Result.Title := '初出茅庐 · 拦路小贼';
+        Result.Mode := 'duel';
+        Result.Summary := '回合对决 · 固定规则：20 回合上限，可撤退；敌方血量 58，攻 11 防 4。';
+        Result.Description := '回合对决模板：出剑、绝招、守势、调息、撤退。适合开场教学或山道小贼遭遇战。';
+        Result.Intro := '拦路小贼横刀当道：“此山是我开！留下买路财！”';
+        Result.WinText := '小贼被击退，跪地求饶。';
+        Result.LoseText := '你被小贼逼退，气血翻涌。';
+        Result.FleeText := '你抽身退出了战斗。';
+        Result.Seed := 20261228;
+        Result.MaxRounds := 20;
+        Result.AllowFlee := True;
+        Result.PlayerHp := 100;
+        Result.PlayerAtk := 18;
+        Result.PlayerDef := 8;
+        Result.PlayerQi := 60;
+        Result.PlayerSpeed := 12;
+        Result.PlayerCrit := 12;
+        Result.EnemyName := '拦路小贼';
+        Result.EnemyTitle := '山道毛贼';
+        Result.EnemyHp := 58;
+        Result.EnemyAtk := 11;
+        Result.EnemyDef := 4;
+        Result.EnemyQi := 20;
+        Result.EnemySpeed := 8;
+        Result.EnemyCrit := 6;
+      end;
+    1:
+      begin
+        Result.Key := 'duel_sparring';
+        Result.Title := '擂台切磋 · 刀客对练';
+        Result.Mode := 'duel';
+        Result.Summary := '回合对决 · 固定规则：15 回合上限，可撤退；双方攻防接近，偏技术对练。';
+        Result.Description := '回合对决模板：双方属性接近、回合更短，适合武馆切磋、擂台比试或训练关。';
+        Result.Intro := '擂台四周鼓声雷动，对练刀客抱拳道：“请赐教！”';
+        Result.WinText := '你一记漂亮的收招赢得满堂喝彩。';
+        Result.LoseText := '你惜败一招，对练刀客收刀致意。';
+        Result.FleeText := '你跳出擂台，拱手认输。';
+        Result.Seed := 20261230;
+        Result.MaxRounds := 15;
+        Result.AllowFlee := True;
+        Result.PlayerHp := 90;
+        Result.PlayerAtk := 16;
+        Result.PlayerDef := 9;
+        Result.PlayerQi := 55;
+        Result.PlayerSpeed := 11;
+        Result.PlayerCrit := 10;
+        Result.EnemyName := '对练刀客';
+        Result.EnemyTitle := '擂台教习';
+        Result.EnemyHp := 70;
+        Result.EnemyAtk := 13;
+        Result.EnemyDef := 6;
+        Result.EnemyQi := 35;
+        Result.EnemySpeed := 10;
+        Result.EnemyCrit := 8;
+      end;
+    2:
+      begin
+        Result.Key := 'tactical_chief';
+        Result.Title := '见招拆招 · 黑风高手';
+        Result.Mode := 'tactical';
+        Result.Summary := '见招拆招 · 固定规则：20 回合上限，可撤退；观察对手意图，破招 / 格挡 / 抢攻 / 养气。';
+        Result.Description := '见招拆招模板：对手意图循环固定，蓄力用破招、重击用格挡、扰心或守势用抢攻、拿不准可养气。';
+        Result.Intro := '黑衣高手缓缓拔刀：“看清楚了，再接我这一招。”';
+        Result.WinText := '高手收刀颔首：“后生可畏。”';
+        Result.LoseText := '你被招式压制，只得退出战圈。';
+        Result.FleeText := '你借势后撤，脱离了高手的气机封锁。';
+        Result.Seed := 20261229;
+        Result.MaxRounds := 20;
+        Result.AllowFlee := True;
+        Result.PlayerHp := 100;
+        Result.PlayerAtk := 18;
+        Result.PlayerDef := 8;
+        Result.PlayerQi := 60;
+        Result.PlayerSpeed := 12;
+        Result.PlayerCrit := 12;
+        Result.EnemyName := '黑风高手';
+        Result.EnemyTitle := '山寨二当家';
+        Result.EnemyHp := 82;
+        Result.EnemyAtk := 16;
+        Result.EnemyDef := 8;
+        Result.EnemyQi := 50;
+        Result.EnemySpeed := 14;
+        Result.EnemyCrit := 12;
+      end;
+    3:
+      begin
+        Result.Key := 'tactical_boss';
+        Result.Title := '守关首领 · 高压见招拆招';
+        Result.Mode := 'tactical';
+        Result.Summary := '见招拆招 · 固定规则：25 回合上限，不可撤退；首领血厚攻高，适合章节 Boss 战。';
+        Result.Description := '见招拆招模板（Boss 向）：不可撤退，敌方速度与暴击都更高，适合作为守关首领的固定规则战。';
+        Result.Intro := '守关首领把鬼头刀往地上一顿：“想过此关，先问过我手里的刀！”';
+        Result.WinText := '守关首领掷刀认输，让开了身后的关卡。';
+        Result.LoseText := '首领攻势如潮，你被逼退关外。';
+        Result.FleeText := '此战退无可退。';
+        Result.Seed := 20261231;
+        Result.MaxRounds := 25;
+        Result.AllowFlee := False;
+        Result.PlayerHp := 110;
+        Result.PlayerAtk := 19;
+        Result.PlayerDef := 9;
+        Result.PlayerQi := 70;
+        Result.PlayerSpeed := 13;
+        Result.PlayerCrit := 14;
+        Result.EnemyName := '守关首领';
+        Result.EnemyTitle := '关隘之主';
+        Result.EnemyHp := 110;
+        Result.EnemyAtk := 20;
+        Result.EnemyDef := 9;
+        Result.EnemyQi := 65;
+        Result.EnemySpeed := 15;
+        Result.EnemyCrit := 15;
+      end;
+    4:
+      begin
+        Result.Key := 'quick_ambush';
+        Result.Title := '山贼伏击 · 快速推演';
+        Result.Mode := 'quick';
+        Result.Summary := '快速推演 · 固定规则：20 回合上限，可撤退；自动推演整场战斗，适合过场与杂兵战。';
+        Result.Description := '快速推演模板：自动推演战斗结果并生成战报，适合需要快速交代胜负的伏击、遭遇战。';
+        Result.Intro := '两侧草丛忽然一阵晃动，数名山贼从林中扑出！';
+        Result.WinText := '伏击的山贼被打散，仓皇逃入林中。';
+        Result.LoseText := '山贼人多势众，你只得边打边退。';
+        Result.FleeText := '你抢入林间岔路，甩开了伏击的山贼。';
+        Result.Seed := 20261232;
+        Result.MaxRounds := 20;
+        Result.AllowFlee := True;
+        Result.PlayerHp := 100;
+        Result.PlayerAtk := 18;
+        Result.PlayerDef := 8;
+        Result.PlayerQi := 60;
+        Result.PlayerSpeed := 12;
+        Result.PlayerCrit := 12;
+        Result.EnemyName := '伏击山贼';
+        Result.EnemyTitle := '林间伏兵';
+        Result.EnemyHp := 75;
+        Result.EnemyAtk := 12;
+        Result.EnemyDef := 5;
+        Result.EnemyQi := 30;
+        Result.EnemySpeed := 9;
+        Result.EnemyCrit := 7;
+      end;
+    5:
+      begin
+        Result.Key := 'quick_deathmatch';
+        Result.Title := '生死决战 · 极难快速推演';
+        Result.Mode := 'quick';
+        Result.Summary := '快速推演 · 固定规则：30 回合上限，不可撤退；敌方血厚攻高、速度更快，极高难度。';
+        Result.Description := '快速推演模板（极难）：不可撤退，敌方全面压制玩家，适合终章前的高风险生死战。';
+        Result.Intro := '四野无风，杀气凝成白雾。对面之人缓缓道：“今日，只能走一个。”';
+        Result.WinText := '你撑到了最后，对手轰然倒地。';
+        Result.LoseText := '你力竭倒地，眼前渐渐发黑。';
+        Result.FleeText := '生死之战，没有退路。';
+        Result.Seed := 20261233;
+        Result.MaxRounds := 30;
+        Result.AllowFlee := False;
+        Result.PlayerHp := 105;
+        Result.PlayerAtk := 20;
+        Result.PlayerDef := 10;
+        Result.PlayerQi := 70;
+        Result.PlayerSpeed := 14;
+        Result.PlayerCrit := 15;
+        Result.EnemyName := '生死大敌';
+        Result.EnemyTitle := '极难对手';
+        Result.EnemyHp := 120;
+        Result.EnemyAtk := 21;
+        Result.EnemyDef := 10;
+        Result.EnemyQi := 70;
+        Result.EnemySpeed := 16;
+        Result.EnemyCrit := 16;
+      end;
+  end;
+end;
+
+function U8(const S: UnicodeString): UTF8String;
+{ 把任意代码页的 string / 拼接表达式转换成干净的 UTF-8 字节串。
+  FPC 的字符串拼接结果可能落在系统代码页（CP936），不能直接当作 UTF-8 写入模型或界面。 }
+begin
+  Result := UTF8Encode(S);
+end;
+
+function LinesToU8(L: TStringList): UTF8String;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 0 to L.Count - 1 do
+  begin
+    if i > 0 then
+      Result := Result + UTF8String(#13#10);
+    Result := Result + U8(L[i]);
+  end;
+end;
+
+function BattleTemplatePreview(AIndex: Integer): UTF8String;
+var
+  s: TBattleTemplateSpec;
+  sl: TStringList;
+begin
+  s := BattleTemplateSpecAt(AIndex);
+  sl := TStringList.Create;
+  try
+    sl.Add('【' + s.Title + '】');
+    sl.Add('模式：' + s.Mode);
+    sl.Add(s.Summary);
+    sl.Add(s.Description);
+    sl.Add('开场白：' + s.Intro);
+    sl.Add('玩家：' + s.PlayerName + '（HP ' + IntToStr(s.PlayerHp) + ' / 攻 ' + IntToStr(s.PlayerAtk) +
+      ' / 防 ' + IntToStr(s.PlayerDef) + ' / 气 ' + IntToStr(s.PlayerQi) + ' / 速 ' +
+      IntToStr(s.PlayerSpeed) + ' / 暴 ' + IntToStr(s.PlayerCrit) + '）');
+    sl.Add('敌方：' + s.EnemyName + '（HP ' + IntToStr(s.EnemyHp) + ' / 攻 ' + IntToStr(s.EnemyAtk) +
+      ' / 防 ' + IntToStr(s.EnemyDef) + ' / 气 ' + IntToStr(s.EnemyQi) + ' / 速 ' +
+      IntToStr(s.EnemySpeed) + ' / 暴 ' + IntToStr(s.EnemyCrit) + '）');
+    sl.Add('回合上限：' + IntToStr(s.MaxRounds) + '；可撤退：' + BoolToStr(s.AllowFlee, '是', '否'));
+    sl.Add('');
+    sl.Add('插入后会：① 注册战斗定义；② 在根节点下新增可运行的战斗章节（自动进入战斗，并带“再战一场”选项）。');
+    Result := LinesToU8(sl);
+  finally
+    sl.Free;
+  end;
+end;
+
+function MiniGameTemplateCount: Integer;
+begin
+  Result := 7;
+end;
+
+function MiniGameTemplateSpecAt(AIndex: Integer): TMiniGameTemplateSpec;
+begin
+  Result.Key := '';
+  Result.Title := '';
+  Result.Summary := '';
+  case AIndex of
+    0:
+      begin
+        Result.Key := 'clicknum';
+        Result.Title := '点数字';
+        Result.Summary := '按提示点击对应数字按钮，共 5 轮，答对计分。最轻量的“点数字”互动。';
+      end;
+    1:
+      begin
+        Result.Key := 'guess';
+        Result.Title := '猜数字';
+        Result.Summary := '1~10 的数字猜谜，3 次机会，每次提示大了或小了。';
+      end;
+    2:
+      begin
+        Result.Key := 'math';
+        Result.Title := '数字心算';
+        Result.Summary := '4 道加减乘法题，从数字按钮里选出正确答案，答对计分。';
+      end;
+    3:
+      begin
+        Result.Key := 'riddle';
+        Result.Title := '猜谜';
+        Result.Summary := '3 则四选一灯谜，答完给得分与解析。';
+      end;
+    4:
+      begin
+        Result.Key := 'tictactoe';
+        Result.Title := '井字棋';
+        Result.Summary := '3x3 对棋：你执 X 先手，AI 执 O，点格子编号落子，自动判胜负与平局。';
+      end;
+    5:
+      begin
+        Result.Key := 'whack';
+        Result.Title := '打地鼠';
+        Result.Summary := '地鼠在 A/B/C 三个洞口轮流冒头，6 次机会，点中计分。';
+      end;
+    6:
+      begin
+        Result.Key := 'rps';
+        Result.Title := '石头剪刀布';
+        Result.Summary := '三局两胜，对手按固定顺序出拳，点按钮选择石头 / 剪刀 / 布。';
+      end;
+  end;
+end;
+
+function MiniGameTemplatePreview(AIndex: Integer): UTF8String;
+var
+  s: TMiniGameTemplateSpec;
+  sl: TStringList;
+begin
+  s := MiniGameTemplateSpecAt(AIndex);
+  sl := TStringList.Create;
+  try
+    sl.Add('【' + s.Title + '】');
+    sl.Add(s.Summary);
+    sl.Add('');
+    sl.Add('插入后会：① 注册子菜单 menu_mg_' + s.Key + '；② 在根节点下新增小游戏章节“小游戏 · ' +
+      s.Title + '”（进入后自动弹出可点击子菜单）；' +
+      '③ 章节内附“重新打开小游戏”选项。可在任意剧情选项的跳转里指向该章节，把互动作为场景衬托。');
+    Result := LinesToU8(sl);
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure SetScriptCode(AScript: TV2Script; const AText: UTF8String);
+var
+  i, start: Integer;
+  line: UTF8String;
+
+  procedure FlushLine(const L: UTF8String);
+  var
+    s: UTF8String;
+  begin
+    s := L;
+    if (Length(s) > 0) and (s[Length(s)] = #13) then
+      SetLength(s, Length(s) - 1);
+    AScript.Code.Add(s);
+  end;
+
+begin
+  AScript.Code.Clear;
+  start := 1;
+  for i := 1 to Length(AText) do
+    if AText[i] = #10 then
+    begin
+      line := Copy(AText, start, i - start);
+      FlushLine(line);
+      start := i + 1;
+    end;
+  if start <= Length(AText) then
+  begin
+    line := Copy(AText, start, Length(AText) - start + 1);
+    FlushLine(line);
+  end;
+end;
+
+function UniqueId(P: TV2Project; const APrefix, AKey: string; AIsBattle: Boolean): string;
+var
+  n: Integer;
+  id: UTF8String;
+begin
+  n := 1;
+  repeat
+    if n = 1 then
+      id := U8(APrefix + AKey)
+    else
+      id := U8(APrefix + AKey + '_' + IntToStr(n));
+    if AIsBattle then
+    begin
+      if P.FindBattle(id) = nil then Exit(string(id));
+    end
+    else
+    begin
+      if P.FindMenu(id) = nil then Exit(string(id));
+    end;
+    Inc(n);
+  until n > 9999;
+  Result := string(id);
+end;
+
+function CreateSceneNode(P: TV2Project; const ATitle: UTF8String): TV2Node;
+var
+  id: Integer;
+begin
+  id := NextChildNodeID(P.Root);
+  Result := P.Root.AddChild('Interactive', id);
+  Result.Text := ATitle;
+  Result.Expanded := True;
+  Result.VisibledTitle := True;
+  Result.Visible := True;
+  Result.ActiveOriginTextIndex := -1;
+  Result.ActivePlanIndex := -1;
+  Result.LinkTaskProgress := -1;
+  if P.Root.Entry = '' then
+    P.Root.Entry := U8('0:' + IntToStr(id));
+end;
+
+function AddReplaySub(AProject: TV2Project; AParent: TV2Node; const AText, ADetail: string;
+  const AScript: string): TV2Node;
+var
+  path: string;
+begin
+  Result := AParent.AddChild('InteractiveSub', NextChildNodeID(AParent));
+  Result.Text := U8(AText);
+  Result.Detail := U8(ADetail);
+  Result.Visible := True;
+  Result.UsesPopupJump := False;
+  Result.ActiveOriginTextIndex := -1;
+  Result.ActivePlanIndex := -1;
+  Result.LinkTaskProgress := -1;
+  path := '0:' + IntToStr(AParent.ID);
+  Result.Jump := U8(path);
+  Result.Script.Active := True;
+  Result.Script.Style := 'pascal';
+  SetScriptCode(Result.Script, AScript);
+end;
+
+function SubReplayScript: UTF8String;
+var
+  sl: TStringList;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Add(SCRIPT_USES);
+    sl.Add('');
+    sl.Add('var');
+    sl.Add('  Node : TContextEngineInteractiveSubNode;');
+    sl.Add('');
+    sl.Add('procedure Loaded;');
+    sl.Add('begin');
+    sl.Add('  Node := TContextEngineInteractiveSubNode(Instance.Data);');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnVisible;');
+    sl.Add('begin');
+    sl.Add('  Node.Visible := True;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnJump;');
+    sl.Add('begin');
+    sl.Add('  // 跳转由节点 Jump 负责重新进入场景并重置本局');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnDestroy;');
+    sl.Add('begin');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure Progress(deltaTime : Double);');
+    sl.Add('begin');
+    sl.Add('end;');
+    Result := LinesToU8(sl);
+  finally
+    sl.Free;
+  end;
+end;
+
+function BuildBattleSceneScript(const ASpec: TBattleTemplateSpec; const ABattleID: string): UTF8String;
+var
+  sl: TStringList;
+
+  procedure Add(const S: string);
+  begin
+    sl.Add(S);
+  end;
+
+begin
+  sl := TStringList.Create;
+  try
+    Add(SCRIPT_USES);
+    Add('');
+    Add('// 模板：' + ASpec.Title + '（固定规则战斗：' + ASpec.Mode + '）');
+    Add('var');
+    Add('  Node : TContextEngineInteractiveNode;');
+    Add('');
+    Add('procedure Loaded;');
+    Add('begin');
+    Add('  Node := TContextEngineInteractiveNode(Instance.Data);');
+    Add('end;');
+    Add('');
+    Add('procedure OutHere;');
+    Add('begin');
+    Add('end;');
+    Add('');
+    Add('procedure OnBattleWin(UserData : Variant);');
+    Add('begin');
+    Add('  Game.InterfaceEngine.PostTextInfo(''【战斗胜利】' + ASpec.WinText + ''');');
+    Add('  Game.InterfaceEngine.PostTextInfo(''可点下方“再战一场”按同一套固定规则重新开始。'');');
+    Add('end;');
+    Add('');
+    Add('procedure OnBattleLose(UserData : Variant);');
+    Add('begin');
+    Add('  Game.InterfaceEngine.PostTextInfo(''【战斗落败】' + ASpec.LoseText + ''');');
+    Add('  Game.InterfaceEngine.PostTextInfo(''可点下方“再战一场”重新挑战。'');');
+    Add('end;');
+    Add('');
+    Add('procedure OnBattleFlee(UserData : Variant);');
+    Add('begin');
+    Add('  Game.InterfaceEngine.PostTextInfo(''【脱离战斗】' + ASpec.FleeText + ''');');
+    Add('end;');
+    Add('');
+    Add('procedure InHere;');
+    Add('begin');
+    Add('  Game.InterfaceEngine.PostTextInfo(''【' + ASpec.Title + '】' + ASpec.Description + ''');');
+    Add('  Game.InterfaceEngine.PostTextInfo(''固定规则：' + ASpec.Summary + ''');');
+    Add('  Game.InterfaceEngine.StartBattle(''' + ABattleID + ''');');
+    Add('end;');
+    Add('');
+    Add('procedure Progress(deltaTime : Double);');
+    Add('begin');
+    Add('end;');
+    Result := LinesToU8(sl);
+  finally
+    sl.Free;
+  end;
+end;
+
+function InsertBattleTemplate(AProject: TV2Project; AIndex: Integer;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+var
+  s: TBattleTemplateSpec;
+  b: TV2BattleDef;
+  id, bid, path: string;
+begin
+  Result := False;
+  ANewNode := nil;
+  AInfo := '';
+  if (AProject = nil) or (AIndex < 0) or (AIndex >= BattleTemplateCount) then
+  begin
+    AInfo := '无效的战斗模板序号。';
+    Exit;
+  end;
+  s := BattleTemplateSpecAt(AIndex);
+  bid := UniqueId(AProject, 'tpl_battle_', s.Key, True);
+  b := AProject.AddBattle(U8(bid));
+  b.Title := U8(s.Title);
+  b.Mode := U8(s.Mode);
+  b.Description := U8(s.Description);
+  b.Intro := U8(s.Intro);
+  b.Seed := s.Seed;
+  b.MaxRounds := s.MaxRounds;
+  b.AllowFlee := s.AllowFlee;
+  b.WinCallback := 'OnBattleWin';
+  b.LoseCallback := 'OnBattleLose';
+  b.FleeCallback := 'OnBattleFlee';
+  b.WinText := U8(s.WinText);
+  b.LoseText := U8(s.LoseText);
+  b.FleeText := U8(s.FleeText);
+  b.Player.Name := U8(s.PlayerName);
+  b.Player.Title := U8(s.PlayerTitle);
+  b.Player.Icon := '';
+  b.Player.HP := s.PlayerHp;
+  b.Player.Atk := s.PlayerAtk;
+  b.Player.Def := s.PlayerDef;
+  b.Player.Qi := s.PlayerQi;
+  b.Player.Speed := s.PlayerSpeed;
+  b.Player.Crit := s.PlayerCrit;
+  b.Enemy.Name := U8(s.EnemyName);
+  b.Enemy.Title := U8(s.EnemyTitle);
+  b.Enemy.Icon := '';
+  b.Enemy.HP := s.EnemyHp;
+  b.Enemy.Atk := s.EnemyAtk;
+  b.Enemy.Def := s.EnemyDef;
+  b.Enemy.Qi := s.EnemyQi;
+  b.Enemy.Speed := s.EnemySpeed;
+  b.Enemy.Crit := s.EnemyCrit;
+
+  ANewNode := CreateSceneNode(AProject, U8('战斗模板 · ' + s.Title));
+  ANewNode.OriginText.Add(U8('【战斗模板】' + s.Title));
+  ANewNode.OriginText.Add(U8(s.Summary));
+  ANewNode.OriginText.Add(U8('进入本章后自动开始固定规则战斗，胜负后由脚本回调给出结果。'));
+  ANewNode.Battle := U8(bid);
+  ANewNode.Script.Active := True;
+  ANewNode.Script.Style := 'pascal';
+  SetScriptCode(ANewNode.Script, BuildBattleSceneScript(s, bid));
+
+  id := IntToStr(ANewNode.ID);
+  path := '0:' + id;
+  AddReplaySub(AProject, ANewNode, '再战一场', '按同一套固定规则重新开始本场战斗。', SubReplayScript);
+
+  AInfo := '已插入战斗模板“' + s.Title + '”：战斗定义 ' + bid + '，场景节点 ' + path + '。';
+  Result := True;
+end;
+
+procedure AddMenuCallbackItem(AMenu: TV2MenuDef; const AText, ACallback, AValue,
+  ADetail: string);
+var
+  it: TV2MenuItem;
+begin
+  it := AMenu.AddItem;
+  it.ID := U8(AValue);
+  it.Text := U8(AText);
+  it.Detail := U8(ADetail);
+  it.Action := 'callback';
+  it.Callback := U8(ACallback);
+  it.Value := U8(AValue);
+end;
+
+procedure AddMenuRestartAndClose(AMenu: TV2MenuDef; const ARestartDetail: string);
+var
+  it: TV2MenuItem;
+begin
+  AddMenuCallbackItem(AMenu, '重新开始', 'OnMGRestart', 'restart', ARestartDetail);
+  it := AMenu.AddItem;
+  it.ID := U8('close');
+  it.Text := U8('关闭菜单');
+  it.Detail := U8('收起子菜单，返回当前场景。');
+  it.Action := 'close';
+end;
+
+procedure BuildMiniGameMenu(AProject: TV2Project; const AMenuID: UTF8String;
+  AIndex: Integer; out ATitle, ASubtitle: string);
+var
+  m: TV2MenuDef;
+  i: Integer;
+begin
+  m := AProject.AddMenu(AMenuID);
+  ATitle := '';
+  ASubtitle := '';
+  case AIndex of
+    0:
+      begin
+        ATitle := '小游戏 · 点数字';
+        ASubtitle := '看准提示，点击对应数字按钮。共 5 轮，答对越多越好。';
+        m.Title := U8(ATitle);
+        m.Subtitle := U8(ASubtitle);
+        for i := 1 to 9 do
+          AddMenuCallbackItem(m, IntToStr(i), 'OnMenuClick', IntToStr(i),
+            '点击数字 ' + IntToStr(i));
+        AddMenuRestartAndClose(m, '从第 1 轮重新开始计分。');
+      end;
+    1:
+      begin
+        ATitle := '小游戏 · 猜数字';
+        ASubtitle := '我心里想了一个 1~10 的数字，你有 3 次机会。';
+        m.Title := U8(ATitle);
+        m.Subtitle := U8(ASubtitle);
+        for i := 1 to 10 do
+          AddMenuCallbackItem(m, IntToStr(i), 'OnMenuClick', IntToStr(i),
+            '猜数字 ' + IntToStr(i));
+        AddMenuRestartAndClose(m, '重置为 3 次新机会。');
+      end;
+    2:
+      begin
+        ATitle := '小游戏 · 数字心算';
+        ASubtitle := '看清算式，从 6~15 中选出正确答案，共 4 题。';
+        m.Title := U8(ATitle);
+        m.Subtitle := U8(ASubtitle);
+        for i := 6 to 15 do
+          AddMenuCallbackItem(m, IntToStr(i), 'OnMenuClick', IntToStr(i),
+            '选择答案 ' + IntToStr(i));
+        AddMenuRestartAndClose(m, '从第 1 题重新开始。');
+      end;
+    3:
+      begin
+        ATitle := '小游戏 · 猜谜';
+        ASubtitle := '三则灯谜，四选一。';
+        m.Title := U8(ATitle);
+        m.Subtitle := U8(ASubtitle);
+        AddMenuCallbackItem(m, 'A · 选 A', 'OnMenuClick', 'A', '选择答案 A');
+        AddMenuCallbackItem(m, 'B · 选 B', 'OnMenuClick', 'B', '选择答案 B');
+        AddMenuCallbackItem(m, 'C · 选 C', 'OnMenuClick', 'C', '选择答案 C');
+        AddMenuCallbackItem(m, 'D · 选 D', 'OnMenuClick', 'D', '选择答案 D');
+        AddMenuRestartAndClose(m, '从第 1 则灯谜重新开始。');
+      end;
+    4:
+      begin
+        ATitle := '小游戏 · 井字棋';
+        ASubtitle := '你执 X 先手，AI 执 O；点格子编号落子。';
+        m.Title := U8(ATitle);
+        m.Subtitle := U8(ASubtitle);
+        for i := 1 to 9 do
+          AddMenuCallbackItem(m, '格子 ' + IntToStr(i), 'OnMenuClick', IntToStr(i),
+            '在格子 ' + IntToStr(i) + ' 落子');
+        AddMenuRestartAndClose(m, '清空棋盘，重新开局。');
+      end;
+    5:
+      begin
+        ATitle := '小游戏 · 打地鼠';
+        ASubtitle := '地鼠会在 A/B/C 三个洞口冒头，共 6 次机会，点中计分。';
+        m.Title := U8(ATitle);
+        m.Subtitle := U8(ASubtitle);
+        AddMenuCallbackItem(m, '洞口 A', 'OnMenuClick', 'A', '点击 A 号洞口');
+        AddMenuCallbackItem(m, '洞口 B', 'OnMenuClick', 'B', '点击 B 号洞口');
+        AddMenuCallbackItem(m, '洞口 C', 'OnMenuClick', 'C', '点击 C 号洞口');
+        AddMenuRestartAndClose(m, '从第 1 次重新开始。');
+      end;
+    6:
+      begin
+        ATitle := '小游戏 · 石头剪刀布';
+        ASubtitle := '三局两胜，对手按固定顺序出拳。';
+        m.Title := U8(ATitle);
+        m.Subtitle := U8(ASubtitle);
+        AddMenuCallbackItem(m, '✊ 石头', 'OnMenuClick', 'rock', '出石头');
+        AddMenuCallbackItem(m, '✌ 剪刀', 'OnMenuClick', 'scissors', '出剪刀');
+        AddMenuCallbackItem(m, '✋ 布', 'OnMenuClick', 'paper', '出布');
+        AddMenuRestartAndClose(m, '重新开始三局两胜。');
+      end;
+  end;
+end;
+
+function ScriptHeader: TStringList;
+begin
+  Result := TStringList.Create;
+  Result.Add(SCRIPT_USES);
+  Result.Add('');
+  Result.Add('// 内置小游戏模板脚本（Z.PascalScript）');
+  Result.Add('var');
+  Result.Add('  Node : TContextEngineInteractiveNode;');
+  Result.Add('');
+  Result.Add('procedure Loaded;');
+  Result.Add('begin');
+  Result.Add('  Node := TContextEngineInteractiveNode(Instance.Data);');
+  Result.Add('end;');
+  Result.Add('');
+  Result.Add('procedure OutHere;');
+  Result.Add('begin');
+  Result.Add('end;');
+  Result.Add('');
+  Result.Add('procedure OnDestroy;');
+  Result.Add('begin');
+  Result.Add('end;');
+  Result.Add('');
+end;
+
+function ScriptFooter: TStringList;
+begin
+  Result := TStringList.Create;
+  Result.Add('procedure Progress(deltaTime : Double);');
+  Result.Add('begin');
+  Result.Add('end;');
+end;
+
+function BuildClickNumberScript(const AMenuID: string): UTF8String;
+var
+  sl, h, f: TStringList;
+begin
+  sl := TStringList.Create;
+  h := ScriptHeader;
+  f := ScriptFooter;
+  try
+    sl.Assign(h);
+    sl.Add('function TargetOf(Rd : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  case Rd of');
+    sl.Add('    1: Result := ''7'';');
+    sl.Add('    2: Result := ''3'';');
+    sl.Add('    3: Result := ''9'';');
+    sl.Add('    4: Result := ''1'';');
+    sl.Add('    5: Result := ''5'';');
+    sl.Add('  else');
+    sl.Add('    Result := ''2'';');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure StartGame;');
+    sl.Add('begin');
+    sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
+    sl.Add('  UVSet(Node.UserVariants, ''sc'', 0);');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【点数字】第 1 轮：请点击数字 '' + TargetOf(1) + ''。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure InHere;');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMGRestart(UserData : Variant);');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMenuClick(UserData : Variant);');
+    sl.Add('var');
+    sl.Add('  rd, sc : Integer;');
+    sl.Add('  pick, target : string;');
+    sl.Add('begin');
+    sl.Add('  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''rd'')));');
+    sl.Add('  sc := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''sc'')));');
+    sl.Add('  pick := NMVarToStr(UserData);');
+    sl.Add('  target := TargetOf(rd);');
+    sl.Add('  if pick = target then');
+    sl.Add('  begin');
+    sl.Add('    sc := sc + 1;');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✔ 点对了！目标 '' + target + ''，当前得分 '' + IntToStr(sc) + ''。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✘ 你点了 '' + pick + ''，目标是 '' + target + ''，当前得分 '' + IntToStr(sc) + ''。'');');
+    sl.Add('  UVSet(Node.UserVariants, ''sc'', sc);');
+    sl.Add('  if rd >= 5 then');
+    sl.Add('  begin');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', 0);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''【点数字】5 轮结束，最终得分 '' + IntToStr(sc) + '' / 5。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('  begin');
+    sl.Add('    rd := rd + 1;');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 轮：请点击数字 '' + TargetOf(rd) + ''。'');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.AddStrings(f);
+    Result := LinesToU8(sl);
+  finally
+    f.Free;
+    h.Free;
+    sl.Free;
+  end;
+end;
+
+function BuildGuessNumberScript(const AMenuID: string): UTF8String;
+var
+  sl, h, f: TStringList;
+begin
+  sl := TStringList.Create;
+  h := ScriptHeader;
+  f := ScriptFooter;
+  try
+    sl.Assign(h);
+    sl.Add('procedure StartGame;');
+    sl.Add('begin');
+    sl.Add('  UVSet(Node.UserVariants, ''used'', 0);');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【猜数字】我想好了一个 1~10 的数字，你有 3 次机会，请点数字开始猜。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure InHere;');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMGRestart(UserData : Variant);');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMenuClick(UserData : Variant);');
+    sl.Add('var');
+    sl.Add('  used, guess : Integer;');
+    sl.Add('begin');
+    sl.Add('  used := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''used'')));');
+    sl.Add('  guess := StrToInt(NMVarToStr(UserData));');
+    sl.Add('  if guess = 7 then');
+    sl.Add('  begin');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✔ 猜中了！答案就是 7，你用了 '' + IntToStr(used + 1) + '' 次机会。'');');
+    sl.Add('    Exit;');
+    sl.Add('  end;');
+    sl.Add('  used := used + 1;');
+    sl.Add('  UVSet(Node.UserVariants, ''used'', used);');
+    sl.Add('  if used >= 3 then');
+    sl.Add('  begin');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✘ 3 次机会用完了，答案是 7。'');');
+    sl.Add('    Exit;');
+    sl.Add('  end;');
+    sl.Add('  if guess < 7 then');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(used) + '' 次猜 '' + IntToStr(guess) + ''：小了。还有 '' + IntToStr(3 - used) + '' 次机会。'')');
+    sl.Add('  else');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(used) + '' 次猜 '' + IntToStr(guess) + ''：大了。还有 '' + IntToStr(3 - used) + '' 次机会。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.AddStrings(f);
+    Result := LinesToU8(sl);
+  finally
+    f.Free;
+    h.Free;
+    sl.Free;
+  end;
+end;
+
+function BuildMathScript(const AMenuID: string): UTF8String;
+var
+  sl, h, f: TStringList;
+begin
+  sl := TStringList.Create;
+  h := ScriptHeader;
+  f := ScriptFooter;
+  try
+    sl.Assign(h);
+    sl.Add('function AnswerOf(Rd : Integer) : Integer;');
+    sl.Add('begin');
+    sl.Add('  case Rd of');
+    sl.Add('    1: Result := 7;');
+    sl.Add('    2: Result := 9;');
+    sl.Add('    3: Result := 12;');
+    sl.Add('    4: Result := 14;');
+    sl.Add('  else');
+    sl.Add('    Result := 0;');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function QuestionOf(Rd : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  case Rd of');
+    sl.Add('    1: Result := ''3 + 4 = ?'';');
+    sl.Add('    2: Result := ''15 - 6 = ?'';');
+    sl.Add('    3: Result := ''3 × 4 = ?'';');
+    sl.Add('    4: Result := ''9 + 5 = ?'';');
+    sl.Add('  else');
+    sl.Add('    Result := '''';');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure StartGame;');
+    sl.Add('begin');
+    sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
+    sl.Add('  UVSet(Node.UserVariants, ''sc'', 0);');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【数字心算】第 1 题：'' + QuestionOf(1) + '' 请从 6~15 中选出答案。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure InHere;');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMGRestart(UserData : Variant);');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMenuClick(UserData : Variant);');
+    sl.Add('var');
+    sl.Add('  rd, sc, pick, ans : Integer;');
+    sl.Add('begin');
+    sl.Add('  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''rd'')));');
+    sl.Add('  sc := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''sc'')));');
+    sl.Add('  pick := StrToInt(NMVarToStr(UserData));');
+    sl.Add('  ans := AnswerOf(rd);');
+    sl.Add('  if pick = ans then');
+    sl.Add('  begin');
+    sl.Add('    sc := sc + 1;');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✔ 第 '' + IntToStr(rd) + '' 题答对了！当前得分 '' + IntToStr(sc) + ''。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✘ 第 '' + IntToStr(rd) + '' 题答错了，正确答案是 '' + IntToStr(ans) + ''。'');');
+    sl.Add('  UVSet(Node.UserVariants, ''sc'', sc);');
+    sl.Add('  if rd >= 4 then');
+    sl.Add('  begin');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', 0);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''【数字心算】4 题结束，最终得分 '' + IntToStr(sc) + '' / 4。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('  begin');
+    sl.Add('    rd := rd + 1;');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 题：'' + QuestionOf(rd) + '' 请从 6~15 中选出答案。'');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.AddStrings(f);
+    Result := LinesToU8(sl);
+  finally
+    f.Free;
+    h.Free;
+    sl.Free;
+  end;
+end;
+
+function BuildRiddleScript(const AMenuID: string): UTF8String;
+var
+  sl, h, f: TStringList;
+begin
+  sl := TStringList.Create;
+  h := ScriptHeader;
+  f := ScriptFooter;
+  try
+    sl.Assign(h);
+    sl.Add('function AnswerOf(Rd : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  case Rd of');
+    sl.Add('    1: Result := ''A'';');
+    sl.Add('    2: Result := ''B'';');
+    sl.Add('    3: Result := ''B'';');
+    sl.Add('  else');
+    sl.Add('    Result := ''A'';');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function RiddleOf(Rd : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  case Rd of');
+    sl.Add('    1: Result := ''什么东西越洗越脏？ A. 水  B. 毛巾  C. 锅  D. 镜子'';');
+    sl.Add('    2: Result := ''一加一（打一字）？ A. 二  B. 王  C. 十  D. 三'';');
+    sl.Add('    3: Result := ''什么动物走路像人？ A. 猴子  B. 企鹅  C. 熊  D. 狗'';');
+    sl.Add('  else');
+    sl.Add('    Result := '''';');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function ExplainOf(Rd : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  case Rd of');
+    sl.Add('    1: Result := ''答案是 A：水越洗越脏。'';');
+    sl.Add('    2: Result := ''答案是 B：王（一加一）。'';');
+    sl.Add('    3: Result := ''答案是 B：企鹅。'';');
+    sl.Add('  else');
+    sl.Add('    Result := '''';');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure StartGame;');
+    sl.Add('begin');
+    sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
+    sl.Add('  UVSet(Node.UserVariants, ''sc'', 0);');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【猜谜】第 1 则：'' + RiddleOf(1));');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure InHere;');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMGRestart(UserData : Variant);');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMenuClick(UserData : Variant);');
+    sl.Add('var');
+    sl.Add('  rd, sc : Integer;');
+    sl.Add('  pick : string;');
+    sl.Add('begin');
+    sl.Add('  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''rd'')));');
+    sl.Add('  sc := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''sc'')));');
+    sl.Add('  pick := NMVarToStr(UserData);');
+    sl.Add('  if pick = AnswerOf(rd) then');
+    sl.Add('  begin');
+    sl.Add('    sc := sc + 1;');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✔ 答对了！'' + ExplainOf(rd));');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✘ 答错了。'' + ExplainOf(rd));');
+    sl.Add('  UVSet(Node.UserVariants, ''sc'', sc);');
+    sl.Add('  if rd >= 3 then');
+    sl.Add('  begin');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', 0);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''【猜谜】3 则灯谜结束，最终得分 '' + IntToStr(sc) + '' / 3。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('  begin');
+    sl.Add('    rd := rd + 1;');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 则：'' + RiddleOf(rd));');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.AddStrings(f);
+    Result := LinesToU8(sl);
+  finally
+    f.Free;
+    h.Free;
+    sl.Free;
+  end;
+end;
+
+function BuildTicTacToeScript(const AMenuID: string): UTF8String;
+var
+  sl, h, f: TStringList;
+begin
+  sl := TStringList.Create;
+  h := ScriptHeader;
+  f := ScriptFooter;
+  try
+    sl.Assign(h);
+    sl.Add('function Cell(Pos : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  Result := NMVarToStr(UVGet(Node.UserVariants, ''c'' + IntToStr(Pos)));');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure PutCell(Pos : Integer; Mark : string);');
+    sl.Add('begin');
+    sl.Add('  UVSet(Node.UserVariants, ''c'' + IntToStr(Pos), Mark);');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function BoardText : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''['' + Cell(1) + ''|'' + Cell(2) + ''|'' + Cell(3) + ''] ['' + Cell(4) + ''|'' + Cell(5) + ''|'' + Cell(6) + ''] ['' + Cell(7) + ''|'' + Cell(8) + ''|'' + Cell(9) + '']'';');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function Winner(Mark : string) : Boolean;');
+    sl.Add('begin');
+    sl.Add('  Result := False;');
+    sl.Add('  if (Cell(1) = Mark) and (Cell(2) = Mark) and (Cell(3) = Mark) then begin Result := True; Exit; end;');
+    sl.Add('  if (Cell(4) = Mark) and (Cell(5) = Mark) and (Cell(6) = Mark) then begin Result := True; Exit; end;');
+    sl.Add('  if (Cell(7) = Mark) and (Cell(8) = Mark) and (Cell(9) = Mark) then begin Result := True; Exit; end;');
+    sl.Add('  if (Cell(1) = Mark) and (Cell(4) = Mark) and (Cell(7) = Mark) then begin Result := True; Exit; end;');
+    sl.Add('  if (Cell(2) = Mark) and (Cell(5) = Mark) and (Cell(8) = Mark) then begin Result := True; Exit; end;');
+    sl.Add('  if (Cell(3) = Mark) and (Cell(6) = Mark) and (Cell(9) = Mark) then begin Result := True; Exit; end;');
+    sl.Add('  if (Cell(1) = Mark) and (Cell(5) = Mark) and (Cell(9) = Mark) then begin Result := True; Exit; end;');
+    sl.Add('  if (Cell(3) = Mark) and (Cell(5) = Mark) and (Cell(7) = Mark) then begin Result := True; Exit; end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function BoardFull : Boolean;');
+    sl.Add('var');
+    sl.Add('  i : Integer;');
+    sl.Add('begin');
+    sl.Add('  Result := True;');
+    sl.Add('  for i := 1 to 9 do');
+    sl.Add('    if Cell(i) = ''.'' then');
+    sl.Add('    begin');
+    sl.Add('      Result := False;');
+    sl.Add('      Exit;');
+    sl.Add('    end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function AIPick : Integer;');
+    sl.Add('begin');
+    sl.Add('  Result := 0;');
+    sl.Add('  if Cell(5) = ''.'' then begin Result := 5; Exit; end;');
+    sl.Add('  if Cell(1) = ''.'' then begin Result := 1; Exit; end;');
+    sl.Add('  if Cell(3) = ''.'' then begin Result := 3; Exit; end;');
+    sl.Add('  if Cell(7) = ''.'' then begin Result := 7; Exit; end;');
+    sl.Add('  if Cell(9) = ''.'' then begin Result := 9; Exit; end;');
+    sl.Add('  if Cell(2) = ''.'' then begin Result := 2; Exit; end;');
+    sl.Add('  if Cell(4) = ''.'' then begin Result := 4; Exit; end;');
+    sl.Add('  if Cell(6) = ''.'' then begin Result := 6; Exit; end;');
+    sl.Add('  if Cell(8) = ''.'' then begin Result := 8; Exit; end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure NewGame;');
+    sl.Add('var');
+    sl.Add('  i : Integer;');
+    sl.Add('begin');
+    sl.Add('  for i := 1 to 9 do PutCell(i, ''.'');');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【井字棋】你执 X 先手，AI 执 O。棋盘：'' + BoardText + ''。请点格子编号落子。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure InHere;');
+    sl.Add('begin');
+    sl.Add('  NewGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMGRestart(UserData : Variant);');
+    sl.Add('begin');
+    sl.Add('  NewGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMenuClick(UserData : Variant);');
+    sl.Add('var');
+    sl.Add('  pos, ai : Integer;');
+    sl.Add('  key : string;');
+    sl.Add('begin');
+    sl.Add('  key := NMVarToStr(UserData);');
+    sl.Add('  pos := StrToInt(key);');
+    sl.Add('  if Cell(pos) <> ''.'' then');
+    sl.Add('  begin');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''格子 '' + key + '' 已有棋子，请换一格。'');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('    Exit;');
+    sl.Add('  end;');
+    sl.Add('  PutCell(pos, ''X'');');
+    sl.Add('  if Winner(''X'') then');
+    sl.Add('  begin');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''【井字棋】你赢了！棋盘：'' + BoardText + ''。'');');
+    sl.Add('    Exit;');
+    sl.Add('  end;');
+    sl.Add('  if BoardFull then');
+    sl.Add('  begin');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''【井字棋】平局！棋盘：'' + BoardText + ''。'');');
+    sl.Add('    Exit;');
+    sl.Add('  end;');
+    sl.Add('  ai := AIPick;');
+    sl.Add('  if ai > 0 then PutCell(ai, ''O'');');
+    sl.Add('  if Winner(''O'') then');
+    sl.Add('  begin');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''【井字棋】AI 赢了。棋盘：'' + BoardText + ''。'');');
+    sl.Add('    Exit;');
+    sl.Add('  end;');
+    sl.Add('  if BoardFull then');
+    sl.Add('  begin');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''【井字棋】平局！棋盘：'' + BoardText + ''。'');');
+    sl.Add('    Exit;');
+    sl.Add('  end;');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''棋盘：'' + BoardText + ''。AI 已落子，轮到你。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.AddStrings(f);
+    Result := LinesToU8(sl);
+  finally
+    f.Free;
+    h.Free;
+    sl.Free;
+  end;
+end;
+
+function BuildWhackScript(const AMenuID: string): UTF8String;
+var
+  sl, h, f: TStringList;
+begin
+  sl := TStringList.Create;
+  h := ScriptHeader;
+  f := ScriptFooter;
+  try
+    sl.Assign(h);
+    sl.Add('function HoleOf(Rd : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  case Rd of');
+    sl.Add('    1: Result := ''B'';');
+    sl.Add('    2: Result := ''A'';');
+    sl.Add('    3: Result := ''C'';');
+    sl.Add('    4: Result := ''C'';');
+    sl.Add('    5: Result := ''A'';');
+    sl.Add('    6: Result := ''B'';');
+    sl.Add('  else');
+    sl.Add('    Result := ''A'';');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure StartGame;');
+    sl.Add('begin');
+    sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
+    sl.Add('  UVSet(Node.UserVariants, ''sc'', 0);');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【打地鼠】第 1 次：地鼠冒头了！凭直觉点一个洞口。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure InHere;');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMGRestart(UserData : Variant);');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMenuClick(UserData : Variant);');
+    sl.Add('var');
+    sl.Add('  rd, sc : Integer;');
+    sl.Add('  pick, hole : string;');
+    sl.Add('begin');
+    sl.Add('  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''rd'')));');
+    sl.Add('  sc := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''sc'')));');
+    sl.Add('  pick := NMVarToStr(UserData);');
+    sl.Add('  hole := HoleOf(rd);');
+    sl.Add('  if pick = hole then');
+    sl.Add('  begin');
+    sl.Add('    sc := sc + 1;');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✔ 打中了！地鼠在 '' + hole + '' 号洞口，当前得分 '' + IntToStr(sc) + ''。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✘ 扑空了！地鼠在 '' + hole + '' 号洞口，你点了 '' + pick + ''，当前得分 '' + IntToStr(sc) + ''。'');');
+    sl.Add('  UVSet(Node.UserVariants, ''sc'', sc);');
+    sl.Add('  if rd >= 6 then');
+    sl.Add('  begin');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', 0);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''【打地鼠】6 次机会结束，最终得分 '' + IntToStr(sc) + '' / 6。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('  begin');
+    sl.Add('    rd := rd + 1;');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 次：地鼠又冒头了！点一个洞口。'');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.AddStrings(f);
+    Result := LinesToU8(sl);
+  finally
+    f.Free;
+    h.Free;
+    sl.Free;
+  end;
+end;
+
+function BuildRPSScript(const AMenuID: string): UTF8String;
+var
+  sl, h, f: TStringList;
+begin
+  sl := TStringList.Create;
+  h := ScriptHeader;
+  f := ScriptFooter;
+  try
+    sl.Assign(h);
+    sl.Add('function OppOf(Rd : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  case Rd of');
+    sl.Add('    1: Result := ''rock'';');
+    sl.Add('    2: Result := ''paper'';');
+    sl.Add('    3: Result := ''scissors'';');
+    sl.Add('  else');
+    sl.Add('    Result := ''rock'';');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function NameOf(Key : string) : string;');
+    sl.Add('begin');
+    sl.Add('  if Key = ''rock'' then Result := ''石头''');
+    sl.Add('  else if Key = ''scissors'' then Result := ''剪刀''');
+    sl.Add('  else Result := ''布'';');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure StartGame;');
+    sl.Add('begin');
+    sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
+    sl.Add('  UVSet(Node.UserVariants, ''win'', 0);');
+    sl.Add('  UVSet(Node.UserVariants, ''lose'', 0);');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【石头剪刀布】第 1 局开始，三局两胜。请选择你的出拳。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure InHere;');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMGRestart(UserData : Variant);');
+    sl.Add('begin');
+    sl.Add('  StartGame;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('procedure OnMenuClick(UserData : Variant);');
+    sl.Add('var');
+    sl.Add('  rd, wins, loses : Integer;');
+    sl.Add('  pick, opp : string;');
+    sl.Add('begin');
+    sl.Add('  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''rd'')));');
+    sl.Add('  wins := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''win'')));');
+    sl.Add('  loses := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''lose'')));');
+    sl.Add('  pick := NMVarToStr(UserData);');
+    sl.Add('  opp := OppOf(rd);');
+    sl.Add('  if pick = opp then');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''平局：你出 '' + NameOf(pick) + ''，对手也出 '' + NameOf(opp) + ''。'')');
+    sl.Add('  else if ((pick = ''rock'') and (opp = ''scissors'')) or ((pick = ''scissors'') and (opp = ''paper'')) or ((pick = ''paper'') and (opp = ''rock'')) then');
+    sl.Add('  begin');
+    sl.Add('    wins := wins + 1;');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✔ 你赢了本局：'' + NameOf(pick) + '' 胜 '' + NameOf(opp) + ''。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('  begin');
+    sl.Add('    loses := loses + 1;');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''✘ 你输了本局：'' + NameOf(pick) + '' 负于 '' + NameOf(opp) + ''。'');');
+    sl.Add('  end;');
+    sl.Add('  UVSet(Node.UserVariants, ''win'', wins);');
+    sl.Add('  UVSet(Node.UserVariants, ''lose'', loses);');
+    sl.Add('  if (wins >= 2) or (loses >= 2) or (rd >= 3) then');
+    sl.Add('  begin');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', 0);');
+    sl.Add('    if wins > loses then');
+    sl.Add('      Game.InterfaceEngine.PostTextInfo(''【石头剪刀布】三局两胜，你以 '' + IntToStr(wins) + '' : '' + IntToStr(loses) + '' 获胜！'')');
+    sl.Add('    else if loses > wins then');
+    sl.Add('      Game.InterfaceEngine.PostTextInfo(''【石头剪刀布】三局两胜，你以 '' + IntToStr(wins) + '' : '' + IntToStr(loses) + '' 落败。'')');
+    sl.Add('    else');
+    sl.Add('      Game.InterfaceEngine.PostTextInfo(''【石头剪刀布】三局战平 '' + IntToStr(wins) + '' : '' + IntToStr(loses) + ''。'');');
+    sl.Add('  end');
+    sl.Add('  else');
+    sl.Add('  begin');
+    sl.Add('    rd := rd + 1;');
+    sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 局开始，请选择你的出拳。'');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  end;');
+    sl.Add('end;');
+    sl.Add('');
+    sl.AddStrings(f);
+    Result := LinesToU8(sl);
+  finally
+    f.Free;
+    h.Free;
+    sl.Free;
+  end;
+end;
+
+function BuildMiniGameScript(AIndex: Integer; const AMenuID: string): UTF8String;
+begin
+  case AIndex of
+    0: Result := BuildClickNumberScript(AMenuID);
+    1: Result := BuildGuessNumberScript(AMenuID);
+    2: Result := BuildMathScript(AMenuID);
+    3: Result := BuildRiddleScript(AMenuID);
+    4: Result := BuildTicTacToeScript(AMenuID);
+    5: Result := BuildWhackScript(AMenuID);
+    6: Result := BuildRPSScript(AMenuID);
+  else
+    Result := '';
+  end;
+end;
+
+function InsertMiniGameTemplate(AProject: TV2Project; AIndex: Integer;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+var
+  s: TMiniGameTemplateSpec;
+  mid, path: string;
+  menuTitle, menuSubtitle: string;
+begin
+  Result := False;
+  ANewNode := nil;
+  AInfo := '';
+  if (AProject = nil) or (AIndex < 0) or (AIndex >= MiniGameTemplateCount) then
+  begin
+    AInfo := '无效的小游戏模板序号。';
+    Exit;
+  end;
+  s := MiniGameTemplateSpecAt(AIndex);
+  mid := UniqueId(AProject, 'menu_mg_', s.Key, False);
+  BuildMiniGameMenu(AProject, U8(mid), AIndex, menuTitle, menuSubtitle);
+
+  ANewNode := CreateSceneNode(AProject, U8('小游戏 · ' + s.Title));
+  ANewNode.OriginText.Add(U8('【小游戏模板】' + s.Title));
+  ANewNode.OriginText.Add(U8(s.Summary));
+  ANewNode.OriginText.Add(U8('进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。'));
+  ANewNode.Menu := U8(mid);
+  ANewNode.Script.Active := True;
+  ANewNode.Script.Style := 'pascal';
+  SetScriptCode(ANewNode.Script, BuildMiniGameScript(AIndex, mid));
+
+  AddReplaySub(AProject, ANewNode, '重新打开小游戏', '重新进入本小游戏章节并重置本局。', SubReplayScript);
+
+  path := '0:' + IntToStr(ANewNode.ID);
+  AInfo := '已插入小游戏模板“' + s.Title + '”：子菜单 ' + mid + '，小游戏章节 ' + path + '。';
+  Result := True;
+end;
+
+end.

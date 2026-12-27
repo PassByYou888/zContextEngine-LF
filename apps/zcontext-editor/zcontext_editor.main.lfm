@@ -121,6 +121,21 @@
           OnClick = MenuItemViewResetClick
         end
       end
+      object MenuTemplate: TMenuItem
+        Caption = '模板'
+        object MenuItemTemplateLib: TMenuItem
+          Caption = '打开模板库（战斗 / 小游戏）…'
+          OnClick = MenuItemTemplateLibClick
+        end
+        object MenuItemTemplateBattle: TMenuItem
+          Caption = '打开模板库 · 战斗模板'
+          OnClick = MenuItemTemplateBattleClick
+        end
+        object MenuItemTemplateMini: TMenuItem
+          Caption = '打开模板库 · 小游戏模板'
+          OnClick = MenuItemTemplateMiniClick
+        end
+      end
       object MenuHelp: TMenuItem
         Caption = '帮助'
         object MenuItemHelpShortcuts: TMenuItem
@@ -3052,6 +3067,21 @@
               ParentFont = False
               TabOrder = 0
               OnClick = BtnOpenExtrasClick
+            end
+            object BtnOpenTemplates: TBitBtn
+              Left = 22
+              Top = 262
+              Width = 370
+              Height = 34
+              Caption = '模板库（战斗 / 小游戏）…'
+              Hint = '插入内置小型互动模板：多个固定规则战斗模板与点数字、猜谜、对棋等小游戏模板'
+              ShowHint = True
+              Font.Height = -16
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              TabOrder = 1
+              OnClick = BtnOpenTemplatesClick
             end
           end
           object PanelModuleRight: TPanel
