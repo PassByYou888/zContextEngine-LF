@@ -1,7 +1,7 @@
 ﻿# 设计说明（zContextEngine-LF）
 
 日期：2026-12-27
-状态：进行中（M1 完成；M2-a 脚本宿主完成；M2-b 通用运行器完成：无头会话层 + LCL GUI 运行器；M3 编辑器已按旧 TextGame 编辑器形态重构为六页签 TreeView + 弹窗属性/脚本编辑，并完成运行器缩放自适应与内置能力对齐）
+状态：进行中（M1 完成；M2-a 脚本宿主完成；M2-b 通用运行器完成：无头会话层 + LCL GUI 运行器；M3 编辑器已按旧 TextGame 编辑器形态重构为六页工作区 TreeView + 弹窗属性/脚本编辑，并完成运行器缩放自适应与内置能力对齐）
 
 ## 1. 来源与目标
 
@@ -34,7 +34,7 @@
 - **L1 脚本**：宿主 API 暴露 `Engine / NM / Task / Node / Macro ...`；脚本按路径/符号绑定到节点事件（OnVisible/OnJump/OnDestroy/Loaded/Progress 等）；旧脚本中的 `Game.NM_x` / `Game.Node_y` 由迁移器改写或在宿主符号表中注册同名符号。
 - **L2 数据**：v2 文本格式（可 diff、带 schema 版本）+ 二进制包（DFE 压缩，兼容旧 core 的包结构）。
 - **L3 运行器**：Lazarus/FPC；以 LCL `.lfm + .pas` 设计源实现场景文本、选项按钮（超过 8 项滚动）、任务详情、数值面板、存档/读档/重新开始/关于作品；左右栏与右栏列表使用对齐/自适应布局，避免窗口缩放走样；观感升级时再评估 Z.DrawEngine.UI 渲染主壳。
-- **L4 编辑器**：Lazarus/FPC `.lfm + .pas`，保留旧 TextGame Context Editor 体系：Context / Task / Number / Code House / Resource File / Module information 六页签，`TTreeView` 上下文树（带跳转/弹窗/计划表后缀）单击预览、上下文右侧上下列表/脚本双窗预览、双击/右键打开非模态多窗口属性与脚本编辑（SynEdit + TSynCompletion），底部日志区与 File/Compile 菜单；数据结构升级为 v2，编辑器形式不变。
+- **L4 编辑器**：Lazarus/FPC `.lfm + .pas`，保留旧 TextGame Context Editor 体系：Context / Task / Number / Code House / Resource File / Module information 六页工作区（左侧活动栏切换），`TTreeView` 上下文树（带跳转/弹窗/计划表后缀）单击预览、上下文右侧上下列表/脚本双窗预览、双击/右键打开非模态多窗口属性与脚本编辑（SynEdit + TSynCompletion），可折叠输出面板与 File/Compile 菜单；数据结构升级为 v2，编辑器形式不变。
 - **L5 配套**：CLI（pack/validate/run）、MCP、demo 矩阵、pmmake、自包含依赖、门禁、GitHub/Gitee/zpascal.net 发布。
 
 ## 4. 旧工程数据格式要点（供迁移器使用）
@@ -161,19 +161,19 @@ project.json
 
 ### LCL GUI 编辑器（`apps/zcontext-editor/`）
 
-- 保留旧 `TextGame Context Editor` 的完整编辑形态：六页签（上下文 / 任务 / 数值 / 脚本库 / 资源文件 / 模块信息）+ `TTreeView` 上下文树 + 单击即时预览（右侧上 ListView 字段 + 下只读 SynEdit 脚本双窗）+ 双击/右键打开非模态多窗口属性与脚本编辑（可同时打开多个节点对照）+ 底部“输出与诊断”日志；界面全汉化，Windows 原生单主题。
+- 保留旧 `TextGame Context Editor` 的完整编辑形态：左侧活动栏切换六页内容（上下文 / 任务 / 数值 / 脚本库 / 资源文件 / 模块信息，`PageMain.ShowTabs=False`）+ `TTreeView` 上下文树 + 单击即时预览（右侧上 ListView 字段 + 下只读 SynEdit 脚本双窗）+ 双击/右键打开非模态多窗口属性与脚本编辑（可同时打开多个节点对照）+ 顶部品牌头栏工程条与可折叠输出面板 + 四段状态栏；界面全汉化，Windows 原生单主题。
 - 视觉体系：编辑器回归 Windows 原生单主题，主窗与编辑窗全部用原生控件（`TBitBtn`/`TCheckBox`/`TPanel`/`TListView`/`TTreeView`/`TPageControl`/`TSynEdit` 等），仅在原生按钮上点缀 24×24 图标（`assets/icons/ui/*.png` → `zcontext_editor.uiicons.lrs`）。旧 `zcontext_editor.visuals.pas`、`zcontext_editor.controls.pas`、`zcontext_editor.pascaledit.pas` 自绘/主题/自研编辑器保留为历史代码但不再被主窗引用。
 - 属性/脚本编辑窗口：`zcontext_editor.itemdialog.lfm + .pas` 为非模态多窗口，按对象类型动态显示原生属性控件，布局对应旧 Delphi 编辑器专用控件：节点/任务类型用下拉框，Interactive 的 `OriginTextTable` 用带图标按钮/删除/编辑/双击的 `ListView` 与多行文本对话框，InteractiveSub 的 `PlanJumpTable` 用带图标按钮/删除/编辑/双击和活动计划勾选的 `ListView`，关联任务用任务下拉框，Root/InteractiveSub/Introduce 的跳转目标用只读路径框 + 带节点类型图标的节点树选择器；右侧为 SynEdit 脚本区与图标化“代码补全 / 语法检查”按钮，可同时打开多个节点互相参照，同一对象重复打开时置前复用。字段显隐与旧 Delphi 表单对齐：Base/Container/!Base 隐藏脚本区，仅 Interactive/InteractiveSub/InteractivePopupBack 显示“使用符号/符号名”（`ChkScriptUsedSymbol` 决定回写 `UsedSymbolName` 与 `SymbolName`），Root/Task/Number 不显示符号字段，Task 计时字段只在 `ClockTimeBase` 显示。
-- 工具条图标：`assets/icons/ui/*.png`（20 个 24×24 RGBA）写入 `zcontext_editor.uiicons.lrs`，经 `LoadToolIcons` 载入 `ImagesTool`；素材由 GPU（CUDA）上的 zSDCPP（stable-diffusion.cpp，sd-turbo/sd15）生成后去底、裁剪与局部合成。主窗口顶部工具条压缩为 46px 单行：新建/打开/保存/校验/运行/打包改为六个 36×32 纯图标 `TBitBtn`（Hint 命名），工程信息 `LblProjectInfo` 同排右置；`PageMain.Images := ImagesTool` 为五个内容页签加图标；各页与编辑窗的操作按钮统一改为 36×28 图标按钮 + Hint；节点选择器 `TNodePickerDialog` 挂载同一套 `TypeClassIcon` 节点类型图标。
+- 工具条图标：`assets/icons/ui/*.png`（20 个 24×24 RGBA）写入 `zcontext_editor.uiicons.lrs`，经 `LoadToolIcons` 载入 `ImagesTool`；素材由 GPU（CUDA）上的 zSDCPP（stable-diffusion.cpp，sd-turbo/sd15）生成后去底、裁剪与局部合成。主窗口改造成 Z Context Studio IDE 工作台：54px 品牌头栏 + 右侧 6 个“图标+文字”快捷按钮（新建/打开/保存/校验/运行/打包，窄窗口收缩为 34px 纯图标按钮并保留 Hint）；38px 工程标签条显示识别色块、标题/目录与未保存状态；72px 左侧活动栏用 6 个 `TSpeedButton` 切换六页内容（`PageMain.ShowTabs := False`，选中项粗体与蓝色指示条）；各页操作按钮统一为图标+文字并带标题计数；底部可折叠输出面板与 28px 四段原生状态栏（选择状态/工程统计/数据格式/快捷键），页切换时刷新当前选中状态。节点选择器 `TNodePickerDialog` 继续挂载同一套 `TypeClassIcon` 节点类型图标。
 - 脚本编辑器：改用 Lazarus 官方 SynEdit（`TSynEdit` + `TSynFreePascalSyn` + `TSynCompletion`，`zcontext_editor.lpi` 增加 `SynEdit` 依赖包）。LFM 中为编辑区与只读预览区完整写入 `Keystrokes` 默认快捷键表（回车、方向键、Home/End/PageUp/PageDown、Ctrl+C/V/X/A/Z 等）；高亮按 Lazarus 内置 Delphi 方案配置（关键字藏青加粗、注释绿斜、字符串/数字蓝、指令青）；支持行号、当前行高亮、`.` 与 `Ctrl+空格` 成员补全、`(` 弹出光标下方签名浮窗 `TSignHintForm` 并同步页脚提示、`F7` 与编辑后约 600ms 自动语法检测。补全/签名改由仓库内嵌的官方 `Z.PascalScript.IntelliSense`（`dep/ScriptEngine/Z.PascalScript.IntelliSense.pas`）提供，`zcontext_editor.intellisense.pas` 负责把旧式脚本片段包装成临时单元、注入宿主声明与 `_EdRecv` 接收者类型，并用 `CharColToByteCol` 把 SynEdit 的 UTF-8 字符列转成引擎字节列；补全列表 `CompletionPaintItem` 自绘白底/淡蓝选中/灰色详情（右侧预留 20px 滚动条宽度），签名浮窗 `TPaintBox` 自绘白底圆角参数高亮。旧脚本片段经重写器转换后引擎行号由 `MapRewrittenLineToOriginal` 按行相似度映射回编辑器原始行号，手动检查时错误行跳转并整行选中定位，自动检查只更新状态不抢光标。
 - 语法检查：`zcontext_editor.scriptcheck.pas` 将旧脚本片段/脚本库经 `Z.ContextEngine.ScriptRewriter` 转为 PascalScript 单元，补齐旧宿主类型声明（`TContextEngineInteractiveNode` 等）后交给 `Z.PascalScript` 静态解析器检测（不执行脚本），并叠加本地结构检查（未闭合字符串/注释/括号、`begin-end` 配对），报告统一中文化；`FirstDiagnosticLine` 同时解析英文 `line N` 与编译器中文诊断中的 `第 N 行`；因改写会加单元头、移动 var 区并内联替换宿主表达式，`MapRewrittenLineToOriginal` 在统一 CRLF/CR 换行后用 LCS 行相似度与邻行上下文把引擎行号还原为原始编辑器行号，保证错误行选中与状态提示一致。
-- 工具栏与菜单：顶部 46px 紧凑单行工具条承载新建工程 / 打开工程 / 保存 / 校验工程 / 运行预览 / 打包工程六个纯图标快捷按钮与工程信息；页签内保留新建 / 编辑属性 / 上移 / 下移 / 删除 / 展开折叠 / 编辑脚本等图标操作按钮；右键菜单保留旧编辑器的跳转 / 弹窗 / 计划表线索。
+- 工作台与菜单：原生 `TMainMenu` 保留（视图菜单新增显示/隐藏输出面板）；54px 品牌头栏承载新建/打开/保存/校验/运行/打包六个快捷按钮、38px 工程条显示工程信息与快捷键提示、72px 活动栏切换上下文/任务/数值/脚本库/资源/模块六页；各页 `属性 / 脚本 / 上移 / 下移 / 删除 / 展开折叠` 等操作按钮为图标+文字，右键菜单保留旧编辑器的跳转 / 弹窗 / 计划表线索。
 - 切换选择时自动 `ApplyCurrentEdits` 到内存模型；有未保存修改时在切换/关闭/重载前确认。`--smoke <v2工程目录> [--smoke-save] [--result=<txt>]` 在窗口内自动验证树构建、默认选择、节点/脚本/数值/项目/任务属性读取与回写、校验日志，并可对临时副本测试保存/重载 UTF-8 往返后退出。
 
 ### 验证
 
 - `tests/editor_smoke` 5 样本全部 `RESULT: PASS samples=5 fails=0`：加载 + 校验 0 错误（wukong 53 / yeren 53 / jp 19 / en 19 / imbigboss 0 条提示），并验证增删节点/任务/数值/脚本单元、保存重载与打包非空。
-- `zcontext_editor.exe --smoke <v2工程目录>` GUI smoke 覆盖 darkroom 与 5 样本全部 PASS（imbigboss tree=44 / en 317 / jp 323 / wukong 319 / yeren 264；wukong 样本 `错误 0 项，提示 53 项`）；实机验证 Windows 原生单主题紧凑工具条主窗、图标化属性/脚本弹窗、官方 ScriptEngine IntelliSense 成员补全（`Game.` 212 项）与签名浮窗（`Game.Engine.PostTextInfo(`）、快捷功能键、语法错误整行定位；截图 `docs/screenshots/editor_compact.png`、`dialog_interactive_v3.png`、`completion_popup.png`、`signature_popup.png`。
+- `zcontext_editor.exe --smoke <v2工程目录>` GUI smoke 覆盖 darkroom 与 5 样本全部 PASS（imbigboss tree=44 / en 317 / jp 323 / wukong 319 / yeren 264；wukong 样本 `错误 0 项，提示 53 项`）；实机验证 Windows 原生单主题 Z Context Studio IDE 工作台主窗（活动栏六页切换、上下双窗预览、可折叠输出面板、四段响应式状态栏）、图标化属性/脚本弹窗、官方 ScriptEngine IntelliSense 成员补全（`Game.` 212 项）与签名浮窗（`Game.Engine.PostTextInfo(`）、快捷功能键、语法错误整行定位；截图 `docs/screenshots/editor_compact.png`、`editor_task_workbench.png`、`dialog_interactive_v3.png`、`completion_popup.png`、`signature_popup.png`。
 
 ## 4.5 M4-a 通用 CLI 与 UTF-8 编码链路
 

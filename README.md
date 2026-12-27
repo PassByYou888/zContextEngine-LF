@@ -33,7 +33,7 @@
 - `src/runner/`：可复用无头会话层 `Z.ContextRunner.Session.pas`（加载 v2 工程/包、场景/选项/数值/任务/日志、存读档）
 - `src/editor/`：可复用编辑器核心 `Z.ContextEditor.Core.pas`（工程树操作、结构校验、资源/打包辅助）
 - `apps/zcontext-runner/`：LCL GUI 通用运行器（`.lfm + .pas`，标准控件；浅/深色主题；选项滚动、任务详情、重新开始、关于作品、缩放自适应；`--smoke` 自动验证）
-- `apps/zcontext-editor/`：LCL GUI 对话工程编辑器（`.lfm + .pas`，全汉化，Windows 原生单主题；六页签 + TreeView 上下文树 + 上下列表/脚本双窗预览 + 非模态多窗口属性/脚本编辑；SynEdit 语法高亮/TSynCompletion 补全/调用签名提示/语法检测与错误行定位；`--smoke` 自动验证）
+- `apps/zcontext-editor/`：LCL GUI 对话工程编辑器（Z Context Studio IDE 工作台，`.lfm + .pas`，全汉化，Windows 原生单主题；左侧活动栏 + 品牌头栏 + 工程标签条 + 六页工作区 + 可折叠输出面板 + 四段状态栏，TreeView 上下文树 + 上下列表/脚本双窗预览 + 非模态多窗口属性/脚本编辑；SynEdit 语法高亮/TSynCompletion 补全/调用签名提示/语法检测与错误行定位；`--smoke` 自动验证）
 - `tools/ctxmig/`：命令行工具：`migrate`（旧工程→v2 工程）/ `pack`（v2 工程→`.ctxpkg`）/ `info` / `legacy-info`
 - `tools/zcontext-cli/`：通用命令行（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出，支持 `--steps` / `--choice` / `--save` / `--load`）
 - `tools/zcontext-mcp/`：stdio MCP 服务（JSON-RPC 2.0 单行消息；`context_info/play/validate/pack/open/scene/choose/number_click/tick/save/load/close`）
@@ -146,7 +146,7 @@ bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
 - **CLI 运行器**：`bin/zcontext_cli.exe info/validate/play/pack`，支持 v2 工程与 `.ctxpkg`，UTF-8 JSON 输出与存读档。
 - **MCP stdio 服务**：`bin/zcontext_mcp.exe`，12 个 `context_*` 工具，支持 `initialize` / `ping` / `tools/list` / `tools/call`。
 - **LCL GUI 运行器**：`bin/zcontext_runner.exe`，浅/深色主题，任务详情/重新开始/关于作品、选项滚动与缩放自适应，`--smoke` 自动验证；见下方实机截图。
-- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，全汉化；回归 Windows 原生单主题（原生控件 + 图标按钮），保留旧六页签/TreeView 上下文树/单击预览/双击或右键编辑体系；上下文页右侧为上 ListView 字段 + 下 SynEdit 只读脚本双窗预览；属性/脚本编辑为非模态多窗口，可同时打开多个节点互相参照；属性区按旧 Delphi 编辑器形态提供节点/任务类型下拉框、`OriginTextTable` 正文列表（新增/删除/编辑/双击）、`PlanJumpTable` 计划跳转列表（添加/删除/编辑/双击、活动计划勾选）、关联任务下拉框与 Root/InteractiveSub/Introduce 节点树选择器；脚本区使用 Lazarus 官方 SynEdit + TSynCompletion（LFM 完整默认功能键表、Delphi 配色语法高亮、`.`/`Ctrl+空格` 自动补全、`(` 光标下方调用签名浮窗 + 页脚提示、`F7`/自动语法检测并把改写后错误行映射回原始行定位选中），`--smoke` 自动验证；见下方实机截图。
+- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`（Z Context Studio IDE 工作台），全汉化；Windows 原生单主题（原生控件 + 图标按钮），原生菜单 + 54px 品牌头栏六个图标+文字快捷按钮 + 38px 工程标签条 + 72px 左侧活动栏切换六页内容（上下文/任务/数值/脚本库/资源/模块）+ 可折叠输出面板 + 28px 四段响应式状态栏；保留 TreeView 上下文树/单击预览/双击或右键编辑体系；上下文页右侧为上 ListView 字段 + 下 SynEdit 只读脚本双窗预览；属性/脚本编辑为非模态多窗口，可同时打开多个节点互相参照；属性区按旧 Delphi 编辑器形态提供节点/任务类型下拉框、`OriginTextTable` 正文列表（新增/删除/编辑/双击）、`PlanJumpTable` 计划跳转列表（添加/删除/编辑/双击、活动计划勾选）、关联任务下拉框与 Root/InteractiveSub/Introduce 节点树选择器；脚本区使用 Lazarus 官方 SynEdit + TSynCompletion（LFM 完整默认功能键表、Delphi 配色语法高亮、`.`/`Ctrl+空格` 自动补全、`(` 光标下方调用签名浮窗 + 页脚提示、`F7`/自动语法检测并把改写后错误行映射回原始行定位选中），`--smoke` 自动验证；见下方实机截图。
 - **小黑屋式演示工程**：`demos/darkroom/`，生火 → 添柴 / 收留陌生人 → 尘路探索，CLI / MCP / GUI 全入口验证。
 
 LCL GUI 运行器浅色主题：加载小黑屋式演示工程 `demos/darkroom` 并展示正文、选项、数值、任务与日志。
@@ -157,25 +157,25 @@ LCL GUI 运行器深色主题：同一工程在深色主题下的运行界面。
 
 ![zcontext runner dark](docs/screenshots/runner_dark.png)
 
-LCL GUI 编辑器（Windows 原生单主题）：原生菜单与图标快捷条、六页签、上下文树和右侧“上字段列表 + 下 SynEdit 脚本”双窗预览、底部输出与诊断区。
+LCL GUI 编辑器（Z Context Studio IDE 工作台，Windows 原生单主题）：品牌头栏与快捷操作、工程标签条、左侧活动栏切换六页内容、上下文树和右侧“上字段列表 + 下 SynEdit 脚本”双窗预览、可折叠输出面板与四段状态栏。
 
-![zcontext editor light](docs/screenshots/editor_light.png)
+![zcontext editor ide workbench](docs/screenshots/editor_compact.png)
 
-节点属性/脚本编辑窗口（非模态，可多开互相参照）：左侧原生属性控件（节点类型下拉、只读节点选择、计划跳转 ListView 与添加/删除/编辑、红色当前计划索引）、右侧 SynEdit 按 Delphi 配色显示的 PascalScript、代码补全/语法检查按钮与中文状态栏。
+编辑器任务页：活动栏切换到任务工作区，任务树与带“任”类型徽标的预览头、底部输出面板与状态栏。
 
-![zcontext editor dialog](docs/screenshots/editor_dialog.png)
+![zcontext editor task workbench](docs/screenshots/editor_task_workbench.png)
 
-Interactive 节点属性窗口：`OriginText` 多行正文与 `OriginTextTable` 正文列表（新增/删除/编辑/双击）。
+节点属性/脚本编辑窗口（非模态，可多开互相参照）：左侧原生属性控件（节点类型下拉、节点选择器、计划跳转 ListView 与添加/删除/编辑、红色当前计划索引）、右侧 SynEdit 按 Delphi 配色显示的 PascalScript、代码补全/语法检查按钮与中文状态栏。
 
-![zcontext editor dialog interactive](docs/screenshots/editor_dialog_interactive.png)
+![zcontext editor dialog](docs/screenshots/dialog_interactive_v3.png)
 
-`game.` 补全弹窗（TSynCompletion，位于光标附近且钳制在当前显示器工作区内，无越界与花屏）。
+`Game.` 补全弹窗（官方 ScriptEngine IntelliSense 候选，白底、选中淡蓝、右侧灰色详情，位于光标附近且钳制在当前显示器工作区内）。
 
-![zcontext editor completion](docs/screenshots/editor_completion.png)
+![zcontext editor completion](docs/screenshots/completion_popup.png)
 
-输入 `(` 后在光标下方弹出的非激活式调用签名浮窗（`TSignHintForm`；同时保留页脚调用提示，弹出后焦点仍在脚本编辑区）。
+输入 `(` 后在光标下方弹出的非激活式调用签名浮窗（`TSignHintForm`；当前参数淡蓝高亮，弹出后焦点仍在脚本编辑区）。
 
-![zcontext editor signature](docs/screenshots/editor_signature.png)
+![zcontext editor signature](docs/screenshots/signature_popup.png)
 
 语法错误定位：改写后的引擎行号映射回编辑器原始行；第 15 行错误被正确整行选中并在状态栏显示行号与原因。
 

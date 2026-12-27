@@ -74,17 +74,19 @@
 
 ### 6.1 定位与形态
 
-编辑器回归 Windows 原生单主题，去掉自绘皮肤、浅/深主题切换与自绘菜单；控件全部是原生 `TPanel` / `TLabel` / `TEdit` / `TCheckBox` / `TMemo` / `TBitBtn` / `TTreeView` / `TListView` / `TPageControl` / `TScrollBox`，仅在原生按钮上点缀 24×24 图标。界面全汉化，布局继续以 `.lfm + .pas` 成对声明。
+编辑器升级为原生 IDE 工作台 **Z Context Studio**，仍保持 Windows 原生单主题、原生 `TMainMenu` / `TPanel` / `TLabel` / `TEdit` / `TCheckBox` / `TMemo` / `TBitBtn` / `TSpeedButton` / `TTreeView` / `TListView` / `TPageControl` / `TStatusBar` 控件，控件与布局继续以 `.lfm + .pas` 成对声明，图标统一来自 `ImagesTool`。界面全汉化，视觉参考 VS Code / Photoshop 等成熟工作台的「菜单栏 → 品牌与操作栏 → 工程标签条 → 左侧活动栏 + 工作区 → 可折叠输出面板 → 分段状态栏」层次，但不改变「Node 数据结构 + PascalScript 脚本运行」的编辑语义、字段与旧 Delphi 对齐关系。
 
-保留旧 `TextGame Context Editor` 的核心体系：**六页签 + `TTreeView` 上下文树 + 单击预览 + 双击/右键打开属性与脚本窗口**；但属性/脚本窗口改为**非模态多窗口**，可同时打开多个节点互相参照，同一对象重复打开会置前复用。
+保留旧 `TextGame Context Editor` 的核心体系：**六页内容 + `TTreeView` 上下文树 + 单击预览 + 双击/右键打开属性与脚本窗口**；`PageMain.ShowTabs` 关闭原生页签头，六页改由左侧活动栏切换；属性/脚本窗口仍是**非模态多窗口**，可同时打开多个节点互相参照，同一对象重复打开会置前复用。
 
-### 6.2 主窗体与页签布局
+### 6.2 主窗体与工作台布局
 
-- 原生 `TMainMenu` 菜单栏（文件、脚本、构建、视图、帮助）替代自绘菜单卡片；顶部 `PanelQuickBar` 压缩为 46px 单行工具条，六个 36×32 纯图标 `TBitBtn`（新建 / 打开 / 保存 / 校验 / 运行 / 打包，完整名称放 `Hint`），右侧接工程名与来源信息 `LblProjectInfo`，原冗余标题、统计芯片和主题切换已移除。
-- `PageMain` 为原生六页签：`上下文 / 任务 / 数值 / 脚本库 / 资源文件 / 模块信息`，页签图标来自 `ImagesTool`（`PageMain.Images := ImagesTool`）；各页内“新建 / 编辑 / 删除 / 添加”等操作按钮统一改为 36×28 纯图标 `TBitBtn` + `Hint`，不再挤一排文字按钮。
-- `上下文` 页：左侧原生 `TreeContext`（类型颜色 + 18×18 图标徽标，保留旧编辑器的 jump / popup jump / plan table / Introduce 后缀线索）；右侧预览拆成上下两窗——上方 `ListContextPreview`（两列 `字段 / 值` 展示选中节点的结构化字段），下方 `EditorContextScript`（只读 `TSynEdit` + `TSynFreePascalSyn` 显示该节点脚本并带行号）；两者之间由 `SplitterContextPreview` 分隔。
-- `任务 / 数值 / 脚本库 / 资源文件 / 模块信息` 页保持旧布局：左侧原生树/列表，右侧原生 `TMemo` 预览，底部 `MemoLog` 输出与诊断；不再自绘滚动条覆盖层、统计芯片底色、图例色点和下拉菜单。
-- `LayoutResponsive` 继续按宽度压缩标题和提示，1100×700 最小窗口与 1376×919 默认窗口均无控件重叠或裁切。
+- **菜单栏与头栏**：原生 `TMainMenu`（文件、脚本、构建、视图、帮助）；`视图` 菜单提供「显示/隐藏输出面板」。顶部 54px 白底头栏左侧为 34×34 绿色 `Z` 品牌徽标 + `Z Context Studio` + 副标题「对话引擎编辑器 · 数据 + PascalScript」；右侧 `PanelQuickBar` 排列 6 个“图标 + 文字”快捷按钮「新建 / 打开 / 保存 / 校验 / 运行 / 打包」，`运行` 加粗；窗口宽 `< 1120` 时自动收缩为 6 个 34px 纯图标按钮并保留 `Hint`。
+- **工程标签条**：头栏下方 38px 工程条显示项目识别色块（由工程标题计算）、`工程：标题 · 目录`、未保存状态 `● 未保存`，右侧显示快捷键提示 `F5 校验 · F6 脚本 · F9 运行 · Ctrl+Space 补全`；窄窗口时切换为紧凑标题与短提示。
+- **左侧活动栏**：72px 浅灰 `PanelActivity` 上排列 6 个 `TSpeedButton`（上下文 / 任务 / 数值 / 脚本库 / 资源 / 模块），图标 + 文字上下布局；当前页按钮 `Down=True` 且加粗，左侧 4px 蓝色竖条 `PaintActivityLine` 跟随；`PageMain.ShowTabs := False`，点击活动栏切换六页并刷新预览与状态栏。
+- **六页工作区**：各页操作按钮统一为“图标 + 文字”动作按钮，树/列表标题栏浅灰蓝底并追加计数（如 `上下文结构 · 319 个节点`、`任务树 · 89 个任务`）。`上下文` 页左侧原生 `TreeContext`（类型颜色 + 18×18 图标徽标，保留旧编辑器 jump / popup jump / plan table / Introduce 后缀线索），右侧上方 `ListContextPreview` 两列字段（字段 / 值），下方只读 `TSynEdit` 节点脚本预览，中间由 `SplitterContextPreview` 分隔；`任务 / 数值 / 脚本库 / 资源文件` 页右侧预览头部显示 38×38 类型色块徽标（任 / 数 / 码 / 资），标题与 meta 分层；`模块信息` 页左侧白底「基本信息」、右侧浅灰底「欢迎语与许可信息」。
+- **可折叠输出面板**：底部 `LogPanel` 高 148px、头部 34px，含标题「输出」、摘要 `LblLogSummary` 与右侧「清空」「收起面板 / 展开面板」按钮；`MemoLog` 白底 Consolas、自动换行、纵向滚动；验证失败/通过自动展开并更新摘要颜色（成功绿 / 失败红），也可通过视图菜单或按钮折叠到仅头部。
+- **分段状态栏**：高 28px，4 个原生 `TStatusPanel` 分别显示当前选择状态、工程统计（节点 / 任务 / 数值 / 脚本 / 资源）、`v2 数据 · PascalScript`、快捷键提示；宽 `<1120` 隐藏中间段，`<900` 再隐藏提示段；切换六页后按当前页选中对象刷新首段状态，避免沿用上一页的状态文字。
+- **单主题色板**：应用底 `RGB(240,243,248)`、表面白、次表面 `RGB(247,249,252)`、分割线 `RGB(222,228,237)`、弱化文字 `RGB(100,116,139)`，正文主色取自 `MakeEditorPalette(False).Text`；`LayoutResponsive` 继续处理 1100×700 最小窗口与 1440×900 默认窗口下的按钮、标题与提示压缩，确保无控件重叠或裁切。
 
 ### 6.3 属性/脚本编辑窗口与 SynEdit 脚本编辑器
 
@@ -110,19 +112,21 @@
 ### 6.4 编辑器点击路径
 
 1. 启动：`bin\zcontext_editor.exe [工程目录]`；启动后可打开 `demos/darkroom/project.json`。
-2. 浏览与预览：在 `上下文 / 任务 / 数值` 页单击树节点或列表项，右侧预览即时刷新；上下文页上方显示字段列表、下方显示只读脚本。
-3. 打开编辑器窗口：双击节点/列表项，或选中后点页内 `编辑属性` / `编辑脚本` 图标按钮，或右键菜单；窗口非模态，可继续操作主窗或再双击另一节点打开第二个窗口并排参照。
-4. 编辑脚本：在脚本区直接输入；输入 `.` 或按 `Ctrl+空格` 弹出补全；输入 `(` 弹出光标下方的调用签名浮窗并在页脚同步显示；按 `F7` 或点 `语法检查`，有错时自动定位并选中出错行；`应用` / `确定` 写回。
-5. 顶部快捷条：`新建 / 打开 / 保存 / 校验 / 运行 / 打包`；`运行` 调用同目录 `zcontext_runner.exe` 进行预览。
+2. 切换工作区：点击左侧活动栏 `上下文 / 任务 / 数值 / 脚本库 / 资源 / 模块`；页面标题与状态栏随当前页刷新。
+3. 浏览与预览：在 `上下文 / 任务 / 数值` 页单击树节点或列表项，右侧预览即时刷新；上下文页上方显示字段列表、下方显示只读脚本（无脚本时标题标注“该节点无脚本内容”）。
+4. 打开编辑器窗口：双击节点/列表项，或选中后点页内 `属性` / `脚本` 按钮，或右键菜单；窗口非模态，可继续操作主窗或再双击另一节点打开第二个窗口并排参照。
+5. 编辑脚本：在脚本区直接输入；输入 `.` 或按 `Ctrl+空格` 弹出补全；输入 `(` 弹出光标下方的调用签名浮窗并在页脚同步显示；按 `F7` 或点 `语法检查`，有错时自动定位并选中出错行；`应用` / `确定` 写回。
+6. 顶部快捷条与输出面板：`新建 / 打开 / 保存 / 校验 / 运行 / 打包`；`运行` 调用同目录 `zcontext_runner.exe` 预览；`校验` 结果写入底部输出面板并同步状态栏与摘要，点击 `收起面板 / 展开面板` 或视图菜单可折叠/恢复输出区。
 
 ### 6.5 编辑器截图与复验
 
-- `docs/screenshots/editor_compact.png`：本轮 46px 紧凑单行工具条主窗口，载入 `悟空与牛魔王`；顶部六个纯图标快捷按钮 + 工程信息，五个内容页签带图标，上下文树与右侧上下双窗预览、底部日志与状态栏。
+- `docs/screenshots/editor_compact.png`：IDE 工作台主窗口，载入 `悟空与牛魔王` 并选中「序章提示」节点：54px 品牌头栏与图标+文字快捷按钮、38px 工程标签条、72px 左侧活动栏（上下文高亮）、上下文树（展开 319 个节点）与右侧字段/脚本双窗预览、34px 输出面板头部与 148px 输出区、四段状态栏（显示 `选中 Context 节点: 0:2:4`）。
+- `docs/screenshots/editor_task_workbench.png`：同一工程的「任务」页：活动栏高亮切换、任务工具栏、89 个任务的任务树、带「任」徽标的预览头与内容、底部输出面板与状态栏（`选中 Task: 0`）。
 - `docs/screenshots/dialog_interactive_v3.png`：本轮 Interactive 节点属性/脚本编辑窗口：左侧属性字段与 `OriginTextTable` 图标按钮，右侧“启用脚本 / 使用符号 / 符号名”和图标化“代码补全 / 语法检查”，原生 Windows 单主题。
 - `docs/screenshots/completion_popup.png`：输入 `Game.` 后官方 IntelliSense 返回的成员候选弹窗：白底、选中淡蓝、右侧灰色详情，详情已让出滚动条宽度并以省略号截断。
 - `docs/screenshots/signature_popup.png`：输入 `Game.Engine.PostTextInfo(` 后的签名浮窗：白底深灰文字，当前参数 `String` 淡蓝圆角高亮。
 - `docs/screenshots/editor_light.png`、`editor_dialog.png`、`editor_dialog_interactive.png`、`editor_completion.png`、`editor_signature.png`、`editor_syntax_check.png`：前期 SynEdit 里程碑与语法错误整行定位的历史截图。
-- 实机复核（本轮）：`wukong_edit` 工程副本下，`Game.` 自动弹出 212 项成员补全（`Engine / InterfaceEngine / NM / NM_*` 等，白底清晰、选中淡蓝、右侧详情不再被滚动条遮挡）；`Game.Engine.PostTextInfo(` 弹出 256×34 签名浮窗、`String` 高亮，随后继续输入 `S` 正常写入编辑区；编辑区获得焦点后 Backspace/方向键/回车等快捷键恢复正常；`--smoke` 输出 `RESULT: PASS project=wukong_edit tree=319 summary=错误 0 项，提示 53 项`。早期 `demo_darkroom` 的语法错误整行定位（第 6 / 7 / 15 行）仍由同一 `MapRewrittenLineToOriginal` 路径保证。
+- 实机复核（本轮 UI 改造）：载入 `悟空与牛魔王` 后 1440×900 主窗各页布局正常，活动栏六页切换、上下文树展开/折叠、任务页切换、输出面板收起/展开、`1020×760` 窄窗下快捷按钮自动收紧并隐藏次要状态段、双击树节点打开非模态属性窗口均通过；页切换后状态栏首段按当前选中对象刷新（Context 0:2:4 / Task 0）。`Game.` 自动弹出 212 项成员补全、`Game.Engine.PostTextInfo(` 弹出 256×34 签名浮窗等脚本编辑能力保持上一轮结论；`--smoke demos\darkroom` 输出 `RESULT: PASS project=darkroom tree=5 summary=错误 0 项，提示 0 项`。
 
 ### 6.6 编辑器自动化 smoke 覆盖
 
