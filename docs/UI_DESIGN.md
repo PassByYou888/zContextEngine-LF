@@ -176,3 +176,20 @@
 - **核心校验补强**：`Z.ContextEditor.Core.pas` 资源列表校验新增空条目、重复条目检测。
 
 **实机验收记录（2026-12-28，AIBASE2）**：节点 `0:1` 图片选择器点“取消”后选择器关闭、节点属性弹窗保留；节点属性弹窗滚轮 2 格即从顶部滚到底部，底部字段完整可见；节点 `0:1` 数据检查提示“数据检查通过”；临时脏工程（删 `resources/audio/theme.wav`、把跳转改成 `0:999`）节点检查拦截“跳转目标不存在：0:999”且确定被拦截；上下文页对 `0:1:102` 提示“上下文节点数据检查通过”，对 `0:1:101` 提示“跳转目标不存在：0:999”；资源页提示“资源文件缺失：audio/theme.wav（应位于 resources/audio/theme.wav）”。自动化回归 `editor_smoke` wuxia/darkroom 均 PASS。截图归档：`docs/screenshots/editor_check_dialog.png`、`editor_check_dialog_bottom.png`、`editor_check_node_ok.png`、`editor_check_context_ok.png`、`editor_check_context_error.png`、`editor_check_dialog_error.png`、`editor_check_resource_error.png`。
+
+## 6.10 内置小型互动模板库：战斗模板与小游戏模板（2026-12-28）
+
+- **入口**：主窗顶部新增“模板”菜单（打开模板库（战斗 / 小游戏）…、打开模板库 · 战斗模板、打开模板库 · 小游戏模板）；模块页新增“模板库（战斗 / 小游戏）…”按钮。未打开工程时先提示新建/打开工程。
+- **模板库对话框**（`zcontext_editor.templatelib.lfm/.pas`，`TGameTemplateDialog`）：顶部说明 + 两个页签（战斗模板 / 小游戏模板）；左侧列表、右侧只读预览（固定规则与数值 / 玩法与插入结果）、底部状态标签与“插入到工程 / 关闭”按钮；默认选中首项并双页刷新预览，切换页签后“插入”只对应当前页。
+- **6 个固定规则战斗模板**（`zcontext_editor.gametemplates.pas`）：
+  - 回合对决（duel）：初出茅庐 · 拦路小贼（20 回合、可撤退、敌 58/11/4/20/8/6，seed 20261228）；擂台切磋 · 刀客对练（15 回合、可撤退、双方攻防接近，seed 20261230）；
+  - 见招拆招（tactical）：见招拆招 · 黑风高手（20 回合、可撤退、敌 82/16/8/50/14/12，seed 20261229）；守关首领 · 高压见招拆招（25 回合、不可撤退、敌 110/20/9/65/15/15，seed 20261231）；
+  - 快速推演（quick）：山贼伏击 · 快速推演（20 回合、可撤退、敌 75/12/5/30/9/7，seed 20261232）；生死决战 · 极难快速推演（30 回合、不可撤退、敌 120/21/10/70/16/16，seed 20261233）。
+- **7 个小游戏模板**：点数字（5 轮按提示点击 7/3/9/1/5）、猜数字（1~10，答案 7，3 次机会）、数字心算（4 题，6~15 选项）、猜谜（3 则四选一灯谜）、井字棋（3x3，玩家 X 先手，AI O 固定落子优先级）、打地鼠（A/B/C 三洞口固定序列 6 次）、石头剪刀布（三局两胜，对手固定 rock→paper→scissors）。
+- **插入行为**：
+  - 战斗模板：注册唯一战斗定义 `tpl_battle_<key>`（重名自动追加 `_2`、`_3`…），在根节点下新增 `Interactive` 章节“战斗模板 · 标题”，节点 `Battle` 字段与脚本 `InHere` 显式 `StartBattle` 自动开战；附“再战一场”子节点自跳转回自身路径以重置战斗。
+  - 小游戏模板：注册唯一下拉子菜单 `menu_mg_<key>`（重名自动追加序号），在根节点下新增 `Interactive` 章节“小游戏 · 标题”，节点 `Menu` 字段与脚本 `InHere` 自动 `OpenMenu`；附“重新打开小游戏”子节点自跳转重置本局；所有小游戏菜单含“重新开始”（回调 `OnMGRestart` + value `restart`）与“关闭菜单”。
+- **脚本编码约定**：模板脚本在 `{$CODEPAGE UTF8}` + `-FcUTF8` 下统一用 `U8()` 转成 UTF-8 字节构造，`SetScriptCode` 逐行以 UTF-8 写回，避免 FPC 字符串拼接落回系统 CP936 造成乱码；脚本 uses 固定 `Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants`，兼容 legacy fragment 编译。
+- **回归测试**：新增 `tests/template_smoke/template_smoke.lpr/.lpi`，逐个模板构造工程→插入→`ValidateProject`→落盘→无头 `TContextRunnerSession` 加载并校验菜单动作、战斗动作、回调与自跳转路径；结果 `=== RESULT: PASS templates=13 fails=0 ===`。
+
+**实机验收记录（2026-12-28，Windows 实机）**：主窗顶部“模板”菜单可展开三项；模板库对话框顶部说明与页签不再重叠；战斗模板页列出 6 项、预览完整显示模式/规则/数值/插入结果；切到小游戏模板页列出 7 项、预览显示点数字玩法与插入结果；点“插入到工程”分别提示“已插入战斗模板‘初出茅庐 · 拦路小贼’：战斗定义 tpl_battle_duel_bandit，场景节点 0:2。”与“已插入小游戏模板‘点数字’：子菜单 menu_mg_clicknum，小游戏章节 0:3。”；主窗上下文树自动新增章节并选中，保存后 `project.json` 同时含 `tpl_battle_duel_bandit` 与 `menu_mg_clicknum`；`zcontext_editor --smoke` 对 `wuxia-jianghu` 与插入了模板的临时工程均返回 0。修复过两处真机问题：`TGameTemplateDialog.SelectKind` 在窗体显示前 `SetFocus` 抛 `EInvalidOperation`（改为 `Visible` 时才聚焦）；`Pages` 设 `Align=alTop` 使其忽略 `Top=52` 压住顶部说明（移除 Align 改用 Anchors）。截图归档：`docs/screenshots/editor_template_battle.png`、`editor_template_minigame.png`、`editor_template_inserted.png`。
