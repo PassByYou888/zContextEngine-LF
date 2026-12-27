@@ -424,6 +424,8 @@ begin
     ScrollProps.VertScrollBar.Visible := True;
     ScrollProps.VertScrollBar.Increment := 64;
     ScrollProps.VertScrollBar.Smooth := False;
+    { 拖动滚动条滑块时必须实时跟踪（SB_THUMBTRACK），否则拖动过程内容不跟动。 }
+    ScrollProps.VertScrollBar.Tracking := True;
     ScrollProps.OnMouseWheel := ScrollPropsMouseWheel;
   end;
   LoadToolIcons(ImagesDialog);

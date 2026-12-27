@@ -193,3 +193,9 @@
 - **回归测试**：新增 `tests/template_smoke/template_smoke.lpr/.lpi`，逐个模板构造工程→插入→`ValidateProject`→落盘→无头 `TContextRunnerSession` 加载并校验菜单动作、战斗动作、回调与自跳转路径；结果 `=== RESULT: PASS templates=13 fails=0 ===`。
 
 **实机验收记录（2026-12-28，Windows 实机）**：主窗顶部“模板”菜单可展开三项；模板库对话框顶部说明与页签不再重叠；战斗模板页列出 6 项、预览完整显示模式/规则/数值/插入结果；切到小游戏模板页列出 7 项、预览显示点数字玩法与插入结果；点“插入到工程”分别提示“已插入战斗模板‘初出茅庐 · 拦路小贼’：战斗定义 tpl_battle_duel_bandit，场景节点 0:2。”与“已插入小游戏模板‘点数字’：子菜单 menu_mg_clicknum，小游戏章节 0:3。”；主窗上下文树自动新增章节并选中，保存后 `project.json` 同时含 `tpl_battle_duel_bandit` 与 `menu_mg_clicknum`；`zcontext_editor --smoke` 对 `wuxia-jianghu` 与插入了模板的临时工程均返回 0。修复过两处真机问题：`TGameTemplateDialog.SelectKind` 在窗体显示前 `SetFocus` 抛 `EInvalidOperation`（改为 `Visible` 时才聚焦）；`Pages` 设 `Align=alTop` 使其忽略 `Top=52` 压住顶部说明（移除 Align 改用 Anchors）。截图归档：`docs/screenshots/editor_template_battle.png`、`editor_template_minigame.png`、`editor_template_inserted.png`。
+
+## 6.11 节点属性编辑器滚动条拖动实时联动（2026-12-28）
+
+- **问题**：`ScrollProps` 关闭 `AutoScroll` 后改用 LCL `VertScrollBar` 手动范围；LCL 垂直滚动条的 `Tracking` 默认为 `False`，Windows 拖动滑块持续发出的 `SB_THUMBTRACK` 被 `TControlScrollBar.ScrollHandler` 忽略，表现为拖动条在动、左侧 `Edit`/按钮不跟动。
+- **修复**：`TItemEditorDialog.FormCreate` 中设置 `ScrollProps.VertScrollBar.Tracking := True`，让拖动过程实时处理 `SB_THUMBTRACK`，通过 `ScrollBy` 同步移动 `ScrollProps` 内全部子控件；滚轮 `ScrollPropsMouseWheel` 与 `LayoutProps` 手动 `Page/Range` 保持不变。节点、任务、数值、脚本库属性弹窗共用此窗体，均同步生效。
+- **实测（2026-12-28，Windows 实机）**：打开 `wuxia-jianghu` 节点属性弹窗，鼠标按住垂直滚动条滑块从 y=360 拖到 y=480，拖动中 `VertScrollBar.Position` 由 0 实时变为 218、左侧首个字段控件顶边 `editTop` 由 223 变为 5，未松开即已跟随；释放后保持 pos=218。`zcontext_editor --smoke games/wuxia-jianghu` 返回 0。截图归档：`docs/screenshots/editor_scroll_track_before.png`、`editor_scroll_track_after.png`。
