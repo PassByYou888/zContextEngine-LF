@@ -287,6 +287,9 @@ type
     function Eng_SetGameSpeed(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_GetNumberCount(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_NumberByIndex(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_ExistsResourceStream(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_GetResourceStream(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Stream_GetSize(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
   end;
 implementation
 
@@ -1537,6 +1540,31 @@ begin
   if nm <> nil then Result := ZPSObj(nm) else Result := ZPSVoid;
 end;
 
+function TContextScriptHostHandlers.Eng_ExistsResourceStream(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    Result := ZPSBool(TContextInterfaceDataEngine(AInstance).ExistsResourceStream(ZPSArgStr(AArgs, 0)))
+  else
+    Result := ZPSBool(False);
+end;
+
+function TContextScriptHostHandlers.Eng_GetResourceStream(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var st: TCore_Stream;
+begin
+  st := nil;
+  if AInstance is TContextInterfaceDataEngine then
+    st := TContextInterfaceDataEngine(AInstance).GetResourceStream(ZPSArgStr(AArgs, 0));
+  if st <> nil then Result := ZPSObj(st) else Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Stream_GetSize(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TStream then
+    Result := ZPSInt(TStream(AInstance).Size)
+  else
+    Result := ZPSInt(0);
+end;
+
 { ------------------------------------------------------------------------- }
 { Host module registration                                                   }
 { ------------------------------------------------------------------------- }
@@ -1710,6 +1738,16 @@ begin
   RegisterProperty(c, 'GameSpeed', zvFloat, H.Eng_GetGameSpeed, H.Eng_SetGameSpeed);
   RegisterProperty(c, 'NumberCount', zvInteger, H.Eng_GetNumberCount);
   c.AddMethodSimple('NumberByIndex', [zvInteger], zvObject, H.Eng_NumberByIndex);
+  c.AddMethodSimple('ExistsResourceStream', [zvString], zvBoolean, H.Eng_ExistsResourceStream);
+  c.AddMethodSimple('GetResourceStream', [zvString], zvObject, H.Eng_GetResourceStream);
+
+  { ----- TCore_Stream (alias of TStream used by legacy scripts) ----- }
+  c := ARegistry.AddClass('TCore_Stream', 'TObject', TStream);
+  RegisterProperty(c, 'Size', zvInteger, H.Stream_GetSize);
+  { Engine resource entries are TItemStream instances; register the concrete
+    class as a TCore_Stream descendant so zvObject results wrap into a value
+    assignable to script variables declared as TCore_Stream. }
+  ARegistry.AddClass('TItemStream', 'TCore_Stream', TStream);
 end;
 
 { ------------------------------------------------------------------------- }
@@ -1735,7 +1773,12 @@ procedure NodeAdapterLoaded; begin DispatchNodeEvent('Loaded', []); end;
 procedure NodeAdapterProgress(deltaTime: Double); var v: array[0..0] of Variant; begin v[0] := deltaTime; DispatchNodeEvent('Progress', v); end;
 procedure NodeAdapterVisible; begin DispatchNodeEvent('OnVisible', []); end;
 procedure NodeAdapterJump; begin DispatchNodeEvent('OnJump', []); end;
-procedure NodeAdapterPopupJump(popupBackPath: SystemString); begin DispatchNodeEvent('OnJump', []); end;
+procedure NodeAdapterPopupJump(popupBackPath: SystemString);
+var v: array[0..0] of Variant;
+begin
+  v[0] := popupBackPath;
+  DispatchNodeEvent('OnJump', v);
+end;
 
 procedure TaskAdapterGetState; begin DispatchNodeEvent('GetStateInformation', []); end;
 procedure TaskAdapterFinish(ID: Integer); var v: array[0..0] of Variant; begin v[0] := ID; DispatchNodeEvent('Finish', v); end;
@@ -1950,7 +1993,10 @@ end;
 procedure TContextScriptRuntime.AttachNode(ANode: TContextEngineNodeBase;
   AScript: TCompiledScript);
 begin
-  if ANode is TContextEngineInteractiveNode then
+  if ANode is TContextEngineNodeRoot then
+    TContextEngineNodeRoot(ANode).SetNodeRootTriggerIntf(
+      @NodeAdapterDestroy, @NodeAdapterLoaded, @NodeAdapterProgress)
+  else if ANode is TContextEngineInteractiveNode then
     TContextEngineInteractiveNode(ANode).SetInteractiveNodeTriggerIntf(
       @NodeAdapterInHere, @NodeAdapterOutHere, @NodeAdapterDestroy,
       @NodeAdapterLoaded, @NodeAdapterProgress)
@@ -2109,11 +2155,9 @@ begin
   md := AScript.Engine.Interpreter.FindMethod(ToVarname(AEvent));
   if md = nil then
     Exit; // procedure not defined - not an error
-  if AScript.Busy then
-  begin
-    AddError(AScript.Name + ': re-entrant call to ' + AEvent + ' ignored');
-    Exit;
-  end;
+  { Legacy TextGame scripts allow nested callbacks from the same unit (for
+    example a number OnClick handler mutating its own value dispatches
+    NMChanged while OnClick is still executing).  Match that behaviour. }
   prevRT := GActiveRuntime;
   GActiveRuntime := Self;
   AScript.Busy := True;

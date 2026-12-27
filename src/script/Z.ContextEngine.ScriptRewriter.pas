@@ -950,9 +950,19 @@ begin
               i := j;
               Continue;
             end
-            else
+            else if SameText(nextWord, 'Engine') or
+              SameText(nextWord, 'NM') or SameText(nextWord, 'NumberExists') or
+              SameText(nextWord, 'Task') or SameText(nextWord, 'Node') then
             begin
               res := res + 'HostGame().' + nextWord;
+              i := j;
+              Continue;
+            end
+            else
+            begin
+              { Legacy generated Game objects exposed every interactive node
+                under its arbitrary symbol name (for example Game.H_Dyn). }
+              res := res + 'HostGame().Node(''' + nextWord + ''')';
               i := j;
               Continue;
             end;

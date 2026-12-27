@@ -1672,15 +1672,39 @@ function TRTInterpreter.FindHostClassForObject(AObject: TObject): TTypeClassDecl
 var
   t: TTypeDecl;
   strict: Boolean;
+  reg: TZPSHostRegistry;
+  i: Integer;
+  info, best: TZPSHostClassInfo;
 begin
   Result := nil;
   if (AObject = nil) or (Engine = nil) then
       Exit;
-  strict := (Engine.NativeHostRegistry <> nil) and
-    Engine.NativeHostRegistry.HostOnlySymbols;
+  reg := Engine.NativeHostRegistry;
+  strict := (reg <> nil) and reg.HostOnlySymbols;
   t := Engine.FindOverType(TP_String(AObject.ClassName()), not strict, True);
   if (t is TTypeClassDecl) and TTypeClassDecl(t).IsHostClass then
-      Result := TTypeClassDecl(t);
+      Exit(TTypeClassDecl(t));
+  { Registered host classes may expose an object through a declared base type
+    alias (for example TCore_Stream backed by a TMS64/TItemStream instance).
+    Resolve by host-class compatibility and map back to the registered type. }
+  if reg <> nil then
+    begin
+      best := nil;
+      for i := 0 to reg.Classes.Count - 1 do
+        begin
+          info := TZPSHostClassInfo(reg.Classes[i]);
+          if (info.HostClass = nil) or (not (AObject is info.HostClass)) then
+              Continue;
+          if (best = nil) or best.HostClass.InheritsFrom(info.HostClass) then
+              best := info;
+        end;
+      if best <> nil then
+        begin
+          t := Engine.FindOverType(TP_String(best.Name), True, True);
+          if (t is TTypeClassDecl) and TTypeClassDecl(t).IsHostClass then
+              Result := TTypeClassDecl(t);
+        end;
+    end;
 end;
 
 function TRTInterpreter.WrapHostObject(AObject: TObject): TRTValue;
@@ -2513,7 +2537,15 @@ begin
         end;
       st := ResolveTypeDecl(ASource.DeclaredType);
       if st is TTypeClassDecl then
-          Result := IsClassAssignable(TTypeClassDecl(st), TTypeClassDecl(t))
+        begin
+          Result := IsClassAssignable(TTypeClassDecl(st), TTypeClassDecl(t));
+          { Host methods return generic zvObject (statically TObject), so the
+            declared type may be wider than the wrapped runtime host class.
+            Fall back to the runtime class descriptor for host objects. }
+          if (not Result) and (ASource.ObjectRef.ClassDecl <> nil) and
+            ASource.ObjectRef.ClassDecl.IsHostClass then
+              Result := IsClassAssignable(ASource.ObjectRef.ClassDecl, TTypeClassDecl(t));
+        end
       else
           Result := IsClassAssignable(ASource.ObjectRef.ClassDecl, TTypeClassDecl(t));
       Exit;
