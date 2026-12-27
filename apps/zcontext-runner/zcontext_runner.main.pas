@@ -13,9 +13,9 @@ unit zcontext_runner.main;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
-  ComCtrls,
-  Z.ContextRunner.Session;
+  Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
+  ComCtrls, LCLIntf, MMSystem,
+  Z.ContextRunner.Combat, Z.ContextRunner.Session;
 
 type
   TUiTheme = record
@@ -66,6 +66,17 @@ type
     ScrollChoice: TScrollBox;
     FeedPanel: TPanel;
     ScrollFeed: TScrollBox;
+    SubMenuOverlay: TPanel;
+    SubMenuHeader: TPanel;
+    LblSubMenuTitle: TLabel;
+    BtnSubMenuClose: TButton;
+    LblSubMenuSubtitle: TLabel;
+    ScrollSubMenu: TScrollBox;
+    BattleOverlay: TPanel;
+    BattleHeader: TPanel;
+    LblBattleTitle: TLabel;
+    BtnBattleClose: TButton;
+    ScrollBattle: TScrollBox;
     PageMenu: TPanel;
     MenuHeader: TPanel;
     LblMenuTitle: TLabel;
@@ -120,6 +131,11 @@ type
     procedure ChoiceBtnClick(Sender: TObject);
     procedure StateNumberClick(Sender: TObject);
     procedure FeedClickLabelClick(Sender: TObject);
+    procedure VideoCardClick(Sender: TObject);
+    procedure BtnSubMenuCloseClick(Sender: TObject);
+    procedure SubMenuItemClick(Sender: TObject);
+    procedure BtnBattleCloseClick(Sender: TObject);
+    procedure BattleActionBtnClick(Sender: TObject);
     procedure TimerPulseTimer(Sender: TObject);
     procedure TimerSmokeTimer(Sender: TObject);
   private
@@ -139,6 +155,9 @@ type
     FInSlots: Boolean;
     FShownOnce: Boolean;
     FSyncingTheme: Boolean;
+    FLastMenuSig: string;
+    FLastBattleSig: string;
+    FLastAudioSeq: Integer;
     FSmokeMode: Boolean;
     FSmokePath: string;
     FSmokeSaveFile: string;
@@ -174,6 +193,11 @@ type
     procedure RefreshState;
     procedure RefreshChoices;
     procedure RefreshFeed(AForce: Boolean = False);
+    procedure RefreshSubMenu;
+    procedure RefreshBattle;
+    procedure ProcessAudioCues;
+    procedure AsyncRefresh(Data: PtrInt);
+    function ResourceFullPath(const ARel: string): string;
     function BuildFeedRow(AIndex, ATop, AWidth: Integer): Integer;
     procedure LoadPathAndStart(const APath: string);
     function SlotButton(N: Integer): TButton;
@@ -414,6 +438,8 @@ begin
   FLastHeaderSig := #1;
   FLastFeedVersion := -1;
   FLastFeedWidth := -1;
+  FLastMenuSig := #1;
+  FLastBattleSig := #1;
 end;
 
 procedure TMainForm.SyncThemeChecks(ADark: Boolean);
@@ -508,6 +534,18 @@ begin
   FeedPanel.Color := FTheme.FeedBg;
   FeedPanel.ParentBackground := False;
   ScrollFeed.Color := FTheme.FeedBg;
+
+  SubMenuOverlay.Color := FTheme.Bg;
+  SubMenuHeader.Color := FTheme.Panel;
+  SubMenuHeader.ParentBackground := False;
+  LblSubMenuTitle.Font.Color := FTheme.Text;
+  LblSubMenuSubtitle.Font.Color := FTheme.Muted;
+  ScrollSubMenu.Color := FTheme.FeedBg;
+  BattleOverlay.Color := FTheme.Bg;
+  BattleHeader.Color := FTheme.Panel;
+  BattleHeader.ParentBackground := False;
+  LblBattleTitle.Font.Color := FTheme.Text;
+  ScrollBattle.Color := FTheme.Bg;
 
   PageMenu.Color := FTheme.Bg;
   MenuHeader.Color := FTheme.Panel;
@@ -1163,6 +1201,9 @@ begin
   RefreshState;
   RefreshChoices;
   RefreshFeed(AForceFeed);
+  RefreshSubMenu;
+  RefreshBattle;
+  ProcessAudioCues;
 end;
 
 procedure TMainForm.RefreshHeader;
@@ -1370,11 +1411,12 @@ var
   it: TContextFeedItem;
   p, accentBar, barBg, barFill: TPanel;
   lbl, lbl2, lbl3: TLabel;
+  img: TImage;
   f, f2: TFont;
-  txt, title, body, norm: string;
+  txt, title, body, norm, full: string;
   kind: TContextFeedKind;
   style: TContextFeedStyle;
-  y, innerW, h, prog, barW: Integer;
+  y, innerW, h, prog, barW, imgW, imgH, imgX: Integer;
   clickable, isImageClick: Boolean;
 
   procedure StylePanel(APanel: TPanel; AColor: TColor);
@@ -1606,46 +1648,123 @@ begin
   if kind = cfkImage then
   begin
     isImageClick := it.HasClick;
-    title := L('[图片] ');
-    if it.ImageFile <> '' then title := title + it.ImageFile;
-    body := '';
-    if it.TopText <> '' then body := it.TopText;
-    if it.BottomText <> '' then
+    full := ResourceFullPath(it.ImageFile);
+    title := Trim(it.TopText);
+    body := Trim(it.BottomText);
+    img := nil;
+    imgW := 0;
+    imgH := 0;
+    if (full <> '') and FileExists(full) then
     begin
-      if body <> '' then body := body + #13#10;
-      body := body + it.BottomText;
-    end;
-    f := MakeFont(12, isImageClick, False, isImageClick, FTheme.Link);
-    if not isImageClick then f.Color := FTheme.Accent;
-    try
-      WrapText(title, f, innerW, y);
-      h := Pad + y * LineHeightFor(f) + 2 + Pad;
-      if body <> '' then
-      begin
-        WrapText(body, f, innerW, y);
-        h := h + y * LineHeightFor(f) + 8;
-      end;
-      p := TPanel.Create(ScrollFeed);
-      p.Parent := ScrollFeed;
-      StylePanel(p, FTheme.Card);
-      p.SetBounds(8, ATop, AWidth, h);
-      lbl := MakeWrappedLabel(p, Pad, Pad, innerW, title, f, f.Color);
-      if isImageClick then MakeClickable(lbl) else lbl.Tag := -1;
-      if body <> '' then
-      begin
-        f2 := MakeFont(12, False, False, False, FTheme.Muted);
-        try
-          lbl2 := MakeWrappedLabel(p, Pad, Pad + lbl.Height + 4, innerW, body, f2, FTheme.Muted);
-          if isImageClick then MakeClickable(lbl2) else lbl2.Tag := -1;
-        finally
-          f2.Free;
+      try
+        img := TImage.Create(ScrollFeed);
+        img.Parent := ScrollFeed;
+        img.Picture.LoadFromFile(full);
+        img.Stretch := True;
+        img.Proportional := True;
+        img.AutoSize := False;
+        imgW := innerW - 4;
+        if img.Picture.Width > 0 then
+          imgH := (imgW * img.Picture.Height) div img.Picture.Width
+        else
+          imgH := 160;
+        if imgH > 230 then
+        begin
+          imgH := 230;
+          if img.Picture.Height > 0 then
+            imgW := (imgH * img.Picture.Width) div img.Picture.Height;
         end;
+        if imgH < 60 then imgH := 60;
+      except
+        FreeAndNil(img);
+        imgW := 0;
+        imgH := 0;
       end;
-      if isImageClick then MakeClickable(p);
-      Result := h + 8;
+    end;
+    if (title = '') and (img = nil) then
+      title := L('[图片] ') + it.ImageFile;
+    p := TPanel.Create(ScrollFeed);
+    p.Parent := ScrollFeed;
+    StylePanel(p, FTheme.Card);
+    p.SetBounds(8, ATop, AWidth, 10);
+    y := Pad;
+    if title <> '' then
+    begin
+      f := MakeFont(13, True, False, False, FTheme.Accent);
+      try
+        lbl := MakeWrappedLabel(p, Pad, y, innerW, title, f, FTheme.Accent);
+        if isImageClick then MakeClickable(lbl) else lbl.Tag := -1;
+        Inc(y, lbl.Height + 6);
+      finally
+        f.Free;
+      end;
+    end;
+    if img <> nil then
+    begin
+      img.Parent := p;
+      imgX := Pad + ((innerW - imgW) div 2);
+      if imgX < Pad then imgX := Pad;
+      img.SetBounds(imgX, y, imgW, imgH);
+      img.Cursor := crHandPoint;
+      if isImageClick then MakeClickable(img);
+      Inc(y, imgH + 8);
+    end;
+    if body <> '' then
+    begin
+      f2 := MakeFont(12, False, False, False, FTheme.Muted);
+      try
+        lbl2 := MakeWrappedLabel(p, Pad, y, innerW, body, f2, FTheme.Muted);
+        if isImageClick then MakeClickable(lbl2) else lbl2.Tag := -1;
+        Inc(y, lbl2.Height + 4);
+      finally
+        f2.Free;
+      end;
+    end;
+    p.Height := y + Pad;
+    if isImageClick then MakeClickable(p);
+    Result := p.Height + 8;
+    Exit;
+  end;
+
+  if kind = cfkVideo then
+  begin
+    title := Trim(it.TopText);
+    if title = '' then title := L('视频消息');
+    body := '▶ ' + it.VideoFile;
+    if Trim(it.BottomText) <> '' then
+      body := body + #13#10 + Trim(it.BottomText);
+    p := TPanel.Create(ScrollFeed);
+    p.Parent := ScrollFeed;
+    StylePanel(p, FTheme.SystemBg);
+    p.SetBounds(8, ATop, AWidth, 10);
+    y := Pad;
+    f := MakeFont(13, True, False, False, FTheme.Accent);
+    try
+      lbl := MakeWrappedLabel(p, Pad, y, innerW, title, f, FTheme.Accent);
+      lbl.Tag := AIndex;
+      lbl.Cursor := crHandPoint;
+      lbl.OnClick := VideoCardClick;
+      Inc(y, lbl.Height + 4);
     finally
       f.Free;
     end;
+    f2 := MakeFont(12, False, False, False, FTheme.Text);
+    try
+      lbl2 := MakeWrappedLabel(p, Pad, y, innerW, body, f2, FTheme.Text);
+      lbl2.Tag := AIndex;
+      lbl2.Cursor := crHandPoint;
+      lbl2.OnClick := VideoCardClick;
+      Inc(y, lbl2.Height + 4);
+    finally
+      f2.Free;
+    end;
+    p.Height := y + Pad;
+    p.Tag := AIndex;
+    p.Cursor := crHandPoint;
+    p.ShowHint := True;
+    p.Hint := L('点击用系统播放器播放视频');
+    p.OnClick := VideoCardClick;
+    Result := p.Height + 8;
     Exit;
   end;
 
@@ -1795,11 +1914,519 @@ begin
   RefreshUI(False);
 end;
 
+function TMainForm.ResourceFullPath(const ARel: string): string;
+var
+  rel: string;
+begin
+  Result := '';
+  if (FSession = nil) or (Trim(ARel) = '') then Exit;
+  rel := StringReplace(Trim(ARel), '/', PathDelim, [rfReplaceAll]);
+  rel := StringReplace(rel, '\', PathDelim, [rfReplaceAll]);
+  Result := IncludeTrailingPathDelimiter(FSession.ProjectDir) + 'resources' + PathDelim + rel;
+end;
+
+procedure TMainForm.VideoCardClick(Sender: TObject);
+var
+  idx: Integer;
+  it: TContextFeedItem;
+  full: string;
+begin
+  if FSession = nil then Exit;
+  if Sender is TControl then idx := TControl(Sender).Tag else Exit;
+  it := FSession.FeedItem(idx);
+  if (it = nil) or (Trim(it.VideoFile) = '') then Exit;
+  full := ResourceFullPath(it.VideoFile);
+  if FileExists(full) then
+    OpenDocument(full)
+  else
+    MessageDlg(L('找不到视频文件：') + it.VideoFile, mtWarning, [mbOK], 0);
+end;
+
+procedure TMainForm.AsyncRefresh(Data: PtrInt);
+begin
+  RefreshUI(False);
+end;
+
+procedure TMainForm.BtnSubMenuCloseClick(Sender: TObject);
+begin
+  if FSession <> nil then FSession.CloseMenuByID;
+  Application.QueueAsyncCall(AsyncRefresh, 0);
+end;
+
+procedure TMainForm.SubMenuItemClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  if (FSession = nil) or (not (Sender is TControl)) then Exit;
+  idx := TControl(Sender).Tag;
+  if not FSession.ClickMenu(idx) then
+  begin
+    if FSession.LastError <> '' then
+      MessageDlg(L('子菜单操作失败') + LineEnding + FSession.LastError, mtError, [mbOK], 0);
+  end;
+  Application.QueueAsyncCall(AsyncRefresh, 0);
+end;
+
+procedure TMainForm.BtnBattleCloseClick(Sender: TObject);
+begin
+  if (FSession <> nil) and (FSession.Battle <> nil) then
+    FSession.BattleAction('close');
+  Application.QueueAsyncCall(AsyncRefresh, 0);
+end;
+
+procedure TMainForm.BattleActionBtnClick(Sender: TObject);
+var
+  idx: Integer;
+  actID: string;
+begin
+  if (FSession = nil) or (FSession.Battle = nil) or (not (Sender is TControl)) then Exit;
+  idx := TControl(Sender).Tag;
+  if (idx < 0) or (idx >= FSession.Battle.ActionCount) then Exit;
+  actID := FSession.Battle.ActionAt(idx).ID;
+  if not FSession.BattleAction(actID) then
+  begin
+    if FSession.LastError <> '' then
+      MessageDlg(L('战斗操作失败') + LineEnding + FSession.LastError, mtError, [mbOK], 0);
+  end;
+  Application.QueueAsyncCall(AsyncRefresh, 0);
+end;
+
+procedure TMainForm.RefreshSubMenu;
+var
+  i, y, w, h, lines, gap: Integer;
+  sig, cap, detail, subtitle, icon: string;
+  p: TPanel;
+  lbl, lblDetail: TLabel;
+  fTitle, fDetail: TFont;
+begin
+  if (FSession = nil) or (SubMenuOverlay = nil) then Exit;
+  if not FSession.MenuActive then
+  begin
+    if SubMenuOverlay.Visible or (FLastMenuSig <> '') then
+    begin
+      SubMenuOverlay.Visible := False;
+      FLastMenuSig := '';
+      ClearChildren(ScrollSubMenu);
+    end;
+    Exit;
+  end;
+  sig := 'm|' + FSession.MenuID + '|' + FSession.MenuTitle + '|' + FSession.MenuSubtitle;
+  for i := 0 to FSession.MenuItemCount - 1 do
+    sig := sig + '|' + FSession.MenuItemText(i) + '|' + FSession.MenuItemDetail(i) +
+      '|' + BoolToStr(FSession.MenuItemDisabled(i), True);
+  if (sig = FLastMenuSig) and SubMenuOverlay.Visible then Exit;
+  FLastMenuSig := sig;
+
+  SubMenuOverlay.Visible := True;
+  SubMenuOverlay.BringToFront;
+  LblSubMenuTitle.Caption := FSession.MenuTitle;
+  subtitle := Trim(FSession.MenuSubtitle);
+  if subtitle = '' then
+  begin
+    LblSubMenuSubtitle.Caption := '';
+    LblSubMenuSubtitle.Visible := False;
+  end
+  else
+  begin
+    LblSubMenuSubtitle.Visible := True;
+    LblSubMenuSubtitle.Caption := subtitle;
+    WrapText(subtitle, LblSubMenuSubtitle.Font, Max(120, SubMenuOverlay.ClientWidth - 24), lines);
+    h := 12 + lines * LineHeightFor(LblSubMenuSubtitle.Font);
+    if h < 36 then h := 36;
+    if h > 140 then h := 140;
+    LblSubMenuSubtitle.Height := h;
+  end;
+
+  ClearChildren(ScrollSubMenu);
+  ScrollSubMenu.VertScrollBar.Position := 0;
+  w := ScrollSubMenu.ClientWidth - 20;
+  if w < 180 then w := 180;
+  y := 8;
+  for i := 0 to FSession.MenuItemCount - 1 do
+  begin
+    icon := Trim(FSession.MenuItemIcon(i));
+    cap := Trim(FSession.MenuItemText(i));
+    if icon <> '' then cap := icon + '  ' + cap;
+    if cap = '' then cap := L('菜单项');
+    detail := Trim(FSession.MenuItemDetail(i));
+
+    fTitle := MakeFont(13, True, False, False, FTheme.Text);
+    fDetail := MakeFont(12, False, False, False, FTheme.Muted);
+    try
+      WrapText(cap, fTitle, w - 24, lines);
+      h := 12 + lines * LineHeightFor(fTitle) + 4;
+      if detail <> '' then
+      begin
+        WrapText(detail, fDetail, w - 24, gap);
+        h := h + gap * LineHeightFor(fDetail) + 4;
+      end;
+      if h < 48 then h := 48;
+
+      p := TPanel.Create(ScrollSubMenu);
+      p.Parent := ScrollSubMenu;
+      p.BevelOuter := bvNone;
+      p.ParentBackground := False;
+      p.Anchors := [akLeft, akTop, akRight];
+      if FSession.MenuItemDisabled(i) then
+        p.Color := RGBToColor(96, 92, 86)
+      else
+        p.Color := FTheme.Card;
+      p.SetBounds(8, y, w, h);
+      p.Tag := i;
+
+      lbl := MakeWrappedLabel(p, 12, 8, w - 24, cap, fTitle,
+        IfThen(FSession.MenuItemDisabled(i), FTheme.Muted, FTheme.Text));
+      lbl.Tag := i;
+      if detail <> '' then
+      begin
+        lblDetail := MakeWrappedLabel(p, 12, 8 + lines * LineHeightFor(fTitle) + 4, w - 24,
+          detail, fDetail, FTheme.Muted);
+        lblDetail.Tag := i;
+      end;
+      if not FSession.MenuItemDisabled(i) then
+      begin
+        p.Cursor := crHandPoint;
+        p.OnClick := SubMenuItemClick;
+        lbl.Cursor := crHandPoint;
+        lbl.OnClick := SubMenuItemClick;
+        if detail <> '' then
+        begin
+          lblDetail.Cursor := crHandPoint;
+          lblDetail.OnClick := SubMenuItemClick;
+        end;
+      end
+      else
+      begin
+        p.Hint := L('当前不可选择');
+        lbl.Hint := p.Hint;
+      end;
+      Inc(y, h + 8);
+    finally
+      fTitle.Free;
+      fDetail.Free;
+    end;
+  end;
+  if FSession.MenuItemCount = 0 then
+  begin
+    fTitle := MakeFont(12, False, False, False, FTheme.Muted);
+    try
+      lbl := MakeWrappedLabel(ScrollSubMenu, 12, 12, w - 8, L('子菜单没有可用条目。'), fTitle, FTheme.Muted);
+      lbl.Tag := -1;
+      Inc(y, lbl.Height + 12);
+    finally
+      fTitle.Free;
+    end;
+  end;
+  ScrollSubMenu.VertScrollBar.Range := y + 8;
+  ScrollSubMenu.HorzScrollBar.Visible := False;
+  ScrollSubMenu.VertScrollBar.Visible := (y + 8) > ScrollSubMenu.ClientHeight;
+end;
+
+procedure TMainForm.RefreshBattle;
+var
+  b: TCombatEngine;
+  sig, line, logText: string;
+  i, j, y, w, sideW, lines, lh: Integer;
+  p, barBg, barFill: TPanel;
+  lbl, lbl2: TLabel;
+  img: TImage;
+  btn: TButton;
+  f, fBold: TFont;
+  side: TCombatSideState;
+  act: TCombatActionInfo;
+  entry: TCombatLogEntry;
+  full: string;
+
+  procedure AddSide(ALeft: Integer; ASide: TCombatSideState; AEnemy: Boolean);
+  var
+    sp: TPanel;
+    sl, sl2: TLabel;
+    sb, sf: TPanel;
+    si: TImage;
+    sfull: string;
+    sW: Integer;
+  begin
+    if ASide = nil then Exit;
+    sp := TPanel.Create(ScrollBattle);
+    sp.Parent := ScrollBattle;
+    sp.BevelOuter := bvNone;
+    sp.ParentBackground := False;
+    sp.Color := FTheme.Card;
+    sp.Anchors := [akLeft, akTop, akRight];
+    sp.SetBounds(8 + ALeft, y, sideW, 166);
+
+    fBold := MakeFont(13, True, False, False, FTheme.Text);
+    try
+      sl := MakeWrappedLabel(sp, 10, 8, sideW - 64, ASide.Name, fBold, FTheme.Text);
+      sl.Tag := -1;
+    finally
+      fBold.Free;
+    end;
+    f := MakeFont(11, False, False, False, FTheme.Muted);
+    try
+      if ASide.Title <> '' then
+      begin
+        sl := MakeWrappedLabel(sp, 10, 30, sideW - 64, ASide.Title, f, FTheme.Muted);
+        sl.Tag := -1;
+      end;
+    finally
+      f.Free;
+    end;
+    sfull := ResourceFullPath(ASide.Icon);
+    if FileExists(sfull) then
+    begin
+      try
+        si := TImage.Create(sp);
+        si.Parent := sp;
+        si.Stretch := True;
+        si.Proportional := True;
+        si.SetBounds(sideW - 54, 8, 44, 44);
+        si.Picture.LoadFromFile(sfull);
+      except
+      end;
+    end;
+
+    sW := sideW - 20;
+    f := MakeFont(11, False, False, False, FTheme.Text);
+    try
+      sl := MakeWrappedLabel(sp, 10, 58, sW, Format(L('气血  %d / %d'), [ASide.Hp, ASide.MaxHp]), f, FTheme.Text);
+      sl.Tag := -1;
+    finally
+      f.Free;
+    end;
+    sb := TPanel.Create(sp);
+    sb.Parent := sp;
+    sb.BevelOuter := bvNone;
+    sb.ParentBackground := False;
+    sb.Color := FTheme.Border;
+    sb.SetBounds(10, 78, sW, 8);
+    sf := TPanel.Create(sp);
+    sf.Parent := sp;
+    sf.BevelOuter := bvNone;
+    sf.ParentBackground := False;
+    sf.Color := FTheme.Danger;
+    sf.SetBounds(10, 78, (sW * Max(0, Min(100, ASide.HpPercent))) div 100, 8);
+
+    f := MakeFont(11, False, False, False, FTheme.Text);
+    try
+      sl := MakeWrappedLabel(sp, 10, 92, sW, Format(L('内力  %d / %d'), [ASide.Qi, ASide.MaxQi]), f, FTheme.Text);
+      sl.Tag := -1;
+    finally
+      f.Free;
+    end;
+    sb := TPanel.Create(sp);
+    sb.Parent := sp;
+    sb.BevelOuter := bvNone;
+    sb.ParentBackground := False;
+    sb.Color := FTheme.Border;
+    sb.SetBounds(10, 112, sW, 8);
+    sf := TPanel.Create(sp);
+    sf.Parent := sp;
+    sf.BevelOuter := bvNone;
+    sf.ParentBackground := False;
+    sf.Color := FTheme.Link;
+    if ASide.MaxQi > 0 then
+      sf.SetBounds(10, 112, (sW * Max(0, Min(100, (ASide.Qi * 100) div ASide.MaxQi))) div 100, 8)
+    else
+      sf.SetBounds(10, 112, 0, 8);
+
+    line := Trim(ASide.Status);
+    if ASide.Guard then line := Trim(line + ' ' + L('守势'));
+    if ASide.Stunned then line := Trim(line + ' ' + L('破绽'));
+    if AEnemy and (ASide.IntentText <> '') then
+    begin
+      if line <> '' then line := line + ' · ';
+      line := line + L('意图：') + ASide.IntentText;
+    end;
+    if line <> '' then
+    begin
+      fBold := MakeFont(11, True, False, False, FTheme.Accent);
+      try
+        sl2 := MakeWrappedLabel(sp, 10, 128, sW, line, fBold, FTheme.Accent);
+        sl2.Tag := -1;
+        sl2.ShowHint := Trim(ASide.IntentDetail) <> '';
+        sl2.Hint := ASide.IntentDetail;
+      finally
+        fBold.Free;
+      end;
+    end;
+  end;
+
+begin
+  if (FSession = nil) or (BattleOverlay = nil) then Exit;
+  b := FSession.Battle;
+  if b = nil then
+  begin
+    if BattleOverlay.Visible or (FLastBattleSig <> '') then
+    begin
+      BattleOverlay.Visible := False;
+      BtnBattleClose.Visible := False;
+      FLastBattleSig := '';
+      ClearChildren(ScrollBattle);
+    end;
+    Exit;
+  end;
+  sig := 'b|' + b.ID + '|' + IntToStr(b.Round) + '|' + IntToStr(b.Player.Hp) + '|' +
+    IntToStr(b.Player.Qi) + '|' + IntToStr(b.Enemy.Hp) + '|' + IntToStr(b.Enemy.Qi) + '|' +
+    IntToStr(b.LogCount) + '|' + BoolToStr(b.Finished, True) + '|' + IntToStr(Ord(b.Outcome));
+  if (sig = FLastBattleSig) and BattleOverlay.Visible then Exit;
+  FLastBattleSig := sig;
+
+  BattleOverlay.Visible := True;
+  BattleOverlay.BringToFront;
+  LblBattleTitle.Caption := b.Title + ' · ' + b.ModeName;
+  BtnBattleClose.Visible := b.Finished;
+
+  ClearChildren(ScrollBattle);
+  ScrollBattle.VertScrollBar.Position := 0;
+  w := ScrollBattle.ClientWidth - 20;
+  if w < 200 then w := 200;
+  y := 8;
+  line := b.ModeName + ' · ' + b.PhaseText;
+  fBold := MakeFont(12, True, False, False, FTheme.Accent);
+  try
+    lbl := MakeWrappedLabel(ScrollBattle, 12, y, w - 8, line, fBold, FTheme.Accent);
+    lbl.Tag := -1;
+    Inc(y, lbl.Height + 4);
+  finally
+    fBold.Free;
+  end;
+  if Trim(b.Description) <> '' then
+  begin
+    f := MakeFont(11, False, False, False, FTheme.Muted);
+    try
+      WrapText(b.Description, f, w - 8, lines);
+      lbl := MakeWrappedLabel(ScrollBattle, 12, y, w - 8, b.Description, f, FTheme.Muted);
+      lbl.Tag := -1;
+      Inc(y, lbl.Height + 8);
+    finally
+      f.Free;
+    end;
+  end;
+
+  sideW := (w - 8) div 2;
+  if sideW < 120 then sideW := 120;
+  AddSide(0, b.Enemy, True);
+  AddSide(sideW + 8, b.Player, False);
+  Inc(y, 174);
+
+  if b.Finished then
+  begin
+    fBold := MakeFont(13, True, False, False, FTheme.Accent);
+    try
+      lbl := MakeWrappedLabel(ScrollBattle, 12, y, w - 8, b.OutcomeText, fBold, FTheme.Accent);
+      lbl.Tag := -1;
+      Inc(y, lbl.Height + 8);
+    finally
+      fBold.Free;
+    end;
+  end;
+
+  { action buttons before the log so they stay visible without scrolling }
+  for i := 0 to b.ActionCount - 1 do
+  begin
+    act := b.ActionAt(i);
+    if act = nil then Continue;
+    btn := TButton.Create(ScrollBattle);
+    btn.Parent := ScrollBattle;
+    btn.Anchors := [akLeft, akTop, akRight];
+    btn.AutoSize := False;
+    btn.SetBounds(10, y, w - 4, 46);
+    btn.Font.Name := UiFontName;
+    btn.Font.Height := -16;
+    btn.Font.Color := FTheme.ButtonFg;
+    btn.Color := FTheme.ButtonBg;
+    btn.Caption := act.Text;
+    btn.Enabled := act.Enabled;
+    btn.Tag := i;
+    btn.ShowHint := Trim(act.Detail) <> '';
+    btn.Hint := act.Detail;
+    btn.OnClick := BattleActionBtnClick;
+    Inc(y, 52);
+  end;
+  Inc(y, 4);
+
+  logText := '';
+  j := 0;
+  if b.LogCount > 12 then j := b.LogCount - 12;
+  for i := j to b.LogCount - 1 do
+  begin
+    entry := b.LogAt(i);
+    if entry = nil then Continue;
+    if logText <> '' then logText := logText + #13#10;
+    logText := logText + Format(L('第%d回合 · '), [entry.Round]) + entry.Text;
+  end;
+  if logText <> '' then
+  begin
+    f := MakeFont(12, False, False, False, FTheme.Text);
+    try
+      WrapText(logText, f, w - 24, lines);
+      p := TPanel.Create(ScrollBattle);
+      p.Parent := ScrollBattle;
+      p.BevelOuter := bvNone;
+      p.ParentBackground := False;
+      p.Color := FTheme.FeedBg;
+      p.Anchors := [akLeft, akTop, akRight];
+      lh := lines * LineHeightFor(f);
+      p.SetBounds(8, y, w, lh + 20);
+      lbl := MakeWrappedLabel(p, 10, 10, w - 24, logText, f, FTheme.Text);
+      lbl.Tag := -1;
+      Inc(y, lh + 28);
+    finally
+      f.Free;
+    end;
+  end;
+
+  ScrollBattle.VertScrollBar.Range := y + 12;
+  ScrollBattle.HorzScrollBar.Visible := False;
+  ScrollBattle.VertScrollBar.Visible := (y + 12) > ScrollBattle.ClientHeight;
+end;
+
+procedure TMainForm.ProcessAudioCues;
+var
+  i, seq: Integer;
+  kind, cueFile, full: string;
+begin
+  if (FSession = nil) or FSmokeMode then Exit;
+  if FSession.AudioSeq < FLastAudioSeq then
+  begin
+    FLastAudioSeq := 0;
+    sndPlaySound(nil, 0);
+  end;
+  if FSession.AudioSeq = FLastAudioSeq then Exit;
+  for i := 0 to FSession.AudioCueCount - 1 do
+  begin
+    seq := FSession.AudioCueSeq(i);
+    if seq <= FLastAudioSeq then Continue;
+    kind := LowerCase(FSession.AudioCueKind(i));
+    cueFile := FSession.AudioCueFile(i);
+    full := ResourceFullPath(cueFile);
+    if kind = 'bgm' then
+    begin
+      if (Trim(cueFile) = '') or (not FileExists(full)) then
+        sndPlaySound(nil, 0)
+      else
+        sndPlaySound(PChar(full), SND_ASYNC or SND_LOOP or SND_NODEFAULT);
+    end
+    else if kind = 'sound' then
+    begin
+      if FileExists(full) then
+        sndPlaySound(PChar(full), SND_ASYNC or SND_NODEFAULT);
+    end;
+  end;
+  FLastAudioSeq := FSession.AudioSeq;
+end;
+
 procedure TMainForm.TimerPulseTimer(Sender: TObject);
 begin
   if FSmokeMode then Exit;
   if (FSession = nil) or (FSession.Engine = nil) then Exit;
   if (not PageGame.Visible) or FInMenu or FInSlots then Exit;
+  if SubMenuOverlay.Visible or BattleOverlay.Visible then
+  begin
+    ProcessAudioCues;
+    Exit;
+  end;
   FSession.Progress(0.1);
   RefreshUI(False);
 end;

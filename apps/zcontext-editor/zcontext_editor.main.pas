@@ -260,6 +260,7 @@ type
     PanelModuleRight: TPanel;
     LblModContentTitle: TLabel;
     BtnApplyModule: TBitBtn;
+    BtnOpenExtras: TBitBtn;
     SelectProjectDialog: TSelectDirectoryDialog;
     SavePackDialog: TSaveDialog;
     OpenResDialog: TOpenDialog;
@@ -297,7 +298,9 @@ type
     procedure BtnTabNumberClick(Sender: TObject);
     procedure BtnTabCodeClick(Sender: TObject);
     procedure BtnTabResourceClick(Sender: TObject);
-    procedure BtnTabModuleClick(Sender: TObject);    procedure FormDestroy(Sender: TObject);
+    procedure BtnTabModuleClick(Sender: TObject);
+    procedure BtnOpenExtrasClick(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormResize(Sender: TObject);
@@ -508,7 +511,7 @@ implementation
 {$R *.lfm}
 
 uses
-  Process;
+  Process, zcontext_editor.extdialog;
 
 function LclCat(const a, b: string): string;
 begin
@@ -4213,6 +4216,33 @@ begin
   SetStatus('模块信息已应用');
 end;
 
+procedure TMainForm.BtnOpenExtrasClick(Sender: TObject);
+var
+  dlg: TProjectExtDialog;
+begin
+  if (not FHasProject) or (FProject = nil) then
+  begin
+    SetStatus('请先打开工程，再编辑扩展配置');
+    Exit;
+  end;
+  ApplyModuleInfo;
+  dlg := TProjectExtDialog.Create(Self);
+  try
+    dlg.BindProject(FProject, FProjectDir);
+    if dlg.ShowModal = mrOk then
+    begin
+      FDirty := True;
+      UpdateFormCaption;
+      UpdateProjectVisuals;
+      LoadModuleInfo;
+      LogLine('工程扩展配置已应用（音频/子菜单/战斗；尚未保存到磁盘）。');
+      SetStatus('工程扩展配置已应用');
+    end;
+  finally
+    dlg.Free;
+  end;
+end;
+
 { ============================== validation =============================== }
 
 function TMainForm.RunValidationToLog: Boolean;
@@ -4767,7 +4797,12 @@ procedure TMainForm.RunSmoke;
 var
   res, origLines, codeOrig, tmpLines: TStringList;
   msg, origText, origOrigin, nodePath, origNumName, origNumSym, smokeTmp: string;
+  origBgm, origSound, origMenu, origBattle, err: string;
+  origAudioJson, origMenusJson, origBattlesJson: UTF8String;
+  origImages, origVideos: TStringList;
   dlg: TItemEditorDialog;
+  ext: TProjectExtDialog;
+  origMenuCount, origBattleCount: Integer;
   keepNode: TV2Node;
   num: TV2Number;
   t: TV2Task;
@@ -4843,6 +4878,112 @@ begin
       finally
         dlg.Free;
       end;
+
+      { Node rich fields roundtrip: images/videos/bgm/sound/menu/battle. }
+      origImages := TStringList.Create;
+      origVideos := TStringList.Create;
+      try
+        origImages.Assign(keepNode.Images);
+        origVideos.Assign(keepNode.Videos);
+        origBgm := string(keepNode.Bgm);
+        origSound := string(keepNode.Sound);
+        origMenu := string(keepNode.Menu);
+        origBattle := string(keepNode.Battle);
+        dlg := TItemEditorDialog.Create(nil);
+        try
+          dlg.BindNode(keepNode, 'smoke-ext');
+          dlg.MemoImages.Text := 'probe/a.png' + #10 + 'probe/b.png';
+          dlg.MemoVideos.Text := 'probe/movie.mp4';
+          dlg.EdNodeBgm.Text := 'probe/bgm';
+          dlg.EdNodeSound.Text := 'probe/sfx';
+          if dlg.CbNodeMenu.Items.Count > 1 then
+            dlg.CbNodeMenu.ItemIndex := 1
+          else
+            dlg.CbNodeMenu.ItemIndex := 0;
+          if dlg.CbNodeBattle.Items.Count > 1 then
+            dlg.CbNodeBattle.ItemIndex := 1
+          else
+            dlg.CbNodeBattle.ItemIndex := 0;
+          if not dlg.ApplyEdits then
+            raise Exception.Create('node ext apply failed');
+          if (keepNode.Images.Count <> 2) or (string(keepNode.Images[1]) <> 'probe/b.png') then
+            raise Exception.Create('node ext images not applied');
+          if (keepNode.Videos.Count <> 1) or (string(keepNode.Videos[0]) <> 'probe/movie.mp4') then
+            raise Exception.Create('node ext videos not applied');
+          if keepNode.Bgm <> U8Text('probe/bgm') then
+            raise Exception.Create('node ext bgm not applied');
+          if keepNode.Sound <> U8Text('probe/sfx') then
+            raise Exception.Create('node ext sound not applied');
+          if dlg.CbNodeMenu.ItemIndex > 0 then
+            if keepNode.Menu <> U8Text(dlg.CbNodeMenu.Items[dlg.CbNodeMenu.ItemIndex]) then
+              raise Exception.Create('node ext menu not applied');
+          if dlg.CbNodeBattle.ItemIndex > 0 then
+            if keepNode.Battle <> U8Text(dlg.CbNodeBattle.Items[dlg.CbNodeBattle.ItemIndex]) then
+              raise Exception.Create('node ext battle not applied');
+          dlg.BindNode(keepNode, 'smoke-ext-restore');
+          dlg.MemoImages.Lines.Assign(origImages);
+          dlg.MemoVideos.Lines.Assign(origVideos);
+          dlg.EdNodeBgm.Text := LclText(UTF8String(origBgm));
+          dlg.EdNodeSound.Text := LclText(UTF8String(origSound));
+          dlg.CbNodeMenu.ItemIndex := dlg.CbNodeMenu.Items.IndexOf(LclText(UTF8String(origMenu)));
+          if dlg.CbNodeMenu.ItemIndex < 0 then dlg.CbNodeMenu.ItemIndex := 0;
+          dlg.CbNodeBattle.ItemIndex := dlg.CbNodeBattle.Items.IndexOf(LclText(UTF8String(origBattle)));
+          if dlg.CbNodeBattle.ItemIndex < 0 then dlg.CbNodeBattle.ItemIndex := 0;
+          if not dlg.ApplyEdits then
+            raise Exception.Create('node ext restore apply failed');
+          if (keepNode.Images.Count <> origImages.Count) or
+             (keepNode.Videos.Count <> origVideos.Count) or
+             (string(keepNode.Bgm) <> origBgm) or
+             (string(keepNode.Sound) <> origSound) or
+             (string(keepNode.Menu) <> origMenu) or
+             (string(keepNode.Battle) <> origBattle) then
+            raise Exception.Create('node ext restore mismatch');
+        finally
+          dlg.Free;
+        end;
+      finally
+        origImages.Free;
+        origVideos.Free;
+      end;
+
+      { Project extras dialog: bind -> modify audio -> apply -> restore. }
+      origAudioJson := UTF8String(ProjectExtrasToJsonText(FProject, 'audio'));
+      origMenusJson := UTF8String(ProjectExtrasToJsonText(FProject, 'menus'));
+      origBattlesJson := UTF8String(ProjectExtrasToJsonText(FProject, 'battles'));
+      origMenuCount := FProject.Menus.Count;
+      origBattleCount := FProject.Battles.Count;
+      ext := TProjectExtDialog.Create(nil);
+      try
+        ext.BindProject(FProject, FProjectDir);
+        ext.EdAudioBgm.Text := 'probe/theme.wav';
+        ext.EdAudioClick.Text := 'probe/click.wav';
+        ext.MemoAudioSounds.Lines.Clear;
+        ext.MemoAudioSounds.Lines.Add('probe=probe/sound.wav');
+        ext.BtnApplyClick(nil);
+        if ext.ModalResult <> mrOk then
+          raise Exception.Create('project extras apply not ok');
+        if FProject.Audio.Bgm <> U8Text('probe/theme.wav') then
+          raise Exception.Create('project extras audio bgm not applied');
+        if FProject.Audio.Click <> U8Text('probe/click.wav') then
+          raise Exception.Create('project extras audio click not applied');
+        if (FProject.Audio.Sounds.Count <> 1) or (FProject.Audio.Sounds[0] <> 'probe=probe/sound.wav') then
+          raise Exception.Create('project extras audio sounds not applied');
+        if (FProject.Menus.Count <> origMenuCount) or (FProject.Battles.Count <> origBattleCount) then
+          raise Exception.Create('project extras menus/battles changed on apply');
+      finally
+        ext.Free;
+      end;
+      err := '';
+      ApplyProjectExtrasFromJsonText(FProject, 'audio', origAudioJson, err);
+      if err <> '' then raise Exception.Create('project extras audio restore failed: ' + err);
+      err := '';
+      ApplyProjectExtrasFromJsonText(FProject, 'menus', origMenusJson, err);
+      if err <> '' then raise Exception.Create('project extras menus restore failed: ' + err);
+      err := '';
+      ApplyProjectExtrasFromJsonText(FProject, 'battles', origBattlesJson, err);
+      if err <> '' then raise Exception.Create('project extras battles restore failed: ' + err);
+      if (FProject.Menus.Count <> origMenuCount) or (FProject.Battles.Count <> origBattleCount) then
+        raise Exception.Create('project extras restore count mismatch');
 
       { Script IntelliSense declaration lookup / symbol search / UI jump smoke. }
       sample :=
@@ -5009,6 +5150,16 @@ begin
               raise Exception.Create('save-test utf8 title mismatch');
             if Pos(U8Text('，中文校验'), string(n2.OriginText.Text)) = 0 then
               raise Exception.Create('save-test utf8 memo mismatch');
+            if (n2.Images.Count <> keepNode.Images.Count) or
+               (n2.Videos.Count <> keepNode.Videos.Count) or
+               (n2.Bgm <> keepNode.Bgm) or (n2.Sound <> keepNode.Sound) or
+               (n2.Menu <> keepNode.Menu) or (n2.Battle <> keepNode.Battle) then
+              raise Exception.Create('save-test node rich fields mismatch');
+            if (p2.Audio.Bgm <> FProject.Audio.Bgm) or
+               (p2.Audio.Sounds.Count <> FProject.Audio.Sounds.Count) or
+               (p2.Menus.Count <> origMenuCount) or
+               (p2.Battles.Count <> origBattleCount) then
+              raise Exception.Create('save-test project extras mismatch');
           finally
             p2.Free;
           end;

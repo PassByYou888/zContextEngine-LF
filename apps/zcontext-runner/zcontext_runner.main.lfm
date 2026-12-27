@@ -339,6 +339,128 @@ object MainForm: TMainForm
         end
       end
     end
+      object SubMenuOverlay: TPanel
+        Left = 0
+        Top = 0
+        Width = 440
+        Height = 760
+        Align = alClient
+        BevelOuter = bvNone
+        TabOrder = 3
+        Visible = False
+        object SubMenuHeader: TPanel
+          Left = 0
+          Top = 0
+          Width = 440
+          Height = 56
+          Align = alTop
+          BevelOuter = bvNone
+          TabOrder = 0
+          object LblSubMenuTitle: TLabel
+            Left = 12
+            Top = 6
+            Width = 330
+            Height = 44
+            AutoSize = False
+            Caption = '子菜单'
+            Font.Height = -18
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            Layout = tlCenter
+            ParentFont = False
+          end
+          object BtnSubMenuClose: TButton
+            Left = 350
+            Top = 9
+            Width = 80
+            Height = 38
+            Caption = '关闭'
+            Font.Height = -16
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+            OnClick = BtnSubMenuCloseClick
+          end
+        end
+        object LblSubMenuSubtitle: TLabel
+          Left = 0
+          Top = 56
+          Width = 440
+          Height = 52
+          Align = alTop
+          AutoSize = False
+          Caption = ''
+          Font.Height = -15
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          WordWrap = True
+        end
+        object ScrollSubMenu: TScrollBox
+          Left = 0
+          Top = 108
+          Width = 440
+          Height = 652
+          Align = alClient
+          BorderStyle = bsNone
+          TabOrder = 0
+        end
+      end
+      object BattleOverlay: TPanel
+        Left = 0
+        Top = 0
+        Width = 440
+        Height = 760
+        Align = alClient
+        BevelOuter = bvNone
+        TabOrder = 4
+        Visible = False
+        object BattleHeader: TPanel
+          Left = 0
+          Top = 0
+          Width = 440
+          Height = 56
+          Align = alTop
+          BevelOuter = bvNone
+          TabOrder = 0
+          object LblBattleTitle: TLabel
+            Left = 12
+            Top = 6
+            Width = 330
+            Height = 44
+            AutoSize = False
+            Caption = '战斗'
+            Font.Height = -18
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            Layout = tlCenter
+            ParentFont = False
+          end
+          object BtnBattleClose: TButton
+            Left = 350
+            Top = 9
+            Width = 80
+            Height = 38
+            Caption = '离场'
+            Font.Height = -16
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+            Visible = False
+            OnClick = BtnBattleCloseClick
+          end
+        end
+        object ScrollBattle: TScrollBox
+          Left = 0
+          Top = 56
+          Width = 440
+          Height = 704
+          Align = alClient
+          BorderStyle = bsNone
+          TabOrder = 0
+        end
+      end
     object PageMenu: TPanel
       Left = 0
       Top = 0

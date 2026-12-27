@@ -46,6 +46,9 @@ type
     DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify) of object;
   TPostObjectImageInfo = procedure(Sender: TContextInterfaceDataEngine; Obj: TCore_Object; TopText, ImageFileName, BottomText: SystemString;
     DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify) of object;
+  TPostVideoInfo = procedure(Sender: TContextInterfaceDataEngine; TopText, VideoFileName, BottomText: SystemString;
+    DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify) of object;
+  TContextExtCommand = procedure(Sender: TContextInterfaceDataEngine; const Cmd, Arg: SystemString) of object;
 
   TContextInterfaceNotify = procedure(Sender: TContextInterfaceDataEngine) of object;
 
@@ -94,6 +97,8 @@ type
     FOnPostObjectHighlightText: TPostObjectHighlightTextInfo;
     FOnPostImage: TPostImageInfo;
     FOnPostObjectImage: TPostObjectImageInfo;
+    FOnPostVideo: TPostVideoInfo;
+    FOnExtCommand: TContextExtCommand;
     FOnClearHighlightText: TContextInterfaceNotify;
     FOnClearImage: TContextInterfaceNotify;
 
@@ -185,6 +190,14 @@ type
     procedure PostObjectHighlightText(Obj: TCore_Object; LeftTextinfo, ClickText, RightTextInfo: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
     procedure PostImage(TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
     procedure PostObjectImage(Obj: TCore_Object; TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+    procedure PostVideo(TopText, VideoFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+    procedure ExtCommand(const Cmd, Arg: SystemString);
+    procedure PlaySound(const Name: SystemString);
+    procedure PlayMusic(const Name: SystemString);
+    procedure StopMusic;
+    procedure OpenMenu(const MenuID: SystemString);
+    procedure CloseMenu;
+    procedure StartBattle(const BattleID: SystemString);
     procedure ClearHighlightText;
     procedure ClearImage;
     procedure ClearHighlightTextAndImage;
@@ -230,6 +243,8 @@ type
     property OnPostObjectHighlightText: TPostObjectHighlightTextInfo read FOnPostObjectHighlightText write FOnPostObjectHighlightText;
     property OnPostImage: TPostImageInfo read FOnPostImage write FOnPostImage;
     property OnPostObjectImage: TPostObjectImageInfo read FOnPostObjectImage write FOnPostObjectImage;
+    property OnPostVideo: TPostVideoInfo read FOnPostVideo write FOnPostVideo;
+    property OnExtCommand: TContextExtCommand read FOnExtCommand write FOnExtCommand;
     property OnClearHighlightText: TContextInterfaceNotify read FOnClearHighlightText write FOnClearHighlightText;
     property OnClearImage: TContextInterfaceNotify read FOnClearImage write FOnClearImage;
 
@@ -572,6 +587,8 @@ begin
   FOnPostObjectHighlightText := nil;
   FOnPostImage := nil;
   FOnPostObjectImage := nil;
+  FOnPostVideo := nil;
+  FOnExtCommand := nil;
   FOnClearHighlightText := nil;
   FOnClearImage := nil;
   FOnUpdate := nil;
@@ -1198,6 +1215,48 @@ procedure TContextInterfaceDataEngine.PostObjectImage(Obj: TCore_Object; TopText
 begin
   if Assigned(FOnPostObjectImage) then
       FOnPostObjectImage(Self, Obj, TopText, ImageFileName, BottomText, DynamicLine, UserData, ClickNotify);
+end;
+
+procedure TContextInterfaceDataEngine.PostVideo(TopText, VideoFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+begin
+  if Assigned(FOnPostVideo) then
+      FOnPostVideo(Self, TopText, VideoFileName, BottomText, DynamicLine, UserData, ClickNotify);
+end;
+
+procedure TContextInterfaceDataEngine.ExtCommand(const Cmd, Arg: SystemString);
+begin
+  if Assigned(FOnExtCommand) then
+    FOnExtCommand(Self, Cmd, Arg);
+end;
+
+procedure TContextInterfaceDataEngine.PlaySound(const Name: SystemString);
+begin
+  ExtCommand('sound', Name);
+end;
+
+procedure TContextInterfaceDataEngine.PlayMusic(const Name: SystemString);
+begin
+  ExtCommand('bgm', Name);
+end;
+
+procedure TContextInterfaceDataEngine.StopMusic;
+begin
+  ExtCommand('bgm', '');
+end;
+
+procedure TContextInterfaceDataEngine.OpenMenu(const MenuID: SystemString);
+begin
+  ExtCommand('menu', MenuID);
+end;
+
+procedure TContextInterfaceDataEngine.CloseMenu;
+begin
+  ExtCommand('menu', '');
+end;
+
+procedure TContextInterfaceDataEngine.StartBattle(const BattleID: SystemString);
+begin
+  ExtCommand('battle', BattleID);
 end;
 
 procedure TContextInterfaceDataEngine.ClearHighlightText;

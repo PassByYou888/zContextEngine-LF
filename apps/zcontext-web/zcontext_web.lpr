@@ -1,0 +1,957 @@
+program zcontext_web;
+
+{ Mobile Web front-end for zContextEngine.
+
+  The game logic is still 100% Pascal: this server embeds the same
+  TContextRunnerSession used by the LCL runner, CLI and MCP tools, and only
+  adds a tiny HTTP/JSON layer plus static mobile pages served from
+  apps/zcontext-web/web. }
+
+{$mode delphi}{$H+}
+{$CODEPAGE UTF8}
+
+uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
+  SysUtils, Classes, SyncObjs, fpjson, jsonparser, httpdefs, fphttpserver,
+  Z.ContextRunner.Session, Z.ContextRunner.Combat;
+
+const
+  DefaultPort = 8090;
+  DefaultBind = '0.0.0.0';
+  DefaultGame = 'games\a-dark-room';
+
+type
+  TWebHandler = class
+  public
+    procedure OnRequest(Sender: TObject;
+      var ARequest: TFPHTTPConnectionRequest;
+      var AResponse: TFPHTTPConnectionResponse);
+  end;
+
+var
+  FSession: TContextRunnerSession = nil;
+  FSourcePath: string = '';
+  FRepoRoot: string = '';
+  FWebDir: string = '';
+  FSaveRoot: string = '';
+  FPort: Integer = DefaultPort;
+  FBind: string = DefaultBind;
+  FRevision: Integer = 1;
+  FLastTickTime: TDateTime = 0;
+  FLock: TCriticalSection = nil;
+
+function U8(const s: string): UTF8String;
+begin
+  SetLength(Result, Length(s));
+  if Length(s) > 0 then
+    Move(s[1], Result[1], Length(s));
+end;
+
+function S8(const s: string): TJSONString;
+begin
+  Result := TJSONString.Create(U8(s));
+end;
+
+function ReadFileText(const AFile: string): string;
+var
+  fs: TFileStream;
+begin
+  Result := '';
+  if not FileExists(AFile) then Exit;
+  try
+    fs := TFileStream.Create(AFile, fmOpenRead or fmShareDenyWrite);
+    try
+      SetLength(Result, fs.Size);
+      if fs.Size > 0 then
+        fs.ReadBuffer(Result[1], fs.Size);
+    finally
+      fs.Free;
+    end;
+  except
+    Result := '';
+  end;
+end;
+
+function ExcludedDir(const APath: string): string;
+begin
+  Result := ExcludeTrailingPathDelimiter(APath);
+end;
+
+function DetectRepoRoot: string;
+var
+  exeDir, cand: string;
+  i: Integer;
+  candidates: array[0..3] of string;
+begin
+  exeDir := ExtractFilePath(ParamStr(0));
+  candidates[0] := ExcludedDir(ExtractFileDir(ExcludedDir(exeDir)));
+  candidates[1] := GetCurrentDir;
+  candidates[2] := ExcludedDir(ExtractFileDir(ExcludedDir(exeDir))) + '\..';
+  candidates[3] := ExeDir;
+  for i := 0 to High(candidates) do
+  begin
+    cand := ExcludedDir(ExpandFileName(candidates[i]));
+    if FileExists(cand + '\apps\zcontext-web\web\index.html') or
+       FileExists(cand + '\games\a-dark-room\project.json') then
+      Exit(cand);
+  end;
+  Result := ExcludedDir(ExtractFileDir(ExcludedDir(exeDir)));
+end;
+
+function ResolvePath(const ARoot, APath: string): string;
+begin
+  if APath = '' then Exit('');
+  if (Length(APath) >= 2) and (APath[2] = ':') then
+    Result := ExpandFileName(APath)
+  else if (Length(APath) >= 2) and (APath[1] = '\') and (APath[2] = '\') then
+    Result := ExpandFileName(APath)
+  else
+    Result := ExpandFileName(ARoot + '\' + APath);
+end;
+
+procedure ResetClock;
+begin
+  FLastTickTime := Now;
+end;
+
+procedure AdvanceClock;
+var
+  dt: Double;
+begin
+  if FSession = nil then Exit;
+  dt := (Now - FLastTickTime) * 86400.0;
+  FLastTickTime := Now;
+  if dt <= 0 then Exit;
+  { Cap catch-up after a screen-off / network pause so a returning player does
+    not lose the whole fire in one poll. Steady 1s polling still runs in real time. }
+  if dt > 2.0 then dt := 2.0;
+  if FSession.Loaded then FSession.Progress(dt);
+end;
+
+function FeedStyleName(AStyle: TContextFeedStyle): UTF8String;
+begin
+  case AStyle of
+    cfsNormal: Result := 'normal';
+    cfsScene: Result := 'scene';
+    cfsHeader: Result := 'header';
+    cfsFooter: Result := 'footer';
+    cfsSystem: Result := 'system';
+    cfsNumberInfo: Result := 'numberInfo';
+  else
+    Result := 'normal';
+  end;
+end;
+
+function BuildBattleSideObj(S: TCombatSideState): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('name', S8(S.Name));
+  Result.Add('title', S8(S.Title));
+  Result.Add('icon', S8(S.Icon));
+  Result.Add('hp', S.Hp);
+  Result.Add('maxHp', S.MaxHp);
+  Result.Add('qi', S.Qi);
+  Result.Add('maxQi', S.MaxQi);
+  Result.Add('atk', S.Atk);
+  Result.Add('def', S.Def);
+  Result.Add('speed', S.Speed);
+  Result.Add('crit', S.Crit);
+  Result.Add('guard', S.Guard);
+  Result.Add('stunned', S.Stunned);
+  Result.Add('status', S8(S.Status));
+  Result.Add('intent', S8(S.Intent));
+  Result.Add('intentText', S8(S.IntentText));
+  Result.Add('intentDetail', S8(S.IntentDetail));
+  Result.Add('hpPercent', S.HpPercent);
+end;
+
+function BuildBattleObj(E: TCombatEngine): TJSONObject;
+var
+  arr: TJSONArray;
+  o: TJSONObject;
+  i: Integer;
+  a: TCombatActionInfo;
+  le: TCombatLogEntry;
+begin
+  Result := TJSONObject.Create;
+  if E = nil then Exit;
+  Result.Add('id', S8(E.ID));
+  Result.Add('title', S8(E.Title));
+  Result.Add('mode', S8(E.ModeKey));
+  Result.Add('modeName', S8(E.ModeName));
+  Result.Add('description', S8(E.Description));
+  Result.Add('intro', S8(E.Intro));
+  Result.Add('round', E.Round);
+  Result.Add('maxRounds', E.MaxRounds);
+  Result.Add('phase', S8(E.PhaseText));
+  Result.Add('finished', E.Finished);
+  Result.Add('outcome', Ord(E.Outcome));
+  Result.Add('outcomeText', S8(E.OutcomeText));
+  Result.Add('player', BuildBattleSideObj(E.Player));
+  Result.Add('enemy', BuildBattleSideObj(E.Enemy));
+  arr := TJSONArray.Create;
+  for i := 0 to E.ActionCount - 1 do
+  begin
+    a := E.ActionAt(i);
+    if a = nil then Continue;
+    o := TJSONObject.Create;
+    o.Add('id', S8(a.ID));
+    o.Add('text', S8(a.Text));
+    o.Add('detail', S8(a.Detail));
+    o.Add('enabled', a.Enabled);
+    o.Add('sound', S8(a.Sound));
+    arr.Add(o);
+  end;
+  Result.Add('actions', arr);
+  arr := TJSONArray.Create;
+  for i := 0 to E.LogCount - 1 do
+  begin
+    le := E.LogAt(i);
+    if le = nil then Continue;
+    o := TJSONObject.Create;
+    o.Add('round', le.Round);
+    o.Add('kind', S8(le.Kind));
+    o.Add('text', S8(le.Text));
+    arr.Add(o);
+  end;
+  Result.Add('log', arr);
+end;
+
+function BuildMenuObj: TJSONObject;
+var
+  arr: TJSONArray;
+  o: TJSONObject;
+  i: Integer;
+begin
+  Result := nil;
+  if (FSession = nil) or (not FSession.MenuActive) then Exit;
+  Result := TJSONObject.Create;
+  Result.Add('id', S8(FSession.MenuID));
+  Result.Add('title', S8(FSession.MenuTitle));
+  Result.Add('subtitle', S8(FSession.MenuSubtitle));
+  arr := TJSONArray.Create;
+  for i := 0 to FSession.MenuItemCount - 1 do
+  begin
+    o := TJSONObject.Create;
+    o.Add('index', i);
+    o.Add('id', S8(FSession.MenuItemID(i)));
+    o.Add('text', S8(FSession.MenuItemText(i)));
+    o.Add('detail', S8(FSession.MenuItemDetail(i)));
+    o.Add('icon', S8(FSession.MenuItemIcon(i)));
+    o.Add('action', S8(FSession.MenuItemAction(i)));
+    o.Add('sound', S8(FSession.MenuItemSound(i)));
+    o.Add('disabled', FSession.MenuItemDisabled(i));
+    arr.Add(o);
+  end;
+  Result.Add('items', arr);
+end;
+
+function BuildAudioObj: TJSONObject;
+var
+  arr: TJSONArray;
+  o: TJSONObject;
+  i: Integer;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('seq', FSession.AudioSeq);
+  Result.Add('bgm', S8(FSession.CurrentBgm));
+  arr := TJSONArray.Create;
+  if FSession <> nil then
+    for i := 0 to FSession.AudioCueCount - 1 do
+    begin
+      o := TJSONObject.Create;
+      o.Add('seq', FSession.AudioCueSeq(i));
+      o.Add('kind', S8(FSession.AudioCueKind(i)));
+      o.Add('file', S8(FSession.AudioCueFile(i)));
+      arr.Add(o);
+    end;
+  Result.Add('cues', arr);
+end;
+
+function BuildStateObj: TJSONObject;
+var
+  arr: TJSONArray;
+  i: Integer;
+  o: TJSONObject;
+  it: TContextFeedItem;
+  topTask: string;
+  mo, bo: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('rev', FRevision);
+  if FSession = nil then
+  begin
+    Result.Add('loaded', False);
+    Exit;
+  end;
+
+  Result.Add('loaded', FSession.Loaded);
+  Result.Add('title', S8(FSession.Title));
+  Result.Add('author', S8(FSession.ModuleAuthor));
+  Result.Add('web', S8(FSession.ModuleWeb));
+  Result.Add('welcome', S8(FSession.ModuleWelcome));
+  Result.Add('header', S8(FSession.HeaderText));
+  Result.Add('currentTask', S8(FSession.CurrentTaskText));
+  topTask := Trim(FSession.CurrentTaskText);
+  if topTask = '' then topTask := Trim(FSession.HeaderText);
+  if topTask = '' then topTask := U8('暂无任务');
+  Result.Add('topTask', S8(topTask));
+  Result.Add('scene', S8(FSession.SceneText));
+  Result.Add('hasScripts', FSession.HasScripts);
+  Result.Add('calls', FSession.ExecutedCalls);
+  Result.Add('canSave', FSession.CanSave);
+  Result.Add('lastError', S8(FSession.LastError));
+
+  arr := TJSONArray.Create;
+  for i := 0 to FSession.ChoiceCount - 1 do
+  begin
+    o := TJSONObject.Create;
+    o.Add('index', i);
+    o.Add('text', S8(FSession.ChoiceText(i)));
+    o.Add('detail', S8(FSession.ChoiceDetail(i)));
+    o.Add('visible', FSession.ChoiceVisible(i));
+    o.Add('back', FSession.ChoiceIsPopupBack(i));
+    arr.Add(o);
+  end;
+  Result.Add('choices', arr);
+
+  arr := TJSONArray.Create;
+  for i := 0 to FSession.OpenNumberCount - 1 do
+  begin
+    o := TJSONObject.Create;
+    o.Add('index', i);
+    o.Add('group', S8(FSession.OpenNumberGroup(i)));
+    o.Add('name', S8(FSession.OpenNumberName(i)));
+    o.Add('value', S8(FSession.OpenNumberValue(i)));
+    o.Add('desc', S8(FSession.OpenNumberDesc(i)));
+    o.Add('clickable', FSession.OpenNumberClickable(i));
+    arr.Add(o);
+  end;
+  Result.Add('openNumbers', arr);
+
+  arr := TJSONArray.Create;
+  for i := 0 to FSession.TaskCount - 1 do
+  begin
+    o := TJSONObject.Create;
+    o.Add('text', S8(FSession.TaskText(i)));
+    o.Add('detail', S8(FSession.TaskDetail(i)));
+    arr.Add(o);
+  end;
+  Result.Add('tasks', arr);
+
+  arr := TJSONArray.Create;
+  for i := 0 to FSession.FeedCount - 1 do
+  begin
+    it := FSession.FeedItem(i);
+    if it = nil then Continue;
+    o := TJSONObject.Create;
+    o.Add('index', i);
+    o.Add('kind', S8(FSession.FeedKindName(i)));
+    o.Add('style', TJSONString.Create(FeedStyleName(it.Style)));
+    o.Add('title', S8(FSession.FeedTitle(i)));
+    o.Add('body', S8(FSession.FeedBody(i)));
+    o.Add('text', S8(it.Text));
+    o.Add('left', S8(it.LeftText));
+    o.Add('clickText', S8(it.ClickText));
+    o.Add('right', S8(it.RightText));
+    o.Add('top', S8(it.TopText));
+    o.Add('bottom', S8(it.BottomText));
+    o.Add('image', S8(it.ImageFile));
+    o.Add('video', S8(it.VideoFile));
+    o.Add('progress', FSession.FeedProgress(i));
+    o.Add('click', FSession.FeedHasClick(i));
+    o.Add('dynamic', it.Dynamic);
+    arr.Add(o);
+  end;
+  Result.Add('feed', arr);
+
+  arr := TJSONArray.Create;
+  for i := 1 to ContextRunnerSlotCount do
+  begin
+    o := TJSONObject.Create;
+    o.Add('slot', i);
+    o.Add('exists', FSession.SlotExists(i));
+    o.Add('info', S8(FSession.SlotInfo(i)));
+    arr.Add(o);
+  end;
+  Result.Add('slots', arr);
+
+  Result.Add('audio', BuildAudioObj);
+  mo := BuildMenuObj;
+  if mo <> nil then
+    Result.Add('menu', mo)
+  else
+    Result.Add('menu', TJSONNull.Create);
+  bo := nil;
+  if FSession.Battle <> nil then
+    bo := BuildBattleObj(FSession.Battle);
+  if bo <> nil then
+    Result.Add('battle', bo)
+  else
+    Result.Add('battle', TJSONNull.Create);
+end;
+
+function StateJson: UTF8String;
+var
+  o: TJSONObject;
+begin
+  o := BuildStateObj;
+  try
+    o.Add('ok', True);
+    Result := UTF8String(o.AsJSON);
+  finally
+    o.Free;
+  end;
+end;
+
+function ErrorJson(const AError: string): UTF8String;
+var
+  o: TJSONObject;
+begin
+  o := TJSONObject.Create;
+  try
+    o.Add('ok', False);
+    o.Add('error', S8(AError));
+    Result := UTF8String(o.AsJSON);
+  finally
+    o.Free;
+  end;
+end;
+
+function MessageJson(const AMessage: string; AOk: Boolean = True): UTF8String;
+var
+  o: TJSONObject;
+begin
+  o := BuildStateObj;
+  try
+    o.Add('ok', AOk);
+    if AMessage <> '' then
+      o.Add('message', S8(AMessage));
+    Result := UTF8String(o.AsJSON);
+  finally
+    o.Free;
+  end;
+end;
+
+procedure SendText(var AResponse: TFPHTTPConnectionResponse; ACode: Integer;
+  const AContentType, ABody: string);
+begin
+  AResponse.Code := ACode;
+  AResponse.ContentType := AContentType;
+  AResponse.CacheControl := 'no-store';
+  AResponse.Content := RawByteString(ABody);
+end;
+
+procedure SendJson(var AResponse: TFPHTTPConnectionResponse; const AJson: UTF8String);
+begin
+  SendText(AResponse, 200, 'application/json; charset=utf-8', string(AJson));
+end;
+
+procedure ServeIndex(var AResponse: TFPHTTPConnectionResponse);
+var
+  html: string;
+begin
+  html := ReadFileText(FWebDir + '\index.html');
+  if html = '' then
+  begin
+    SendText(AResponse, 404, 'text/plain; charset=utf-8', 'index.html not found');
+    Exit;
+  end;
+  SendText(AResponse, 200, 'text/html; charset=utf-8', html);
+end;
+
+function ParseBodyObj(var ARequest: TFPHTTPConnectionRequest): TJSONObject;
+var
+  body: string;
+  d: TJSONData;
+begin
+  Result := nil;
+  body := string(ARequest.Content);
+  if Trim(body) = '' then Exit;
+  try
+    d := GetJSON(body);
+    if d = nil then Exit;
+    if d.JSONType = jtObject then
+      Result := TJSONObject(d)
+    else
+      d.Free;
+  except
+    Result := nil;
+  end;
+end;
+
+function BodyStr(O: TJSONObject; const Name, Def: string): string;
+var
+  d: TJSONData;
+begin
+  Result := Def;
+  if O = nil then Exit;
+  d := O.Find(Name);
+  if (d <> nil) and (d.JSONType = jtString) then
+    Result := string(UTF8String(d.AsString));
+end;
+
+function BodyInt(O: TJSONObject; const Name: string; Def: Integer): Integer;
+var
+  d: TJSONData;
+begin
+  Result := Def;
+  if O = nil then Exit;
+  d := O.Find(Name);
+  if d = nil then Exit;
+  if d.JSONType = jtNumber then
+    Result := d.AsInteger;
+end;
+
+function MimeForFile(const AFile: string): string;
+var
+  ext: string;
+begin
+  ext := LowerCase(ExtractFileExt(AFile));
+  if (ext = '.png') then Result := 'image/png'
+  else if (ext = '.jpg') or (ext = '.jpeg') then Result := 'image/jpeg'
+  else if ext = '.gif' then Result := 'image/gif'
+  else if ext = '.webp' then Result := 'image/webp'
+  else if ext = '.svg' then Result := 'image/svg+xml'
+  else if ext = '.mp3' then Result := 'audio/mpeg'
+  else if ext = '.wav' then Result := 'audio/wav'
+  else if ext = '.ogg' then Result := 'audio/ogg'
+  else if ext = '.mp4' then Result := 'video/mp4'
+  else if ext = '.webm' then Result := 'video/webm'
+  else if ext = '.json' then Result := 'application/json; charset=utf-8'
+  else if ext = '.html' then Result := 'text/html; charset=utf-8'
+  else Result := 'application/octet-stream';
+end;
+
+procedure ServeResource(var AResponse: TFPHTTPConnectionResponse; const ARel: string);
+var
+  resRoot, full, rel: string;
+  fs: TFileStream;
+  p: Integer;
+begin
+  rel := ARel;
+  p := Pos('?', rel);
+  if p > 0 then rel := Copy(rel, 1, p - 1);
+  rel := StringReplace(rel, '/', '\', [rfReplaceAll]);
+  rel := StringReplace(rel, '%20', ' ', [rfReplaceAll]);
+  while (Length(rel) > 0) and (rel[1] = '\') do
+    Delete(rel, 1, 1);
+  if (rel = '') or (Pos('..', rel) > 0) then
+  begin
+    SendText(AResponse, 404, 'text/plain; charset=utf-8', 'resource not found');
+    Exit;
+  end;
+  resRoot := '';
+  if FSession <> nil then resRoot := FSession.ProjectDir;
+  if resRoot = '' then
+  begin
+    if DirectoryExists(FSourcePath) then
+      resRoot := ExcludeTrailingPathDelimiter(FSourcePath)
+    else
+      resRoot := ExcludeTrailingPathDelimiter(ExtractFileDir(FSourcePath));
+  end;
+  resRoot := ExcludeTrailingPathDelimiter(ExpandFileName(resRoot + '\resources'));
+  full := ExpandFileName(resRoot + '\' + rel);
+  if (LowerCase(Copy(full, 1, Length(resRoot))) <> LowerCase(resRoot)) or (not FileExists(full)) then
+  begin
+    SendText(AResponse, 404, 'text/plain; charset=utf-8', 'resource not found');
+    Exit;
+  end;
+  fs := nil;
+  try
+    fs := TFileStream.Create(full, fmOpenRead or fmShareDenyWrite);
+    AResponse.Code := 200;
+    AResponse.ContentType := MimeForFile(full);
+    AResponse.CacheControl := 'public, max-age=3600';
+    AResponse.ContentLength := fs.Size;
+    AResponse.ContentStream := fs;
+    AResponse.FreeContentStream := True;
+  except
+    on E: Exception do
+    begin
+      if AResponse.ContentStream = nil then fs.Free;
+      SendText(AResponse, 500, 'text/plain; charset=utf-8', 'resource error');
+    end;
+  end;
+end;
+
+procedure HandleRequestLocked(Sender: TObject;
+  var ARequest: TFPHTTPConnectionRequest;
+  var AResponse: TFPHTTPConnectionResponse);
+var
+  path, rawPath, method, kind, msg: string;
+  q: Integer;
+  body: TJSONObject;
+  idx, slot, n: Integer;
+  ok: Boolean;
+begin
+  try
+    rawPath := ARequest.URI;
+    q := Pos('?', rawPath);
+    if q > 0 then rawPath := Copy(rawPath, 1, q - 1);
+    path := LowerCase(rawPath);
+    if path = '' then path := '/';
+    method := UpperCase(ARequest.Method);
+
+    if (method = 'GET') and (Copy(path, 1, 5) = '/res/') then
+    begin
+      ServeResource(AResponse, Copy(rawPath, 6, MaxInt));
+      Exit;
+    end;
+
+    if (method = 'GET') and ((path = '/') or (path = '/index.html')) then
+    begin
+      ServeIndex(AResponse);
+      Exit;
+    end;
+
+    if path = '/favicon.ico' then
+    begin
+      AResponse.Code := 204;
+      AResponse.Content := '';
+      Exit;
+    end;
+
+    if path = '/health' then
+    begin
+      SendJson(AResponse, UTF8String('{"ok":true,"app":"zcontext-web"}'));
+      Exit;
+    end;
+
+    if (method = 'GET') and (path = '/api/state') then
+    begin
+      if ARequest.QueryFields.Values['paused'] <> '1' then
+        AdvanceClock
+      else
+        FLastTickTime := Now;
+      SendJson(AResponse, StateJson);
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/click') then
+    begin
+      AdvanceClock;
+      body := ParseBodyObj(ARequest);
+      try
+        kind := LowerCase(BodyStr(body, 'type', 'choice'));
+        idx := BodyInt(body, 'index', 0);
+        ok := False;
+        if FSession <> nil then
+        begin
+          if kind = 'choice' then
+            ok := FSession.ClickChoice(idx)
+          else if kind = 'feed' then
+            ok := FSession.ClickFeed(idx)
+          else if kind = 'number' then
+            ok := FSession.NumberClick(idx)
+          else if kind = 'opennumber' then
+            ok := FSession.ClickOpenNumber(idx)
+          else if kind = 'tasktoggle' then
+            ok := FSession.ToggleCurrentTaskCard;
+        end;
+        if ok then
+        begin
+          Inc(FRevision);
+          SendJson(AResponse, MessageJson(''));
+        end
+        else
+        begin
+          msg := '';
+          if FSession <> nil then msg := FSession.LastError;
+          if msg = '' then msg := U8('操作未执行');
+          SendJson(AResponse, MessageJson(msg, False));
+        end;
+      finally
+        body.Free;
+      end;
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/menu') then
+    begin
+      AdvanceClock;
+      body := ParseBodyObj(ARequest);
+      try
+        idx := BodyInt(body, 'index', -1);
+        ok := False;
+        if FSession <> nil then
+        begin
+          if BodyStr(body, 'action', '') = 'close' then
+          begin
+            FSession.CloseMenuByID;
+            ok := True;
+          end
+          else
+            ok := FSession.ClickMenu(idx);
+        end;
+        if ok then
+        begin
+          Inc(FRevision);
+          SendJson(AResponse, MessageJson(''));
+        end
+        else
+        begin
+          msg := '';
+          if FSession <> nil then msg := FSession.LastError;
+          if msg = '' then msg := U8('菜单操作未执行');
+          SendJson(AResponse, MessageJson(msg, False));
+        end;
+      finally
+        body.Free;
+      end;
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/battle') then
+    begin
+      body := ParseBodyObj(ARequest);
+      try
+        kind := BodyStr(body, 'action', '');
+        ok := False;
+        if FSession <> nil then
+          ok := FSession.BattleAction(kind);
+        if ok then
+        begin
+          Inc(FRevision);
+          SendJson(AResponse, MessageJson(''));
+        end
+        else
+        begin
+          msg := '';
+          if FSession <> nil then msg := FSession.LastError;
+          if msg = '' then msg := U8('战斗动作未执行');
+          SendJson(AResponse, MessageJson(msg, False));
+        end;
+      finally
+        body.Free;
+      end;
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/restart') then
+    begin
+      ok := (FSession <> nil) and FSession.LoadPath(FSourcePath);
+      ResetClock;
+      if ok then
+      begin
+        Inc(FRevision);
+        SendJson(AResponse, MessageJson(U8('已重新开始')));
+      end
+      else
+      begin
+        msg := '';
+        if FSession <> nil then msg := FSession.LastError;
+        if msg = '' then msg := U8('重新开始失败');
+        SendJson(AResponse, MessageJson(msg, False));
+      end;
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/clear') then
+    begin
+      if FSession <> nil then FSession.ClearScreen;
+      Inc(FRevision);
+      SendJson(AResponse, MessageJson(''));
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/showtasks') then
+    begin
+      n := 0;
+      if FSession <> nil then n := FSession.ShowAllDisplayTasks;
+      Inc(FRevision);
+      SendJson(AResponse, MessageJson(U8('已展开所有任务')));
+      Exit;
+    end;
+
+    if (method = 'POST') and ((path = '/api/save') or (path = '/api/load')) then
+    begin
+      body := ParseBodyObj(ARequest);
+      try
+        slot := BodyInt(body, 'slot', 1);
+        ok := False;
+        if FSession <> nil then
+        begin
+          if path = '/api/save' then
+            ok := FSession.SaveSlot(slot)
+          else
+            ok := FSession.LoadSlot(slot);
+        end;
+        ResetClock;
+        if ok then
+        begin
+          Inc(FRevision);
+          if path = '/api/save' then
+            msg := U8('进度已保存')
+          else
+            msg := U8('进度已读取');
+          SendJson(AResponse, MessageJson(msg));
+        end
+        else
+        begin
+          msg := '';
+          if FSession <> nil then msg := FSession.LastError;
+          if msg = '' then
+          begin
+            if path = '/api/save' then msg := U8('保存失败') else msg := U8('读取失败');
+          end;
+          SendJson(AResponse, MessageJson(msg, False));
+        end;
+      finally
+        body.Free;
+      end;
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/new') then
+    begin
+      body := ParseBodyObj(ARequest);
+      try
+        kind := BodyStr(body, 'path', '');
+        if kind = '' then kind := DefaultGame;
+        msg := ResolvePath(FRepoRoot, kind);
+        ok := (FSession <> nil) and FSession.LoadPath(msg);
+        ResetClock;
+        if ok then
+        begin
+          FSourcePath := msg;
+          Inc(FRevision);
+          SendJson(AResponse, MessageJson(U8('已载入工程')));
+        end
+        else
+        begin
+          msg := '';
+          if FSession <> nil then msg := FSession.LastError;
+          if msg = '' then msg := U8('载入失败');
+          SendJson(AResponse, MessageJson(msg, False));
+        end;
+      finally
+        body.Free;
+      end;
+      Exit;
+    end;
+
+    SendJson(AResponse, ErrorJson(U8('未知接口')));
+  except
+    on E: Exception do
+    begin
+      SendJson(AResponse, ErrorJson(string(UTF8String(E.Message))));
+    end;
+  end;
+end;
+
+procedure TWebHandler.OnRequest(Sender: TObject;
+  var ARequest: TFPHTTPConnectionRequest;
+  var AResponse: TFPHTTPConnectionResponse);
+begin
+  FLock.Enter;
+  try
+    HandleRequestLocked(Sender, ARequest, AResponse);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure PrintUsage;
+begin
+  WriteLn('zcontext-web - Pascal mobile Web runner for zContextEngine');
+  WriteLn('Usage: zcontext_web.exe [--port=8090] [--bind=0.0.0.0] [--game=games\a-dark-room] [--web-dir=...]');
+end;
+
+procedure ParseArgs;
+var
+  i: Integer;
+  a: string;
+begin
+  FRepoRoot := DetectRepoRoot;
+  FWebDir := FRepoRoot + '\apps\zcontext-web\web';
+  FSourcePath := FRepoRoot + '\' + DefaultGame;
+  for i := 1 to ParamCount do
+  begin
+    a := ParamStr(i);
+    if (a = '--help') or (a = '-h') or (a = '/?') then
+    begin
+      PrintUsage;
+      Halt(0);
+    end
+    else if Copy(a, 1, 7) = '--port=' then
+    begin
+      FPort := StrToIntDef(Copy(a, 8, MaxInt), DefaultPort);
+      if (FPort <= 0) or (FPort > 65535) then FPort := DefaultPort;
+    end
+    else if Copy(a, 1, 7) = '--bind=' then
+      FBind := Copy(a, 8, MaxInt)
+    else if Copy(a, 1, 7) = '--game=' then
+      FSourcePath := ResolvePath(FRepoRoot, Copy(a, 8, MaxInt))
+    else if Copy(a, 1, 10) = '--web-dir=' then
+      FWebDir := ResolvePath(FRepoRoot, Copy(a, 11, MaxInt))
+    else if Copy(a, 1, 11) = '--save-dir=' then
+      FSaveRoot := ResolvePath(FRepoRoot, Copy(a, 12, MaxInt));
+  end;
+end;
+
+var
+  Srv: TFPHTTPServer;
+  Handler: TWebHandler;
+begin
+  ParseArgs;
+  if not FileExists(FWebDir + '\index.html') then
+  begin
+    WriteLn('ERROR: index.html not found in ', FWebDir);
+    Halt(2);
+  end;
+  if not FileExists(FSourcePath) and not DirectoryExists(FSourcePath) then
+  begin
+    WriteLn('ERROR: game path not found: ', FSourcePath);
+    Halt(3);
+  end;
+
+  FSession := TContextRunnerSession.Create;
+  if FSaveRoot = '' then
+  begin
+    FSaveRoot := GetEnvironmentVariable('LOCALAPPDATA');
+    if FSaveRoot <> '' then
+      FSaveRoot := IncludeTrailingPathDelimiter(FSaveRoot) + 'ZContextRunner\saves-web'
+    else
+      FSaveRoot := FRepoRoot + '\apps\zcontext-web\saves';
+  end;
+  FSession.SaveRootDir := FSaveRoot;
+  if not FSession.LoadPath(FSourcePath) then
+  begin
+    WriteLn('ERROR: game load failed: ', FSession.LastError);
+    FSession.Free;
+    Halt(4);
+  end;
+  ResetClock;
+
+  FLock := TCriticalSection.Create;
+  Handler := TWebHandler.Create;
+  Srv := TFPHTTPServer.Create(nil);
+  try
+    Srv.Port := FPort;
+    Srv.QueueSize := 32;
+    Srv.Threaded := True;
+    Srv.OnRequest := Handler.OnRequest;
+    try
+      Srv.Active := True;
+    except
+      on E: Exception do
+      begin
+        WriteLn('ERROR: cannot listen on ', FBind, ':', FPort, ': ', E.Message);
+        Halt(5);
+      end;
+    end;
+    WriteLn('zcontext-web listening on http://', FBind, ':', FPort, '/');
+    WriteLn('game: ', FSourcePath);
+    WriteLn('web : ', FWebDir);
+    WriteLn('Press Ctrl+C to stop.');
+    while True do
+      Sleep(500);
+  finally
+    Srv.Active := False;
+    Srv.Free;
+    Handler.Free;
+    if FSession <> nil then FSession.Free;
+    FLock.Free;
+  end;
+end.

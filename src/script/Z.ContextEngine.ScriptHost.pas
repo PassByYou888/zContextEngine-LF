@@ -276,6 +276,13 @@ type
     function Eng_PostObjectHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_PostImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_PostObjectImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_PostVideo(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_PlaySound(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_PlayMusic(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_StopMusic(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_OpenMenu(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_CloseMenu(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_StartBattle(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_ClearHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_ClearImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_ClearHighlightTextAndImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
@@ -1542,6 +1549,81 @@ begin
   Result := ZPSVoid;
 end;
 
+function TContextScriptHostHandlers.Eng_PostVideo(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  prevTarget: TObject;
+  prevProc: string;
+  procName: string;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+  begin
+    procName := ZPSArgStr(AArgs, 5);
+    prevTarget := GPendingClickTarget;
+    prevProc := GPendingClickProc;
+    try
+      if procName <> '' then
+      begin
+        GPendingClickTarget := ContextCallbackObject;
+        GPendingClickProc := procName;
+      end
+      else
+      begin
+        GPendingClickTarget := nil;
+        GPendingClickProc := '';
+      end;
+      TContextInterfaceDataEngine(AInstance).PostVideo(
+        ScriptToHostText(ZPSArgStr(AArgs, 0)), ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)),
+        ZPSArgBool(AArgs, 3), NativeToVariant(ZPSArg(AArgs, 4)), nil);
+    finally
+      GPendingClickTarget := prevTarget;
+      GPendingClickProc := prevProc;
+    end;
+  end;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_PlaySound(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).PlaySound(ScriptToHostText(ZPSArgStr(AArgs, 0)));
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_PlayMusic(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).PlayMusic(ScriptToHostText(ZPSArgStr(AArgs, 0)));
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_StopMusic(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).StopMusic;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_OpenMenu(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).OpenMenu(ScriptToHostText(ZPSArgStr(AArgs, 0)));
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_CloseMenu(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).CloseMenu;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_StartBattle(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).StartBattle(ScriptToHostText(ZPSArgStr(AArgs, 0)));
+  Result := ZPSVoid;
+end;
+
 function TContextScriptHostHandlers.Eng_ClearHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextInterfaceDataEngine then
@@ -1891,6 +1973,13 @@ begin
   c.AddMethodSimple('PostObjectHighlightText', [zvObject, zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostObjectHighlightText);
   c.AddMethodSimple('PostImage', [zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostImage);
   c.AddMethodSimple('PostObjectImage', [zvObject, zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostObjectImage);
+  c.AddMethodSimple('PostVideo', [zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostVideo);
+  c.AddMethodSimple('PlaySound', [zvString], zvVoid, H.Eng_PlaySound);
+  c.AddMethodSimple('PlayMusic', [zvString], zvVoid, H.Eng_PlayMusic);
+  c.AddMethodSimple('StopMusic', [], zvVoid, H.Eng_StopMusic);
+  c.AddMethodSimple('OpenMenu', [zvString], zvVoid, H.Eng_OpenMenu);
+  c.AddMethodSimple('CloseMenu', [], zvVoid, H.Eng_CloseMenu);
+  c.AddMethodSimple('StartBattle', [zvString], zvVoid, H.Eng_StartBattle);
   c.AddMethodSimple('ClearHighlightText', [], zvVoid, H.Eng_ClearHighlightText);
   c.AddMethodSimple('ClearImage', [], zvVoid, H.Eng_ClearImage);
   c.AddMethodSimple('ClearHighlightTextAndImage', [], zvVoid, H.Eng_ClearHighlightTextAndImage);

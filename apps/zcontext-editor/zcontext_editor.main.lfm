@@ -2963,6 +2963,21 @@
               OnChange = ModuleChanged
           BorderStyle = bsNone
             end
+            object BtnOpenExtras: TBitBtn
+              Left = 22
+              Top = 220
+              Width = 370
+              Height = 34
+              Caption = '扩展配置（音频 / 子菜单 / 战斗）…'
+              Hint = '编辑默认背景音乐、音效别名表、子菜单与战斗定义'
+              ShowHint = True
+              Font.Height = -16
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              TabOrder = 0
+              OnClick = BtnOpenExtrasClick
+            end
           end
           object PanelModuleRight: TPanel
             Left = 420

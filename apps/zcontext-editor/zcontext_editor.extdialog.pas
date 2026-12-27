@@ -1,0 +1,233 @@
+unit zcontext_editor.extdialog;
+
+{ 工程扩展配置对话框：编辑富媒体/交互扩展数据（音频、子菜单、战斗）。
+  所有布局均在 zcontext_editor.extdialog.lfm 中声明。 }
+
+{$mode delphi}{$H+}{$CODEPAGE UTF8}
+
+interface
+
+uses
+  SysUtils, Classes, Controls, Forms, StdCtrls, ExtCtrls, ComCtrls, Buttons,
+  Dialogs, fpjson, Z.ContextEngine.V2, Z.ContextEditor.Core;
+
+type
+  TProjectExtDialog = class(TForm)
+    Pages: TPageControl;
+    TabAudio: TTabSheet;
+    LblAudioHint: TLabel;
+    LblAudioBgm: TLabel;
+    EdAudioBgm: TEdit;
+    LblAudioClick: TLabel;
+    EdAudioClick: TEdit;
+    LblAudioSounds: TLabel;
+    MemoAudioSounds: TMemo;
+    TabMenus: TTabSheet;
+    LblMenusHint: TLabel;
+    MemoMenus: TMemo;
+    TabBattles: TTabSheet;
+    LblBattlesHint: TLabel;
+    MemoBattles: TMemo;
+    PanelFooter: TPanel;
+    LblStatus: TLabel;
+    BtnValidate: TBitBtn;
+    BtnCancel: TBitBtn;
+    BtnApply: TBitBtn;
+    procedure BtnValidateClick(Sender: TObject);
+    procedure BtnApplyClick(Sender: TObject);
+    procedure BtnCancelClick(Sender: TObject);
+  private
+    FProject: TV2Project;
+    FProjectDir: UTF8String;
+    FOnApplied: TNotifyEvent;
+    function BuildAudioJson(out ErrMsg: string): string;
+    function ValidateAll(out Section, ErrMsg: string): Boolean;
+    procedure FocusSection(const Section: string);
+  public
+    procedure BindProject(AProject: TV2Project; const AProjectDir: UTF8String);
+    property OnApplied: TNotifyEvent read FOnApplied write FOnApplied;
+  end;
+
+implementation
+
+{$R *.lfm}
+
+procedure TProjectExtDialog.BindProject(AProject: TV2Project;
+  const AProjectDir: UTF8String);
+var
+  i: Integer;
+  p: Integer;
+  line: string;
+begin
+  FProject := AProject;
+  FProjectDir := AProjectDir;
+  if (AProject = nil) or (AProject.Audio = nil) then Exit;
+  EdAudioBgm.Text := LclText(AProject.Audio.Bgm);
+  EdAudioClick.Text := LclText(AProject.Audio.Click);
+  MemoAudioSounds.Lines.Clear;
+  for i := 0 to AProject.Audio.Sounds.Count - 1 do
+  begin
+    line := string(UTF8String(AProject.Audio.Sounds[i]));
+    MemoAudioSounds.Lines.Add(line);
+  end;
+  MemoMenus.Text := LclText(UTF8String(ProjectExtrasToJsonText(AProject, 'menus')));
+  MemoBattles.Text := LclText(UTF8String(ProjectExtrasToJsonText(AProject, 'battles')));
+  Pages.ActivePage := TabAudio;
+  LblStatus.Caption := '分别编辑音频、子菜单与战斗；点击“校验并应用”写入工程。';
+end;
+
+function TProjectExtDialog.BuildAudioJson(out ErrMsg: string): string;
+var
+  obj, sounds: TJSONObject;
+  i, p: Integer;
+  line, key, val: string;
+begin
+  ErrMsg := '';
+  Result := '';
+  obj := TJSONObject.Create;
+  sounds := TJSONObject.Create;
+  try
+    if Trim(EdAudioBgm.Text) <> '' then
+      obj.Add('bgm', TJSONString.Create(UTF8String(Trim(EdAudioBgm.Text))));
+    if Trim(EdAudioClick.Text) <> '' then
+      obj.Add('click', TJSONString.Create(UTF8String(Trim(EdAudioClick.Text))));
+    for i := 0 to MemoAudioSounds.Lines.Count - 1 do
+    begin
+      line := Trim(MemoAudioSounds.Lines[i]);
+      if line = '' then Continue;
+      p := Pos('=', line);
+      if p <= 0 then
+      begin
+        ErrMsg := '音效条目第 ' + IntToStr(i + 1) + ' 行缺少 "="，应为 key=资源路径';
+        Exit;
+      end;
+      key := Trim(Copy(line, 1, p - 1));
+      val := Trim(Copy(line, p + 1, MaxInt));
+      if (key = '') or (val = '') then
+      begin
+        ErrMsg := '音效条目第 ' + IntToStr(i + 1) + ' 行的 key 或资源路径为空';
+        Exit;
+      end;
+      sounds.Add(string(UTF8String(key)), TJSONString.Create(UTF8String(val)));
+    end;
+    obj.Add('sounds', sounds);
+    sounds := nil;
+    Result := obj.FormatJSON(DefaultFormat, 2);
+  finally
+    sounds.Free;
+    obj.Free;
+  end;
+end;
+
+procedure TProjectExtDialog.FocusSection(const Section: string);
+begin
+  if Section = 'menus' then
+    Pages.ActivePage := TabMenus
+  else if Section = 'battles' then
+    Pages.ActivePage := TabBattles
+  else
+    Pages.ActivePage := TabAudio;
+end;
+
+function TProjectExtDialog.ValidateAll(out Section, ErrMsg: string): Boolean;
+var
+  audioText, err: string;
+begin
+  Result := False;
+  Section := 'audio';
+  ErrMsg := '';
+  audioText := BuildAudioJson(err);
+  if err <> '' then
+  begin
+    ErrMsg := err;
+    Exit;
+  end;
+  if not ValidateProjectExtrasJsonText('audio', UTF8String(audioText), err) then
+  begin
+    ErrMsg := '音频配置：' + err;
+    Exit;
+  end;
+  Section := 'menus';
+  if not ValidateProjectExtrasJsonText('menus', U8Text(MemoMenus.Text), err) then
+  begin
+    ErrMsg := '子菜单配置：' + err;
+    Exit;
+  end;
+  Section := 'battles';
+  if not ValidateProjectExtrasJsonText('battles', U8Text(MemoBattles.Text), err) then
+  begin
+    ErrMsg := '战斗配置：' + err;
+    Exit;
+  end;
+  Section := '';
+  Result := True;
+end;
+
+procedure TProjectExtDialog.BtnValidateClick(Sender: TObject);
+var
+  section, err: string;
+begin
+  if FProject = nil then Exit;
+  if ValidateAll(section, err) then
+  begin
+    LblStatus.Caption := '校验通过：音频、子菜单与战斗 JSON 结构均合法。';
+    ShowMessage('校验通过：音频、子菜单与战斗配置均合法。');
+  end
+  else
+  begin
+    FocusSection(section);
+    LblStatus.Caption := '校验失败：' + err;
+    ShowMessage('校验失败：' + err);
+  end;
+end;
+
+procedure TProjectExtDialog.BtnApplyClick(Sender: TObject);
+var
+  section, err, audioText: string;
+  applied: Boolean;
+begin
+  if FProject = nil then
+  begin
+    ModalResult := mrCancel;
+    Exit;
+  end;
+  if not ValidateAll(section, err) then
+  begin
+    FocusSection(section);
+    LblStatus.Caption := '应用失败：' + err;
+    ShowMessage('应用失败：' + err);
+    Exit;
+  end;
+  audioText := BuildAudioJson(err);
+  if err <> '' then Exit;
+  applied := True;
+  ApplyProjectExtrasFromJsonText(FProject, 'audio', UTF8String(audioText), err);
+  if err <> '' then begin applied := False; FocusSection('audio'); end;
+  if applied then
+  begin
+    ApplyProjectExtrasFromJsonText(FProject, 'menus', U8Text(MemoMenus.Text), err);
+    if err <> '' then begin applied := False; FocusSection('menus'); end;
+  end;
+  if applied then
+  begin
+    ApplyProjectExtrasFromJsonText(FProject, 'battles', U8Text(MemoBattles.Text), err);
+    if err <> '' then begin applied := False; FocusSection('battles'); end;
+  end;
+  if not applied then
+  begin
+    LblStatus.Caption := '应用失败：' + err;
+    ShowMessage('应用失败：' + err);
+    Exit;
+  end;
+  LblStatus.Caption := '已应用到内存工程；保存工程后写入 project.json。';
+  if Assigned(FOnApplied) then
+    FOnApplied(Self);
+  ModalResult := mrOk;
+end;
+
+procedure TProjectExtDialog.BtnCancelClick(Sender: TObject);
+begin
+  ModalResult := mrCancel;
+end;
+
+end.

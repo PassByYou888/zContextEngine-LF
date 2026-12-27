@@ -1,0 +1,167 @@
+object ProjectExtDialog: TProjectExtDialog
+  Left = 420
+  Top = 180
+  Width = 860
+  Height = 640
+  Caption = '工程扩展配置（音频 / 子菜单 / 战斗）'
+  ClientHeight = 600
+  ClientWidth = 844
+  Font.Height = -15
+  Font.Name = 'Microsoft YaHei UI'
+  Position = poScreenCenter
+  object Pages: TPageControl
+    Left = 0
+    Top = 0
+    Width = 844
+    Height = 548
+    Align = alClient
+    TabOrder = 0
+    object TabAudio: TTabSheet
+      Caption = '音频配置'
+      object LblAudioHint: TLabel
+        Left = 18
+        Top = 14
+        Width = 760
+        Height = 44
+        Caption = '配置默认背景音乐、按钮音效与音效别名表。路径相对 resources 目录；音效表每行 key=路径。'
+        WordWrap = True
+      end
+      object LblAudioBgm: TLabel
+        Left = 18
+        Top = 74
+        Width = 140
+        Height = 22
+        Caption = '默认背景音乐 BGM'
+      end
+      object EdAudioBgm: TEdit
+        Left = 170
+        Top = 70
+        Width = 520
+        Height = 28
+        TabOrder = 0
+      end
+      object LblAudioClick: TLabel
+        Left = 18
+        Top = 114
+        Width = 140
+        Height = 22
+        Caption = '按钮音效 Click'
+      end
+      object EdAudioClick: TEdit
+        Left = 170
+        Top = 110
+        Width = 520
+        Height = 28
+        TabOrder = 1
+      end
+      object LblAudioSounds: TLabel
+        Left = 18
+        Top = 158
+        Width = 300
+        Height = 22
+        Caption = '音效别名表（每行一条 key=资源路径）'
+      end
+      object MemoAudioSounds: TMemo
+        Left = 18
+        Top = 186
+        Width = 804
+        Height = 300
+        Font.Height = -14
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ScrollBars = ssBoth
+        TabOrder = 2
+        WordWrap = False
+      end
+    end
+    object TabMenus: TTabSheet
+      Caption = '子菜单'
+      object LblMenusHint: TLabel
+        Left = 18
+        Top = 14
+        Width = 780
+        Height = 44
+        Caption = '子菜单 JSON 数组：含 id/title/subtitle/items；action 支持 callback/jump/menu/battle/close/sound。'
+        WordWrap = True
+      end
+      object MemoMenus: TMemo
+        Left = 18
+        Top = 66
+        Width = 804
+        Height = 420
+        Font.Height = -14
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ScrollBars = ssBoth
+        TabOrder = 0
+        WordWrap = False
+      end
+    end
+    object TabBattles: TTabSheet
+      Caption = '战斗'
+      object LblBattlesHint: TLabel
+        Left = 18
+        Top = 14
+        Width = 780
+        Height = 44
+        Caption = '战斗 JSON 数组：含 id/title/mode（duel/tactical/quick）/player/enemy/texts 与胜负回调。'
+        WordWrap = True
+      end
+      object MemoBattles: TMemo
+        Left = 18
+        Top = 66
+        Width = 804
+        Height = 420
+        Font.Height = -14
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ScrollBars = ssBoth
+        TabOrder = 0
+        WordWrap = False
+      end
+    end
+  end
+  object PanelFooter: TPanel
+    Left = 0
+    Top = 548
+    Width = 844
+    Height = 52
+    Align = alBottom
+    BevelOuter = bvNone
+    TabOrder = 1
+    object LblStatus: TLabel
+      Left = 12
+      Top = 16
+      Width = 480
+      Height = 22
+      Caption = '就绪'
+    end
+    object BtnValidate: TBitBtn
+      Left = 520
+      Top = 10
+      Width = 100
+      Height = 32
+      Caption = '校验'
+      TabOrder = 0
+      OnClick = BtnValidateClick
+    end
+    object BtnCancel: TBitBtn
+      Left = 626
+      Top = 10
+      Width = 100
+      Height = 32
+      Caption = '取消'
+      TabOrder = 1
+      OnClick = BtnCancelClick
+    end
+    object BtnApply: TBitBtn
+      Left = 732
+      Top = 10
+      Width = 100
+      Height = 32
+      Caption = '校验并应用'
+      TabOrder = 2
+      OnClick = BtnApplyClick
+    end
+  end
+end

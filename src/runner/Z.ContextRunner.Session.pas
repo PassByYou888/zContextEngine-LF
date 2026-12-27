@@ -23,13 +23,14 @@ uses
   Z.ContextEngine.Task,
   Z.ContextEngine.NM_LIB,
   Z.ContextEngine.ScriptRewriter,
-  Z.ContextEngine.ScriptHost;
+  Z.ContextEngine.ScriptHost,
+  Z.ContextRunner.Combat;
 
 const
   ContextRunnerSlotCount = 4;
 
 type
-  TContextFeedKind = (cfkText, cfkHighlight, cfkImage, cfkTask);
+  TContextFeedKind = (cfkText, cfkHighlight, cfkImage, cfkTask, cfkVideo);
   TContextFeedStyle = (cfsNormal, cfsScene, cfsHeader, cfsFooter, cfsSystem, cfsNumberInfo);
 
   TContextFeedItem = class
@@ -39,6 +40,7 @@ type
     Text: string;
     LeftText, ClickText, RightText: string;
     TopText, ImageFile, BottomText: string;
+    VideoFile: string;
     Dynamic: Boolean;
     UserData: Variant;
     Target: TObject;
@@ -84,6 +86,14 @@ type
     FLastSceneIndex: Integer;
     FSaveRootDir: string;
     FModuleKey: string;
+    { Rich interaction extension state }
+    FProjectDir: string;
+    FAudioCues: TStringList; // absolute entries: seq|kind|resolvedFileName
+    FAudioSeq: Integer;
+    FCurrentBgm: string;
+    FOpenMenuID: string;
+    FBattle: TCombatEngine;
+    FBattleCallbacksDone: Boolean;
     procedure SyncScriptErrors;
     procedure ClearLoaded;
     procedure AttachEvents;
@@ -98,6 +108,9 @@ type
       DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
     procedure PostObjectImage(Sender: TContextInterfaceDataEngine; Obj: TCore_Object;
       TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+    procedure PostVideo(Sender: TContextInterfaceDataEngine; TopText, VideoFileName, BottomText: SystemString;
+      DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+    procedure HandleExtCommand(Sender: TContextInterfaceDataEngine; const Cmd, Arg: SystemString);
     procedure HandleClear(Sender: TContextInterfaceDataEngine);
     procedure HandleClearHighlight(Sender: TContextInterfaceDataEngine);
     procedure HandleClearImage(Sender: TContextInterfaceDataEngine);
@@ -158,6 +171,42 @@ type
     function LoadSlot(N: Integer): Boolean;
     function SlotExists(N: Integer): Boolean;
     function SlotInfo(N: Integer): string;
+
+    { Rich interaction extensions }
+    function FindV2NodeByEnginePath(const APath: string): TV2Node;
+    function V2NodeOfObject(Obj: TObject): TV2Node;
+    procedure CueSound(const ACue: string);
+    procedure CueBgm(const ACue: string);
+    procedure ClickDefaultSound;
+    procedure EmitNodeAttachments(N: TV2Node; ASceneEnter: Boolean);
+    procedure OpenMenuByID(const AMenuID: string);
+    procedure CloseMenuByID;
+    function ClickMenu(AIndex: Integer): Boolean;
+    function StartBattleByID(const ABattleID: string): Boolean;
+    function BattleAction(const AActionID: string): Boolean;
+    procedure NotifyBattleFinished;
+    function MenuActive: Boolean;
+    function MenuID: string;
+    function MenuTitle: string;
+    function MenuSubtitle: string;
+    function MenuItemCount: Integer;
+    function MenuItemID(AIndex: Integer): string;
+    function MenuItemText(AIndex: Integer): string;
+    function MenuItemDetail(AIndex: Integer): string;
+    function MenuItemIcon(AIndex: Integer): string;
+    function MenuItemAction(AIndex: Integer): string;
+    function MenuItemSound(AIndex: Integer): string;
+    function MenuItemDisabled(AIndex: Integer): Boolean;
+    function AudioCueCount: Integer;
+    function AudioCueSeq(AIndex: Integer): Integer;
+    function AudioCueKind(AIndex: Integer): string;
+    function AudioCueFile(AIndex: Integer): string;
+    property Project: TV2Project read FProject;
+    property ProjectDir: string read FProjectDir;
+    property CurrentBgm: string read FCurrentBgm;
+    property AudioSeq: Integer read FAudioSeq;
+    property Battle: TCombatEngine read FBattle;
+    property MenuIsActive: Boolean read MenuActive;
 
     function ChoiceCount: Integer;
     function ChoiceText(AIndex: Integer): string;
@@ -348,6 +397,13 @@ begin
   FOpenNumbers := TList.Create;
   FNumbers := TCore_ListForObj.Create;
   FTasks := TList.Create;
+  FAudioCues := TStringList.Create;
+  FAudioSeq := 0;
+  FCurrentBgm := '';
+  FOpenMenuID := '';
+  FBattle := nil;
+  FBattleCallbacksDone := False;
+  FProjectDir := '';
   FLastSceneIndex := -1;
   FFeelEnvir := [cfePrimaryState, cfgInteractiveButton, cfgNumberState, cfgSystemMenu];
 end;
@@ -360,6 +416,7 @@ begin
   DisposeObject(FNumbers);
   FTasks.Free;
   FLog.Free;
+  FAudioCues.Free;
   inherited Destroy;
 end;
 
@@ -414,6 +471,17 @@ begin
   FLastSceneNode := nil;
   FLastSceneIndex := -1;
   FModuleKey := '';
+  FProjectDir := '';
+  FAudioCues.Clear;
+  FAudioSeq := 0;
+  FCurrentBgm := '';
+  FOpenMenuID := '';
+  if FBattle <> nil then
+  begin
+    FBattle.Free;
+    FBattle := nil;
+  end;
+  FBattleCallbacksDone := False;
 end;
 
 procedure TContextRunnerSession.AttachEvents;
@@ -425,6 +493,8 @@ begin
   FEngine.OnPostObjectHighlightText := PostObjectHighlight;
   FEngine.OnPostImage := PostImage;
   FEngine.OnPostObjectImage := PostObjectImage;
+  FEngine.OnPostVideo := PostVideo;
+  FEngine.OnExtCommand := HandleExtCommand;
   FEngine.OnClear := HandleClear;
   FEngine.OnClearHighlightText := HandleClearHighlight;
   FEngine.OnClearImage := HandleClearImage;
@@ -452,6 +522,8 @@ begin
   FEngine.OnPostObjectHighlightText := nil;
   FEngine.OnPostImage := nil;
   FEngine.OnPostObjectImage := nil;
+  FEngine.OnPostVideo := nil;
+  FEngine.OnExtCommand := nil;
   FEngine.OnClear := nil;
   FEngine.OnClearHighlightText := nil;
   FEngine.OnClearImage := nil;
@@ -552,7 +624,8 @@ begin
   case AKind of
     cfkText: PruneFeedKind(cfkText, 120);
     cfkHighlight: PruneFeedKind(cfkHighlight, 60);
-    cfkImage: PruneFeedKind(cfkImage, 12);
+    cfkImage: PruneFeedKind(cfkImage, 40);
+    cfkVideo: PruneFeedKind(cfkVideo, 12);
     cfkTask: PruneFeedKind(cfkTask, 30);
   end;
   Inc(FFeedVersion);
@@ -819,6 +892,50 @@ begin
   end;
 end;
 
+procedure TContextRunnerSession.PostVideo(Sender: TContextInterfaceDataEngine; TopText, VideoFileName, BottomText: SystemString;
+  DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+var
+  it: TContextFeedItem;
+  target: TObject;
+  procName: string;
+begin
+  AppendLog(RawToStr(UTF8String('[视频] ') + U8FromSys(TopText + VideoFileName + BottomText)));
+  target := nil;
+  procName := '';
+  TakePendingScriptClick(target, procName);
+  it := AddFeedRaw(cfkVideo, cfsNormal, '', DynamicLine, nil, UserData);
+  it.TopText := RunnerSysToUtf8(TopText);
+  it.VideoFile := RunnerSysToUtf8(VideoFileName);
+  it.BottomText := RunnerSysToUtf8(BottomText);
+  it.Target := target;
+  it.CallbackName := procName;
+end;
+
+procedure TContextRunnerSession.HandleExtCommand(Sender: TContextInterfaceDataEngine; const Cmd, Arg: SystemString);
+var
+  c, a: string;
+begin
+  c := LowerCase(Trim(RunnerSysToUtf8(Cmd)));
+  a := RunnerSysToUtf8(Arg);
+  if c = 'sound' then
+    CueSound(a)
+  else if c = 'bgm' then
+    CueBgm(a)
+  else if c = 'menu' then
+  begin
+    if Trim(a) = '' then
+      CloseMenuByID
+    else
+      OpenMenuByID(a);
+  end
+  else if c = 'battle' then
+  begin
+    if Trim(a) <> '' then
+      StartBattleByID(a);
+  end;
+  Inc(FVersion);
+end;
+
 procedure TContextRunnerSession.HandleClear(Sender: TContextInterfaceDataEngine);
 begin
   ClearFeed;
@@ -914,6 +1031,585 @@ begin
   AppendLog(U8Lit('引擎请求退出'));
 end;
 
+{ ===================== rich interaction extensions ===================== }
+
+function TContextRunnerSession.FindV2NodeByEnginePath(const APath: string): TV2Node;
+var
+  s, part: string;
+  p, id, i: Integer;
+  cur, child: TV2Node;
+  firstFound: Boolean;
+begin
+  Result := nil;
+  if (FProject = nil) or (FProject.Root = nil) then Exit;
+  s := Trim(APath);
+  if s = '' then Exit;
+  cur := FProject.Root;
+  firstFound := False;
+  while s <> '' do
+  begin
+    p := Pos(':', s);
+    if p > 0 then
+    begin
+      part := Copy(s, 1, p - 1);
+      s := Copy(s, p + 1, MaxInt);
+    end
+    else
+    begin
+      part := s;
+      s := '';
+    end;
+    id := StrToIntDef(Trim(part), -999999);
+    if not firstFound then
+    begin
+      if id <> cur.ID then Exit;
+      firstFound := True;
+    end
+    else
+    begin
+      child := nil;
+      for i := 0 to cur.Children.Count - 1 do
+        if TV2Node(cur.Children[i]).ID = id then
+        begin
+          child := TV2Node(cur.Children[i]);
+          Break;
+        end;
+      if child = nil then Exit;
+      cur := child;
+    end;
+  end;
+  if firstFound then
+    Result := cur;
+end;
+
+function TContextRunnerSession.V2NodeOfObject(Obj: TObject): TV2Node;
+begin
+  Result := nil;
+  if (Obj is TContextEngineNodeBase) then
+    Result := FindV2NodeByEnginePath(RunnerSysToUtf8(TContextEngineNodeBase(Obj).Path));
+end;
+
+function TContextRunnerSession.AudioCueCount: Integer;
+begin
+  Result := FAudioCues.Count;
+end;
+
+function TContextRunnerSession.AudioCueSeq(AIndex: Integer): Integer;
+var
+  line: string;
+  p: Integer;
+begin
+  Result := 0;
+  if (AIndex < 0) or (AIndex >= FAudioCues.Count) then Exit;
+  line := FAudioCues[AIndex];
+  p := Pos('|', line);
+  if p > 0 then
+    Result := StrToIntDef(Copy(line, 1, p - 1), 0);
+end;
+
+function TContextRunnerSession.AudioCueKind(AIndex: Integer): string;
+var
+  line, rest: string;
+  p: Integer;
+begin
+  Result := '';
+  if (AIndex < 0) or (AIndex >= FAudioCues.Count) then Exit;
+  line := FAudioCues[AIndex];
+  p := Pos('|', line);
+  if p = 0 then Exit;
+  rest := Copy(line, p + 1, MaxInt);
+  p := Pos('|', rest);
+  if p > 0 then
+    Result := Copy(rest, 1, p - 1)
+  else
+    Result := rest;
+end;
+
+function TContextRunnerSession.AudioCueFile(AIndex: Integer): string;
+var
+  line, rest: string;
+  p: Integer;
+begin
+  Result := '';
+  if (AIndex < 0) or (AIndex >= FAudioCues.Count) then Exit;
+  line := FAudioCues[AIndex];
+  p := Pos('|', line);
+  if p = 0 then Exit;
+  rest := Copy(line, p + 1, MaxInt);
+  p := Pos('|', rest);
+  if p > 0 then
+    Result := Copy(rest, p + 1, MaxInt);
+end;
+
+procedure TContextRunnerSession.CueSound(const ACue: string);
+var
+  resolved: string;
+begin
+  if Trim(ACue) = '' then Exit;
+  resolved := ACue;
+  if FProject <> nil then
+    resolved := RawToStr(FProject.Audio.Resolve(U8FromStr(ACue)));
+  if Trim(resolved) = '' then resolved := ACue;
+  Inc(FAudioSeq);
+  FAudioCues.Add(IntToStr(FAudioSeq) + '|sound|' + resolved);
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.CueBgm(const ACue: string);
+var
+  resolved: string;
+begin
+  if ACue = '' then
+  begin
+    FCurrentBgm := '';
+    Inc(FAudioSeq);
+    FAudioCues.Add(IntToStr(FAudioSeq) + '|bgm|');
+    Inc(FVersion);
+    Exit;
+  end;
+  resolved := ACue;
+  if FProject <> nil then
+    resolved := RawToStr(FProject.Audio.Resolve(U8FromStr(ACue)));
+  if Trim(resolved) = '' then resolved := ACue;
+  FCurrentBgm := resolved;
+  Inc(FAudioSeq);
+  FAudioCues.Add(IntToStr(FAudioSeq) + '|bgm|' + resolved);
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.ClickDefaultSound;
+begin
+  if (FProject <> nil) and (FProject.Audio.Click <> '') then
+    CueSound(RawToStr(FProject.Audio.Click));
+end;
+
+procedure TContextRunnerSession.EmitNodeAttachments(N: TV2Node; ASceneEnter: Boolean);
+var
+  i: Integer;
+  it: TContextFeedItem;
+  fn: string;
+begin
+  if (N = nil) or (FProject = nil) then Exit;
+  if N.Bgm <> '' then
+    CueBgm(RawToStr(N.Bgm));
+  if N.Sound <> '' then
+    CueSound(RawToStr(N.Sound));
+  for i := 0 to N.Images.Count - 1 do
+  begin
+    fn := string(N.Images[i]);
+    it := AddFeedRaw(cfkImage, cfsNormal, '', False, nil, Null);
+    it.ImageFile := fn;
+    AppendLog(U8Lit('[图片] ') + fn);
+  end;
+  for i := 0 to N.Videos.Count - 1 do
+  begin
+    fn := string(N.Videos[i]);
+    it := AddFeedRaw(cfkVideo, cfsNormal, '', False, nil, Null);
+    it.VideoFile := fn;
+    AppendLog(U8Lit('[视频] ') + fn);
+  end;
+  if N.Menu <> '' then
+    OpenMenuByID(RawToStr(N.Menu));
+  if (N.Battle <> '') and ((FBattle = nil) or (not FBattle.Active)) then
+    StartBattleByID(RawToStr(N.Battle));
+  if ASceneEnter and (N.Bgm = '') and (FCurrentBgm = '') and (FProject.Audio.Bgm <> '') then
+    CueBgm(RawToStr(FProject.Audio.Bgm));
+end;
+
+procedure TContextRunnerSession.OpenMenuByID(const AMenuID: string);
+var
+  m: TV2MenuDef;
+  id: string;
+begin
+  id := Trim(AMenuID);
+  if FProject = nil then Exit;
+  m := FProject.FindMenu(U8FromStr(id));
+  if m = nil then
+  begin
+    FLastError := RawToStr(UTF8String('未找到子菜单: ') + U8FromStr(id));
+    Exit;
+  end;
+  FOpenMenuID := id;
+  FLastError := '';
+  AppendLog(RawToStr(UTF8String('[子菜单] ') + m.Title));
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.CloseMenuByID;
+begin
+  if FOpenMenuID <> '' then
+  begin
+    FOpenMenuID := '';
+    Inc(FVersion);
+  end;
+end;
+
+function TContextRunnerSession.MenuActive: Boolean;
+begin
+  Result := (FOpenMenuID <> '') and (FProject <> nil) and (FProject.FindMenu(U8FromStr(FOpenMenuID)) <> nil);
+end;
+
+function TContextRunnerSession.MenuID: string;
+begin
+  if MenuActive then Result := FOpenMenuID else Result := '';
+end;
+
+function TContextRunnerSession.MenuTitle: string;
+var m: TV2MenuDef;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m <> nil then Result := RawToStr(m.Title);
+end;
+
+function TContextRunnerSession.MenuSubtitle: string;
+var m: TV2MenuDef;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m <> nil then Result := RawToStr(m.Subtitle);
+end;
+
+function TContextRunnerSession.MenuItemCount: Integer;
+var m: TV2MenuDef;
+begin
+  Result := 0;
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m <> nil then Result := m.Items.Count;
+end;
+
+function TContextRunnerSession.MenuItemID(AIndex: Integer): string;
+var m: TV2MenuDef; it: TV2MenuItem;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
+  it := TV2MenuItem(m.Items[AIndex]);
+  Result := RawToStr(it.ID);
+end;
+
+function TContextRunnerSession.MenuItemText(AIndex: Integer): string;
+var m: TV2MenuDef; it: TV2MenuItem;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
+  it := TV2MenuItem(m.Items[AIndex]);
+  Result := RawToStr(it.Text);
+end;
+
+function TContextRunnerSession.MenuItemDetail(AIndex: Integer): string;
+var m: TV2MenuDef; it: TV2MenuItem;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
+  it := TV2MenuItem(m.Items[AIndex]);
+  Result := RawToStr(it.Detail);
+end;
+
+function TContextRunnerSession.MenuItemIcon(AIndex: Integer): string;
+var m: TV2MenuDef; it: TV2MenuItem;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
+  it := TV2MenuItem(m.Items[AIndex]);
+  Result := RawToStr(it.Icon);
+end;
+
+function TContextRunnerSession.MenuItemAction(AIndex: Integer): string;
+var m: TV2MenuDef; it: TV2MenuItem;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
+  it := TV2MenuItem(m.Items[AIndex]);
+  Result := LowerCase(RawToStr(it.Action));
+  if Result = '' then Result := 'callback';
+end;
+
+function TContextRunnerSession.MenuItemSound(AIndex: Integer): string;
+var m: TV2MenuDef; it: TV2MenuItem;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
+  it := TV2MenuItem(m.Items[AIndex]);
+  Result := RawToStr(it.Sound);
+end;
+
+function TContextRunnerSession.MenuItemDisabled(AIndex: Integer): Boolean;
+var m: TV2MenuDef; it: TV2MenuItem;
+begin
+  Result := True;
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
+  it := TV2MenuItem(m.Items[AIndex]);
+  Result := it.Disabled;
+end;
+
+function TContextRunnerSession.ClickMenu(AIndex: Integer): Boolean;
+var
+  m: TV2MenuDef;
+  it: TV2MenuItem;
+  act, procName, cbid: string;
+  v, ud: Variant;
+  ran: Boolean;
+begin
+  Result := False;
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
+  it := TV2MenuItem(m.Items[AIndex]);
+  if it.Disabled then Exit;
+  ClickDefaultSound;
+  if it.Sound <> '' then
+    CueSound(RawToStr(it.Sound));
+  act := LowerCase(RawToStr(it.Action));
+  if act = '' then act := 'callback';
+  FOpenMenuID := '';
+  Inc(FVersion);
+  try
+    if act = 'callback' then
+    begin
+      procName := RawToStr(it.Callback);
+      if procName = '' then procName := 'OnMenuSelect';
+      cbid := RawToStr(it.Value);
+      if cbid = '' then cbid := RawToStr(it.ID);
+      ud := cbid;
+      ran := False;
+      if (FRuntime <> nil) and (FEngine <> nil) and (FEngine.Interactive <> nil) then
+        ran := FRuntime.RunEventForCallback(FEngine.Interactive, procName, [ud], v);
+      if ran then
+        FLastError := ''
+      else
+        FLastError := RawToStr(UTF8String('未找到子菜单回调: ') + U8FromStr(procName));
+      Result := ran;
+    end
+    else if act = 'jump' then
+    begin
+      if FEngine <> nil then
+        FEngine.NodeJump(SystemString(RawToStr(it.Jump)));
+      Result := True;
+    end
+    else if act = 'menu' then
+    begin
+      OpenMenuByID(RawToStr(it.MenuID));
+      Result := MenuActive;
+    end
+    else if act = 'battle' then
+    begin
+      Result := StartBattleByID(RawToStr(it.BattleID));
+    end
+    else if act = 'close' then
+    begin
+      Result := True;
+    end
+    else if act = 'sound' then
+    begin
+      CueSound(RawToStr(it.Sound));
+      Result := True;
+    end
+    else
+    begin
+      FLastError := RawToStr(UTF8String('未知子菜单动作: ') + U8FromStr(act));
+    end;
+
+    if FEngine <> nil then
+    begin
+      FEngine.Progress(0.05);
+      FEngine.Update;
+    end;
+    if FRuntime <> nil then
+      FExecutedCalls := FRuntime.ExecutedCalls;
+    SyncScriptErrors;
+    Refresh;
+  except
+    on E: Exception do
+    begin
+      FLastError := E.Message;
+      AppendLog(RawToStr(UTF8String('子菜单处理失败: ') + U8FromStr(E.Message)));
+    end;
+  end;
+end;
+
+function TContextRunnerSession.StartBattleByID(const ABattleID: string): Boolean;
+var
+  b: TV2BattleDef;
+  id: string;
+begin
+  Result := False;
+  if (FProject = nil) then Exit;
+  id := Trim(ABattleID);
+  b := FProject.FindBattle(U8FromStr(id));
+  if b = nil then
+  begin
+    FLastError := RawToStr(UTF8String('未找到战斗配置: ') + U8FromStr(id));
+    Exit;
+  end;
+  if FBattle <> nil then
+  begin
+    FBattle.Free;
+    FBattle := nil;
+  end;
+  FBattle := TCombatEngine.Create;
+  FBattle.ID := RawToStr(b.ID);
+  FBattle.Title := RawToStr(b.Title);
+  FBattle.ModeKey := RawToStr(b.Mode);
+  FBattle.Description := RawToStr(b.Description);
+  FBattle.Intro := RawToStr(b.Intro);
+  FBattle.SeedValue := b.Seed;
+  FBattle.MaxRounds := b.MaxRounds;
+  FBattle.AllowFlee := b.AllowFlee;
+  FBattle.WinCallback := RawToStr(b.WinCallback);
+  FBattle.LoseCallback := RawToStr(b.LoseCallback);
+  FBattle.FleeCallback := RawToStr(b.FleeCallback);
+  FBattle.WinText := RawToStr(b.WinText);
+  FBattle.LoseText := RawToStr(b.LoseText);
+  FBattle.FleeText := RawToStr(b.FleeText);
+  if FBattle.WinCallback = '' then FBattle.WinCallback := 'OnBattleWin';
+  if FBattle.LoseCallback = '' then FBattle.LoseCallback := 'OnBattleLose';
+  if FBattle.FleeCallback = '' then FBattle.FleeCallback := 'OnBattleFlee';
+
+  FBattle.Player.Name := RawToStr(b.Player.Name);
+  FBattle.Player.Title := RawToStr(b.Player.Title);
+  FBattle.Player.Icon := RawToStr(b.Player.Icon);
+  FBattle.Player.MaxHp := b.Player.HP;
+  FBattle.Player.Hp := b.Player.HP;
+  FBattle.Player.MaxQi := b.Player.Qi;
+  FBattle.Player.Qi := b.Player.Qi;
+  FBattle.Player.Atk := b.Player.Atk;
+  FBattle.Player.Def := b.Player.Def;
+  FBattle.Player.Speed := b.Player.Speed;
+  FBattle.Player.Crit := b.Player.Crit;
+
+  FBattle.Enemy.Name := RawToStr(b.Enemy.Name);
+  FBattle.Enemy.Title := RawToStr(b.Enemy.Title);
+  FBattle.Enemy.Icon := RawToStr(b.Enemy.Icon);
+  FBattle.Enemy.MaxHp := b.Enemy.HP;
+  FBattle.Enemy.Hp := b.Enemy.HP;
+  FBattle.Enemy.MaxQi := b.Enemy.Qi;
+  FBattle.Enemy.Qi := b.Enemy.Qi;
+  FBattle.Enemy.Atk := b.Enemy.Atk;
+  FBattle.Enemy.Def := b.Enemy.Def;
+  FBattle.Enemy.Speed := b.Enemy.Speed;
+  FBattle.Enemy.Crit := b.Enemy.Crit;
+
+  FBattleCallbacksDone := False;
+  FOpenMenuID := '';
+  FBattle.Start;
+  FLastError := '';
+  AppendLog(RawToStr(UTF8String('[战斗] ')) + RawToStr(b.Title) + U8Lit(' · ') + RawToStr(b.Mode));
+  Inc(FVersion);
+  Result := True;
+end;
+
+function TContextRunnerSession.BattleAction(const AActionID: string): Boolean;
+var
+  act, cue: string;
+begin
+  Result := False;
+  if FBattle = nil then Exit;
+  act := LowerCase(Trim(AActionID));
+  if act = '' then Exit;
+  ClickDefaultSound;
+  try
+    if not FBattle.DoAction(act) then
+    begin
+      FLastError := RawToStr(UTF8String('战斗动作无效: ') + U8FromStr(act));
+      Exit;
+    end;
+    FLastError := '';
+    // optional dictionary sound cue for battle actions
+    if (FProject <> nil) and (act <> 'close') then
+    begin
+      if (act = 'attack') or (act = 'break') or (act = 'rush') or (act = 'bold') or (act = 'desperate') then
+        cue := 'sword'
+      else if (act = 'guard') or (act = 'block') or (act = 'steady') then
+        cue := 'guard'
+      else if (act = 'heal') or (act = 'rest') then
+        cue := 'heal'
+      else if act = 'skill' then
+        cue := 'skill'
+      else
+        cue := '';
+      if (cue <> '') and (RawToStr(FProject.Audio.Resolve(U8FromStr(cue))) <> cue) then
+        CueSound(RawToStr(FProject.Audio.Resolve(U8FromStr(cue))));
+    end;
+    if FBattle.Finished and (not FBattleCallbacksDone) then
+    begin
+      NotifyBattleFinished;
+      if FEngine <> nil then
+      begin
+        FEngine.Progress(0.05);
+        FEngine.Update;
+      end;
+    end;
+    if (not FBattle.Active) then
+    begin
+      FBattle.Free;
+      FBattle := nil;
+      FBattleCallbacksDone := False;
+    end;
+    if FRuntime <> nil then
+      FExecutedCalls := FRuntime.ExecutedCalls;
+    SyncScriptErrors;
+    Refresh;
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      FLastError := E.Message;
+      AppendLog(RawToStr(UTF8String('战斗处理失败: ') + U8FromStr(E.Message)));
+    end;
+  end;
+end;
+
+procedure TContextRunnerSession.NotifyBattleFinished;
+var
+  def: TV2BattleDef;
+  procName: string;
+  v: Variant;
+  ran: Boolean;
+begin
+  if (FBattle = nil) or (not FBattle.Finished) then Exit;
+  procName := '';
+  def := nil;
+  if FProject <> nil then
+    def := FProject.FindBattle(U8FromStr(FBattle.ID));
+  case FBattle.Outcome of
+    crWin: if FBattle.WinCallback <> '' then procName := FBattle.WinCallback;
+    crLose: if FBattle.LoseCallback <> '' then procName := FBattle.LoseCallback;
+    crFlee: if FBattle.FleeCallback <> '' then procName := FBattle.FleeCallback;
+  end;
+  if procName = '' then
+  begin
+    case FBattle.Outcome of
+      crWin: procName := 'OnBattleWin';
+      crLose: procName := 'OnBattleLose';
+      crFlee: procName := 'OnBattleFlee';
+    end;
+  end;
+  ran := False;
+  v := FBattle.ID;
+  if (FRuntime <> nil) and (FEngine <> nil) and (FEngine.Interactive <> nil) then
+    ran := FRuntime.RunEventForCallback(FEngine.Interactive, procName, [v], v);
+  if not ran then
+    AppendLog(RawToStr(UTF8String('未找到战斗回调: ') + U8FromStr(procName)));
+  FBattleCallbacksDone := True;
+end;
+
 procedure TContextRunnerSession.RebuildLists;
 var
   i: Integer;
@@ -976,6 +1672,7 @@ begin
       end;
       AddTextFeed(text, cfsScene);
     end;
+    EmitNodeAttachments(V2NodeOfObject(node), True);
   end;
 end;
 
@@ -1115,6 +1812,7 @@ begin
   stage := 'begin';
   ClearLoaded;
   FLog.Clear;
+  FProjectDir := ExcludeTrailingPathDelimiter(ExpandFileName(ADir));
   dir := IncludeTrailingPathDelimiter(ADir);
   projFile := dir + 'project.json';
   if not FileExists(projFile) then
@@ -1165,6 +1863,7 @@ begin
   FLastError := '';
   ClearLoaded;
   FLog.Clear;
+  FProjectDir := ExcludeTrailingPathDelimiter(ExpandFileName(ExtractFileDir(AFile)));
   if not FileExists(AFile) then
   begin
     FLastError := RawToStr(UTF8String('未找到游戏包: ') + U8FromStr(AFile));
@@ -1250,6 +1949,7 @@ end;
 procedure TContextRunnerSession.Progress(ADeltaTime: Double);
 begin
   if FEngine = nil then Exit;
+  if (FBattle <> nil) and FBattle.Active then Exit;
   try
     FEngine.Progress(ADeltaTime);
     FEngine.Update;
@@ -1274,16 +1974,23 @@ end;
 function TContextRunnerSession.ClickChoice(AIndex: Integer): Boolean;
 var
   n: TContextEngineNodeBase;
+  v2sub: TV2Node;
 begin
   Result := False;
   if (FEngine = nil) or (AIndex < 0) or (AIndex >= FEngine.InteractiveSubList.Count) then
     Exit;
   n := TContextEngineNodeBase(FEngine.InteractiveSubList[AIndex]);
   if n = nil then Exit;
+  v2sub := V2NodeOfObject(n);
   try
+    ClickDefaultSound;
+    if (v2sub <> nil) and (v2sub.Sound <> '') then
+      CueSound(RawToStr(v2sub.Sound));
     FEngine.Click(n);
     FEngine.Progress(0.05);
     FEngine.Update;
+    if v2sub <> nil then
+      EmitNodeAttachments(v2sub, False);
     if FRuntime <> nil then
       FExecutedCalls := FRuntime.ExecutedCalls;
     SyncScriptErrors;
@@ -1400,6 +2107,7 @@ begin
   Inc(FFeedVersion);
   Inc(FVersion);
   try
+    ClickDefaultSound;
     ran := False;
     if (FRuntime <> nil) and (target <> nil) then
       ran := FRuntime.RunEventForCallback(target, procName, [ud], v);
@@ -1787,7 +2495,7 @@ begin
       sl.Add(U8Lit('任务说明：'));
       for i := 0 to t.Description.Count - 1 do
         if Trim(RunnerSysToUtf8(t.Description[i])) <> '' then
-          sl.Add('  ' + RunnerSysToUtf8(t.Description[i]));
+          sl.Add(RunnerSysToUtf8(t.Description[i]));
     end;
     txt := Trim(RunnerSysToUtf8(t.StateInformation));
     if txt <> '' then
@@ -1824,6 +2532,7 @@ begin
     cfkHighlight: Result := 'highlight';
     cfkImage: Result := 'image';
     cfkTask: Result := 'task';
+    cfkVideo: Result := 'video';
   end;
 end;
 
@@ -1838,6 +2547,7 @@ begin
     cfkText: Result := it.Text;
     cfkHighlight: Result := it.LeftText + it.ClickText + it.RightText;
     cfkImage: Result := it.TopText;
+    cfkVideo: Result := it.TopText;
     cfkTask:
       begin
         if it.Task = nil then Exit;
@@ -1865,6 +2575,8 @@ begin
       Result := RunnerSysToUtf8(it.Task.Description.Text);
   end
   else if it.Kind = cfkImage then
+    Result := it.BottomText
+  else if it.Kind = cfkVideo then
     Result := it.BottomText;
 end;
 
@@ -1897,6 +2609,7 @@ begin
     cfkText: Result := it.Text;
     cfkHighlight: Result := '[' + it.LeftText + '<' + it.ClickText + '>' + it.RightText + ']';
     cfkImage: Result := '[' + it.TopText + ' | ' + it.ImageFile + ' | ' + it.BottomText + ']';
+    cfkVideo: Result := '[' + it.TopText + ' | ' + it.VideoFile + ' | ' + it.BottomText + ']';
     cfkTask: Result := '[' + FeedTitle(AIndex) + ' ' + IntToStr(FeedProgress(AIndex)) + '%]' + #13#10 + FeedBody(AIndex);
   end;
 end;

@@ -100,3 +100,7 @@ bin\zcontext_runner.exe --smoke games\a-dark-room --steps=6 --save=out\darkroom.
 | `tests\script_smoke\script_smoke.exe games\a-dark-room --run` | 26 个脚本全部编译并首屏运行 | compiled=26 errors=0 calls=77 |
 | `tests\runner_smoke\runner_smoke.exe games\a-dark-room --steps=6` | 无头 runner 回归 | `RESULT: PASS fails=0` |
 | GUI 实机（启动器 → 开始作品 → 生火 → 菜单 → 深色主题 → 保存到空槽 → 读取进度 → 读档返回游戏） | 真实鼠标/消息点击与截图核对 | 中文、字号、换行、滚动与存读档显示正常 |
+
+## 8. 富交互扩展与《武侠仿真 · 江湖行》（2026-12-28）
+
+在运行端与《小黑屋》基础上，会话层/脚本宿主/v2 数据模型新增节点多图附件、视频消息、背景音乐与音效、屏幕弹出式子菜单、双方多模式战斗仿真（duel / tactical / quick），并同步接入 LCL 运行端、Web 端与编辑器扩展配置。示例工程 `games/wuxia-jianghu` 展示完整武侠闯荡、三模式战斗、高级事件子菜单与多图/视频/音频呈现；编辑器已支持编辑节点富字段和项目级 audio / menus / battles 配置并校验保存。完整字段、入口、截图与验证矩阵见 `docs/WUXIA_RICH_INTERACTION.md`。

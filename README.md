@@ -25,6 +25,10 @@
 - [x] `.ctxpkg` v2 脚本携带：打包在旧 DFE 压缩包后追加 `[v2 JSON][magic "ZCTX2JPK"][jsonLen]` trailer，运行端/CLI/MCP 可从包重建脚本运行时，旧包仍走兼容加载路径
 - [x] 脚本中文字面量修复：`ScriptRewriter` 输出 `#<codepoint>`，由 `Z.PascalScript.Syntax` 解码为系统 ANSI 字符串（含 `const` 常量），宿主边界统一转 UTF-8
 - [x] 授权合规与发布文档：`LICENSE`（MIT 原创 + 归属说明）、`THIRD_PARTY_NOTICES.md`、`LICENSES/`、`README_en.md`、`llms.txt`
+- [x] 富交互扩展：v2 节点多图/视频/`bgm`/`sound`/`menu`/`battle` 字段、项目 `audio`/`menus`/`battles` 配置、PascalScript `PostImage/PostVideo/PlaySound/PlayMusic/StopMusic/OpenMenu/CloseMenu/StartBattle`、独立战斗引擎（`duel` 回合对决 / `tactical` 见招拆招 / `quick` 快速推演）
+- [x] 运行端富交互：LCL 运行端与 Web 端（`apps/zcontext-web`，纯 Pascal HTTP + 手机端页面）均支持多图/视频/音频、屏幕弹出式子菜单、双方战斗面板与结算
+- [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
+- [x] 《武侠仿真 · 江湖行》示例工程（`games/wuxia-jianghu`）：6 场景、7 任务、16 数值、29 个程序化生成资源，含客栈/山道/黑寨/古井/破庙/终章与 3 场不同模式战斗（详见 `docs/WUXIA_RICH_INTERACTION.md`）
 - [ ] 远端仓库创建与推送（待确认仓库名与推送指令）
 
 ## 目录
@@ -44,6 +48,8 @@
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `demos/darkroom/`：小黑屋式按钮循环演示工程（v2 JSON，可直接被 CLI / MCP / 运行器 / 编辑器加载）
 - `games/a-dark-room/`：《小黑屋》完整可玩 v2 工程（26 个交互节点、7 个任务、28 个数值、9 个可点击回调；支持项目目录与 `.ctxpkg` 运行）
+- `apps/zcontext-web/`：Web 运行端（纯 Pascal HTTP 服务 `zcontext_web.lpr` + 手机端单页 `web/index.html`，与 LCL 运行端共用 `TContextRunnerSession`，支持多图/视频/BGM/音效、子菜单与三模式战斗）
+- `games/wuxia-jianghu/`：《武侠仿真 · 江湖行》v2 示例工程（多图/视频/音频、3 个屏幕弹出式子菜单、3 场 duel/tactical/quick 战斗；资源与 `project.json` 由 `tools/gen_assets.py` / `tools/build_project.py` 程序化生成，可在编辑器继续编辑）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
 - `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 6 个 `.pkg` 样本）
 - `tests/v2_verify/`：v2 包加载 + 与旧包全字段指纹比对
@@ -112,6 +118,12 @@ bin/zcontext_cli.exe play demos/darkroom --steps=1 --choice=0 --save=out/darkroo
 bin/zcontext_cli.exe play demos/darkroom --load=out/darkroom.state --choice=1
 bin/zcontext_runner.exe --smoke demos/darkroom --steps=20 --save=out/darkroom_runner.state --result=out/darkroom_runner.txt
 bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
+# 13) 富交互扩展 / Web 端 / 《武侠仿真 · 江湖行》
+lazbuild apps/zcontext-web/zcontext_web.lpi
+bin/zcontext_web.exe --game=games/wuxia-jianghu --port=8090
+bin/zcontext_runner.exe games/wuxia-jianghu
+bin/zcontext_editor.exe games/wuxia-jianghu
+bin/zcontext_editor.exe --smoke games/wuxia-jianghu --smoke-save --result=out/editor_wuxia.txt
 ```
 
 > `zcontext_mcp.exe` 的 stdout 只输出单行 UTF-8 JSON-RPC 消息（支持 `initialize`、`ping`、`tools/list`、`tools/call`）；诊断信息不写入 stdout。宿主配置命令为 `bin/zcontext_mcp.exe`，无需额外参数。

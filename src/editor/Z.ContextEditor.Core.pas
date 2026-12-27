@@ -230,6 +230,191 @@ var
       Warn(Owner + U8Text('：脚本已启用但代码为空'));
   end;
 
+  function ResourceListed(const Rel: UTF8String): Boolean;
+  begin
+    Result := P.ResourceNames.IndexOf(string(Rel)) >= 0;
+  end;
+
+  procedure CheckResourceRef(const Rel: UTF8String; const Owner: UTF8String;
+    const What: string);
+  begin
+    if Trim(string(Rel)) = '' then
+      Exit;
+    if not ResourceListed(Rel) then
+      Err(Owner + U8Text(' 的') + U8Text(What) + U8Text('资源未登记在资源列表：') + Rel);
+  end;
+
+  function AudioCueKnown(const Cue: UTF8String): Boolean;
+  var
+    k: Integer;
+    line: UTF8String;
+    eqPos: Integer;
+  begin
+    Result := False;
+    if Cue = '' then
+      Exit(True);
+    if (Pos('/', string(Cue)) > 0) or (Pos('.', string(Cue)) > 0) then
+      Exit(ResourceListed(Cue));
+    if P.Audio = nil then
+      Exit(False);
+    for k := 0 to P.Audio.Sounds.Count - 1 do
+    begin
+      line := UTF8String(P.Audio.Sounds[k]);
+      eqPos := Pos('=', line);
+      if (eqPos > 0) and (Copy(line, 1, eqPos - 1) = Cue) then
+        Exit(True);
+    end;
+  end;
+
+  procedure CheckAudioCue(const Cue: UTF8String; const Owner: UTF8String;
+    const What: string);
+  begin
+    if Trim(string(Cue)) = '' then
+      Exit;
+    if not AudioCueKnown(Cue) then
+      Err(Owner + U8Text(' 的') + U8Text(What) + U8Text('引用了未知音频：') + Cue);
+  end;
+
+  procedure CheckNodeExtras(N: TV2Node; const Path: UTF8String);
+  var
+    i: Integer;
+    owner: UTF8String;
+  begin
+    owner := U8Text('节点 ') + Path;
+    for i := 0 to N.Images.Count - 1 do
+      CheckResourceRef(U8Text(N.Images[i]), owner, '图片');
+    for i := 0 to N.Videos.Count - 1 do
+      CheckResourceRef(U8Text(N.Videos[i]), owner, '视频');
+    CheckAudioCue(N.Bgm, owner, '背景音乐');
+    CheckAudioCue(N.Sound, owner, '音效');
+    if (N.Menu <> '') and (P.FindMenu(N.Menu) = nil) then
+      Err(owner + U8Text(' 引用了不存在的子菜单：') + N.Menu);
+    if (N.Battle <> '') and (P.FindBattle(N.Battle) = nil) then
+      Err(owner + U8Text(' 引用了不存在的战斗：') + N.Battle);
+  end;
+
+  procedure CheckProjectExtras;
+  var
+    i, k: Integer;
+    m: TV2MenuDef;
+    b: TV2BattleDef;
+    it: TV2MenuItem;
+    seen: TStringList;
+    owner: UTF8String;
+    act: string;
+    errText: string;
+  begin
+    seen := TStringList.Create;
+    try
+      { audio }
+      if P.Audio <> nil then
+      begin
+        CheckResourceRef(P.Audio.Bgm, U8Text('项目音频'), '默认背景音乐');
+        CheckResourceRef(P.Audio.Click, U8Text('项目音频'), '按钮音效');
+        for i := 0 to P.Audio.Sounds.Count - 1 do
+        begin
+          k := Pos('=', P.Audio.Sounds[i]);
+          if k <= 0 then
+            Err(U8Text('项目音频 sounds 条目缺少 = 分隔：') + UTF8String(P.Audio.Sounds[i]))
+          else
+            CheckResourceRef(U8Text(Copy(P.Audio.Sounds[i], k + 1, MaxInt)),
+              U8Text('项目音频'), '音效');
+        end;
+      end;
+      { menus }
+      seen.Clear;
+      for i := 0 to P.Menus.Count - 1 do
+      begin
+        m := TV2MenuDef(P.Menus[i]);
+        if Trim(string(m.ID)) = '' then
+          Err(U8Text('第 ') + UTF8String(IntToStr(i + 1)) + U8Text(' 个子菜单缺少 id'))
+        else if seen.IndexOf(string(m.ID)) >= 0 then
+          Err(U8Text('子菜单 id 重复：') + m.ID)
+        else
+          seen.Add(string(m.ID));
+        if Trim(string(m.Title)) = '' then
+          Warn(U8Text('子菜单 ') + m.ID + U8Text(' 缺少标题'));
+        for k := 0 to m.Items.Count - 1 do
+        begin
+          it := TV2MenuItem(m.Items[k]);
+          owner := U8Text('子菜单 ') + m.ID + U8Text(' 的条目 ') +
+            UTF8String(IntToStr(k + 1));
+          if Trim(string(it.Text)) = '' then
+            Warn(owner + U8Text(' 缺少显示文本'));
+          act := LowerCase(Trim(string(it.Action)));
+          if (act <> '') and (act <> 'callback') and (act <> 'jump') and
+             (act <> 'menu') and (act <> 'battle') and (act <> 'close') and
+             (act <> 'sound') then
+            Err(owner + U8Text(' 的动作类型无效：') + it.Action)
+          else if act = 'jump' then
+          begin
+            if Trim(string(it.Jump)) = '' then
+              Warn(owner + U8Text(' 使用 jump 动作但未设置 jump 跳转路径'))
+            else if FindNodeByPath(P, it.Jump) = nil then
+              Err(owner + U8Text(' 的跳转目标不存在：') + it.Jump);
+          end
+          else if act = 'callback' then
+          begin
+            if Trim(string(it.Callback)) = '' then
+              Warn(owner + U8Text(' 使用 callback 动作但未设置回调名'));
+          end
+          else if act = 'sound' then
+          begin
+            if Trim(string(it.Sound)) = '' then
+              Warn(owner + U8Text(' 使用 sound 动作但未设置音效'))
+            else
+              CheckAudioCue(it.Sound, owner, '音效');
+          end;
+          if (it.Sound <> '') and (act <> 'sound') then
+            CheckAudioCue(it.Sound, owner, '音效');
+          if (it.MenuID <> '') and (P.FindMenu(it.MenuID) = nil) then
+            Err(owner + U8Text(' 引用了不存在的子菜单：') + it.MenuID);
+          if (it.BattleID <> '') and (P.FindBattle(it.BattleID) = nil) then
+            Err(owner + U8Text(' 引用了不存在的战斗：') + it.BattleID);
+        end;
+      end;
+      { battles }
+      seen.Clear;
+      for i := 0 to P.Battles.Count - 1 do
+      begin
+        b := TV2BattleDef(P.Battles[i]);
+        if Trim(string(b.ID)) = '' then
+          Err(U8Text('第 ') + UTF8String(IntToStr(i + 1)) + U8Text(' 场战斗缺少 id'))
+        else if seen.IndexOf(string(b.ID)) >= 0 then
+          Err(U8Text('战斗 id 重复：') + b.ID)
+        else
+          seen.Add(string(b.ID));
+        if Trim(string(b.Title)) = '' then
+          Warn(U8Text('战斗 ') + b.ID + U8Text(' 缺少标题'));
+        act := LowerCase(Trim(string(b.Mode)));
+        if (act <> '') and (act <> 'duel') and (act <> 'tactical') and (act <> 'quick') then
+          Err(U8Text('战斗 ') + b.ID + U8Text(' 的模式无效（应为 duel/tactical/quick）：') + b.Mode);
+        if (b.Player = nil) or (Trim(string(b.Player.Name)) = '') then
+          Warn(U8Text('战斗 ') + b.ID + U8Text(' 缺少我方名称'));
+        if (b.Enemy = nil) or (Trim(string(b.Enemy.Name)) = '') then
+          Warn(U8Text('战斗 ') + b.ID + U8Text(' 缺少敌方名称'));
+        if (b.Player <> nil) and (b.Player.HP <= 0) then
+          Err(U8Text('战斗 ') + b.ID + U8Text(' 我方气血必须大于 0'));
+        if (b.Enemy <> nil) and (b.Enemy.HP <= 0) then
+          Err(U8Text('战斗 ') + b.ID + U8Text(' 敌方气血必须大于 0'));
+        if b.MaxRounds <= 0 then
+          Warn(U8Text('战斗 ') + b.ID + U8Text(' 的 maxRounds 不大于 0'));
+        if b.Player <> nil then
+          CheckResourceRef(b.Player.Icon, U8Text('战斗 ') + b.ID, '我方头像');
+        if b.Enemy <> nil then
+          CheckResourceRef(b.Enemy.Icon, U8Text('战斗 ') + b.ID, '敌方头像');
+      end;
+      { typed JSON validation for audio section }
+      if P.Audio <> nil then
+      begin
+        if not ValidateProjectExtrasJsonText('audio', U8Text(ProjectExtrasToJsonText(P, 'audio')), errText) then
+          Err(U8Text('音频配置校验失败：') + U8Text(errText));
+      end;
+    finally
+      seen.Free;
+    end;
+  end;
+
   procedure WalkNode(N: TV2Node; const ParentPath: UTF8String);
   var
     path: UTF8String;
@@ -300,6 +485,8 @@ var
     end
     else
       CheckScript(N.Script, U8Text('节点 ') + path);
+
+    CheckNodeExtras(N, path);
 
     if (N.LinkTaskProgress >= 0) and (P.TaskRoot <> nil) then
     begin
@@ -431,6 +618,8 @@ begin
 
     for i := 0 to P.ScriptUnits.Count - 1 do
       CheckUnit(TV2ScriptUnit(P.ScriptUnits[i]));
+
+    CheckProjectExtras;
 
     if ResourcesDir <> '' then
       for i := 0 to P.ResourceNames.Count - 1 do

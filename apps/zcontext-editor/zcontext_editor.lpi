@@ -144,6 +144,13 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="zcontext_editor.extdialog.pas"/>
+                <ComponentName Value="ProjectExtDialog"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="..\..\src\editor\Z.ContextEditor.Core.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

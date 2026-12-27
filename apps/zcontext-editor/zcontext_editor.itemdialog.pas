@@ -91,6 +91,18 @@ type
     MemoMain: TMemo;
     LblDetailMemo: TLabel;
     MemoDetail: TMemo;
+    LblImages: TLabel;
+    MemoImages: TMemo;
+    LblVideos: TLabel;
+    MemoVideos: TMemo;
+    LblNodeBgm: TLabel;
+    EdNodeBgm: TEdit;
+    LblNodeSound: TLabel;
+    EdNodeSound: TEdit;
+    LblNodeMenu: TLabel;
+    CbNodeMenu: TComboBox;
+    LblNodeBattle: TLabel;
+    CbNodeBattle: TComboBox;
     SplitterProps: TSplitter;
     PanelScript: TPanel;
     PanelScriptHeader: TPanel;
@@ -1492,6 +1504,18 @@ begin
   ChkScriptActive.Visible := False;
   LblScriptSymbol.Visible := False;
   EdScriptSymbol.Visible := False;
+  if LblImages <> nil then LblImages.Visible := False;
+  if MemoImages <> nil then MemoImages.Visible := False;
+  if LblVideos <> nil then LblVideos.Visible := False;
+  if MemoVideos <> nil then MemoVideos.Visible := False;
+  if LblNodeBgm <> nil then LblNodeBgm.Visible := False;
+  if EdNodeBgm <> nil then EdNodeBgm.Visible := False;
+  if LblNodeSound <> nil then LblNodeSound.Visible := False;
+  if EdNodeSound <> nil then EdNodeSound.Visible := False;
+  if LblNodeMenu <> nil then LblNodeMenu.Visible := False;
+  if CbNodeMenu <> nil then CbNodeMenu.Visible := False;
+  if LblNodeBattle <> nil then LblNodeBattle.Visible := False;
+  if CbNodeBattle <> nil then CbNodeBattle.Visible := False;
 end;
 
 procedure TItemEditorDialog.SetRow(AIndex: Integer; const ALabel, AValue: string);
@@ -1858,6 +1882,12 @@ begin
     PlaceCheck(ChkNoVisibleEffect);
     PlacePicker(LblNodePick, EdNodePath, BtnBrowseNode);
     PlaceMemo(LblMain, MemoMain, 100);
+    PlaceMemo(LblImages, MemoImages, 62);
+    PlaceMemo(LblVideos, MemoVideos, 54);
+    PlacePair(LblNodeBgm, EdNodeBgm);
+    PlacePair(LblNodeSound, EdNodeSound);
+    PlacePair(LblNodeMenu, CbNodeMenu);
+    PlacePair(LblNodeBattle, CbNodeBattle);
     PlaceListBlock(LblOriginList, ListViewContexts, BtnContextAdd,
       BtnContextDel, BtnContextProp, LblOriginIndex, EdOriginIndex, True);
     PlaceListBlock(LblPlanList, ListViewPlan, BtnPlanAdd,
@@ -2054,6 +2084,14 @@ begin
     BtnBrowseNode.Visible := True;
     BtnBrowseNode.Caption := '选择…';
   end;
+  LblImages.Caption := '附加图片（每行一个资源路径）';
+  LblImages.Visible := True; MemoImages.Visible := True;
+  LblVideos.Caption := '视频消息（每行一个资源路径）';
+  LblVideos.Visible := True; MemoVideos.Visible := True;
+  LblNodeBgm.Caption := '背景音乐 BGM'; LblNodeBgm.Visible := True; EdNodeBgm.Visible := True;
+  LblNodeSound.Caption := '触发音效 Sound'; LblNodeSound.Visible := True; EdNodeSound.Visible := True;
+  LblNodeMenu.Caption := '自动子菜单'; LblNodeMenu.Visible := True; CbNodeMenu.Visible := True;
+  LblNodeBattle.Caption := '自动战斗'; LblNodeBattle.Visible := True; CbNodeBattle.Visible := True;
   LayoutProps;
 end;
 
@@ -2205,6 +2243,65 @@ begin
   FPlanPaths.Clear;
   if CbLinkTask <> nil then
     RebuildLinkTaskCombo;
+  if MemoImages <> nil then MemoImages.Lines.Clear;
+  if MemoVideos <> nil then MemoVideos.Lines.Clear;
+  if EdNodeBgm <> nil then EdNodeBgm.Text := '';
+  if EdNodeSound <> nil then EdNodeSound.Text := '';
+  if CbNodeMenu <> nil then
+  begin
+    CbNodeMenu.Items.Clear;
+    CbNodeMenu.Items.Add('（无）');
+    if FProject <> nil then
+      for i := 0 to FProject.Menus.Count - 1 do
+        CbNodeMenu.Items.Add(string(TV2MenuDef(FProject.Menus[i]).ID));
+    CbNodeMenu.ItemIndex := 0;
+  end;
+  if CbNodeBattle <> nil then
+  begin
+    CbNodeBattle.Items.Clear;
+    CbNodeBattle.Items.Add('（无）');
+    if FProject <> nil then
+      for i := 0 to FProject.Battles.Count - 1 do
+        CbNodeBattle.Items.Add(string(TV2BattleDef(FProject.Battles[i]).ID));
+    CbNodeBattle.ItemIndex := 0;
+  end;
+  if FNode <> nil then
+  begin
+    if MemoImages <> nil then MemoImages.Lines.Assign(FNode.Images);
+    if MemoVideos <> nil then MemoVideos.Lines.Assign(FNode.Videos);
+    if EdNodeBgm <> nil then EdNodeBgm.Text := LclText(FNode.Bgm);
+    if EdNodeSound <> nil then EdNodeSound.Text := LclText(FNode.Sound);
+    if CbNodeMenu <> nil then
+    begin
+      if Trim(string(FNode.Menu)) = '' then
+        CbNodeMenu.ItemIndex := 0
+      else
+      begin
+        idx := CbNodeMenu.Items.IndexOf(string(FNode.Menu));
+        if idx < 0 then
+        begin
+          CbNodeMenu.Items.Add(string(FNode.Menu));
+          idx := CbNodeMenu.Items.Count - 1;
+        end;
+        CbNodeMenu.ItemIndex := idx;
+      end;
+    end;
+    if CbNodeBattle <> nil then
+    begin
+      if Trim(string(FNode.Battle)) = '' then
+        CbNodeBattle.ItemIndex := 0
+      else
+      begin
+        idx := CbNodeBattle.Items.IndexOf(string(FNode.Battle));
+        if idx < 0 then
+        begin
+          CbNodeBattle.Items.Add(string(FNode.Battle));
+          idx := CbNodeBattle.Items.Count - 1;
+        end;
+        CbNodeBattle.ItemIndex := idx;
+      end;
+    end;
+  end;
 
   if SameText(cls, 'Root') then
   begin
@@ -2540,6 +2637,38 @@ begin
             FNode.Visible := ChkVisible.Checked
           else if SameText(cls, 'Introduce') then
             FNode.IntroduceNode := U8Text(FSelectedPath);
+          if MemoImages <> nil then
+          begin
+            FNode.Images.Clear;
+            for i := 0 to MemoImages.Lines.Count - 1 do
+              if Trim(MemoImages.Lines[i]) <> '' then
+                FNode.Images.Add(Trim(MemoImages.Lines[i]));
+          end;
+          if MemoVideos <> nil then
+          begin
+            FNode.Videos.Clear;
+            for i := 0 to MemoVideos.Lines.Count - 1 do
+              if Trim(MemoVideos.Lines[i]) <> '' then
+                FNode.Videos.Add(Trim(MemoVideos.Lines[i]));
+          end;
+          if EdNodeBgm <> nil then
+            FNode.Bgm := U8Text(Trim(EdNodeBgm.Text));
+          if EdNodeSound <> nil then
+            FNode.Sound := U8Text(Trim(EdNodeSound.Text));
+          if CbNodeMenu <> nil then
+          begin
+            if (CbNodeMenu.ItemIndex > 0) and (CbNodeMenu.ItemIndex < CbNodeMenu.Items.Count) then
+              FNode.Menu := U8Text(CbNodeMenu.Items[CbNodeMenu.ItemIndex])
+            else
+              FNode.Menu := '';
+          end;
+          if CbNodeBattle <> nil then
+          begin
+            if (CbNodeBattle.ItemIndex > 0) and (CbNodeBattle.ItemIndex < CbNodeBattle.Items.Count) then
+              FNode.Battle := U8Text(CbNodeBattle.Items[CbNodeBattle.ItemIndex])
+            else
+              FNode.Battle := '';
+          end;
           if FScript <> nil then
           begin
             FScript.Active := ChkScriptActive.Checked;

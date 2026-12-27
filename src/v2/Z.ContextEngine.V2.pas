@@ -78,6 +78,13 @@ type
     LinkTaskProgress: Integer;
     { Introduce }
     IntroduceNode: UTF8String;
+    { Rich media / interaction extensions (optional, v2 additive) }
+    Images: TStringList;      // images shown when this node enters the stage
+    Videos: TStringList;      // simple video messages played inline
+    Bgm: UTF8String;          // background music cue (resource name or cue key)
+    Sound: UTF8String;        // one-shot sound cue
+    Menu: UTF8String;         // submenu id opened automatically on entry
+    Battle: UTF8String;       // battle id started on entry
     Script: TV2Script;
     Children: TList; // of TV2Node
     constructor Create(const ACls: UTF8String; AID: Integer);
@@ -127,6 +134,80 @@ type
     destructor Destroy; override;
   end;
 
+  TV2AudioConfig = class
+  public
+    Bgm: UTF8String;
+    Click: UTF8String;
+    Sounds: TStringList; // key=value
+    constructor Create;
+    destructor Destroy; override;
+    function Resolve(const Cue: UTF8String): UTF8String;
+  end;
+
+  TV2MenuItem = class
+  public
+    ID: UTF8String;
+    Text: UTF8String;
+    Detail: UTF8String;
+    Icon: UTF8String;
+    Action: UTF8String; // callback | jump | menu | battle | close | sound
+    Callback: UTF8String;
+    Value: UTF8String;
+    Jump: UTF8String;
+    MenuID: UTF8String;
+    BattleID: UTF8String;
+    Sound: UTF8String;
+    Disabled: Boolean;
+    constructor Create;
+  end;
+
+  TV2MenuDef = class
+  public
+    ID: UTF8String;
+    Title: UTF8String;
+    Subtitle: UTF8String;
+    Items: TList; // of TV2MenuItem
+    constructor Create;
+    destructor Destroy; override;
+    function AddItem: TV2MenuItem;
+  end;
+
+  TV2BattleSide = class
+  public
+    Name: UTF8String;
+    Title: UTF8String;
+    Icon: UTF8String;
+    HP: Integer;
+    Atk: Integer;
+    Def: Integer;
+    Qi: Integer;
+    Speed: Integer;
+    Crit: Integer;
+    constructor Create;
+  end;
+
+  TV2BattleDef = class
+  public
+    ID: UTF8String;
+    Title: UTF8String;
+    Mode: UTF8String; // duel | tactical | quick
+    Description: UTF8String;
+    Intro: UTF8String;
+    Seed: Integer;
+    MaxRounds: Integer;
+    AllowFlee: Boolean;
+    WinCallback: UTF8String;
+    LoseCallback: UTF8String;
+    FleeCallback: UTF8String;
+    WinText: UTF8String;
+    LoseText: UTF8String;
+    FleeText: UTF8String;
+    Player: TV2BattleSide;
+    Enemy: TV2BattleSide;
+    constructor Create;
+    destructor Destroy; override;
+  end;
+
   TV2Project = class
   public
     Title: UTF8String;
@@ -137,11 +218,18 @@ type
     LicenseActivated: Boolean;
     LicenseTitle: UTF8String;
     LicenseText: TStringList;
+    Audio: TV2AudioConfig;
+    Menus: TList; // of TV2MenuDef
+    Battles: TList; // of TV2BattleDef
     Root: TV2Node;
     TaskRoot: TV2Task;
     Numbers: TList; // of TV2Number
     ResourceNames: TStringList; // sorted file names inside resources/
     ScriptUnits: TList; // of TV2ScriptUnit - legacy project script library units (*.pas)
+    function FindMenu(const ID: UTF8String): TV2MenuDef;
+    function FindBattle(const ID: UTF8String): TV2BattleDef;
+    function AddMenu(const ID: UTF8String): TV2MenuDef;
+    function AddBattle(const ID: UTF8String): TV2BattleDef;
     constructor Create;
     destructor Destroy; override;
     function AddNumber: TV2Number;
@@ -167,6 +255,14 @@ type
   function VariantToJson(const v: Variant): TJSONData;
   procedure JsonArrToStrings(A: TJSONArray; L: TStringList);
   function StringsToJsonArray(L: TStrings): TJSONArray;
+
+  { Project-level rich interaction sections (audio / menus / battles).
+    Kind accepts 'audio', 'menus' or 'battles'. Text is UTF-8 JSON. }
+  function ProjectExtrasToJsonText(P: TV2Project; const Kind: UTF8String): string;
+  function ValidateProjectExtrasJsonText(const Kind, Text: UTF8String;
+    out ErrMsg: string): Boolean;
+  procedure ApplyProjectExtrasFromJsonText(P: TV2Project;
+    const Kind, Text: UTF8String; out ErrMsg: string);
 
 implementation
 
@@ -433,6 +529,12 @@ begin
   NoVisibleTimeCanShowEffect := False;
   LinkTaskProgress := -1;
   IntroduceNode := '';
+  Images := TStringList.Create;
+  Videos := TStringList.Create;
+  Bgm := '';
+  Sound := '';
+  Menu := '';
+  Battle := '';
   Script := TV2Script.Create;
   Children := TList.Create;
 end;
@@ -443,6 +545,8 @@ begin
   OriginTextTable.Free;
   OriginText.Free;
   PlanJumpTable.Free;
+  Images.Free;
+  Videos.Free;
   Script.Free;
   Children.Free;
   inherited Destroy;
@@ -511,6 +615,19 @@ begin
   else if SameText(N.Cls, 'Introduce') then
     O.Add('introduceNode', TJSONString.Create(N.IntroduceNode));
 
+  if N.Images.Count > 0 then
+    O.Add('images', StringsToJsonArray(N.Images));
+  if N.Videos.Count > 0 then
+    O.Add('videos', StringsToJsonArray(N.Videos));
+  if N.Bgm <> '' then
+    O.Add('bgm', TJSONString.Create(N.Bgm));
+  if N.Sound <> '' then
+    O.Add('sound', TJSONString.Create(N.Sound));
+  if N.Menu <> '' then
+    O.Add('menu', TJSONString.Create(N.Menu));
+  if N.Battle <> '' then
+    O.Add('battle', TJSONString.Create(N.Battle));
+
   if N.Script.Active or (N.Script.Code.Count > 0) then
   begin
     co := TJSONObject.Create;
@@ -578,6 +695,15 @@ begin
     N.Visible := JsonBool(O, 'visible', True)
   else if SameText(N.Cls, 'Introduce') then
     N.IntroduceNode := JsonStr(O, 'introduceNode', '');
+
+  N.Bgm := JsonStr(O, 'bgm', '');
+  N.Sound := JsonStr(O, 'sound', '');
+  N.Menu := JsonStr(O, 'menu', '');
+  N.Battle := JsonStr(O, 'battle', '');
+  N.Images.Clear;
+  JsonArrToStrings(JsonArr(O, 'images'), N.Images);
+  N.Videos.Clear;
+  JsonArrToStrings(JsonArr(O, 'videos'), N.Videos);
 
   ScriptFromJson(N.Script, JsonObj(O, 'script'));
 
@@ -820,6 +946,354 @@ begin
   inherited Destroy;
 end;
 
+{ ---------------- additive rich interaction definitions ---------------- }
+
+constructor TV2AudioConfig.Create;
+begin
+  inherited Create;
+  Bgm := '';
+  Click := '';
+  Sounds := TStringList.Create;
+end;
+
+destructor TV2AudioConfig.Destroy;
+begin
+  Sounds.Free;
+  inherited Destroy;
+end;
+
+function TV2AudioConfig.Resolve(const Cue: UTF8String): UTF8String;
+var
+  i: Integer;
+  line: UTF8String;
+  p: Integer;
+begin
+  Result := Cue;
+  if Cue = '' then Exit;
+  for i := 0 to Sounds.Count - 1 do
+  begin
+    line := UTF8String(Sounds[i]);
+    p := Pos('=', line);
+    if p > 0 then
+      if Copy(line, 1, p - 1) = Cue then
+        Exit(Copy(line, p + 1, MaxInt));
+  end;
+end;
+
+constructor TV2MenuItem.Create;
+begin
+  inherited Create;
+  ID := '';
+  Text := '';
+  Detail := '';
+  Icon := '';
+  Action := 'callback';
+  Callback := '';
+  Value := '';
+  Jump := '';
+  MenuID := '';
+  BattleID := '';
+  Sound := '';
+  Disabled := False;
+end;
+
+constructor TV2MenuDef.Create;
+begin
+  inherited Create;
+  ID := '';
+  Title := '';
+  Subtitle := '';
+  Items := TList.Create;
+end;
+
+destructor TV2MenuDef.Destroy;
+begin
+  while Items.Count > 0 do
+  begin
+    TV2MenuItem(Items[0]).Free;
+    Items.Delete(0);
+  end;
+  Items.Free;
+  inherited Destroy;
+end;
+
+function TV2MenuDef.AddItem: TV2MenuItem;
+begin
+  Result := TV2MenuItem.Create;
+  Items.Add(Result);
+end;
+
+constructor TV2BattleSide.Create;
+begin
+  inherited Create;
+  Name := '';
+  Title := '';
+  Icon := '';
+  HP := 100;
+  Atk := 12;
+  Def := 4;
+  Qi := 50;
+  Speed := 10;
+  Crit := 8;
+end;
+
+constructor TV2BattleDef.Create;
+begin
+  inherited Create;
+  ID := '';
+  Title := '';
+  Mode := 'duel';
+  Description := '';
+  Intro := '';
+  Seed := 20261228;
+  MaxRounds := 30;
+  AllowFlee := True;
+  WinCallback := '';
+  LoseCallback := '';
+  FleeCallback := '';
+  WinText := '';
+  LoseText := '';
+  FleeText := '';
+  Player := TV2BattleSide.Create;
+  Enemy := TV2BattleSide.Create;
+end;
+
+destructor TV2BattleDef.Destroy;
+begin
+  Player.Free;
+  Enemy.Free;
+  inherited Destroy;
+end;
+
+function TV2Project.FindMenu(const ID: UTF8String): TV2MenuDef;
+var
+  i: Integer;
+begin
+  Result := nil;
+  for i := 0 to Menus.Count - 1 do
+    if TV2MenuDef(Menus[i]).ID = ID then
+      Exit(TV2MenuDef(Menus[i]));
+end;
+
+function TV2Project.FindBattle(const ID: UTF8String): TV2BattleDef;
+var
+  i: Integer;
+begin
+  Result := nil;
+  for i := 0 to Battles.Count - 1 do
+    if TV2BattleDef(Battles[i]).ID = ID then
+      Exit(TV2BattleDef(Battles[i]));
+end;
+
+function TV2Project.AddMenu(const ID: UTF8String): TV2MenuDef;
+begin
+  Result := TV2MenuDef.Create;
+  Result.ID := ID;
+  Menus.Add(Result);
+end;
+
+function TV2Project.AddBattle(const ID: UTF8String): TV2BattleDef;
+begin
+  Result := TV2BattleDef.Create;
+  Result.ID := ID;
+  Battles.Add(Result);
+end;
+
+procedure AudioToJson(A: TV2AudioConfig; O: TJSONObject);
+var
+  so: TJSONObject;
+  i, p: Integer;
+  line: UTF8String;
+begin
+  if A = nil then Exit;
+  if A.Bgm <> '' then O.Add('bgm', TJSONString.Create(A.Bgm));
+  if A.Click <> '' then O.Add('click', TJSONString.Create(A.Click));
+  if A.Sounds.Count > 0 then
+  begin
+    so := TJSONObject.Create;
+    for i := 0 to A.Sounds.Count - 1 do
+    begin
+      line := UTF8String(A.Sounds[i]);
+      p := Pos('=', line);
+      if p > 0 then
+        so.Add(string(Copy(line, 1, p - 1)), TJSONString.Create(Copy(line, p + 1, MaxInt)));
+    end;
+    O.Add('sounds', so);
+  end;
+end;
+
+procedure AudioFromJson(A: TV2AudioConfig; O: TJSONObject);
+var
+  so: TJSONObject;
+  d: TJSONData;
+  i: Integer;
+begin
+  A.Bgm := JsonStr(O, 'bgm', '');
+  A.Click := JsonStr(O, 'click', '');
+  A.Sounds.Clear;
+  so := JsonObj(O, 'sounds');
+  if so <> nil then
+    for i := 0 to so.Count - 1 do
+    begin
+      d := so.Items[i];
+      if d.JSONType = jtString then
+        A.Sounds.Add(string(UTF8String(so.Names[i])) + '=' + string(UTF8String(d.AsString)));
+    end;
+end;
+
+procedure MenuItemToJson(It: TV2MenuItem; O: TJSONObject);
+begin
+  if It.ID <> '' then O.Add('id', TJSONString.Create(It.ID));
+  O.Add('text', TJSONString.Create(It.Text));
+  if It.Detail <> '' then O.Add('detail', TJSONString.Create(It.Detail));
+  if It.Icon <> '' then O.Add('icon', TJSONString.Create(It.Icon));
+  O.Add('action', TJSONString.Create(It.Action));
+  if It.Callback <> '' then O.Add('callback', TJSONString.Create(It.Callback));
+  if It.Value <> '' then O.Add('value', TJSONString.Create(It.Value));
+  if It.Jump <> '' then O.Add('jump', TJSONString.Create(It.Jump));
+  if It.MenuID <> '' then O.Add('menu', TJSONString.Create(It.MenuID));
+  if It.BattleID <> '' then O.Add('battle', TJSONString.Create(It.BattleID));
+  if It.Sound <> '' then O.Add('sound', TJSONString.Create(It.Sound));
+  if It.Disabled then O.Add('disabled', True);
+end;
+
+procedure MenuItemFromJson(It: TV2MenuItem; O: TJSONObject);
+begin
+  It.ID := JsonStr(O, 'id', '');
+  It.Text := JsonStr(O, 'text', '');
+  It.Detail := JsonStr(O, 'detail', '');
+  It.Icon := JsonStr(O, 'icon', '');
+  It.Action := JsonStr(O, 'action', 'callback');
+  It.Callback := JsonStr(O, 'callback', '');
+  It.Value := JsonStr(O, 'value', '');
+  It.Jump := JsonStr(O, 'jump', '');
+  It.MenuID := JsonStr(O, 'menu', '');
+  It.BattleID := JsonStr(O, 'battle', '');
+  It.Sound := JsonStr(O, 'sound', '');
+  It.Disabled := JsonBool(O, 'disabled', False);
+end;
+
+procedure MenuToJson(M: TV2MenuDef; O: TJSONObject);
+var
+  arr: TJSONArray;
+  io: TJSONObject;
+  i: Integer;
+begin
+  O.Add('id', TJSONString.Create(M.ID));
+  O.Add('title', TJSONString.Create(M.Title));
+  if M.Subtitle <> '' then O.Add('subtitle', TJSONString.Create(M.Subtitle));
+  arr := TJSONArray.Create;
+  for i := 0 to M.Items.Count - 1 do
+  begin
+    io := TJSONObject.Create;
+    MenuItemToJson(TV2MenuItem(M.Items[i]), io);
+    arr.Add(io);
+  end;
+  O.Add('items', arr);
+end;
+
+procedure MenuFromJson(M: TV2MenuDef; O: TJSONObject);
+var
+  arr: TJSONArray;
+  i: Integer;
+  it: TV2MenuItem;
+begin
+  M.ID := JsonStr(O, 'id', '');
+  M.Title := JsonStr(O, 'title', '');
+  M.Subtitle := JsonStr(O, 'subtitle', '');
+  while M.Items.Count > 0 do
+  begin
+    TV2MenuItem(M.Items[0]).Free;
+    M.Items.Delete(0);
+  end;
+  arr := JsonArr(O, 'items');
+  if arr <> nil then
+    for i := 0 to arr.Count - 1 do
+      if arr.Items[i].JSONType = jtObject then
+      begin
+        it := M.AddItem;
+        MenuItemFromJson(it, TJSONObject(arr.Items[i]));
+      end;
+end;
+
+procedure BattleSideToJson(S: TV2BattleSide; O: TJSONObject);
+begin
+  O.Add('name', TJSONString.Create(S.Name));
+  if S.Title <> '' then O.Add('title', TJSONString.Create(S.Title));
+  if S.Icon <> '' then O.Add('icon', TJSONString.Create(S.Icon));
+  O.Add('hp', S.HP);
+  O.Add('atk', S.Atk);
+  O.Add('def', S.Def);
+  O.Add('qi', S.Qi);
+  O.Add('speed', S.Speed);
+  O.Add('crit', S.Crit);
+end;
+
+procedure BattleSideFromJson(S: TV2BattleSide; O: TJSONObject);
+begin
+  if O = nil then Exit;
+  S.Name := JsonStr(O, 'name', S.Name);
+  S.Title := JsonStr(O, 'title', '');
+  S.Icon := JsonStr(O, 'icon', '');
+  S.HP := Integer(JsonInt(O, 'hp', S.HP));
+  S.Atk := Integer(JsonInt(O, 'atk', S.Atk));
+  S.Def := Integer(JsonInt(O, 'def', S.Def));
+  S.Qi := Integer(JsonInt(O, 'qi', S.Qi));
+  S.Speed := Integer(JsonInt(O, 'speed', S.Speed));
+  S.Crit := Integer(JsonInt(O, 'crit', S.Crit));
+end;
+
+procedure BattleToJson(B: TV2BattleDef; O: TJSONObject);
+var
+  so, texts: TJSONObject;
+begin
+  O.Add('id', TJSONString.Create(B.ID));
+  O.Add('title', TJSONString.Create(B.Title));
+  O.Add('mode', TJSONString.Create(B.Mode));
+  if B.Description <> '' then O.Add('description', TJSONString.Create(B.Description));
+  if B.Intro <> '' then O.Add('intro', TJSONString.Create(B.Intro));
+  O.Add('seed', B.Seed);
+  O.Add('maxRounds', B.MaxRounds);
+  O.Add('allowFlee', B.AllowFlee);
+  if B.WinCallback <> '' then O.Add('winCallback', TJSONString.Create(B.WinCallback));
+  if B.LoseCallback <> '' then O.Add('loseCallback', TJSONString.Create(B.LoseCallback));
+  if B.FleeCallback <> '' then O.Add('fleeCallback', TJSONString.Create(B.FleeCallback));
+  texts := TJSONObject.Create;
+  if B.WinText <> '' then texts.Add('win', TJSONString.Create(B.WinText));
+  if B.LoseText <> '' then texts.Add('lose', TJSONString.Create(B.LoseText));
+  if B.FleeText <> '' then texts.Add('flee', TJSONString.Create(B.FleeText));
+  O.Add('texts', texts);
+  so := TJSONObject.Create;
+  BattleSideToJson(B.Player, so);
+  O.Add('player', so);
+  so := TJSONObject.Create;
+  BattleSideToJson(B.Enemy, so);
+  O.Add('enemy', so);
+end;
+
+procedure BattleFromJson(B: TV2BattleDef; O: TJSONObject);
+var
+  texts: TJSONObject;
+begin
+  B.ID := JsonStr(O, 'id', '');
+  B.Title := JsonStr(O, 'title', '');
+  B.Mode := JsonStr(O, 'mode', 'duel');
+  B.Description := JsonStr(O, 'description', '');
+  B.Intro := JsonStr(O, 'intro', '');
+  B.Seed := Integer(JsonInt(O, 'seed', 20261228));
+  B.MaxRounds := Integer(JsonInt(O, 'maxRounds', 30));
+  B.AllowFlee := JsonBool(O, 'allowFlee', True);
+  B.WinCallback := JsonStr(O, 'winCallback', '');
+  B.LoseCallback := JsonStr(O, 'loseCallback', '');
+  B.FleeCallback := JsonStr(O, 'fleeCallback', '');
+  texts := JsonObj(O, 'texts');
+  B.WinText := JsonStr(texts, 'win', '');
+  B.LoseText := JsonStr(texts, 'lose', '');
+  B.FleeText := JsonStr(texts, 'flee', '');
+  BattleSideFromJson(B.Player, JsonObj(O, 'player'));
+  BattleSideFromJson(B.Enemy, JsonObj(O, 'enemy'));
+end;
+
 constructor TV2Project.Create;
 begin
   inherited Create;
@@ -831,6 +1305,9 @@ begin
   LicenseActivated := False;
   LicenseTitle := '';
   LicenseText := TStringList.Create;
+  Audio := TV2AudioConfig.Create;
+  Menus := TList.Create;
+  Battles := TList.Create;
   Root := TV2Node.Create('Root', 0);
   TaskRoot := TV2Task.Create('!Base', 0);
   Numbers := TList.Create;
@@ -842,6 +1319,19 @@ destructor TV2Project.Destroy;
 begin
   Welcome.Free;
   LicenseText.Free;
+  Audio.Free;
+  while Menus.Count > 0 do
+  begin
+    TV2MenuDef(Menus[0]).Free;
+    Menus.Delete(0);
+  end;
+  Menus.Free;
+  while Battles.Count > 0 do
+  begin
+    TV2BattleDef(Battles[0]).Free;
+    Battles.Delete(0);
+  end;
+  Battles.Free;
   Root.Free;
   TaskRoot.Free;
   while Numbers.Count > 0 do
@@ -926,6 +1416,35 @@ begin
       arr.Add(meta);
     end;
     rootObj.Add('scriptUnits', arr);
+
+    if (Audio <> nil) and ((Audio.Bgm <> '') or (Audio.Click <> '') or (Audio.Sounds.Count > 0)) then
+    begin
+      meta := TJSONObject.Create;
+      AudioToJson(Audio, meta);
+      rootObj.Add('audio', meta);
+    end;
+    if Menus.Count > 0 then
+    begin
+      arr := TJSONArray.Create;
+      for i := 0 to Menus.Count - 1 do
+      begin
+        meta := TJSONObject.Create;
+        MenuToJson(TV2MenuDef(Menus[i]), meta);
+        arr.Add(meta);
+      end;
+      rootObj.Add('menus', arr);
+    end;
+    if Battles.Count > 0 then
+    begin
+      arr := TJSONArray.Create;
+      for i := 0 to Battles.Count - 1 do
+      begin
+        meta := TJSONObject.Create;
+        BattleToJson(TV2BattleDef(Battles[i]), meta);
+        arr.Add(meta);
+      end;
+      rootObj.Add('battles', arr);
+    end;
 
     s := rootObj.FormatJSON(DefaultFormat, 2);
   finally
@@ -1029,6 +1548,37 @@ begin
         JsonArrToStrings(JsonArr(numObj, 'source'), su.Source);
         ScriptUnits.Add(su);
       end;
+
+    Audio.Bgm := '';
+    Audio.Click := '';
+    Audio.Sounds.Clear;
+    if JsonObj(rootObj, 'audio') <> nil then
+      AudioFromJson(Audio, JsonObj(rootObj, 'audio'));
+
+    while Menus.Count > 0 do
+    begin
+      TV2MenuDef(Menus[0]).Free;
+      Menus.Delete(0);
+    end;
+    arr := JsonArr(rootObj, 'menus');
+    if arr <> nil then
+      for i := 0 to arr.Count - 1 do
+        if arr.Items[i].JSONType = jtObject then
+        begin
+          su := nil;
+          MenuFromJson(AddMenu(''), TJSONObject(arr.Items[i]));
+        end;
+
+    while Battles.Count > 0 do
+    begin
+      TV2BattleDef(Battles[0]).Free;
+      Battles.Delete(0);
+    end;
+    arr := JsonArr(rootObj, 'battles');
+    if arr <> nil then
+      for i := 0 to arr.Count - 1 do
+        if arr.Items[i].JSONType = jtObject then
+          BattleFromJson(AddBattle(''), TJSONObject(arr.Items[i]));
   finally
     j.Free;
   end;
@@ -1325,6 +1875,418 @@ begin
     taskMS.Free;
     nodeMS.Free;
   end;
+end;
+{ ====================== project extras (audio/menus/battles) ============== }
+
+function ExtraKindCode(const Kind: UTF8String): Integer;
+var
+  k: string;
+begin
+  k := LowerCase(Trim(string(Kind)));
+  if k = 'audio' then Result := 1
+  else if k = 'menus' then Result := 2
+  else if k = 'battles' then Result := 3
+  else Result := 0;
+end;
+
+function ValidMenuAction(const A: UTF8String): Boolean;
+var
+  s: string;
+begin
+  s := LowerCase(Trim(string(A)));
+  Result := (s = '') or (s = 'callback') or (s = 'jump') or (s = 'menu') or
+    (s = 'battle') or (s = 'close') or (s = 'sound');
+end;
+
+function ValidBattleMode(const M: UTF8String): Boolean;
+var
+  s: string;
+begin
+  s := LowerCase(Trim(string(M)));
+  Result := (s = '') or (s = 'duel') or (s = 'tactical') or (s = 'quick');
+end;
+
+function ParseExtraText(const Text: UTF8String; out j: TJSONData;
+  out ErrMsg: string): Boolean;
+var
+  t: string;
+begin
+  j := nil;
+  ErrMsg := '';
+  Result := False;
+  t := Trim(string(Text));
+  if t = '' then t := 'null';
+  try
+    j := GetJSON(t);
+  except
+    on E: Exception do
+    begin
+      ErrMsg := 'JSON parse error: ' + E.Message;
+      j := nil;
+      Exit;
+    end;
+  end;
+  if j = nil then
+  begin
+    ErrMsg := 'JSON parse error: empty result';
+    Exit;
+  end;
+  Result := True;
+end;
+
+function ValidateProjectExtrasJsonText(const Kind, Text: UTF8String;
+  out ErrMsg: string): Boolean;
+var
+  j: TJSONData;
+  code, i, k: Integer;
+  o, io, so: TJSONObject;
+  arr, items: TJSONArray;
+  ids: TStringList;
+  id, act: UTF8String;
+  d: TJSONData;
+begin
+  Result := False;
+  ErrMsg := '';
+  code := ExtraKindCode(Kind);
+  if code = 0 then
+  begin
+    ErrMsg := 'unknown extras kind: ' + string(Kind);
+    Exit;
+  end;
+  if not ParseExtraText(Text, j, ErrMsg) then Exit;
+  ids := TStringList.Create;
+  try
+    case code of
+      1:
+        begin
+          if j.JSONType = jtNull then
+          begin
+            Result := True;
+            Exit;
+          end;
+          if j.JSONType <> jtObject then
+          begin
+            ErrMsg := 'audio must be a JSON object';
+            Exit;
+          end;
+          o := TJSONObject(j);
+          d := JsonGet(o, 'bgm');
+          if (d <> nil) and (d.JSONType <> jtString) and (d.JSONType <> jtNull) then
+          begin
+            ErrMsg := 'audio.bgm must be a string';
+            Exit;
+          end;
+          d := JsonGet(o, 'click');
+          if (d <> nil) and (d.JSONType <> jtString) and (d.JSONType <> jtNull) then
+          begin
+            ErrMsg := 'audio.click must be a string';
+            Exit;
+          end;
+          d := JsonGet(o, 'sounds');
+          if (d <> nil) and (d.JSONType <> jtNull) then
+          begin
+            if d.JSONType <> jtObject then
+            begin
+              ErrMsg := 'audio.sounds must be an object';
+              Exit;
+            end;
+            so := TJSONObject(d);
+            for i := 0 to so.Count - 1 do
+              if (so.Items[i].JSONType <> jtString) and (so.Items[i].JSONType <> jtNull) then
+              begin
+                ErrMsg := 'audio.sounds.' + so.Names[i] + ' must be a string';
+                Exit;
+              end;
+          end;
+          Result := True;
+        end;
+      2:
+        begin
+          if j.JSONType = jtNull then
+          begin
+            Result := True;
+            Exit;
+          end;
+          if j.JSONType <> jtArray then
+          begin
+            ErrMsg := 'menus must be a JSON array';
+            Exit;
+          end;
+          arr := TJSONArray(j);
+          for i := 0 to arr.Count - 1 do
+          begin
+            if arr.Items[i].JSONType <> jtObject then
+            begin
+              ErrMsg := 'menus[' + IntToStr(i) + '] must be an object';
+              Exit;
+            end;
+            o := TJSONObject(arr.Items[i]);
+            id := JsonStr(o, 'id', '');
+            if Trim(string(id)) = '' then
+            begin
+              ErrMsg := 'menus[' + IntToStr(i) + '].id is required';
+              Exit;
+            end;
+            if ids.IndexOf(string(id)) >= 0 then
+            begin
+              ErrMsg := 'duplicate menu id: ' + string(id);
+              Exit;
+            end;
+            ids.Add(string(id));
+            d := JsonGet(o, 'items');
+            if (d <> nil) and (d.JSONType <> jtNull) then
+            begin
+              if d.JSONType <> jtArray then
+              begin
+                ErrMsg := 'menu ' + string(id) + ': items must be an array';
+                Exit;
+              end;
+              items := TJSONArray(d);
+              for k := 0 to items.Count - 1 do
+              begin
+                if items.Items[k].JSONType <> jtObject then
+                begin
+                  ErrMsg := 'menu ' + string(id) + ': items[' + IntToStr(k) + '] must be an object';
+                  Exit;
+                end;
+                io := TJSONObject(items.Items[k]);
+                act := JsonStr(io, 'action', 'callback');
+                if not ValidMenuAction(act) then
+                begin
+                  ErrMsg := 'menu ' + string(id) + ': invalid action "' + string(act) + '"';
+                  Exit;
+                end;
+              end;
+            end;
+          end;
+          Result := True;
+        end;
+      3:
+        begin
+          if j.JSONType = jtNull then
+          begin
+            Result := True;
+            Exit;
+          end;
+          if j.JSONType <> jtArray then
+          begin
+            ErrMsg := 'battles must be a JSON array';
+            Exit;
+          end;
+          arr := TJSONArray(j);
+          for i := 0 to arr.Count - 1 do
+          begin
+            if arr.Items[i].JSONType <> jtObject then
+            begin
+              ErrMsg := 'battles[' + IntToStr(i) + '] must be an object';
+              Exit;
+            end;
+            o := TJSONObject(arr.Items[i]);
+            id := JsonStr(o, 'id', '');
+            if Trim(string(id)) = '' then
+            begin
+              ErrMsg := 'battles[' + IntToStr(i) + '].id is required';
+              Exit;
+            end;
+            if ids.IndexOf(string(id)) >= 0 then
+            begin
+              ErrMsg := 'duplicate battle id: ' + string(id);
+              Exit;
+            end;
+            ids.Add(string(id));
+            act := JsonStr(o, 'mode', 'duel');
+            if not ValidBattleMode(act) then
+            begin
+              ErrMsg := 'battle ' + string(id) + ': invalid mode "' + string(act) +
+                '" (expected duel/tactical/quick)';
+              Exit;
+            end;
+            d := JsonGet(o, 'player');
+            if (d <> nil) and (d.JSONType <> jtNull) and (d.JSONType <> jtObject) then
+            begin
+              ErrMsg := 'battle ' + string(id) + ': player must be an object';
+              Exit;
+            end;
+            d := JsonGet(o, 'enemy');
+            if (d <> nil) and (d.JSONType <> jtNull) and (d.JSONType <> jtObject) then
+            begin
+              ErrMsg := 'battle ' + string(id) + ': enemy must be an object';
+              Exit;
+            end;
+          end;
+          Result := True;
+        end;
+    end;
+  finally
+    j.Free;
+    ids.Free;
+  end;
+end;
+
+function ProjectExtrasToJsonText(P: TV2Project; const Kind: UTF8String): string;
+var
+  obj: TJSONObject;
+  arr: TJSONArray;
+  i: Integer;
+begin
+  Result := '';
+  if P = nil then Exit;
+  case ExtraKindCode(Kind) of
+    1:
+      begin
+        obj := TJSONObject.Create;
+        try
+          AudioToJson(P.Audio, obj);
+          Result := obj.FormatJSON(DefaultFormat, 2);
+        finally
+          obj.Free;
+        end;
+      end;
+    2:
+      begin
+        arr := TJSONArray.Create;
+        try
+          for i := 0 to P.Menus.Count - 1 do
+          begin
+            obj := TJSONObject.Create;
+            MenuToJson(TV2MenuDef(P.Menus[i]), obj);
+            arr.Add(obj);
+          end;
+          Result := arr.FormatJSON(DefaultFormat, 2);
+        finally
+          arr.Free;
+        end;
+      end;
+    3:
+      begin
+        arr := TJSONArray.Create;
+        try
+          for i := 0 to P.Battles.Count - 1 do
+          begin
+            obj := TJSONObject.Create;
+            BattleToJson(TV2BattleDef(P.Battles[i]), obj);
+            arr.Add(obj);
+          end;
+          Result := arr.FormatJSON(DefaultFormat, 2);
+        finally
+          arr.Free;
+        end;
+      end;
+  else
+    Result := '';
+  end;
+end;
+
+procedure ApplyProjectExtrasFromJsonText(P: TV2Project;
+  const Kind, Text: UTF8String; out ErrMsg: string);
+var
+  j: TJSONData;
+  arr: TJSONArray;
+  i: Integer;
+  newMenus, newBattles: TList;
+  m: TV2MenuDef;
+  b: TV2BattleDef;
+begin
+  ErrMsg := '';
+  if P = nil then
+  begin
+    ErrMsg := 'project is nil';
+    Exit;
+  end;
+  if not ValidateProjectExtrasJsonText(Kind, Text, ErrMsg) then Exit;
+  if not ParseExtraText(Text, j, ErrMsg) then Exit;
+  try
+    case ExtraKindCode(Kind) of
+      1:
+        begin
+          P.Audio.Bgm := '';
+          P.Audio.Click := '';
+          P.Audio.Sounds.Clear;
+          if j.JSONType = jtObject then
+            AudioFromJson(P.Audio, TJSONObject(j));
+        end;
+      2:
+        begin
+          newMenus := TList.Create;
+          try
+            if j.JSONType = jtArray then
+            begin
+              arr := TJSONArray(j);
+              for i := 0 to arr.Count - 1 do
+              begin
+                m := TV2MenuDef.Create;
+                try
+                  MenuFromJson(m, TJSONObject(arr.Items[i]));
+                except
+                  m.Free;
+                  raise;
+                end;
+                newMenus.Add(m);
+              end;
+            end;
+            while P.Menus.Count > 0 do
+            begin
+              TV2MenuDef(P.Menus[0]).Free;
+              P.Menus.Delete(0);
+            end;
+            while newMenus.Count > 0 do
+            begin
+              P.Menus.Add(newMenus[0]);
+              newMenus.Delete(0);
+            end;
+          finally
+            while newMenus.Count > 0 do
+            begin
+              TV2MenuDef(newMenus[0]).Free;
+              newMenus.Delete(0);
+            end;
+            newMenus.Free;
+          end;
+        end;
+      3:
+        begin
+          newBattles := TList.Create;
+          try
+            if j.JSONType = jtArray then
+            begin
+              arr := TJSONArray(j);
+              for i := 0 to arr.Count - 1 do
+              begin
+                b := TV2BattleDef.Create;
+                try
+                  BattleFromJson(b, TJSONObject(arr.Items[i]));
+                except
+                  b.Free;
+                  raise;
+                end;
+                newBattles.Add(b);
+              end;
+            end;
+            while P.Battles.Count > 0 do
+            begin
+              TV2BattleDef(P.Battles[0]).Free;
+              P.Battles.Delete(0);
+            end;
+            while newBattles.Count > 0 do
+            begin
+              P.Battles.Add(newBattles[0]);
+              newBattles.Delete(0);
+            end;
+          finally
+            while newBattles.Count > 0 do
+            begin
+              TV2BattleDef(newBattles[0]).Free;
+              newBattles.Delete(0);
+            end;
+            newBattles.Free;
+          end;
+        end;
+    end;
+  except
+    on E: Exception do
+      ErrMsg := E.Message;
+  end;
+  j.Free;
 end;
 
 end.
