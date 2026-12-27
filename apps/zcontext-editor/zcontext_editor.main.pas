@@ -657,22 +657,54 @@ begin
   PanelMenu.Visible := False;
   PanelTabs.Visible := False;
   PageMain.ShowTabs := True;
+  PageMain.Images := ImagesTool;
+  TabContext.ImageIndex := 6;
+  TabTask.ImageIndex := 14;
+  TabNumber.ImageIndex := 15;
+  TabCodeHouse.ImageIndex := 13;
+  TabResource.ImageIndex := 17;
   ChkDarkTheme.Visible := False;
   MenuPopupPanel.Visible := False;
   PaintBrand.Visible := False;
   PaintProjectMark.Visible := False;
-  LblBrand.Left := 14;
-  LblSubtitle.Left := 14;
+  { 顶部压缩为单行紧凑工具栏：图标快捷按钮在左，工程信息在右。 }
+  PanelHeader.Height := 46;
+  LblBrand.Visible := False;
+  LblSubtitle.Visible := False;
+  LblQuickHint.Visible := False;
+  ChipNodes.Visible := False;
+  ChipTasks.Visible := False;
+  ChipNumbers.Visible := False;
+  ChipScripts.Visible := False;
+  ChipResources.Visible := False;
+  PanelQuickBar.Align := alClient;
+  PanelQuickBar.Top := 0;
+  PanelQuickBar.Left := 0;
+  PanelQuickBar.Height := 46;
+  LblProjectInfo.Parent := PanelQuickBar;
+  LblProjectInfo.BringToFront;
+  BtnQuickNew.Caption := ''; BtnQuickNew.Left := 8; BtnQuickNew.Top := 7;
+  BtnQuickNew.Width := 36; BtnQuickNew.Height := 32; BtnQuickNew.Margin := 9;
+  BtnQuickOpen.Caption := ''; BtnQuickOpen.Left := 48; BtnQuickOpen.Top := 7;
+  BtnQuickOpen.Width := 36; BtnQuickOpen.Height := 32; BtnQuickOpen.Margin := 9;
+  BtnQuickSave.Caption := ''; BtnQuickSave.Left := 88; BtnQuickSave.Top := 7;
+  BtnQuickSave.Width := 36; BtnQuickSave.Height := 32; BtnQuickSave.Margin := 9;
+  BtnQuickValidate.Caption := ''; BtnQuickValidate.Left := 136; BtnQuickValidate.Top := 7;
+  BtnQuickValidate.Width := 36; BtnQuickValidate.Height := 32; BtnQuickValidate.Margin := 9;
+  BtnQuickRun.Caption := ''; BtnQuickRun.Left := 176; BtnQuickRun.Top := 7;
+  BtnQuickRun.Width := 36; BtnQuickRun.Height := 32; BtnQuickRun.Margin := 9;
+  BtnQuickPack.Caption := ''; BtnQuickPack.Left := 216; BtnQuickPack.Top := 7;
+  BtnQuickPack.Width := 36; BtnQuickPack.Height := 32; BtnQuickPack.Margin := 9;
+  LblProjectInfo.Left := 264;
+  LblProjectInfo.Top := 12;
+  LblProjectInfo.Height := 22;
+  LblProjectInfo.AutoSize := False;
+  LblProjectInfo.Font.Height := -15;
   ChipNodes.BevelOuter := bvNone;
   ChipTasks.BevelOuter := bvNone;
   ChipNumbers.BevelOuter := bvNone;
   ChipScripts.BevelOuter := bvNone;
   ChipResources.BevelOuter := bvNone;
-  ChipNodes.Color := clBtnFace;
-  ChipTasks.Color := clBtnFace;
-  ChipNumbers.Color := clBtnFace;
-  ChipScripts.Color := clBtnFace;
-  ChipResources.Color := clBtnFace;
 
   { 上下文页：左侧原生 TreeView；右侧上为结构化 ListView，下为 SynEdit 脚本。 }
   LegendContext.Visible := False;
@@ -783,63 +815,24 @@ end;
 
 procedure TMainForm.LayoutResponsive;
 var
-  W, chipW, gap, right: Integer;
-  infoW: Integer;
+  W, infoW: Integer;
   baseInfo: string;
 begin
-  if not Assigned(PanelHeader) or not Assigned(ChipNodes) then Exit;
+  if not Assigned(PanelHeader) then Exit;
   W := PanelHeader.ClientWidth;
   if W <= 0 then Exit;
-  if W < 1240 then
-  begin
-    chipW := 70;
-    gap := 6;
-  end
-  else
-  begin
-    chipW := 86;
-    gap := 8;
-  end;
-  right := W - 14;
-  if Assigned(ChkDarkTheme) and ChkDarkTheme.Visible then
-  begin
-    ChkDarkTheme.Left := right - ChkDarkTheme.Width;
-    right := ChkDarkTheme.Left - gap;
-  end;
-  ChipResources.Width := chipW;
-  ChipResources.Left := right - chipW;
-  right := ChipResources.Left - gap;
-  ChipScripts.Width := chipW;
-  ChipScripts.Left := right - chipW;
-  right := ChipScripts.Left - gap;
-  ChipNumbers.Width := chipW;
-  ChipNumbers.Left := right - chipW;
-  right := ChipNumbers.Left - gap;
-  ChipTasks.Width := chipW;
-  ChipTasks.Left := right - chipW;
-  right := ChipTasks.Left - gap;
-  ChipNodes.Width := chipW;
-  ChipNodes.Left := right - chipW;
+  if Assigned(PanelQuickBar) then
+    PanelQuickBar.Width := W;
   if Assigned(LblProjectInfo) then
   begin
     LblProjectInfo.AutoSize := False;
-    infoW := ChipNodes.Left - 12 - LblProjectInfo.Left;
+    infoW := W - LblProjectInfo.Left - 12;
     if infoW < 60 then infoW := 60;
     LblProjectInfo.Width := infoW;
-    if W < 1240 then baseInfo := FProjectInfoCompact else baseInfo := FProjectInfoFull;
+    if W < 1040 then baseInfo := FProjectInfoCompact else baseInfo := FProjectInfoFull;
     if baseInfo = '' then baseInfo := LblProjectInfo.Hint;
     if baseInfo = '' then baseInfo := LblProjectInfo.Caption;
     LblProjectInfo.Caption := FitLabelText(LblProjectInfo.Canvas, baseInfo, infoW);
-  end;
-  if Assigned(LblQuickHint) and Assigned(PanelQuickBar) then
-  begin
-    LblQuickHint.AutoSize := False;
-    LblQuickHint.Width := PanelQuickBar.ClientWidth - LblQuickHint.Left - 12;
-    if LblQuickHint.Width < 0 then LblQuickHint.Width := 0;
-    if LblQuickHint.Width < 680 then
-      LblQuickHint.Caption := 'F7 检测语法 · Ctrl+空格 补全'
-    else
-      LblQuickHint.Caption := '快捷操作 · 双击树节点或列表项可打开属性 / 脚本弹窗 · F7 检测脚本语法 · Ctrl+空格 触发补全';
   end;
   if Assigned(LblMenuHint) then
   begin

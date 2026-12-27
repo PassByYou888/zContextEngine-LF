@@ -796,28 +796,40 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 0
         OnChange = ControlChanged
       end
+      object ChkScriptUsedSymbol: TCheckBox
+        Left = 224
+        Top = 6
+        Width = 90
+        Height = 22
+        Caption = '使用符号'
+        Font.Height = -14
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        TabOrder = 1
+        OnChange = ControlChanged
+      end
       object LblScriptSymbol: TLabel
-        Left = 232
+        Left = 318
         Top = 8
-        Width = 70
+        Width = 56
         Height = 20
-        Caption = '符号名称'
+        Caption = '符号名'
         Font.Height = -14
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
       object EdScriptSymbol: TEdit
-        Left = 304
+        Left = 378
         Top = 5
         Width = 150
         Height = 26
-        TabOrder = 1
+        TabOrder = 2
         OnChange = ControlChanged
       end
       object LblScriptNote: TLabel
-        Left = 470
-        Top = 8
-        Width = 260
+        Left = 96
+        Top = 39
+        Width = 640
         Height = 20
         Anchors = [akLeft, akTop, akRight]
         AutoSize = False
@@ -828,28 +840,34 @@ object ItemEditorDialog: TItemEditorDialog
       end
       object BtnCompletion: TBitBtn
         Left = 8
-        Top = 36
-        Width = 112
-        Height = 26
-        Caption = '代码补全'
+        Top = 34
+        Width = 36
+        Height = 28
+        Hint = '代码补全 (Ctrl+Space)'
+        Caption = ''
         Images = ImagesDialog
         ImageIndex = 13
         Margin = 2
+        ParentShowHint = False
+        ShowHint = True
         Spacing = 3
-        TabOrder = 2
+        TabOrder = 3
         OnClick = BtnCompletionClick
       end
       object BtnCheckSyntax: TBitBtn
-        Left = 128
-        Top = 36
-        Width = 112
-        Height = 26
-        Caption = '语法检查'
+        Left = 48
+        Top = 34
+        Width = 36
+        Height = 28
+        Hint = '语法检查 (F7)'
+        Caption = ''
         Images = ImagesDialog
         ImageIndex = 3
         Margin = 2
+        ParentShowHint = False
+        ShowHint = True
         Spacing = 3
-        TabOrder = 3
+        TabOrder = 4
         OnClick = BtnCheckSyntaxClick
       end
     end

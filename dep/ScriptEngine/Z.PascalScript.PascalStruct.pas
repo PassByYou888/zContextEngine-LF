@@ -5066,7 +5066,7 @@ begin
             end;
           kClass:
             begin
-              if PascalData.Tolerant then
+              if PascalData.Tolerant and (not PascalData.CaptureTopLevel) then
                   ePos := SkipPascalDeclaration(ParsingData.Text, ePos)
               else
                 begin

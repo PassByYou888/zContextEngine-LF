@@ -1,4 +1,4 @@
-﻿unit zcontext_editor.itemdialog;
+unit zcontext_editor.itemdialog;
 
 { 旧 TextGame 风格的非模态属性/脚本编辑窗口。
   布局全部在 zcontext_editor.itemdialog.lfm 中声明；本单元负责绑定模型、
@@ -14,8 +14,8 @@ uses
   ExtCtrls, LCLType, Menus, Buttons, ComCtrls,
   SynEdit, SynEditTypes, SynHighlighterPas, SynCompletion,
   Z.ContextEngine.V2, Z.ContextEditor.Core,
-  zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.signhint,
-  zcontext_editor.textdialog, zcontext_editor.nodepicker;
+  zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.intellisense,
+  zcontext_editor.signhint, zcontext_editor.textdialog, zcontext_editor.nodepicker;
 
 type
   TItemEditorKind = (ikNode, ikTask, ikNumber, ikScriptUnit);
@@ -95,6 +95,7 @@ type
     PanelScriptHeader: TPanel;
     LblScriptTitle: TLabel;
     ChkScriptActive: TCheckBox;
+    ChkScriptUsedSymbol: TCheckBox;
     LblScriptSymbol: TLabel;
     EdScriptSymbol: TEdit;
     LblScriptNote: TLabel;
@@ -165,21 +166,25 @@ type
     FHighlighter: TSynFreePascalSyn;
     FCompletion: TSynCompletion;
     FSignHint: TSignHintForm;
+    FIntelliSense: TEditorIntelliSense;
+    FCompletionDetails: TStringList;
+    FLastSignature: TEditorSignature;
+    FHasSignature: Boolean;
     function CandidateField(const ALine: string; AIndex: Integer): string;
-    procedure AddCandidate(AList: TStringList; const AValue: string);
-    procedure AddGeneralCandidates(AList: TStringList);
-    procedure AddMemberCandidates(AList: TStringList; const AQualifier: string);
-    function QualifierBeforeDot(const ALine: string; ADotPos: Integer): string;
-    function CurrentTokenPrefix(out ATokenStart: Integer): string;
-    function CaretAfterMemberDot: Boolean;
-    function IsMemberCompletionContext: Boolean;
-    function LookupSignature(const AIdent: string): string;
-    function SignatureAtCaret(out AIdent: string): string;
+    function CurrentScriptSource: string;
+    procedure AddCompletionCandidate(const AName, ADetail: string);
+    procedure CollectGeneralCompletion;
+    function CompletionPaintItem(const AKey: string; ACanvas: TCanvas;
+      X, Y: Integer; Selected: Boolean; Index: Integer): Boolean;
     procedure ScheduleCompletion;
     procedure HideSignatureHint;
     procedure UpdateSignatureHint;
     procedure ShowScriptCompletion;
     procedure UpdateCallHint;
+    function ScriptHasSymbolFields: Boolean;
+    function NodeClassHasScript(const AClass: string): Boolean;
+    function ScriptContext: TEditorScriptContext;
+    procedure UpdateScriptHeaderFields;
     procedure JumpToDiagnosticLine(ALine: Integer);
     procedure SetDarkTheme(AValue: Boolean);
     procedure ApplyModifiedStyle;
@@ -320,14 +325,23 @@ begin
     eoBracketHighlight, eoPersistentCaret];
   EditorScript.TabWidth := 2;
   FCompletion := TSynCompletion.Create(Self);
+  FIntelliSense := TEditorIntelliSense.Create;
+  FCompletionDetails := TStringList.Create;
+  FCompletionDetails.CaseSensitive := False;
+  FHasSignature := False;
   FCompletion.Editor := EditorScript;
   FCompletion.OnExecute := CompletionExecute;
   FCompletion.OnBeforeExecute := CompletionBeforeExecute;
-  FCompletion.LinesInWindow := 12;
-  FCompletion.Width := 300;
-  FCompletion.ShowSizeDrag := True;
+  FCompletion.OnPaintItem := CompletionPaintItem;
+  FCompletion.LinesInWindow := 11;
+  FCompletion.Width := 420;
+  FCompletion.ShowSizeDrag := False;
   FCompletion.AutoUseSingleIdent := True;
   FCompletion.ShortCut := ShortCut(VK_SPACE, [ssCtrl]);
+  try
+    FCompletion.TheForm.Color := clWhite;
+  except
+  end;
   FSignHint := TSignHintForm.Create(Self);
   TimerCompletion := TTimer.Create(Self);
   TimerCompletion.Interval := 30;
@@ -336,9 +350,17 @@ begin
   EditorScript.OnKeyUp := EditorScriptKeyUp;
   EditorScript.OnExit := EditorScriptExit;
   ChkScriptActive.Visible := False;
+  ChkScriptUsedSymbol.Visible := False;
   LblScriptSymbol.Visible := False;
   EdScriptSymbol.Visible := False;
   BtnExpandScript.Visible := False;
+  { 上下文正文表 / 计划跳转表的操作按钮改为图标按钮，文字放进 Hint，避免属性区一排文字按钮。 }
+  BtnContextAdd.Caption := ''; BtnContextAdd.Hint := '新增正文条目'; BtnContextAdd.ShowHint := True;
+  BtnContextDel.Caption := ''; BtnContextDel.Hint := '删除所选正文条目'; BtnContextDel.ShowHint := True;
+  BtnContextProp.Caption := ''; BtnContextProp.Hint := '编辑所选正文条目'; BtnContextProp.ShowHint := True;
+  BtnPlanAdd.Caption := ''; BtnPlanAdd.Hint := '添加计划跳转条目'; BtnPlanAdd.ShowHint := True;
+  BtnPlanDel.Caption := ''; BtnPlanDel.Hint := '删除所选计划跳转'; BtnPlanDel.ShowHint := True;
+  BtnPlanProp.Caption := ''; BtnPlanProp.Hint := '编辑所选计划跳转'; BtnPlanProp.ShowHint := True;
   if ListViewPlan <> nil then
     ListViewPlan.Checkboxes := True;
   ApplyModifiedStyle;
@@ -350,6 +372,8 @@ procedure TItemEditorDialog.FormDestroy(Sender: TObject);
 begin
   if Assigned(FSignHint) then
     FSignHint.HideSignature;
+  FCompletionDetails.Free;
+  FIntelliSense.Free;
   ClearOriginEntries;
   FOriginEntries.Free;
   FPlanPaths.Free;
@@ -458,6 +482,11 @@ begin
   LblDialogStatus.Caption := '属性已修改，尚未写入内存。';
   if Sender = EdPlanIndex then
     UpdatePlanChecks;
+  if Sender = ChkScriptUsedSymbol then
+  begin
+    UpdateScriptHeaderFields;
+    ScheduleLint;
+  end;
   if (Sender = ChkScriptActive) or (Sender = EdScriptSymbol) or
      (FScriptUnitMode and (Sender = EdText)) then
     ScheduleLint;
@@ -466,7 +495,7 @@ end;
 procedure TItemEditorDialog.ComboClassChange(Sender: TObject);
 var
   newCls, saveID, saveText, saveSym: string;
-  saveExpanded, saveScriptActive: Boolean;
+  saveExpanded, saveScriptActive, saveUsedSym: Boolean;
   saveLines: TStringList;
 begin
   if FLoading then Exit;
@@ -479,11 +508,14 @@ begin
   saveText := EdText.Text;
   saveExpanded := ChkExpanded.Checked;
   saveScriptActive := ChkScriptActive.Checked;
+  saveUsedSym := (ChkScriptUsedSymbol <> nil) and ChkScriptUsedSymbol.Checked;
   saveSym := EdScriptSymbol.Text;
   saveLines := TStringList.Create;
   try
     saveLines.Assign(EditorScript.Lines);
     FClassOverride := newCls;
+    if FIntelliSense <> nil then
+      FIntelliSense.SetContext(ScriptContext, EffectiveItemClass);
     FLoading := True;
     try
       if FKind = ikNode then
@@ -504,8 +536,11 @@ begin
       if FScript <> nil then
       begin
         ChkScriptActive.Checked := saveScriptActive;
+        if ChkScriptUsedSymbol <> nil then
+          ChkScriptUsedSymbol.Checked := saveUsedSym;
         EdScriptSymbol.Text := saveSym;
         EditorScript.Lines.Assign(saveLines);
+        UpdateScriptHeaderFields;
       end;
     finally
       FLoading := False;
@@ -697,7 +732,7 @@ begin
   LblDialogStatus.Caption := '脚本已修改，尚未写入内存。';
   UpdateCallHint;
   UpdateSignatureHint;
-  if CaretAfterMemberDot then
+  if EditorLineHasMemberDot(EditorScript.LineText, EditorScript.CaretX) then
     ScheduleCompletion;
   ScheduleLint;
 end;
@@ -807,6 +842,19 @@ end;
 
 { ============================ completion ============================== }
 
+function TItemEditorDialog.CurrentScriptSource: string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 0 to EditorScript.Lines.Count - 1 do
+  begin
+    if i > 0 then
+      Result := Result + #10;
+    Result := Result + EditorScript.Lines[i];
+  end;
+end;
+
 function TItemEditorDialog.CandidateField(const ALine: string; AIndex: Integer): string;
 var
   parts: TStringList;
@@ -824,26 +872,37 @@ begin
   end;
 end;
 
-procedure TItemEditorDialog.AddCandidate(AList: TStringList; const AValue: string);
+procedure TItemEditorDialog.AddCompletionCandidate(const AName, ADetail: string);
+var
+  i: Integer;
+  detail: string;
 begin
-  if (AList = nil) or (AValue = '') then Exit;
-  if AList.IndexOf(AValue) < 0 then
-    AList.Add(AValue);
+  if Trim(AName) = '' then Exit;
+  for i := 0 to FCompletion.ItemList.Count - 1 do
+    if SameText(FCompletion.ItemList[i], AName) then Exit;
+  FCompletion.ItemList.Add(AName);
+  detail := ADetail;
+  if Length(detail) > 280 then
+    detail := Copy(detail, 1, 279) + '…';
+  FCompletionDetails.Values[AName] := detail;
 end;
 
-procedure TItemEditorDialog.AddGeneralCandidates(AList: TStringList);
+procedure TItemEditorDialog.CollectGeneralCompletion;
 const
-  Keywords: array[0..27] of string = (
+  Keywords: array[0..34] of string = (
     'begin', 'end', 'if', 'then', 'else', 'case', 'of', 'for', 'to', 'downto',
     'while', 'do', 'repeat', 'until', 'try', 'except', 'finally', 'raise',
     'var', 'const', 'procedure', 'function', 'uses', 'unit', 'interface',
-    'implementation', 'and', 'or'
+    'implementation', 'and', 'or', 'not', 'nil', 'true', 'false', 'array',
+    'record', 'set'
   );
-  Types: array[0..14] of string = (
+  Types: array[0..18] of string = (
     'Integer', 'Boolean', 'String', 'Double', 'Single', 'Variant', 'TObject',
-    'TStringList', 'TNumberModule', 'TTaskBase', 'TContextEngineNode',
+    'TStringList', 'TNumberModule', 'TTaskBase', 'TTaskForTimeClock',
+    'TContextGameHost', 'TContextInterfaceDataEngine', 'TContextEngineNode',
     'TContextEngineNodeBase', 'TContextEngineInteractiveNode',
-    'TContextEngineNodeRoot', 'TTaskForTimeClock'
+    'TContextEngineInteractiveSubNode', 'TContextEngineNodeRoot',
+    'TContextEngineInteractivePopupBackNode'
   );
   Builtins: array[0..29] of string = (
     'Length', 'Copy', 'Pos', 'Delete', 'Insert', 'Trim', 'LowerCase', 'UpperCase',
@@ -851,235 +910,70 @@ const
     'Inc', 'Dec', 'Ord', 'Chr', 'Round', 'Trunc', 'Abs', 'Sqr', 'Sqrt', 'Min',
     'Max', 'Assigned', 'Now', 'Date', 'Time', 'FormatDateTime'
   );
-  Hosts: array[0..17] of string = (
+  HostFuncs: array[0..17] of string = (
     'HostGame', 'SelfObject', 'UVGet', 'UVSet', 'NMVarToStr', 'DeleteFirstStr',
     'RandomRange', 'IncMilliSecond', 'LongDateToStr', 'LongTimeToStr',
     'StrToLongDateTime', 'DateYearOf', 'DateMonthOf', 'DateDayOf', 'TimeHourOf',
     'TimeMinuteOf', 'TimeSecondOf', 'TimeMilliSecondOf'
   );
-  Units: array[0..5] of string = (
-    'System', 'CoreClasses', 'DataFrameEngine', 'Bytecode', 'ContextEngine', 'Game'
-  );
 var
   i: Integer;
+  n, k, d: string;
 begin
-  for i := 0 to High(Keywords) do AddCandidate(AList, Keywords[i]);
-  for i := 0 to High(Types) do AddCandidate(AList, Types[i]);
-  for i := 0 to High(Builtins) do AddCandidate(AList, Builtins[i]);
-  for i := 0 to High(Hosts) do AddCandidate(AList, Hosts[i]);
-  for i := 0 to High(Units) do AddCandidate(AList, Units[i]);
+  for i := 0 to High(Keywords) do
+    AddCompletionCandidate(Keywords[i], '关键字');
+  for i := 0 to High(Types) do
+    AddCompletionCandidate(Types[i], '类型');
+  for i := 0 to High(Builtins) do
+    AddCompletionCandidate(Builtins[i], '内置函数');
+  for i := 0 to High(HostFuncs) do
+    AddCompletionCandidate(HostFuncs[i], '宿主函数');
+  AddCompletionCandidate('Game', '宿主对象 · TContextGameHost');
+  if FIntelliSense <> nil then
+  begin
+    case FKind of
+      ikTask: AddCompletionCandidate('task', '任务对象 · TTaskBase');
+      ikNumber: AddCompletionCandidate('NM', '数值模块 · TNumberModule');
+      ikScriptUnit: ;
+    else
+      AddCompletionCandidate('Node', '上下文节点 · ' + EffectiveItemClass);
+    end;
+  end;
   for i := 0 to FProjectSymbols.Count - 1 do
-    AddCandidate(AList, CandidateField(FProjectSymbols[i], 0));
-end;
-
-procedure TItemEditorDialog.AddMemberCandidates(AList: TStringList; const AQualifier: string);
-var
-  low: string;
-  i: Integer;
-  n, k: string;
-begin
-  low := LowerCase(Trim(AQualifier));
-  if low = 'game' then
   begin
-    AddCandidate(AList, 'InterfaceEngine');
-    AddCandidate(AList, 'Engine');
-    AddCandidate(AList, 'NM');
-    AddCandidate(AList, 'Task');
-    AddCandidate(AList, 'Node');
-    for i := 0 to FProjectSymbols.Count - 1 do
-    begin
-      n := CandidateField(FProjectSymbols[i], 0);
-      k := CandidateField(FProjectSymbols[i], 1);
-      if (k = '数值') or (k = '任务') or (k = '工程') then
-        AddCandidate(AList, n);
-    end;
-    Exit;
-  end;
-  if (low = 'game.interfaceengine') or (low = 'game.engine') or
-     (low = 'interfaceengine') or (low = 'engine') then
-  begin
-    AddCandidate(AList, 'PostTextInfo');
-    AddCandidate(AList, 'PostObjectTextInfo');
-    AddCandidate(AList, 'PostHighlightText');
-    AddCandidate(AList, 'NodeJump');
-    AddCandidate(AList, 'PopupJump');
-    AddCandidate(AList, 'OpenNumber');
-    AddCandidate(AList, 'CloseNumber');
-    AddCandidate(AList, 'ShowTask');
-    AddCandidate(AList, 'Click');
-    AddCandidate(AList, 'Update');
-    AddCandidate(AList, 'Clear');
-    AddCandidate(AList, 'Quit');
-    AddCandidate(AList, 'NumberByIndex');
-    AddCandidate(AList, 'RootNode');
-    AddCandidate(AList, 'Interactive');
-    AddCandidate(AList, 'InteractiveText');
-    AddCandidate(AList, 'Task');
-    AddCandidate(AList, 'CurrentTask');
-    AddCandidate(AList, 'PopupBack');
-    AddCandidate(AList, 'NumberCount');
-    AddCandidate(AList, 'GameSpeed');
-    AddCandidate(AList, 'NumberIsOpen');
-    AddCandidate(AList, 'NodeIsActive');
-    AddCandidate(AList, 'CloseAllNumber');
-    AddCandidate(AList, 'DisableSaveState');
-    AddCandidate(AList, 'EnabledSaveState');
-    Exit;
-  end;
-  if (low = 'node') or (low = 'rootnode') then
-  begin
-    AddCandidate(AList, 'Text');
-    AddCandidate(AList, 'Path');
-    AddCandidate(AList, 'OriginText');
-    AddCandidate(AList, 'Visible');
-    AddCandidate(AList, 'Detail');
-    AddCandidate(AList, 'ActiveOriginTextIndex');
-    AddCandidate(AList, 'JumpInteractiveNode');
-    AddCandidate(AList, 'ActivePlanIndex');
-    AddCandidate(AList, 'PlanJumpTable');
-    AddCandidate(AList, 'UserVariants');
-    AddCandidate(AList, 'FromPath');
-    AddCandidate(AList, 'GetOwnerInteractiveNode');
-    Exit;
-  end;
-  if (low = 'task') or (low = 'currenttask') then
-  begin
-    AddCandidate(AList, 'Open');
-    AddCandidate(AList, 'Close');
-    AddCandidate(AList, 'Finish');
-    AddCandidate(AList, 'UnFinish');
-    AddCandidate(AList, 'ResetProgressState');
-    AddCandidate(AList, 'IsOpened');
-    AddCandidate(AList, 'IsFinished');
-    AddCandidate(AList, 'IsClose');
-    AddCandidate(AList, 'Name');
-    AddCandidate(AList, 'Text');
-    AddCandidate(AList, 'StateInformation');
-    AddCandidate(AList, 'TriggerCycle');
-    AddCandidate(AList, 'EnabledTimer');
-    AddCandidate(AList, 'Silence');
-    AddCandidate(AList, 'ID');
-    Exit;
-  end;
-  if (Copy(low, 1, 7) = 'game.nm') or (low = 'nm') or
-     (low = 'numbermodule') then
-  begin
-    AddCandidate(AList, 'AsDouble');
-    AddCandidate(AList, 'AsInteger');
-    AddCandidate(AList, 'AsSingle');
-    AddCandidate(AList, 'AsString');
-    AddCandidate(AList, 'AsBool');
-    AddCandidate(AList, 'AsObject');
-    AddCandidate(AList, 'AsList');
-    AddCandidate(AList, 'CurrentValue');
-    AddCandidate(AList, 'OriginValue');
-    AddCandidate(AList, 'CurrentAsInteger');
-    AddCandidate(AList, 'CurrentAsDouble');
-    AddCandidate(AList, 'CurrentAsSingle');
-    AddCandidate(AList, 'CurrentAsString');
-    AddCandidate(AList, 'CurrentAsBool');
-    AddCandidate(AList, 'OriginAsInteger');
-    AddCandidate(AList, 'OriginAsDouble');
-    AddCandidate(AList, 'OriginAsBool');
-    AddCandidate(AList, 'Name');
-    AddCandidate(AList, 'SymbolName');
-    AddCandidate(AList, 'Description');
-    AddCandidate(AList, 'DetailDescription');
-    AddCandidate(AList, 'UpdateValue');
-    AddCandidate(AList, 'Click');
-    AddCandidate(AList, 'DoClick');
-    Exit;
-  end;
-  AddGeneralCandidates(AList);
-end;
-
-function IsIdentChar(C: Char): Boolean;
-begin
-  Result := (C = '_') or (C in ['A'..'Z', 'a'..'z', '0'..'9']);
-end;
-
-function TItemEditorDialog.CurrentTokenPrefix(out ATokenStart: Integer): string;
-var
-  line: string;
-  p, col: Integer;
-begin
-  line := EditorScript.LineText;
-  col := EditorScript.CaretX;
-  if col < 1 then col := 1;
-  if col > Length(line) + 1 then col := Length(line) + 1;
-  p := col - 1;
-  while (p >= 1) and (p <= Length(line)) and IsIdentChar(line[p]) do
-    Dec(p);
-  ATokenStart := p + 1;
-  Result := Copy(line, ATokenStart, col - ATokenStart);
-end;
-
-function TItemEditorDialog.QualifierBeforeDot(const ALine: string; ADotPos: Integer): string;
-var
-  p, wStart: Integer;
-  parts: TStringList;
-  w: string;
-begin
-  Result := '';
-  parts := TStringList.Create;
-  try
-    p := ADotPos - 1;
-    while p >= 1 do
-    begin
-      while (p >= 1) and (ALine[p] in [' ', #9]) do Dec(p);
-      if p < 1 then Break;
-      wStart := p;
-      while (p >= 1) and IsIdentChar(ALine[p]) do Dec(p);
-      if p = wStart then Break;
-      w := Copy(ALine, p + 1, wStart - p);
-      parts.Insert(0, w);
-      while (p >= 1) and (ALine[p] in [' ', #9]) do Dec(p);
-      if (p >= 1) and (ALine[p] = '.') then
-        Dec(p)
-      else
-        Break;
-    end;
-    for p := 0 to parts.Count - 1 do
-    begin
-      if Result <> '' then Result := Result + '.';
-      Result := Result + parts[p];
-    end;
-  finally
-    parts.Free;
+    n := CandidateField(FProjectSymbols[i], 0);
+    k := CandidateField(FProjectSymbols[i], 1);
+    d := CandidateField(FProjectSymbols[i], 2);
+    if k <> '' then
+      AddCompletionCandidate(n, k + ' · ' + d)
+    else
+      AddCompletionCandidate(n, d);
   end;
 end;
 
 procedure TItemEditorDialog.CompletionExecute(Sender: TObject);
 var
-  line, token, qual: string;
-  tokenStart, dotPos, i: Integer;
-  list: TStringList;
+  src: string;
+  res: TEditorCompletionResult;
+  i: Integer;
 begin
-  if (Sender <> FCompletion) then Exit;
-  line := EditorScript.LineText;
-  token := CurrentTokenPrefix(tokenStart);
-  if tokenStart = 0 then tokenStart := 1;
-  qual := '';
-  if tokenStart > 1 then
-  begin
-    dotPos := tokenStart - 1;
-    if (dotPos >= 1) and (dotPos <= Length(line)) and (line[dotPos] = '.') then
-      qual := QualifierBeforeDot(line, dotPos);
-  end;
-  list := TStringList.Create;
+  if Sender <> FCompletion then Exit;
+  FCompletionDetails.Clear;
+  FCompletion.ItemList.Clear;
+  src := CurrentScriptSource;
+  res := FIntelliSense.QueryMember(src, EditorScript.LineText,
+    EditorScript.CaretY, EditorScript.CaretX);
   try
-    if qual <> '' then
-      AddMemberCandidates(list, qual)
-    else
-      AddGeneralCandidates(list);
-    if list.Count = 0 then
-      AddGeneralCandidates(list);
-    FCompletion.ItemList.Clear;
-    for i := 0 to list.Count - 1 do
-      FCompletion.ItemList.Add(list[i]);
+    if res.ReceiverExpr <> '' then
+    begin
+      for i := 0 to High(res.Items) do
+        AddCompletionCandidate(res.Items[i].Name, res.Items[i].Detail);
+    end;
   finally
-    list.Free;
+    res.Free;
   end;
+  if FCompletion.ItemList.Count = 0 then
+    CollectGeneralCompletion;
 end;
 
 procedure TItemEditorDialog.CompletionBeforeExecute(ASender: TSynBaseCompletion;
@@ -1091,8 +985,8 @@ var
   w, h: Integer;
 begin
   AnResult := [];
-  w := 330;
-  h := 260;
+  w := FCompletion.Width + 36;
+  h := (FCompletion.FontHeight + 2) * FCompletion.LinesInWindow + 40;
   mon := Screen.MonitorFromPoint(Point(AnX, AnY));
   if mon <> nil then
   begin
@@ -1104,14 +998,77 @@ begin
   end;
 end;
 
-procedure TItemEditorDialog.EditorScriptKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+function TItemEditorDialog.CompletionPaintItem(const AKey: string;
+  ACanvas: TCanvas; X, Y: Integer; Selected: Boolean; Index: Integer): Boolean;
+var
+  right, h, ty, nameW, detailW, avail, maxW: Integer;
+  detail: string;
+begin
+  Result := True;
+  if ACanvas = nil then Exit;
+  { SynCompletion 的绘制画布宽度包含右侧垂直滚动条，预留 20px，
+    避免右侧详情文字被滚动条盖住或在边缘硬截断。 }
+  right := ACanvas.ClipRect.Right - 20;
+  if right <= X + 20 then
+    right := X + 400;
+  h := FCompletion.FontHeight;
+  if h < 18 then h := 18;
+
+  ACanvas.Brush.Style := bsSolid;
+  ACanvas.Pen.Style := psClear;
+  if Selected then
+    ACanvas.Brush.Color := RGBColor(216, 233, 247)
+  else
+    ACanvas.Brush.Color := clWhite;
+  ACanvas.FillRect(Rect(X, Y, right, Y + h));
+  ACanvas.Pen.Style := psSolid;
+
+  ACanvas.Font.Name := 'Microsoft YaHei UI';
+  ACanvas.Font.Height := -15;
+  ACanvas.Font.Style := [];
+  ACanvas.Font.Color := RGBColor(32, 32, 32);
+  ty := Y + (h - ACanvas.TextHeight('Ag')) div 2;
+  if ty < Y then ty := Y;
+  ACanvas.TextOut(X + 6, ty, AKey);
+
+  detail := Trim(FCompletionDetails.Values[AKey]);
+  if detail <> '' then
+  begin
+    ACanvas.Font.Color := RGBColor(112, 112, 112);
+    nameW := ACanvas.TextWidth(AKey);
+    detailW := ACanvas.TextWidth(detail);
+    avail := right - (X + 10 + nameW + 14);
+    if (avail > 30) and (detailW <= avail) then
+    begin
+      ACanvas.TextOut(right - 6 - detailW, ty, detail);
+    end
+    else if (avail > 30) and (detailW > avail) then
+    begin
+      { 截断到可用宽度，保证只显示在一行内，避免越界覆盖。 }
+      maxW := 0;
+      while (maxW < Length(detail)) and
+        (ACanvas.TextWidth(Copy(detail, 1, maxW + 1)) <= avail - 14) do
+        Inc(maxW);
+      if maxW > 1 then
+      begin
+        detail := Copy(detail, 1, maxW) + '…';
+        detailW := ACanvas.TextWidth(detail);
+        ACanvas.TextOut(right - 6 - detailW, ty, detail);
+      end;
+    end;
+  end;
+end;
+
+procedure TItemEditorDialog.EditorScriptKeyUp(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
 begin
   { 物理键盘的 '.' 键在 OnKeyUp 里是虚拟键码 VK_OEM_PERIOD(190) 或小键盘
     VK_DECIMAL(110)，不是字符 Ord('.')；同时 OnChange 也会触发补全。 }
   if (Key = $BE) or (Key = $6E) or (Key = Ord('.')) then
     ScheduleCompletion
-  else if Key in [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_HOME, VK_END,
-    VK_PRIOR, VK_NEXT, VK_ESCAPE] then
+  else if (Key in [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_HOME, VK_END,
+    VK_PRIOR, VK_NEXT, VK_ESCAPE]) or (Key = Ord('(')) or (Key = Ord(',')) or
+    (Key = Ord(')')) then
     UpdateSignatureHint;
 end;
 
@@ -1132,151 +1089,43 @@ begin
   TimerCompletion.Enabled := False;
   if FLoading or EditorScript.ReadOnly then Exit;
   if not EditorScript.Focused then Exit;
-  if CaretAfterMemberDot or IsMemberCompletionContext then
+  if EditorLineHasMemberDot(EditorScript.LineText, EditorScript.CaretX) then
     ShowScriptCompletion;
-end;
-function TItemEditorDialog.CaretAfterMemberDot: Boolean;
-var
-  line: string;
-  col: Integer;
-begin
-  Result := False;
-  line := EditorScript.LineText;
-  col := EditorScript.CaretX;
-  if (col <= 2) or (col - 1 > Length(line)) then Exit;
-  if line[col - 1] <> '.' then Exit;
-  Result := IsIdentChar(line[col - 2]) or (line[col - 2] in [')', ']']);
-end;
-
-function TItemEditorDialog.IsMemberCompletionContext: Boolean;
-var
-  line, token: string;
-  tokenStart: Integer;
-begin
-  Result := False;
-  line := EditorScript.LineText;
-  token := CurrentTokenPrefix(tokenStart);
-  if tokenStart <= 1 then Exit;
-  if (tokenStart - 1 >= 1) and (tokenStart - 1 <= Length(line)) and
-     (line[tokenStart - 1] = '.') then
-    Result := QualifierBeforeDot(line, tokenStart - 1) <> '';
-end;
-
-function TItemEditorDialog.LookupSignature(const AIdent: string): string;
-var
-  low: string;
-begin
-  Result := '';
-  low := LowerCase(AIdent);
-  if low = 'max' then Result := 'Max(a, b) : Integer/Variant'
-  else if low = 'min' then Result := 'Min(a, b) : Integer/Variant'
-  else if low = 'format' then Result := 'Format(格式字符串, 参数数组) : String'
-  else if low = 'copy' then Result := 'Copy(源字符串, 起始位置, 长度) : String'
-  else if low = 'pos' then Result := 'Pos(子串, 源字符串) : Integer'
-  else if low = 'strtointdef' then Result := 'StrToIntDef(文本, 默认值) : Integer'
-  else if low = 'assigned' then Result := 'Assigned(对象/指针) : Boolean'
-  else if low = 'hostgame' then Result := 'HostGame() : TContextGameHost'
-  else if low = 'selfobject' then Result := 'SelfObject() : TObject'
-  else if low = 'uvget' then Result := 'UVGet(对象, 键名) : Variant'
-  else if low = 'uvset' then Result := 'UVSet(对象, 键名, 值)'
-  else if low = 'randomrange' then Result := 'RandomRange(最小值, 最大值) : Integer'
-  else if low = 'nmvartostr' then Result := 'NMVarToStr(值) : String'
-  else if low = 'posttextinfo' then Result := 'PostTextInfo(文本 : String)'
-  else if low = 'postobjecttextinfo' then Result := 'PostObjectTextInfo(对象, 文本 : String)'
-  else if low = 'showtask' then Result := 'ShowTask(任务 : TTaskBase)'
-  else if low = 'nodejump' then Result := 'NodeJump(节点路径 : String)'
-  else if low = 'popupjump' then Result := 'PopupJump(节点路径 : String)'
-  else if low = 'opennumber' then Result := 'OpenNumber(数值模块 [, 是否显示 : Boolean])'
-  else if low = 'closenumber' then Result := 'CloseNumber(数值模块)'
-  else if low = 'click' then Result := 'Click(节点)'
-  else if low = 'frompath' then Result := 'FromPath(节点路径 : String) : TContextEngineNode'
-  else if low = 'finish' then Result := 'Finish()'
-  else if low = 'unfinish' then Result := 'UnFinish()'
-  else if low = 'open' then Result := 'Open()'
-  else if low = 'close' then Result := 'Close()'
-  else if low = 'doclick' then Result := 'DoClick() : Boolean'
-  else if low = 'updatevalue' then Result := 'UpdateValue()'
-  else if low = 'nm' then Result := 'NM(名称 : String) : TNumberModule'
-  else if low = 'task' then Result := 'Task(名称 : String) : TTaskBase'
-  else if low = 'node' then Result := 'Node(符号 : String) : TContextEngineNode'
-  else if low = 'update' then Result := 'Update()'
-  else if low = 'clear' then Result := 'Clear()'
-  else if low = 'quit' then Result := 'Quit()';
-end;
-
-function TItemEditorDialog.SignatureAtCaret(out AIdent: string): string;
-var
-  line: string;
-  i, p, e, col, depth: Integer;
-  c: Char;
-begin
-  Result := '';
-  AIdent := '';
-  line := EditorScript.LineText;
-  col := EditorScript.CaretX;
-  if col <= 1 then Exit;
-  depth := 0;
-  p := 0;
-  i := col - 1;
-  if i > Length(line) then i := Length(line);
-  while i >= 1 do
-  begin
-    c := line[i];
-    if c = '''' then
-    begin
-      { 简单跳过字符串字面量，避免把字符串里的括号当成调用 }
-      Dec(i);
-      while (i >= 1) and (line[i] <> '''') do Dec(i);
-      Dec(i);
-      Continue;
-    end;
-    if c = ')' then
-      Inc(depth)
-    else if c = '(' then
-    begin
-      if depth = 0 then
-      begin
-        p := i;
-        Break;
-      end;
-      Dec(depth);
-    end;
-    Dec(i);
-  end;
-  if p <= 0 then Exit;
-  e := p - 1;
-  while (e >= 1) and (line[e] in [' ', #9]) do Dec(e);
-  i := e;
-  while (i >= 1) and IsIdentChar(line[i]) do Dec(i);
-  AIdent := Copy(line, i + 1, e - i);
-  if AIdent = '' then Exit;
-  Result := LookupSignature(AIdent);
 end;
 
 procedure TItemEditorDialog.HideSignatureHint;
 begin
+  FHasSignature := False;
   if Assigned(FSignHint) then
     FSignHint.HideSignature;
 end;
 
 procedure TItemEditorDialog.UpdateSignatureHint;
 var
-  sig, ident: string;
+  src: string;
+  sig: TEditorSignature;
   pt: TPoint;
   mon: TMonitor;
   r: TRect;
 begin
+  FHasSignature := False;
   if (not Assigned(FSignHint)) or FLoading or EditorScript.ReadOnly then
   begin
     HideSignatureHint;
+    UpdateCallHint;
     Exit;
   end;
-  sig := SignatureAtCaret(ident);
-  if sig = '' then
+  src := CurrentScriptSource;
+  FillChar(sig, SizeOf(sig), 0);
+  if not FIntelliSense.QuerySignature(src, EditorScript.CaretY,
+    EditorScript.CaretX, sig) then
   begin
     HideSignatureHint;
+    UpdateCallHint;
     Exit;
   end;
+  FLastSignature := sig;
+  FHasSignature := True;
   pt := EditorScript.ClientToScreen(Point(EditorScript.CaretXPix, EditorScript.CaretYPix));
   mon := Screen.MonitorFromPoint(pt);
   if mon <> nil then
@@ -1286,31 +1135,23 @@ begin
   FShowingSignature := True;
   try
     FSignHint.ShowSignature(sig, pt.X, pt.Y + EditorScript.LineHeight + 4, pt.Y, r);
-    EditorScript.SetFocus;
+    if not EditorScript.Focused then
+      EditorScript.SetFocus;
   finally
     FShowingSignature := False;
   end;
+  UpdateCallHint;
 end;
 
 procedure TItemEditorDialog.UpdateCallHint;
-var
-  ident, sig: string;
 begin
   if not Assigned(LblScriptNote) then Exit;
-  if (EditorScript.CaretX <= 1) or
-     (EditorScript.CaretX - 1 <= Length(EditorScript.LineText)) and
-     (EditorScript.LineText[EditorScript.CaretX - 1] = ')') then
-  begin
-    LblScriptNote.Caption := '脚本提示：输入 . 或 Ctrl+空格触发补全；F7 语法检查';
-    Exit;
-  end;
-  sig := SignatureAtCaret(ident);
-  if sig <> '' then
-    LblScriptNote.Caption := '调用提示：' + sig
-  else if ident <> '' then
-    LblScriptNote.Caption := '调用提示：' + ident + '(...) — 暂无内置参数签名'
+  if FHasSignature and (Trim(FLastSignature.Title) <> '') then
+    LblScriptNote.Caption := '调用提示：' + FLastSignature.Title + '(...)'
+  else if FHasSignature and (Trim(FLastSignature.CallName) <> '') then
+    LblScriptNote.Caption := '调用提示：' + FLastSignature.CallName + '(...)'
   else
-    LblScriptNote.Caption := '脚本提示：输入 . 或 Ctrl+空格触发补全；F7 语法检查';
+    LblScriptNote.Caption := '脚本提示：输入 . 触发成员补全，输入 ( 触发签名；F7 语法检查';
 end;
 
 procedure TItemEditorDialog.ShowScriptCompletion;
@@ -1665,9 +1506,9 @@ var
     if (AButton = nil) or (not AButton.Visible) then Exit;
     AButton.Left := x;
     AButton.Top := y;
-    AButton.Width := 88;
+    AButton.Width := 36;
     AButton.Height := 28;
-    Inc(x, 94);
+    Inc(x, 42);
   end;
 
   procedure PlaceListBlock(ALabel: TLabel; AListView: TListView;
@@ -1770,6 +1611,62 @@ begin
   ScrollProps.VertScrollBar.Range := y + 8;
 end;
 
+function TItemEditorDialog.ScriptContext: TEditorScriptContext;
+begin
+  case FKind of
+    ikTask: Result := escTask;
+    ikNumber: Result := escNumber;
+    ikScriptUnit: Result := escScriptUnit;
+  else
+    Result := escNode;
+  end;
+end;
+
+function TItemEditorDialog.NodeClassHasScript(const AClass: string): Boolean;
+var
+  c: string;
+begin
+  c := LowerCase(Trim(AClass));
+  Result := (c <> 'base') and (c <> '!base') and (c <> 'container') and
+    (c <> 'introduce');
+end;
+
+function TItemEditorDialog.ScriptHasSymbolFields: Boolean;
+var
+  c: string;
+begin
+  Result := False;
+  if (FScript = nil) or (not PanelScript.Visible) then Exit;
+  if FKind <> ikNode then Exit;
+  c := LowerCase(Trim(EffectiveItemClass));
+  Result := (c = 'interactive') or (c = 'interactivesub') or
+    (Pos('popupback', c) > 0) or (Pos('popup_back', c) > 0);
+end;
+
+procedure TItemEditorDialog.UpdateScriptHeaderFields;
+begin
+  if (ChkScriptActive = nil) or (ChkScriptUsedSymbol = nil) then Exit;
+  ChkScriptActive.Visible := (FScript <> nil) and PanelScript.Visible;
+  if ScriptHasSymbolFields then
+  begin
+    ChkScriptUsedSymbol.Visible := True;
+    LblScriptSymbol.Visible := True;
+    EdScriptSymbol.Visible := True;
+    EdScriptSymbol.Enabled := ChkScriptUsedSymbol.Checked;
+    if ChkScriptUsedSymbol.Checked then
+      EdScriptSymbol.Color := clWindow
+    else
+      EdScriptSymbol.Color := clBtnFace;
+  end
+  else
+  begin
+    ChkScriptUsedSymbol.Visible := False;
+    LblScriptSymbol.Visible := False;
+    EdScriptSymbol.Visible := False;
+    EdScriptSymbol.Enabled := False;
+  end;
+end;
+
 procedure TItemEditorDialog.ConfigureNode;
 var
   cls: string;
@@ -1779,9 +1676,9 @@ begin
   FScriptExpanded := True;
   BtnExpandScript.Visible := False;
   PanelProps.Visible := True;
-  SplitterProps.Visible := True;
-  PanelScript.Visible := True;
   cls := EffectiveItemClass;
+  PanelScript.Visible := NodeClassHasScript(cls);
+  SplitterProps.Visible := PanelScript.Visible;
   LblDialogTitle.Caption := '节点属性编辑器';
   LblDialogSubtitle.Caption := '修改上下文文本、跳转关系与触发脚本；确定或应用后写入工程。';
   LblDialogMeta.Caption := '上下文节点 · ' + TypeClassLabel(cls);
@@ -1902,16 +1799,22 @@ begin
   EdClass.Text := cls;
   LblSymbol.Visible := True; EdSymbol.Visible := True; LblSymbol.Caption := '标记';
   LblText.Visible := True; EdText.Visible := True; LblText.Caption := '任务名称';
-  LblDetail.Visible := True; EdDetail.Visible := True; LblDetail.Caption := '状态信息';
-  SetRow(1, '计时周期（秒）', '');
-  SetRow(2, '已用时间（秒）', '');
+  LblDetail.Visible := False; EdDetail.Visible := False;
+  if SameText(cls, 'ClockTimeBase') then
+  begin
+    SetRow(1, '计时周期（秒）', '');
+    SetRow(2, '已用时间（秒）', '');
+  end;
   ChkVisible.Visible := True; ChkVisible.Caption := '可见';
-  ChkTaskExtracted.Visible := True; ChkTaskExtracted.Caption := '已提取任务';
+  ChkTaskExtracted.Visible := False;
   ChkTaskSilence.Visible := True; ChkTaskSilence.Caption := '静默任务';
   ChkTaskOpened.Visible := True; ChkTaskOpened.Caption := '任务已打开';
   ChkTaskFinished.Visible := True; ChkTaskFinished.Caption := '任务已完成';
-  ChkTaskTimer.Visible := True; ChkTaskTimer.Caption := '启用计时';
-  LblMain.Visible := True; LblMain.Caption := '任务文本（可多行）'; MemoMain.Visible := True;
+  if SameText(cls, 'ClockTimeBase') then
+  begin
+    ChkTaskTimer.Visible := True; ChkTaskTimer.Caption := '启用计时';
+  end;
+  LblMain.Visible := True; LblMain.Caption := '任务文本'; MemoMain.Visible := True;
   LblDetailMemo.Visible := True; LblDetailMemo.Caption := '任务描述（每行一条）'; MemoDetail.Visible := True;
   LayoutProps;
 end;
@@ -1964,18 +1867,26 @@ end;
 
 procedure TItemEditorDialog.LoadScriptFields;
 begin
-  ChkScriptActive.Visible := FScript <> nil;
-  LblScriptSymbol.Visible := FScript <> nil;
-  EdScriptSymbol.Visible := FScript <> nil;
   LblScriptNote.Visible := True;
   if FScript <> nil then
   begin
     ChkScriptActive.Checked := FScript.Active;
-    EdScriptSymbol.Text := LclText(FScript.SymbolName);
+    if ChkScriptUsedSymbol <> nil then
+      ChkScriptUsedSymbol.Checked := FScript.UsedSymbolName;
+    if EdScriptSymbol <> nil then
+      EdScriptSymbol.Text := LclText(FScript.SymbolName);
     EditorScript.Lines.Assign(FScript.Code);
   end
   else
+  begin
+    ChkScriptActive.Checked := False;
+    if ChkScriptUsedSymbol <> nil then
+      ChkScriptUsedSymbol.Checked := False;
+    if EdScriptSymbol <> nil then
+      EdScriptSymbol.Text := '';
     EditorScript.Text := '';
+  end;
+  UpdateScriptHeaderFields;
 end;
 
 procedure TItemEditorDialog.LoadNodeValues;
@@ -2122,6 +2033,8 @@ begin
     if ANode = nil then Exit;
     FClassOverride := string(ANode.Cls);
     FScript := ANode.Script;
+    if FIntelliSense <> nil then
+      FIntelliSense.SetContext(ScriptContext, EffectiveItemClass);
     ConfigureNode;
     LoadNodeValues;
     LoadScriptFields;
@@ -2146,6 +2059,8 @@ begin
     if ATask = nil then Exit;
     FClassOverride := string(ATask.Cls);
     FScript := ATask.Script;
+    if FIntelliSense <> nil then
+      FIntelliSense.SetContext(ScriptContext, EffectiveItemClass);
     ConfigureTask;
     LoadTaskValues;
     LoadScriptFields;
@@ -2167,6 +2082,8 @@ begin
   try
     if ANumber = nil then Exit;
     FScript := ANumber.Script;
+    if FIntelliSense <> nil then
+      FIntelliSense.SetContext(ScriptContext, EffectiveItemClass);
     ConfigureNumber;
     LoadNumberValues;
     LoadScriptFields;
@@ -2187,7 +2104,10 @@ begin
   TimerLint.Enabled := False;
   try
     if AUnit = nil then Exit;
+    if FIntelliSense <> nil then
+      FIntelliSense.SetContext(ScriptContext, EffectiveItemClass);
     ConfigureScriptUnit;
+    UpdateScriptHeaderFields;
     EdText.Text := LclText(AUnit.Name);
     EditorScript.Lines.Assign(AUnit.Source);
     EditorScript.ReadOnly := False;
@@ -2240,6 +2160,8 @@ var
 
 begin
   FProject := AProject;
+  if FIntelliSense <> nil then
+    FIntelliSense.SetProject(AProject);
   FClassOverride := '';
   FSelectedPath := '';
   FProjectSymbols.Clear;
@@ -2340,8 +2262,19 @@ begin
           if FScript <> nil then
           begin
             FScript.Active := ChkScriptActive.Checked;
-            FScript.SymbolName := U8Text(EdScriptSymbol.Text);
-            FScript.UsedSymbolName := Trim(EdScriptSymbol.Text) <> '';
+            if ScriptHasSymbolFields then
+            begin
+              if (ChkScriptUsedSymbol <> nil) and ChkScriptUsedSymbol.Checked then
+              begin
+                FScript.SymbolName := U8Text(EdScriptSymbol.Text);
+                FScript.UsedSymbolName := True;
+              end
+              else
+              begin
+                FScript.SymbolName := '';
+                FScript.UsedSymbolName := False;
+              end;
+            end;
             FScript.Code.Assign(EditorScript.Lines);
           end;
           LblDialogMeta.Caption := '上下文节点 · ' + TypeClassLabel(cls) + '；' + cls;
@@ -2372,8 +2305,6 @@ begin
           if FScript <> nil then
           begin
             FScript.Active := ChkScriptActive.Checked;
-            FScript.SymbolName := U8Text(EdScriptSymbol.Text);
-            FScript.UsedSymbolName := Trim(EdScriptSymbol.Text) <> '';
             FScript.Code.Assign(EditorScript.Lines);
           end;
         end;
@@ -2389,8 +2320,6 @@ begin
           if FScript <> nil then
           begin
             FScript.Active := ChkScriptActive.Checked;
-            FScript.SymbolName := U8Text(EdScriptSymbol.Text);
-            FScript.UsedSymbolName := Trim(EdScriptSymbol.Text) <> '';
             FScript.Code.Assign(EditorScript.Lines);
           end;
         end;

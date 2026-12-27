@@ -98,6 +98,10 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="zcontext_editor.intellisense.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="zcontext_editor.signhint.pas"/>
                 <ComponentName Value="SignHintForm"/>
                 <HasResources Value="True"/>

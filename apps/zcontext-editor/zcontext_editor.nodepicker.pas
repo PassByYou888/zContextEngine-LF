@@ -9,7 +9,7 @@ interface
 
 uses
   SysUtils, Classes, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, LCLType, Dialogs,
-  Z.ContextEngine.V2, Z.ContextEditor.Core;
+  Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.visuals;
 
 type
   TNodePickerDialog = class(TForm)
@@ -28,6 +28,7 @@ type
     FProject: TV2Project;
     FPaths: TStringList;
     FSelectedPath: string;
+    FImages: TImageList;
     procedure BuildNode(ANode: TV2Node; AItem: TTreeNode;
       const AParentPath: string);
     procedure UpdateSelectedFromTree;
@@ -58,8 +59,15 @@ procedure TNodePickerDialog.FormCreate(Sender: TObject);
 begin
   FPaths := TStringList.Create;
   FPaths.CaseSensitive := True;
+  FImages := TImageList.Create(Self);
+  FImages.Width := 16;
+  FImages.Height := 16;
+  LoadEditorIcons(FImages);
+  TreeNodes.Images := FImages;
   BtnOK.ModalResult := mrOK;
   BtnCancel.ModalResult := mrCancel;
+  if Assigned(LblPrompt) then
+    LblPrompt.Caption := '选择上下文节点：';
 end;
 
 destructor TNodePickerDialog.Destroy;
@@ -101,6 +109,8 @@ begin
   idx := FPaths.Add(path);
   cap := SingleLineText(LclText(ANode.Text)) + '  [' + string(ANode.Cls) + ' · ' + path + ']';
   tn := TreeNodes.Items.AddChildObject(AItem, cap, Pointer(PtrInt(idx)));
+  tn.ImageIndex := TypeClassIcon(string(ANode.Cls));
+  tn.SelectedIndex := tn.ImageIndex;
   for i := 0 to ANode.Children.Count - 1 do
     BuildNode(TV2Node(ANode.Children[i]), tn, path);
   tn.Expanded := True;

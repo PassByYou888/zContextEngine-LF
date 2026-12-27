@@ -6,7 +6,7 @@ object SignHintForm: TSignHintForm
   Caption = '调用提示'
   ClientHeight = 34
   ClientWidth = 320
-  Color = clInfoBk
+  Color = clWhite
   Font.Height = -15
   Font.Name = 'Microsoft YaHei UI'
   FormStyle = fsStayOnTop
@@ -19,22 +19,18 @@ object SignHintForm: TSignHintForm
     Width = 320
     Height = 34
     Align = alClient
-    BevelOuter = bvRaised
-    BevelWidth = 1
-    Color = clInfoBk
+    BevelOuter = bvNone
+    Color = clWhite
     ParentBackground = False
     ParentColor = False
     TabOrder = 0
-    object LblSignature: TLabel
-      Left = 10
-      Top = 6
-      Width = 200
-      Height = 22
-      Caption = '调用提示'
-      Color = clInfoBk
-      ParentColor = False
-      Transparent = False
-      WordWrap = False
+    object PaintSignature: TPaintBox
+      Left = 0
+      Top = 0
+      Width = 320
+      Height = 34
+      Align = alClient
+      OnPaint = PaintSignaturePaint
     end
   end
 end
