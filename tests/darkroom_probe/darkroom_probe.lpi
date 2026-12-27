@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <PathDelim Value="\"/>
+    <General>
+      <SessionStorage Value="InProjectDir"/>
+      <MainUnit Value="0"/>
+      <Title Value="darkroom_probe"/>
+      <UseAppBundle Value="False"/>
+      <ResourceType Value="none"/>
+    </General>
+    <BuildModes Count="1"><Item1 Name="Default" Default="True"/></BuildModes>
+    <RequiredPackages Count="1">
+      <Item1>
+        <PackageName Value="LazUtils"/>
+      </Item1>
+    </RequiredPackages>
+    <Units Count="1"><Unit0><Filename Value="darkroom_probe.lpr"/><IsPartOfProject Value="True"/></Unit0></Units>
+  </ProjectOptions>
+  <CompilerOptions>
+    <CustomOptions><CustomOptions Value="-FcUTF8"/></CustomOptions>
+    <Version Value="11"/>
+    <Target><Filename Value="darkroom_probe.exe"/></Target>
+    <SearchPaths>
+      <IncludeFiles Value="$(ProjOutDir);R:\zContextEngine-LF\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+      <UnitOutputDirectory Value="lib"/>
+      <OtherUnitFiles Value="..\..\dep\CoreLibrary;R:\zContextEngine-LF\src\core;R:\zContextEngine-LF\src\v2;R:\zContextEngine-LF\src\script;R:\zContextEngine-LF\src\runner;..\..\dep\ScriptEngine"/>
+    </SearchPaths>
+    <Parsing><SyntaxOptions><IncludeAssertionCode Value="True"/></SyntaxOptions></Parsing>
+  </CompilerOptions>
+</CONFIG>

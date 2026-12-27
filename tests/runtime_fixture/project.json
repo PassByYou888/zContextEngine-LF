@@ -1,0 +1,235 @@
+{
+  "schema": "zcontext-v2",
+  "schemaVersion": 2,
+  "meta": {
+    "title": "运行端回调探针",
+    "stateFilePrefix": "runtime_fixture",
+    "author": "zContextEngine",
+    "web": "",
+    "welcome": [
+      "用于验证手机运行端语义：信息流、可点击高亮、打开数值、任务卡片与四槽存读档。"
+    ]
+  },
+  "license": {
+    "activated": false,
+    "title": "",
+    "text": []
+  },
+  "root": {
+    "id": 0,
+    "class": "Root",
+    "text": "Root",
+    "entry": "0:1",
+    "children": [
+      {
+        "id": 1,
+        "class": "Interactive",
+        "text": "洞窟入口",
+        "visibledTitle": true,
+        "originText": [
+          "你站在洞窟入口，墙上贴着一张告示。"
+        ],
+        "printTriggerInfo": true,
+        "activeOriginTextIndex": -1,
+        "originTextTable": [],
+        "script": {
+          "active": true,
+          "style": "pascal",
+          "code": [
+            "uses Bytecode, DataFrameEngine, ContextEngine, Game;",
+            "",
+            "var Node : TContextEngineInteractiveNode;",
+            "",
+            "procedure InHere;",
+            "begin",
+            "  Game.InterfaceEngine.OpenNumber(Game.NM_Gold, True);",
+            "  Game.InterfaceEngine.OpenNumber(Game.NM_Rage, True);",
+            "  Game.InterfaceEngine.SetCurrentTask(Game.T_Hit);",
+            "end;",
+            "",
+            "procedure Loaded;",
+            "begin",
+            "  Node := TContextEngineInteractiveNode(Instance.Data);",
+            "end;",
+            "",
+            "procedure Progress(deltaTime : Double);",
+            "begin",
+            "end;",
+            "",
+            "begin",
+            "end."
+          ]
+        },
+        "children": [
+          {
+            "id": 2,
+            "class": "InteractiveSub",
+            "text": "查看告示",
+            "expanded": false,
+            "usesPopupJump": false,
+            "jump": "0:1",
+            "visible": true,
+            "detail": "高亮文字也可以点击",
+            "usedPlanJump": false,
+            "planJumpTable": [],
+            "activePlanIndex": -1,
+            "noVisibleTimeCanShowEffect": false,
+            "linkTaskProgress": -1,
+            "script": {
+              "active": true,
+              "style": "pascal",
+              "code": [
+                "uses Bytecode, DataFrameEngine, ContextEngine, Game, Variants;",
+                "",
+                "var Node : TContextEngineInteractiveSubNode;",
+                "",
+                "procedure OnReadNotice(UserData : Variant);",
+                "begin",
+                "  Game.NM_Gold.AsInteger := Game.NM_Gold.AsInteger + 3;",
+                "  Game.InterfaceEngine.PostTextInfo('告示上写着：金币 +3，怒气 +1。');",
+                "end;",
+                "",
+                "procedure OnJump;",
+                "begin",
+                "  Game.T_Hit.Open;",
+                "  Game.T_Hit.Finish;",
+                "  Game.InterfaceEngine.PostHighlightText('墙上贴着', '一张告示', '（点击阅读）', False, 'notice', 'OnReadNotice');",
+                "  Game.InterfaceEngine.PostHighlightText('角落里有一个', '旧火把', '（点击）', True, 'torch', 'OnTakeTorch');",
+                "end;",
+                "",
+                "procedure OnTakeTorch(UserData : Variant);",
+                "begin",
+                "  Game.NM_Rage.AsInteger := Game.NM_Rage.AsInteger + 2;",
+                "  Game.InterfaceEngine.PostTextInfo('你捡起旧火把，怒气 +2。');",
+                "end;",
+                "",
+                "procedure Loaded;",
+                "begin",
+                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                "end;",
+                "",
+                "procedure Progress(deltaTime : Double);",
+                "begin",
+                "end;",
+                "",
+                "begin",
+                "end."
+              ]
+            },
+            "children": []
+          },
+          {
+            "id": 3,
+            "class": "InteractiveSub",
+            "text": "拉开墙角暗格",
+            "expanded": false,
+            "usesPopupJump": false,
+            "jump": "0:1",
+            "visible": true,
+            "detail": "触发图片行与系统提示",
+            "usedPlanJump": false,
+            "planJumpTable": [],
+            "activePlanIndex": -1,
+            "noVisibleTimeCanShowEffect": false,
+            "linkTaskProgress": -1,
+            "script": {
+              "active": true,
+              "style": "pascal",
+              "code": [
+                "uses Bytecode, DataFrameEngine, ContextEngine, Game;",
+                "",
+                "var Node : TContextEngineInteractiveSubNode;",
+                "",
+                "procedure OnJump;",
+                "begin",
+                "  Game.InterfaceEngine.PostTextInfo('[*]暗格');",
+                "  Game.InterfaceEngine.PostTextInfo('暗格里有一张发黄的纸。');",
+                "  Game.InterfaceEngine.PostTextInfo(':end:');",
+                "  Game.NM_Gold.AsInteger := Game.NM_Gold.AsInteger + 1;",
+                "end;",
+                "",
+                "procedure Loaded;",
+                "begin",
+                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
+                "end;",
+                "",
+                "procedure Progress(deltaTime : Double);",
+                "begin",
+                "end;",
+                "",
+                "begin",
+                "end."
+              ]
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "tasks": {
+    "class": "!Base",
+    "id": 0,
+    "visible": true,
+    "extracted": true,
+    "silence": false,
+    "name": "",
+    "flag": "",
+    "text": "",
+    "description": [],
+    "stateInformation": "",
+    "stateOpened": false,
+    "stateFinished": false,
+    "log": [],
+    "script": {
+      "active": false,
+      "style": "pascal",
+      "code": []
+    },
+    "children": [
+      {
+        "class": "!Base",
+        "id": 1,
+        "visible": true,
+        "extracted": false,
+        "silence": false,
+        "name": "T_Hit",
+        "flag": "",
+        "text": "挥剑三次",
+        "description": [
+          "每次挥剑都会积累熟练度。"
+        ],
+        "stateInformation": "",
+        "stateOpened": false,
+        "stateFinished": false,
+        "log": [],
+        "script": {
+          "active": false,
+          "style": "pascal",
+          "code": []
+        },
+        "children": []
+      }
+    ]
+  },
+  "numbers": [
+    {
+      "name": "NM_Gold",
+      "symbolName": "NM_Gold",
+      "description": "资源.金币",
+      "detailDescription": "身上的金币",
+      "origin": 0,
+      "current": 5
+    },
+    {
+      "name": "NM_Rage",
+      "symbolName": "NM_Rage",
+      "description": "状态.怒气",
+      "detailDescription": "积累的怒气",
+      "origin": 0,
+      "current": 0
+    }
+  ],
+  "resources": [],
+  "scriptUnits": []
+}
