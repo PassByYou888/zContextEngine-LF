@@ -3,7 +3,8 @@
   Loads either a migrated v2 project directory (project.json + resources +
   Z.PascalScript scripts) or a compiled .ctxpkg package, drives the engine
   lifecycle, exposes current scene text / choices / numbers / tasks, and
-  saves or loads state through explicit file paths. }
+  exposes the same feed/state/slot semantics as the legacy Delphi mobile
+  runtime so several front-ends (LCL runner, CLI, MCP) can share one model. }
 
 unit Z.ContextRunner.Session;
 
@@ -24,7 +25,39 @@ uses
   Z.ContextEngine.ScriptRewriter,
   Z.ContextEngine.ScriptHost;
 
+const
+  ContextRunnerSlotCount = 4;
+
 type
+  TContextFeedKind = (cfkText, cfkHighlight, cfkImage, cfkTask);
+  TContextFeedStyle = (cfsNormal, cfsScene, cfsHeader, cfsFooter, cfsSystem, cfsNumberInfo);
+
+  TContextFeedItem = class
+  public
+    Kind: TContextFeedKind;
+    Style: TContextFeedStyle;
+    Text: string;
+    LeftText, ClickText, RightText: string;
+    TopText, ImageFile, BottomText: string;
+    Dynamic: Boolean;
+    UserData: Variant;
+    Target: TObject;
+    CallbackName: string;
+    KeyObj: TObject;
+    Task: TTaskBase;
+    constructor Create(AKind: TContextFeedKind);
+    function HasClick: Boolean;
+  end;
+
+  TOpenNumberState = class
+  public
+    Number: TNumberModule;
+    GroupName: string;
+    Caption: string;
+    LastValue: string;
+    ChangeTimePostInfo: Boolean;
+  end;
+
   TContextRunnerSession = class
   private
     FSourceName: string;
@@ -34,12 +67,23 @@ type
     FEngine: TContextInterfaceDataEngine;
     FRuntime: TContextScriptRuntime;
     FLog: TStringList;
+    FFeed: TList;
+    FOpenNumbers: TList;
     FSceneText: string;
     FNumbers: TCore_ListForObj;
     FTasks: TList;
     FLastError: string;
     FExecutedCalls: Integer;
     FScriptErrorCount: Integer;
+    FFeedVersion: Integer;
+    FVersion: Integer;
+    FFeelEnvir: TContextFeelEnviroments;
+    FHeaderText: string;
+    FCurrentTask: TTaskBase;
+    FLastSceneNode: TContextEngineInteractiveNode;
+    FLastSceneIndex: Integer;
+    FSaveRootDir: string;
+    FModuleKey: string;
     procedure SyncScriptErrors;
     procedure ClearLoaded;
     procedure AttachEvents;
@@ -54,11 +98,45 @@ type
       DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
     procedure PostObjectImage(Sender: TContextInterfaceDataEngine; Obj: TCore_Object;
       TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+    procedure HandleClear(Sender: TContextInterfaceDataEngine);
+    procedure HandleClearHighlight(Sender: TContextInterfaceDataEngine);
+    procedure HandleClearImage(Sender: TContextInterfaceDataEngine);
+    procedure HandleUpdate(Sender: TContextInterfaceDataEngine);
+    procedure HandleAllStateUpdate(Sender: TContextInterfaceDataEngine);
+    procedure HandleFeelEnvir(Sender: TContextInterfaceDataEngine; E: TContextFeelEnviroments);
+    procedure HandleSetHeader(Sender: TContextInterfaceDataEngine; Textinfo: SystemString);
+    procedure HandleOpenNumber(Sender: TContextInterfaceDataEngine; nm: TNumberModule; ChangeTimePostInfo: Boolean);
+    procedure HandleCloseNumber(Sender: TContextInterfaceDataEngine; nm: TNumberModule);
+    procedure HandleTaskOpen(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+    procedure HandleTaskFinish(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+    procedure HandleTaskUnFinish(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+    procedure HandleTaskClose(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+    procedure HandleShowTask(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+    procedure HandleCurrentTask(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+    procedure HandleQuit(Sender: TContextInterfaceDataEngine);
     procedure AppendLog(const s: string);
     procedure RebuildLists;
     procedure RefreshScene;
+    procedure Refresh;
+    procedure RebuildOpenNumbers;
     function BuildRuntimeAndRun: Boolean;
     function GetTitle: string;
+    function AddFeedRaw(AKind: TContextFeedKind; AStyle: TContextFeedStyle;
+      const AText: string; ADynamic: Boolean; AKeyObj: TObject;
+      const AUserData: Variant): TContextFeedItem;
+    function AddTextFeed(const AText: string; AStyle: TContextFeedStyle): TContextFeedItem;
+    procedure AddTaskCard(ATask: TTaskBase);
+    procedure RemoveTaskCard(ATask: TTaskBase);
+    procedure RemoveFeedKind(AKind: TContextFeedKind; AOnlyDynamic: Boolean);
+    procedure ClearFeed;
+    procedure PruneFeedKind(AKind: TContextFeedKind; AMaxCount: Integer);
+    function FeedIndexOfKey(AKind: TContextFeedKind; AKeyObj: TObject;
+      AStartIndex: Integer): Integer;
+    function DefaultSaveRoot: string;
+    function GetSaveRootDir: string;
+    function SlotDir: string;
+    function SlotPath(N: Integer): string;
+    function GetCanSave: Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -66,19 +144,46 @@ type
     function LoadPackage(const AFile: string): Boolean;
     function LoadPath(const APath: string): Boolean;
     procedure Progress(ADeltaTime: Double);
-    procedure Refresh;
+    procedure RefreshNow;
     function ClickChoice(AIndex: Integer): Boolean;
     function NumberClick(AIndex: Integer): Boolean;
+    function ClickOpenNumber(AIndex: Integer): Boolean;
+    function ClickFeed(AIndex: Integer): Boolean;
+    function ToggleCurrentTaskCard: Boolean;
+    function ShowAllDisplayTasks: Integer;
+    procedure ClearScreen;
     function SaveState(const AFile: string): Boolean;
     function LoadState(const AFile: string): Boolean;
+    function SaveSlot(N: Integer): Boolean;
+    function LoadSlot(N: Integer): Boolean;
+    function SlotExists(N: Integer): Boolean;
+    function SlotInfo(N: Integer): string;
 
     function ChoiceCount: Integer;
     function ChoiceText(AIndex: Integer): string;
+    function ChoiceDetail(AIndex: Integer): string;
+    function ChoiceVisible(AIndex: Integer): Boolean;
+    function ChoiceIsPopupBack(AIndex: Integer): Boolean;
     function NumberCount: Integer;
     function NumberText(AIndex: Integer): string;
+    function OpenNumberCount: Integer;
+    function OpenNumberGroup(AIndex: Integer): string;
+    function OpenNumberName(AIndex: Integer): string;
+    function OpenNumberValue(AIndex: Integer): string;
+    function OpenNumberDesc(AIndex: Integer): string;
+    function OpenNumberClickable(AIndex: Integer): Boolean;
     function TaskCount: Integer;
     function TaskText(AIndex: Integer): string;
     function TaskDetail(AIndex: Integer): string;
+    function FeedCount: Integer;
+    function FeedItem(AIndex: Integer): TContextFeedItem;
+    function FeedKindName(AIndex: Integer): string;
+    function FeedTitle(AIndex: Integer): string;
+    function FeedBody(AIndex: Integer): string;
+    function FeedProgress(AIndex: Integer): Integer;
+    function FeedHasClick(AIndex: Integer): Boolean;
+    function FeedPlainText(AIndex: Integer): string;
+    function CurrentTaskText: string;
     function ModuleAuthor: string;
     function ModuleWeb: string;
     function ModuleWelcome: string;
@@ -92,6 +197,14 @@ type
     property Runtime: TContextScriptRuntime read FRuntime;
     property ExecutedCalls: Integer read FExecutedCalls;
     property Title: string read GetTitle;
+    property FeedVersion: Integer read FFeedVersion;
+    property Version: Integer read FVersion;
+    property FeelEnvir: TContextFeelEnviroments read FFeelEnvir;
+    property HeaderText: string read FHeaderText;
+    property CurrentTask: TTaskBase read FCurrentTask;
+    property CanSave: Boolean read GetCanSave;
+    property SaveRootDir: string read GetSaveRootDir write FSaveRootDir;
+    property ModuleKey: string read FModuleKey;
     function HasScripts: Boolean;
   end;
 
@@ -132,6 +245,14 @@ begin
     Move(u[1], Result[1], Length(u));
 end;
 
+{ Turn a source UTF-8 literal into the raw UTF-8 byte string used by the
+  session API.  Plain assignment to AnsiString would transcode the literal to
+  the host codepage and double-encode it when JSON/UI outputs it as UTF-8. }
+function U8Lit(const s: UTF8String): string;
+begin
+  Result := RawToStr(s);
+end;
+
 function RunnerSysToUtf8(const s: SystemString): string;
 begin
   Result := RawToStr(U8FromSys(s));
@@ -142,26 +263,126 @@ begin
   Result := RawToStr(U8Var(v));
 end;
 
+function FNV1aHash(const s: string): Cardinal;
+var
+  i: Integer;
+begin
+  Result := 2166136261;
+  for i := 1 to Length(s) do
+  begin
+    Result := Result xor Ord(s[i]);
+    Result := Result * 16777619;
+  end;
+end;
+
+function SanitizeFilePart(const s: string): string;
+var
+  i: Integer;
+  c: Char;
+begin
+  Result := '';
+  for i := 1 to Length(s) do
+  begin
+    c := s[i];
+    if c in ['\', '/', ':', '*', '?', '"', '<', '>', '|'] then
+      Result := Result + '_'
+    else if c >= ' ' then
+      Result := Result + c;
+  end;
+  Result := Trim(Result);
+  if Result = '' then
+    Result := 'game';
+end;
+
+function MakeModuleKey(const APath: string): string;
+var
+  base, full: string;
+begin
+  full := LowerCase(ExpandFileName(APath));
+  base := ExtractFileName(ExcludeTrailingPathDelimiter(APath));
+  base := ChangeFileExt(base, '');
+  Result := SanitizeFilePart(base) + '_' + IntToHex(FNV1aHash(full), 8);
+end;
+
+procedure SplitNumberDescription(const d: string; out g, c: string);
+var
+  p, q, cut: Integer;
+begin
+  p := Pos('.', d);
+  q := Pos(':', d);
+  cut := 0;
+  if (p > 0) and ((q = 0) or (p < q)) then cut := p
+  else if q > 0 then cut := q;
+  if cut > 0 then
+  begin
+    g := Copy(d, 1, cut - 1);
+    c := Copy(d, cut + 1, MaxInt);
+  end
+  else
+  begin
+    g := '';
+    c := d;
+  end;
+  if Trim(g) = '' then g := U8Lit('资源');
+  if Trim(c) = '' then c := d;
+end;
+
+constructor TContextFeedItem.Create(AKind: TContextFeedKind);
+begin
+  inherited Create;
+  Kind := AKind;
+  Style := cfsNormal;
+  UserData := Null;
+end;
+
+function TContextFeedItem.HasClick: Boolean;
+begin
+  Result := CallbackName <> '';
+end;
+
 constructor TContextRunnerSession.Create;
 begin
   inherited Create;
   FLog := TStringList.Create;
+  FFeed := TList.Create;
+  FOpenNumbers := TList.Create;
   FNumbers := TCore_ListForObj.Create;
   FTasks := TList.Create;
+  FLastSceneIndex := -1;
+  FFeelEnvir := [cfePrimaryState, cfgInteractiveButton, cfgNumberState, cfgSystemMenu];
 end;
 
 destructor TContextRunnerSession.Destroy;
 begin
   ClearLoaded;
+  FFeed.Free;
+  FOpenNumbers.Free;
   DisposeObject(FNumbers);
   FTasks.Free;
   FLog.Free;
   inherited Destroy;
 end;
 
+procedure TContextRunnerSession.ClearFeed;
+var
+  i: Integer;
+begin
+  for i := 0 to FFeed.Count - 1 do
+    TObject(FFeed[i]).Free;
+  FFeed.Clear;
+  Inc(FFeedVersion);
+  Inc(FVersion);
+end;
+
 procedure TContextRunnerSession.ClearLoaded;
+var
+  i: Integer;
 begin
   DetachEvents;
+  ClearFeed;
+  for i := 0 to FOpenNumbers.Count - 1 do
+    TOpenNumberState(FOpenNumbers[i]).Free;
+  FOpenNumbers.Clear;
   if FEngine <> nil then
   begin
     FEngine.Free;
@@ -188,6 +409,11 @@ begin
   FIsProject := False;
   FExecutedCalls := 0;
   FScriptErrorCount := 0;
+  FHeaderText := '';
+  FCurrentTask := nil;
+  FLastSceneNode := nil;
+  FLastSceneIndex := -1;
+  FModuleKey := '';
 end;
 
 procedure TContextRunnerSession.AttachEvents;
@@ -199,6 +425,22 @@ begin
   FEngine.OnPostObjectHighlightText := PostObjectHighlight;
   FEngine.OnPostImage := PostImage;
   FEngine.OnPostObjectImage := PostObjectImage;
+  FEngine.OnClear := HandleClear;
+  FEngine.OnClearHighlightText := HandleClearHighlight;
+  FEngine.OnClearImage := HandleClearImage;
+  FEngine.OnUpdate := HandleUpdate;
+  FEngine.OnAllStateUpdate := HandleAllStateUpdate;
+  FEngine.OnUpdateFeelEnvir := HandleFeelEnvir;
+  FEngine.OnSetHeader := HandleSetHeader;
+  FEngine.OnOpenNumber := HandleOpenNumber;
+  FEngine.OnCloseNumber := HandleCloseNumber;
+  FEngine.OnTaskOpen := HandleTaskOpen;
+  FEngine.OnTaskFinish := HandleTaskFinish;
+  FEngine.OnTaskUnFinish := HandleTaskUnFinish;
+  FEngine.OnTaskClose := HandleTaskClose;
+  FEngine.OnShowTask := HandleShowTask;
+  FEngine.OnCurrentTask := HandleCurrentTask;
+  FEngine.OnQuit := HandleQuit;
 end;
 
 procedure TContextRunnerSession.DetachEvents;
@@ -210,6 +452,22 @@ begin
   FEngine.OnPostObjectHighlightText := nil;
   FEngine.OnPostImage := nil;
   FEngine.OnPostObjectImage := nil;
+  FEngine.OnClear := nil;
+  FEngine.OnClearHighlightText := nil;
+  FEngine.OnClearImage := nil;
+  FEngine.OnUpdate := nil;
+  FEngine.OnAllStateUpdate := nil;
+  FEngine.OnUpdateFeelEnvir := nil;
+  FEngine.OnSetHeader := nil;
+  FEngine.OnOpenNumber := nil;
+  FEngine.OnCloseNumber := nil;
+  FEngine.OnTaskOpen := nil;
+  FEngine.OnTaskFinish := nil;
+  FEngine.OnTaskUnFinish := nil;
+  FEngine.OnTaskClose := nil;
+  FEngine.OnShowTask := nil;
+  FEngine.OnCurrentTask := nil;
+  FEngine.OnQuit := nil;
 end;
 
 procedure TContextRunnerSession.AppendLog(const s: string);
@@ -232,38 +490,428 @@ begin
   end;
 end;
 
-procedure TContextRunnerSession.PostText(Sender: TContextInterfaceDataEngine; Textinfo: SystemString);
+procedure TContextRunnerSession.PruneFeedKind(AKind: TContextFeedKind; AMaxCount: Integer);
+var
+  i, c, idx: Integer;
 begin
-  AppendLog(RunnerSysToUtf8(Textinfo));
+  c := 0;
+  for i := 0 to FFeed.Count - 1 do
+    if TContextFeedItem(FFeed[i]).Kind = AKind then Inc(c);
+  while c > AMaxCount do
+  begin
+    idx := -1;
+    for i := 0 to FFeed.Count - 1 do
+      if TContextFeedItem(FFeed[i]).Kind = AKind then
+      begin
+        idx := i;
+        Break;
+      end;
+    if idx < 0 then Break;
+    TObject(FFeed[idx]).Free;
+    FFeed.Delete(idx);
+    Dec(c);
+  end;
+end;
+
+function TContextRunnerSession.FeedIndexOfKey(AKind: TContextFeedKind; AKeyObj: TObject;
+  AStartIndex: Integer): Integer;
+var
+  i: Integer;
+  it: TContextFeedItem;
+begin
+  Result := -1;
+  if AKeyObj = nil then Exit;
+  if AStartIndex < 0 then AStartIndex := 0;
+  for i := AStartIndex to FFeed.Count - 1 do
+  begin
+    it := TContextFeedItem(FFeed[i]);
+    if (it.Kind = AKind) and (it.KeyObj = AKeyObj) then
+      Exit(i);
+  end;
+end;
+
+function TContextRunnerSession.AddFeedRaw(AKind: TContextFeedKind; AStyle: TContextFeedStyle;
+  const AText: string; ADynamic: Boolean; AKeyObj: TObject;
+  const AUserData: Variant): TContextFeedItem;
+var
+  it: TContextFeedItem;
+begin
+  Result := nil;
+  if AKind = cfkTask then
+  begin
+    // task cards are added only through AddTaskCard, which removes a previous
+    // card for the same task first (legacy DeleteTaskInfoInInfoBox semantics).
+  end;
+  it := TContextFeedItem.Create(AKind);
+  it.Style := AStyle;
+  it.Text := AText;
+  it.Dynamic := ADynamic;
+  it.KeyObj := AKeyObj;
+  it.UserData := AUserData;
+  FFeed.Add(it);
+  case AKind of
+    cfkText: PruneFeedKind(cfkText, 120);
+    cfkHighlight: PruneFeedKind(cfkHighlight, 60);
+    cfkImage: PruneFeedKind(cfkImage, 12);
+    cfkTask: PruneFeedKind(cfkTask, 30);
+  end;
+  Inc(FFeedVersion);
+  Inc(FVersion);
+  Result := it;
+end;
+
+function TContextRunnerSession.AddTextFeed(const AText: string; AStyle: TContextFeedStyle): TContextFeedItem;
+begin
+  Result := AddFeedRaw(cfkText, AStyle, AText, False, nil, Null);
+end;
+
+procedure TContextRunnerSession.AddTaskCard(ATask: TTaskBase);
+var
+  it: TContextFeedItem;
+  i, idx: Integer;
+begin
+  if ATask = nil then Exit;
+  for i := FFeed.Count - 1 downto 0 do
+  begin
+    it := TContextFeedItem(FFeed[i]);
+    if (it.Kind = cfkTask) and (it.Task = ATask) then
+    begin
+      FFeed.Delete(i);
+      it.Free;
+    end;
+  end;
+  it := TContextFeedItem.Create(cfkTask);
+  it.Task := ATask;
+  it.Text := RunnerSysToUtf8(ATask.Text);
+  FFeed.Add(it);
+  PruneFeedKind(cfkTask, 30);
+  Inc(FFeedVersion);
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.RemoveTaskCard(ATask: TTaskBase);
+var
+  i: Integer;
+  it: TContextFeedItem;
+begin
+  if ATask = nil then Exit;
+  for i := FFeed.Count - 1 downto 0 do
+  begin
+    it := TContextFeedItem(FFeed[i]);
+    if (it.Kind = cfkTask) and (it.Task = ATask) then
+    begin
+      FFeed.Delete(i);
+      it.Free;
+      Inc(FFeedVersion);
+      Inc(FVersion);
+    end;
+  end;
+end;
+
+procedure TContextRunnerSession.RemoveFeedKind(AKind: TContextFeedKind; AOnlyDynamic: Boolean);
+var
+  i: Integer;
+  it: TContextFeedItem;
+  changed: Boolean;
+begin
+  changed := False;
+  for i := FFeed.Count - 1 downto 0 do
+  begin
+    it := TContextFeedItem(FFeed[i]);
+    if (it.Kind = AKind) and ((not AOnlyDynamic) or it.Dynamic) then
+    begin
+      FFeed.Delete(i);
+      it.Free;
+      changed := True;
+    end;
+  end;
+  if changed then
+  begin
+    Inc(FFeedVersion);
+    Inc(FVersion);
+  end;
+end;
+
+procedure TContextRunnerSession.PostText(Sender: TContextInterfaceDataEngine; Textinfo: SystemString);
+var
+  s, fn: string;
+  it: TContextFeedItem;
+begin
+  s := RunnerSysToUtf8(Textinfo);
+  AppendLog(s);
+  if (FEngine <> nil) and (Copy(s, 1, 6) = 'image:') then
+  begin
+    fn := Copy(s, 7, MaxInt);
+    if FEngine.ExistsResourceStream(SystemString(fn)) then
+    begin
+      it := AddFeedRaw(cfkImage, cfsNormal, '', False, nil, Null);
+      it.ImageFile := fn;
+      Exit;
+    end;
+  end;
+  if Copy(s, 1, 2) = '[*]' then
+    AddTextFeed(Copy(s, 3, MaxInt), cfsHeader)
+  else if (s = ':end:') or (Copy(s, 1, 5) = ':end:') then
+    AddTextFeed(Copy(s, 6, MaxInt), cfsFooter)
+  else
+    AddTextFeed(s, cfsNormal);
 end;
 
 procedure TContextRunnerSession.PostObjectText(Sender: TContextInterfaceDataEngine; Obj: TCore_Object; Textinfo: SystemString);
+var
+  s: string;
+  it: TContextFeedItem;
+  idx: Integer;
+  style: TContextFeedStyle;
 begin
-  AppendLog(RunnerSysToUtf8(Textinfo));
+  s := RunnerSysToUtf8(Textinfo);
+  AppendLog(s);
+  if (FEngine <> nil) and (Copy(s, 1, 6) = 'image:') then
+  begin
+    PostText(Sender, Textinfo);
+    Exit;
+  end;
+  style := cfsNormal;
+  if Copy(s, 1, 2) = '[*]' then
+  begin
+    s := Copy(s, 3, MaxInt);
+    style := cfsHeader;
+  end
+  else if (s = ':end:') or (Copy(s, 1, 5) = ':end:') then
+  begin
+    s := Copy(s, 6, MaxInt);
+    style := cfsFooter;
+  end;
+  idx := FeedIndexOfKey(cfkText, Obj, 0);
+  if idx >= 0 then
+  begin
+    it := TContextFeedItem(FFeed[idx]);
+    it.Text := s;
+    it.Style := style;
+    Inc(FFeedVersion);
+    Inc(FVersion);
+  end
+  else
+  begin
+    it := AddFeedRaw(cfkText, style, s, False, Obj, Null);
+    it.KeyObj := Obj;
+  end;
 end;
 
 procedure TContextRunnerSession.PostHighlight(Sender: TContextInterfaceDataEngine; LeftTextinfo, ClickText, RightTextInfo: SystemString;
   DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+var
+  it: TContextFeedItem;
+  target: TObject;
+  procName: string;
+  left, clickS, right: string;
 begin
-  AppendLog(RunnerSysToUtf8(LeftTextinfo + ClickText + RightTextInfo));
+  left := RunnerSysToUtf8(LeftTextinfo);
+  clickS := RunnerSysToUtf8(ClickText);
+  right := RunnerSysToUtf8(RightTextInfo);
+  AppendLog(left + clickS + right);
+  target := nil;
+  procName := '';
+  TakePendingScriptClick(target, procName);
+  it := AddFeedRaw(cfkHighlight, cfsNormal, left + clickS + right, DynamicLine, nil, UserData);
+  it.LeftText := left;
+  it.ClickText := clickS;
+  it.RightText := right;
+  it.Target := target;
+  it.CallbackName := procName;
 end;
 
 procedure TContextRunnerSession.PostObjectHighlight(Sender: TContextInterfaceDataEngine; Obj: TCore_Object;
   LeftTextinfo, ClickText, RightTextInfo: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+var
+  it: TContextFeedItem;
+  target: TObject;
+  procName: string;
+  left, clickS, right: string;
+  idx: Integer;
 begin
-  AppendLog(RunnerSysToUtf8(LeftTextinfo + ClickText + RightTextInfo));
+  left := RunnerSysToUtf8(LeftTextinfo);
+  clickS := RunnerSysToUtf8(ClickText);
+  right := RunnerSysToUtf8(RightTextInfo);
+  AppendLog(left + clickS + right);
+  target := nil;
+  procName := '';
+  TakePendingScriptClick(target, procName);
+  idx := FeedIndexOfKey(cfkHighlight, Obj, 0);
+  if idx >= 0 then
+  begin
+    it := TContextFeedItem(FFeed[idx]);
+    it.LeftText := left;
+    it.ClickText := clickS;
+    it.RightText := right;
+    it.Text := left + clickS + right;
+    it.Dynamic := DynamicLine;
+    it.UserData := UserData;
+    it.Target := target;
+    it.CallbackName := procName;
+    Inc(FFeedVersion);
+    Inc(FVersion);
+  end
+  else
+  begin
+    it := AddFeedRaw(cfkHighlight, cfsNormal, left + clickS + right, DynamicLine, Obj, UserData);
+    it.LeftText := left;
+    it.ClickText := clickS;
+    it.RightText := right;
+    it.Target := target;
+    it.CallbackName := procName;
+  end;
 end;
 
 procedure TContextRunnerSession.PostImage(Sender: TContextInterfaceDataEngine; TopText, ImageFileName, BottomText: SystemString;
   DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+var
+  it: TContextFeedItem;
+  target: TObject;
+  procName: string;
 begin
   AppendLog(RawToStr(UTF8String('[图片] ') + U8FromSys(TopText + ImageFileName + BottomText)));
+  target := nil;
+  procName := '';
+  TakePendingScriptClick(target, procName);
+  it := AddFeedRaw(cfkImage, cfsNormal, '', DynamicLine, nil, UserData);
+  it.TopText := RunnerSysToUtf8(TopText);
+  it.ImageFile := RunnerSysToUtf8(ImageFileName);
+  it.BottomText := RunnerSysToUtf8(BottomText);
+  it.Target := target;
+  it.CallbackName := procName;
 end;
 
 procedure TContextRunnerSession.PostObjectImage(Sender: TContextInterfaceDataEngine; Obj: TCore_Object;
   TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+var
+  it: TContextFeedItem;
+  target: TObject;
+  procName: string;
+  idx: Integer;
 begin
   AppendLog(RawToStr(UTF8String('[图片] ') + U8FromSys(TopText + ImageFileName + BottomText)));
+  target := nil;
+  procName := '';
+  TakePendingScriptClick(target, procName);
+  idx := FeedIndexOfKey(cfkImage, Obj, 0);
+  if idx >= 0 then
+  begin
+    it := TContextFeedItem(FFeed[idx]);
+    it.TopText := RunnerSysToUtf8(TopText);
+    it.ImageFile := RunnerSysToUtf8(ImageFileName);
+    it.BottomText := RunnerSysToUtf8(BottomText);
+    it.Dynamic := DynamicLine;
+    it.UserData := UserData;
+    it.Target := target;
+    it.CallbackName := procName;
+    Inc(FFeedVersion);
+    Inc(FVersion);
+  end
+  else
+  begin
+    it := AddFeedRaw(cfkImage, cfsNormal, '', DynamicLine, Obj, UserData);
+    it.TopText := RunnerSysToUtf8(TopText);
+    it.ImageFile := RunnerSysToUtf8(ImageFileName);
+    it.BottomText := RunnerSysToUtf8(BottomText);
+    it.Target := target;
+    it.CallbackName := procName;
+  end;
+end;
+
+procedure TContextRunnerSession.HandleClear(Sender: TContextInterfaceDataEngine);
+begin
+  ClearFeed;
+end;
+
+procedure TContextRunnerSession.HandleClearHighlight(Sender: TContextInterfaceDataEngine);
+begin
+  RemoveFeedKind(cfkHighlight, False);
+end;
+
+procedure TContextRunnerSession.HandleClearImage(Sender: TContextInterfaceDataEngine);
+begin
+  RemoveFeedKind(cfkImage, False);
+end;
+
+procedure TContextRunnerSession.HandleUpdate(Sender: TContextInterfaceDataEngine);
+begin
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.HandleAllStateUpdate(Sender: TContextInterfaceDataEngine);
+begin
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.HandleFeelEnvir(Sender: TContextInterfaceDataEngine; E: TContextFeelEnviroments);
+begin
+  FFeelEnvir := E;
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.HandleSetHeader(Sender: TContextInterfaceDataEngine; Textinfo: SystemString);
+begin
+  FHeaderText := RunnerSysToUtf8(Textinfo);
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.HandleOpenNumber(Sender: TContextInterfaceDataEngine; nm: TNumberModule; ChangeTimePostInfo: Boolean);
+begin
+  // RebuildOpenNumbers reads engine state on the next Refresh; only make sure
+  // the UI notices immediately when this happens inside a script callback.
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.HandleCloseNumber(Sender: TContextInterfaceDataEngine; nm: TNumberModule);
+begin
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.HandleTaskOpen(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+begin
+  if (FEngine <> nil) and FEngine.TaskOpenInfo and (Task <> nil) then
+    AddTaskCard(Task);
+end;
+
+procedure TContextRunnerSession.HandleTaskFinish(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+var
+  s: string;
+begin
+  if Task = nil then Exit;
+  RemoveTaskCard(Task);
+  if (FEngine <> nil) and FEngine.TaskFinishInfo and (not Task.Silence) and Task.Visible then
+  begin
+    s := RawToStr(UTF8String('完成任务 ') + U8FromSys(Task.Text) + #13#10 + U8FromSys(Task.Description.Text));
+    AppendLog(s);
+    AddTextFeed(s, cfsSystem);
+  end;
+end;
+
+procedure TContextRunnerSession.HandleTaskUnFinish(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+begin
+  // Legacy runtime leaves unfinished-state display untouched.
+end;
+
+procedure TContextRunnerSession.HandleTaskClose(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+begin
+  RemoveTaskCard(Task);
+end;
+
+procedure TContextRunnerSession.HandleShowTask(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+begin
+  AddTaskCard(Task);
+end;
+
+procedure TContextRunnerSession.HandleCurrentTask(Sender: TContextInterfaceDataEngine; Task: TTaskBase);
+begin
+  FCurrentTask := Task;
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.HandleQuit(Sender: TContextInterfaceDataEngine);
+begin
+  AppendLog(U8Lit('引擎请求退出'));
 end;
 
 procedure TContextRunnerSession.RebuildLists;
@@ -294,17 +942,136 @@ begin
 end;
 
 procedure TContextRunnerSession.RefreshScene;
+var
+  node: TContextEngineInteractiveNode;
+  idx: Integer;
+  text, title: string;
 begin
   if FEngine <> nil then
     FSceneText := RunnerSysToUtf8(FEngine.InteractiveText)
   else
     FSceneText := '';
+
+  if FEngine = nil then Exit;
+  node := FEngine.Interactive;
+  if node = nil then
+  begin
+    FLastSceneNode := nil;
+    FLastSceneIndex := -1;
+    Exit;
+  end;
+  idx := node.ActiveOriginTextIndex;
+  if (node <> FLastSceneNode) or (idx <> FLastSceneIndex) then
+  begin
+    FLastSceneNode := node;
+    FLastSceneIndex := idx;
+    text := RunnerSysToUtf8(FEngine.InteractiveText);
+    if Trim(text) <> '' then
+    begin
+      if node.VisibledTitleText then
+      begin
+        title := Trim(RunnerSysToUtf8(node.Text));
+        if title <> '' then
+          text := title + #13#10 + text;
+      end;
+      AddTextFeed(text, cfsScene);
+    end;
+  end;
+end;
+
+procedure TContextRunnerSession.RebuildOpenNumbers;
+var
+  i, k: Integer;
+  n: TNumberModule;
+  rec: TOpenNumberState;
+  val, groupName, caption, oldVal, msg: string;
+
+  function FindRec(Nm: TNumberModule): TOpenNumberState;
+  var
+    j: Integer;
+  begin
+    Result := nil;
+    for j := 0 to FOpenNumbers.Count - 1 do
+      if TOpenNumberState(FOpenNumbers[j]).Number = Nm then
+        Exit(TOpenNumberState(FOpenNumbers[j]));
+  end;
+
+  function IsStillOpen(Nm: TNumberModule): Boolean;
+  var
+    j: Integer;
+  begin
+    for j := 0 to FNumbers.Count - 1 do
+      if FNumbers[j] = Nm then
+        Exit(FEngine.NumberIsOpen(TNumberModule(FNumbers[j])));
+    Result := False;
+  end;
+
+begin
+  if FEngine = nil then Exit;
+  // Remove records for numbers that were closed.
+  i := 0;
+  while i < FOpenNumbers.Count do
+  begin
+    if not IsStillOpen(TOpenNumberState(FOpenNumbers[i]).Number) then
+    begin
+      TOpenNumberState(FOpenNumbers[i]).Free;
+      FOpenNumbers.Delete(i);
+      Inc(FVersion);
+    end
+    else
+      Inc(i);
+  end;
+
+  for i := 0 to FNumbers.Count - 1 do
+  begin
+    n := TNumberModule(FNumbers[i]);
+    if (n = nil) or not FEngine.NumberIsOpen(n) then Continue;
+    rec := FindRec(n);
+    val := RawToStr(U8Var(n.CurrentValue));
+    SplitNumberDescription(RunnerSysToUtf8(n.Description), groupName, caption);
+    if rec = nil then
+    begin
+      rec := TOpenNumberState.Create;
+      rec.Number := n;
+      rec.GroupName := groupName;
+      rec.Caption := caption;
+      rec.LastValue := val;
+      rec.ChangeTimePostInfo := FEngine.NumberCanPostInfo(n);
+      FOpenNumbers.Add(rec);
+      Inc(FVersion);
+    end
+    else
+    begin
+      rec.GroupName := groupName;
+      rec.Caption := caption;
+      if val <> rec.LastValue then
+      begin
+        oldVal := rec.LastValue;
+        rec.LastValue := val;
+        if rec.ChangeTimePostInfo and FEngine.NumberChangedTimeInfo then
+        begin
+          msg := Format(U8Lit('%s 从 %s 变为: %s'), [caption, oldVal, val]);
+          AppendLog(msg);
+          AddTextFeed(msg, cfsNumberInfo);
+        end;
+      end;
+    end;
+  end;
 end;
 
 procedure TContextRunnerSession.Refresh;
 begin
+  if FEngine = nil then Exit;
   RebuildLists;
+  FCurrentTask := FEngine.CurrentTask;
+  RebuildOpenNumbers;
   RefreshScene;
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.RefreshNow;
+begin
+  Refresh;
 end;
 
 function TContextRunnerSession.BuildRuntimeAndRun: Boolean;
@@ -338,6 +1105,7 @@ begin
     end;
   end;
 end;
+
 function TContextRunnerSession.LoadProject(const ADir: string): Boolean;
 var
   dir, projFile, stage: string;
@@ -357,6 +1125,7 @@ begin
   try
     stage := 'create project';
     FSourceName := ADir;
+    FModuleKey := MakeModuleKey(ADir);
     FProject := TV2Project.Create;
     stage := 'load json';
     FProject.LoadJsonFile(UTF8String(projFile));
@@ -366,6 +1135,7 @@ begin
     FPackage.Position := 0;
     stage := 'create engine';
     FEngine := TContextInterfaceDataEngine.Create(FPackage);
+    FFeelEnvir := [cfePrimaryState, cfgInteractiveButton, cfgNumberState, cfgSystemMenu];
     stage := 'attach events';
     AttachEvents;
     stage := 'build runtime and run';
@@ -384,6 +1154,12 @@ begin
 end;
 
 function TContextRunnerSession.LoadPackage(const AFile: string): Boolean;
+var
+  full: TMS64;
+  jsonBytes: UTF8String;
+  magic: array[0..7] of AnsiChar;
+  jsonLen, pkgSize: Integer;
+  hasV2: Boolean;
 begin
   Result := False;
   FLastError := '';
@@ -396,15 +1172,57 @@ begin
   end;
   try
     FSourceName := AFile;
-    FPackage := TMS64.Create;
-    FPackage.LoadFromFile(UTF8String(AFile));
-    FPackage.Position := 0;
+    FModuleKey := MakeModuleKey(AFile);
+    full := TMS64.Create;
+    try
+      full.LoadFromFile(UTF8String(AFile));
+      hasV2 := False;
+      jsonBytes := '';
+      pkgSize := full.Size;
+      if full.Size >= 12 then
+      begin
+        full.Position := full.Size - 12;
+        full.ReadBuffer(magic[0], 8);
+        full.ReadBuffer(jsonLen, SizeOf(Integer));
+        if (magic[0] = 'Z') and (magic[1] = 'C') and (magic[2] = 'T') and
+           (magic[3] = 'X') and (magic[4] = '2') and (magic[5] = 'J') and
+           (magic[6] = 'P') and (magic[7] = 'K') and
+           (jsonLen > 0) and (jsonLen <= full.Size - 12) then
+        begin
+          pkgSize := full.Size - 12 - jsonLen;
+          SetLength(jsonBytes, jsonLen);
+          full.Position := pkgSize;
+          full.ReadBuffer(jsonBytes[1], jsonLen);
+          hasV2 := True;
+        end;
+      end;
+      FPackage := TMS64.Create;
+      full.Position := 0;
+      FPackage.CopyFrom(full, pkgSize);
+      FPackage.Position := 0;
+    finally
+      full.Free;
+    end;
+    if hasV2 then
+    begin
+      FProject := TV2Project.Create;
+      FProject.LoadJsonFrom(jsonBytes);
+    end;
     FEngine := TContextInterfaceDataEngine.Create(FPackage);
+    FFeelEnvir := [cfePrimaryState, cfgInteractiveButton, cfgNumberState, cfgSystemMenu];
     AttachEvents;
-    FEngine.Install;
-    FEngine.Loaded;
-    FEngine.Update;
-    Refresh;
+    if hasV2 then
+    begin
+      if not BuildRuntimeAndRun then
+        Exit;
+    end
+    else
+    begin
+      FEngine.Install;
+      FEngine.Loaded;
+      FEngine.Update;
+      Refresh;
+    end;
     FIsProject := True;
     Result := True;
   except
@@ -437,11 +1255,20 @@ begin
     FEngine.Update;
     if FRuntime <> nil then
       FExecutedCalls := FRuntime.ExecutedCalls;
+    SyncScriptErrors;
     Refresh;
   except
     on E: Exception do
       FLastError := E.Message;
   end;
+end;
+
+procedure TContextRunnerSession.ClearScreen;
+begin
+  ClearFeed;
+  FLastSceneNode := nil;
+  FLastSceneIndex := -1;
+  Refresh;
 end;
 
 function TContextRunnerSession.ClickChoice(AIndex: Integer): Boolean;
@@ -474,6 +1301,7 @@ end;
 function TContextRunnerSession.NumberClick(AIndex: Integer): Boolean;
 var
   n: TNumberModule;
+  detail, groupName, caption: string;
 begin
   Result := False;
   if (AIndex < 0) or (AIndex >= FNumbers.Count) then
@@ -481,7 +1309,17 @@ begin
   n := TNumberModule(FNumbers[AIndex]);
   if n = nil then Exit;
   try
-    n.DoClick;
+    if not n.DoClick then
+    begin
+      detail := RunnerSysToUtf8(n.DetailDescription);
+      if Trim(detail) <> '' then
+      begin
+        SplitNumberDescription(RunnerSysToUtf8(n.Description), groupName, caption);
+        detail := Format('%s:'#13#10'%s'#13#10, [caption, detail]);
+        AppendLog(detail);
+        AddTextFeed(detail, cfsNumberInfo);
+      end;
+    end;
     if FEngine <> nil then
     begin
       FEngine.Progress(0.05);
@@ -489,6 +1327,7 @@ begin
     end;
     if FRuntime <> nil then
       FExecutedCalls := FRuntime.ExecutedCalls;
+    SyncScriptErrors;
     Refresh;
     Result := True;
   except
@@ -496,6 +1335,131 @@ begin
     begin
       FLastError := E.Message;
       AppendLog(RawToStr(UTF8String('数值操作失败: ') + U8FromStr(E.Message)));
+    end;
+  end;
+end;
+
+function TContextRunnerSession.ClickOpenNumber(AIndex: Integer): Boolean;
+var
+  rec: TOpenNumberState;
+  detail: string;
+begin
+  Result := False;
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Exit;
+  rec := TOpenNumberState(FOpenNumbers[AIndex]);
+  if (rec = nil) or (rec.Number = nil) then Exit;
+  try
+    if not rec.Number.DoClick then
+    begin
+      detail := RunnerSysToUtf8(rec.Number.DetailDescription);
+      if Trim(detail) <> '' then
+      begin
+        detail := Format('%s:'#13#10'%s'#13#10, [rec.Caption, detail]);
+        AppendLog(detail);
+        AddTextFeed(detail, cfsNumberInfo);
+      end;
+    end;
+    if FEngine <> nil then
+    begin
+      FEngine.Progress(0.05);
+      FEngine.Update;
+    end;
+    if FRuntime <> nil then
+      FExecutedCalls := FRuntime.ExecutedCalls;
+    SyncScriptErrors;
+    Refresh;
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      FLastError := E.Message;
+      AppendLog(RawToStr(UTF8String('数值操作失败: ') + U8FromStr(E.Message)));
+    end;
+  end;
+end;
+
+function TContextRunnerSession.ClickFeed(AIndex: Integer): Boolean;
+var
+  it: TContextFeedItem;
+  target: TObject;
+  procName: string;
+  ud: Variant;
+  v: Variant;
+  ran: Boolean;
+begin
+  Result := False;
+  if (AIndex < 0) or (AIndex >= FFeed.Count) then Exit;
+  it := TContextFeedItem(FFeed[AIndex]);
+  if not it.HasClick then Exit;
+  target := it.Target;
+  procName := it.CallbackName;
+  ud := it.UserData;
+  // Dynamic click labels/images disappear when one of them is clicked.
+  RemoveFeedKind(cfkHighlight, True);
+  RemoveFeedKind(cfkImage, True);
+  Inc(FFeedVersion);
+  Inc(FVersion);
+  try
+    ran := False;
+    if (FRuntime <> nil) and (target <> nil) then
+      ran := FRuntime.RunEventForCallback(target, procName, [ud], v);
+    if FEngine <> nil then
+    begin
+      FEngine.Progress(0.05);
+      FEngine.Update;
+    end;
+    if FRuntime <> nil then
+      FExecutedCalls := FRuntime.ExecutedCalls;
+    SyncScriptErrors;
+    Refresh;
+    if not ran then
+      FLastError := RawToStr(UTF8String('未找到点击回调: ') + U8FromStr(procName))
+    else
+      FLastError := '';
+    Result := ran;
+  except
+    on E: Exception do
+    begin
+      FLastError := E.Message;
+      AppendLog(RawToStr(UTF8String('交互失败: ') + U8FromStr(E.Message)));
+    end;
+  end;
+end;
+
+function TContextRunnerSession.ToggleCurrentTaskCard: Boolean;
+var
+  i: Integer;
+  it: TContextFeedItem;
+begin
+  Result := False;
+  if FCurrentTask = nil then Exit;
+  for i := 0 to FFeed.Count - 1 do
+  begin
+    it := TContextFeedItem(FFeed[i]);
+    if (it.Kind = cfkTask) and (it.Task = FCurrentTask) then
+    begin
+      RemoveTaskCard(FCurrentTask);
+      Exit(True);
+    end;
+  end;
+  AddTaskCard(FCurrentTask);
+  Result := True;
+end;
+
+function TContextRunnerSession.ShowAllDisplayTasks: Integer;
+var
+  i: Integer;
+  t: TTaskBase;
+begin
+  Result := 0;
+  if (FEngine = nil) or (FEngine.Task = nil) then Exit;
+  for i := 0 to FEngine.Task.Count - 1 do
+  begin
+    t := FEngine.Task[i];
+    if (t <> nil) and FEngine.TaskCanDisplay(t) then
+    begin
+      AddTaskCard(t);
+      Inc(Result);
     end;
   end;
 end;
@@ -527,6 +1491,7 @@ end;
 function TContextRunnerSession.LoadState(const AFile: string): Boolean;
 var
   ms: TMS64;
+  i: Integer;
 begin
   Result := False;
   if FEngine = nil then Exit;
@@ -542,7 +1507,17 @@ begin
       ms.Position := 0;
       FEngine.LoadFromStream(ms);
       FEngine.Update;
+      // Legacy load resets the visible feed and re-posts the current scene.
+      ClearFeed;
+      for i := 0 to FOpenNumbers.Count - 1 do
+        TOpenNumberState(FOpenNumbers[i]).Free;
+      FOpenNumbers.Clear;
+      FLastSceneNode := nil;
+      FLastSceneIndex := -1;
+      FHeaderText := '';
       Refresh;
+      AppendLog(U8Lit('进度已经读取完成'));
+      AddTextFeed(U8Lit('进度已经读取完成'), cfsSystem);
       Result := True;
     finally
       ms.Free;
@@ -554,6 +1529,96 @@ begin
       AppendLog(RawToStr(UTF8String('读档失败: ') + U8FromStr(E.Message)));
     end;
   end;
+end;
+
+function TContextRunnerSession.DefaultSaveRoot: string;
+var
+  p: string;
+begin
+  {$IFDEF MSWINDOWS}
+  p := GetEnvironmentVariable('LOCALAPPDATA');
+  if p = '' then p := GetEnvironmentVariable('USERPROFILE');
+  {$ELSE}
+  p := GetEnvironmentVariable('HOME');
+  {$ENDIF}
+  if p = '' then p := '.';
+  {$IFDEF MSWINDOWS}
+  Result := IncludeTrailingPathDelimiter(p) + 'ZContextRunner' + PathDelim + 'saves';
+  {$ELSE}
+  Result := IncludeTrailingPathDelimiter(p) + '.zcontext-runner' + PathDelim + 'saves';
+  {$ENDIF}
+end;
+
+function TContextRunnerSession.GetSaveRootDir: string;
+begin
+  if FSaveRootDir <> '' then
+    Result := FSaveRootDir
+  else
+    Result := DefaultSaveRoot;
+end;
+
+function TContextRunnerSession.SlotDir: string;
+begin
+  Result := IncludeTrailingPathDelimiter(GetSaveRootDir) + FModuleKey;
+end;
+
+function TContextRunnerSession.SlotPath(N: Integer): string;
+begin
+  Result := SlotDir + PathDelim + 'slot' + IntToStr(N) + '.state';
+end;
+
+function TContextRunnerSession.SlotExists(N: Integer): Boolean;
+begin
+  Result := (N >= 1) and (N <= ContextRunnerSlotCount) and (FModuleKey <> '') and FileExists(SlotPath(N));
+end;
+
+function TContextRunnerSession.SlotInfo(N: Integer): string;
+var
+  age: LongInt;
+begin
+  Result := '';
+  if not SlotExists(N) then Exit;
+  age := FileAge(SlotPath(N));
+  if age < 0 then Exit;
+  Result := U8Lit('时间 ') + FormatDateTime('yyyy-mm-dd hh:nn:ss', FileDateToDateTime(age));
+end;
+
+function TContextRunnerSession.SaveSlot(N: Integer): Boolean;
+begin
+  Result := False;
+  if (N < 1) or (N > ContextRunnerSlotCount) or (FModuleKey = '') then Exit;
+  try
+    if not ForceDirectories(SlotDir) then
+    begin
+      FLastError := RawToStr(UTF8String('无法创建存档目录: ') + U8FromStr(SlotDir));
+      Exit;
+    end;
+    if not SaveState(SlotPath(N)) then Exit;
+    AppendLog(U8Lit('进度已经保存'));
+    AddTextFeed(U8Lit('进度已经保存'), cfsSystem);
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      FLastError := E.Message;
+    end;
+  end;
+end;
+
+function TContextRunnerSession.LoadSlot(N: Integer): Boolean;
+begin
+  Result := False;
+  if not SlotExists(N) then
+  begin
+    FLastError := U8Lit('空存档');
+    Exit;
+  end;
+  Result := LoadState(SlotPath(N));
+end;
+
+function TContextRunnerSession.GetCanSave: Boolean;
+begin
+  Result := (FEngine <> nil) and FEngine.CanSavedState;
 end;
 
 function TContextRunnerSession.ChoiceCount: Integer;
@@ -576,6 +1641,39 @@ begin
     Result := RunnerSysToUtf8(n.Text);
 end;
 
+function TContextRunnerSession.ChoiceDetail(AIndex: Integer): string;
+var
+  n: TContextEngineInteractiveSubNode;
+begin
+  Result := '';
+  if (FEngine = nil) or (AIndex < 0) or (AIndex >= FEngine.InteractiveSubList.Count) then
+    Exit;
+  n := TContextEngineInteractiveSubNode(FEngine.InteractiveSubList[AIndex]);
+  if n = nil then Exit;
+  if Trim(n.detail) <> '' then
+    Result := RunnerSysToUtf8(FEngine.Macro(n.detail));
+end;
+
+function TContextRunnerSession.ChoiceVisible(AIndex: Integer): Boolean;
+var
+  n: TContextEngineInteractiveSubNode;
+begin
+  Result := False;
+  if (FEngine = nil) or (AIndex < 0) or (AIndex >= FEngine.InteractiveSubList.Count) then
+    Exit;
+  n := TContextEngineInteractiveSubNode(FEngine.InteractiveSubList[AIndex]);
+  if n = nil then Exit;
+  Result := n.Visible;
+end;
+
+function TContextRunnerSession.ChoiceIsPopupBack(AIndex: Integer): Boolean;
+begin
+  Result := False;
+  if (FEngine = nil) or (AIndex < 0) or (AIndex >= FEngine.InteractiveSubList.Count) then
+    Exit;
+  Result := FEngine.InteractiveSubList[AIndex] is TContextEngineInteractivePopupBackNode;
+end;
+
 function TContextRunnerSession.NumberCount: Integer;
 begin
   Result := FNumbers.Count;
@@ -593,6 +1691,48 @@ begin
   nm := U8FromSys(n.Name);
   if nm = '' then nm := U8FromSys(n.SymbolName);
   Result := RawToStr(nm + UTF8String('  =  ') + U8Var(n.CurrentValue));
+end;
+
+function TContextRunnerSession.OpenNumberCount: Integer;
+begin
+  Result := FOpenNumbers.Count;
+end;
+
+function TContextRunnerSession.OpenNumberGroup(AIndex: Integer): string;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := ''
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).GroupName;
+end;
+
+function TContextRunnerSession.OpenNumberName(AIndex: Integer): string;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := ''
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).Caption;
+end;
+
+function TContextRunnerSession.OpenNumberValue(AIndex: Integer): string;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := ''
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).LastValue;
+end;
+
+function TContextRunnerSession.OpenNumberDesc(AIndex: Integer): string;
+var
+  rec: TOpenNumberState;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Exit('');
+  rec := TOpenNumberState(FOpenNumbers[AIndex]);
+  Result := rec.GroupName + '.' + rec.Caption;
+end;
+
+function TContextRunnerSession.OpenNumberClickable(AIndex: Integer): Boolean;
+var
+  rec: TOpenNumberState;
+begin
+  Result := False;
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Exit;
+  rec := TOpenNumberState(FOpenNumbers[AIndex]);
+  Result := (rec.Number <> nil) and rec.Number.ScriptIsActivted;
 end;
 
 function TContextRunnerSession.TaskCount: Integer;
@@ -626,15 +1766,15 @@ begin
   if (AIndex < 0) or (AIndex >= FTasks.Count) then Exit;
   t := TTaskBase(FTasks[AIndex]);
   if t = nil then Exit;
-  if t.IsFinished then st := '已完成'
-  else if t.IsOpened then st := '进行中'
-  else st := '未开启';
+  if t.IsFinished then st := U8Lit('已完成')
+  else if t.IsOpened then st := U8Lit('进行中')
+  else st := U8Lit('未开启');
   sl := TStringList.Create;
   try
-    sl.Add('任务：' + RunnerSysToUtf8(t.Name));
-    sl.Add('状态：' + st);
+    sl.Add(U8Lit('任务：') + RunnerSysToUtf8(t.Name));
+    sl.Add(U8Lit('状态：') + st);
     if Trim(t.flag) <> '' then
-      sl.Add('标记：' + RunnerSysToUtf8(t.flag));
+      sl.Add(U8Lit('标记：') + RunnerSysToUtf8(t.flag));
     txt := Trim(RunnerSysToUtf8(t.Text));
     if txt <> '' then
     begin
@@ -644,7 +1784,7 @@ begin
     if t.Description.Count > 0 then
     begin
       sl.Add('');
-      sl.Add('任务说明：');
+      sl.Add(U8Lit('任务说明：'));
       for i := 0 to t.Description.Count - 1 do
         if Trim(RunnerSysToUtf8(t.Description[i])) <> '' then
           sl.Add('  ' + RunnerSysToUtf8(t.Description[i]));
@@ -653,12 +1793,120 @@ begin
     if txt <> '' then
     begin
       sl.Add('');
-      sl.Add('任务进度：' + txt);
+      sl.Add(U8Lit('任务进度：') + txt);
     end;
     Result := TrimRight(sl.Text);
   finally
     sl.Free;
   end;
+end;
+
+function TContextRunnerSession.FeedCount: Integer;
+begin
+  Result := FFeed.Count;
+end;
+
+function TContextRunnerSession.FeedItem(AIndex: Integer): TContextFeedItem;
+begin
+  if (AIndex < 0) or (AIndex >= FFeed.Count) then Result := nil
+  else Result := TContextFeedItem(FFeed[AIndex]);
+end;
+
+function TContextRunnerSession.FeedKindName(AIndex: Integer): string;
+var
+  it: TContextFeedItem;
+begin
+  Result := '';
+  it := FeedItem(AIndex);
+  if it = nil then Exit;
+  case it.Kind of
+    cfkText: Result := 'text';
+    cfkHighlight: Result := 'highlight';
+    cfkImage: Result := 'image';
+    cfkTask: Result := 'task';
+  end;
+end;
+
+function TContextRunnerSession.FeedTitle(AIndex: Integer): string;
+var
+  it: TContextFeedItem;
+begin
+  Result := '';
+  it := FeedItem(AIndex);
+  if it = nil then Exit;
+  case it.Kind of
+    cfkText: Result := it.Text;
+    cfkHighlight: Result := it.LeftText + it.ClickText + it.RightText;
+    cfkImage: Result := it.TopText;
+    cfkTask:
+      begin
+        if it.Task = nil then Exit;
+        if FEngine <> nil then
+          Result := U8Lit('任务：') + RunnerSysToUtf8(FEngine.Macro(it.Task.Text)) + ' ' +
+            RunnerSysToUtf8(FEngine.GetTaskStateInformation(it.Task))
+        else
+          Result := U8Lit('任务：') + RunnerSysToUtf8(it.Task.Text);
+      end;
+  end;
+end;
+
+function TContextRunnerSession.FeedBody(AIndex: Integer): string;
+var
+  it: TContextFeedItem;
+begin
+  Result := '';
+  it := FeedItem(AIndex);
+  if it = nil then Exit;
+  if it.Kind = cfkTask then
+  begin
+    if (it.Task <> nil) and (FEngine <> nil) then
+      Result := RunnerSysToUtf8(FEngine.Macro(it.Task.Description.Text))
+    else if it.Task <> nil then
+      Result := RunnerSysToUtf8(it.Task.Description.Text);
+  end
+  else if it.Kind = cfkImage then
+    Result := it.BottomText;
+end;
+
+function TContextRunnerSession.FeedProgress(AIndex: Integer): Integer;
+var
+  it: TContextFeedItem;
+begin
+  Result := 0;
+  it := FeedItem(AIndex);
+  if (it <> nil) and (it.Kind = cfkTask) and (it.Task <> nil) then
+    Result := it.Task.PercentageProgress;
+end;
+
+function TContextRunnerSession.FeedHasClick(AIndex: Integer): Boolean;
+var
+  it: TContextFeedItem;
+begin
+  it := FeedItem(AIndex);
+  Result := (it <> nil) and it.HasClick;
+end;
+
+function TContextRunnerSession.FeedPlainText(AIndex: Integer): string;
+var
+  it: TContextFeedItem;
+begin
+  Result := '';
+  it := FeedItem(AIndex);
+  if it = nil then Exit;
+  case it.Kind of
+    cfkText: Result := it.Text;
+    cfkHighlight: Result := '[' + it.LeftText + '<' + it.ClickText + '>' + it.RightText + ']';
+    cfkImage: Result := '[' + it.TopText + ' | ' + it.ImageFile + ' | ' + it.BottomText + ']';
+    cfkTask: Result := '[' + FeedTitle(AIndex) + ' ' + IntToStr(FeedProgress(AIndex)) + '%]' + #13#10 + FeedBody(AIndex);
+  end;
+end;
+
+function TContextRunnerSession.CurrentTaskText: string;
+begin
+  Result := '';
+  if (FCurrentTask = nil) or (FEngine = nil) then Exit;
+  Result := U8Lit('任务：') + RunnerSysToUtf8(FEngine.Macro(FCurrentTask.Text)) + ' ' +
+    RunnerSysToUtf8(FEngine.GetTaskStateInformation(FCurrentTask));
 end;
 
 function TContextRunnerSession.ModuleAuthor: string;

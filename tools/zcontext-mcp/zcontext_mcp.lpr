@@ -138,23 +138,71 @@ function BuildDataObj(S: TContextRunnerSession): TJSONObject;
 var
   arr: TJSONArray;
   i: Integer;
+  o: TJSONObject;
+  it: TContextFeedItem;
 begin
   Result := TJSONObject.Create;
   Result.Add('title', S8(S.Title));
   Result.Add('source', S8(ExtractFileName(ExcludeTrailingPathDelimiter(S.SourceName))));
+  Result.Add('header', S8(S.HeaderText));
+  Result.Add('currentTask', S8(S.CurrentTaskText));
   Result.Add('scene', S8(S.SceneText));
   arr := TJSONArray.Create;
   for i := 0 to S.ChoiceCount - 1 do
     arr.Add(S8(S.ChoiceText(i)));
   Result.Add('choices', arr);
   arr := TJSONArray.Create;
+  for i := 0 to S.ChoiceCount - 1 do
+  begin
+    o := TJSONObject.Create;
+    o.Add('detail', S8(S.ChoiceDetail(i)));
+    o.Add('visible', S.ChoiceVisible(i));
+    arr.Add(o);
+  end;
+  Result.Add('choiceDetails', arr);
+  arr := TJSONArray.Create;
   for i := 0 to S.NumberCount - 1 do
     arr.Add(S8(S.NumberText(i)));
   Result.Add('numbers', arr);
   arr := TJSONArray.Create;
+  for i := 0 to S.OpenNumberCount - 1 do
+  begin
+    o := TJSONObject.Create;
+    o.Add('group', S8(S.OpenNumberGroup(i)));
+    o.Add('name', S8(S.OpenNumberName(i)));
+    o.Add('value', S8(S.OpenNumberValue(i)));
+    o.Add('clickable', S.OpenNumberClickable(i));
+    arr.Add(o);
+  end;
+  Result.Add('openNumbers', arr);
+  arr := TJSONArray.Create;
   for i := 0 to S.TaskCount - 1 do
     arr.Add(S8(S.TaskText(i)));
   Result.Add('tasks', arr);
+  arr := TJSONArray.Create;
+  for i := 0 to S.FeedCount - 1 do
+  begin
+    it := S.FeedItem(i);
+    o := TJSONObject.Create;
+    o.Add('index', i);
+    o.Add('kind', S8(S.FeedKindName(i)));
+    o.Add('title', S8(S.FeedTitle(i)));
+    o.Add('body', S8(S.FeedBody(i)));
+    o.Add('click', S.FeedHasClick(i));
+    o.Add('dynamic', it.Dynamic);
+    if it.Kind = cfkTask then
+      o.Add('progress', S.FeedProgress(i));
+    if it.Kind = cfkImage then
+      o.Add('image', S8(it.ImageFile));
+    if it.Kind = cfkHighlight then
+    begin
+      o.Add('left', S8(it.LeftText));
+      o.Add('clickText', S8(it.ClickText));
+      o.Add('right', S8(it.RightText));
+    end;
+    arr.Add(o);
+  end;
+  Result.Add('feed', arr);
   Result.Add('hasScripts', S.HasScripts);
   Result.Add('calls', S.ExecutedCalls);
   arr := TJSONArray.Create;
@@ -456,6 +504,62 @@ begin
   Result := ToolOk(OkDataJson(BuildDataObj(FActive)));
 end;
 
+function ToolOpenNumberClick(Args: TJSONObject): UTF8String;
+var
+  err: UTF8String;
+  idx: Integer;
+begin
+  if not RequireActive(err) then
+    Exit(ToolFail(ErrJson(err)));
+  idx := ArgInt(Args, 'index', 0);
+  if not FActive.ClickOpenNumber(idx) then
+    Exit(ToolFail(ErrJson(U8(FActive.LastError))));
+  Result := ToolOk(OkDataJson(BuildDataObj(FActive)));
+end;
+
+function ToolFeedClick(Args: TJSONObject): UTF8String;
+var
+  err: UTF8String;
+  idx: Integer;
+begin
+  if not RequireActive(err) then
+    Exit(ToolFail(ErrJson(err)));
+  idx := ArgInt(Args, 'index', -1);
+  if not FActive.ClickFeed(idx) then
+  begin
+    err := U8(FActive.LastError);
+    if err = '' then err := 'feed item is not clickable';
+    Exit(ToolFail(ErrJson(err)));
+  end;
+  Result := ToolOk(OkDataJson(BuildDataObj(FActive)));
+end;
+
+function ToolSlotSave(Args: TJSONObject): UTF8String;
+var
+  err: UTF8String;
+  slot: Integer;
+begin
+  if not RequireActive(err) then
+    Exit(ToolFail(ErrJson(err)));
+  slot := ArgInt(Args, 'slot', 1);
+  if not FActive.SaveSlot(slot) then
+    Exit(ToolFail(ErrJson(U8(FActive.LastError))));
+  Result := ToolOk(OkDataJson(BuildDataObj(FActive)));
+end;
+
+function ToolSlotLoad(Args: TJSONObject): UTF8String;
+var
+  err: UTF8String;
+  slot: Integer;
+begin
+  if not RequireActive(err) then
+    Exit(ToolFail(ErrJson(err)));
+  slot := ArgInt(Args, 'slot', 1);
+  if not FActive.LoadSlot(slot) then
+    Exit(ToolFail(ErrJson(U8(FActive.LastError))));
+  Result := ToolOk(OkDataJson(BuildDataObj(FActive)));
+end;
+
 function ToolTick(Args: TJSONObject): UTF8String;
 var
   err: UTF8String;
@@ -523,6 +627,14 @@ begin
     Result := ToolChoose(Args)
   else if Name = 'context_number_click' then
     Result := ToolNumberClick(Args)
+  else if Name = 'context_open_number_click' then
+    Result := ToolOpenNumberClick(Args)
+  else if Name = 'context_feed_click' then
+    Result := ToolFeedClick(Args)
+  else if Name = 'context_slot_save' then
+    Result := ToolSlotSave(Args)
+  else if Name = 'context_slot_load' then
+    Result := ToolSlotLoad(Args)
   else if Name = 'context_tick' then
     Result := ToolTick(Args)
   else if Name = 'context_save' then
@@ -609,6 +721,23 @@ begin
     UTF8String('context_number_click'),
     UTF8String('在当前会话触发指定索引数值模块的 DoClick 并返回最新场景。'),
     UTF8String('{"index":{"type":"integer","description":"数值模块索引，默认 0"}}'), '');
+  AddTool(arr,
+    UTF8String('context_open_number_click'),
+    UTF8String('点击当前已打开数值状态栏中的一项（等价于旧手机运行端状态栏点击），触发其脚本回调并返回最新场景。'),
+    UTF8String('{"index":{"type":"integer","description":"openNumbers 数组索引，默认 0"}}'), '');
+  AddTool(arr,
+    UTF8String('context_feed_click'),
+    UTF8String('点击信息流中带 click=true 的高亮文字或图片行，执行旧脚本通过过程名传入的点击回调。'),
+    UTF8String('{"index":{"type":"integer","description":"feed 数组索引"}}'),
+    UTF8String('["index"]'));
+  AddTool(arr,
+    UTF8String('context_slot_save'),
+    UTF8String('把当前会话保存到本地四槽存档中的指定槽位（1-4），并返回最新场景。'),
+    UTF8String('{"slot":{"type":"integer","description":"槽位 1-4，默认 1"}}'), '');
+  AddTool(arr,
+    UTF8String('context_slot_load'),
+    UTF8String('读取当前作品本地四槽存档中的指定槽位（1-4），并返回最新场景。'),
+    UTF8String('{"slot":{"type":"integer","description":"槽位 1-4，默认 1"}}'), '');
   AddTool(arr,
     UTF8String('context_tick'),
     UTF8String('推进当前会话指定秒数的引擎时间并返回最新场景。'),

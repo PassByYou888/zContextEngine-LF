@@ -1255,6 +1255,9 @@ var
   df, pack: TDFE;
   asize: Integer;
   zs: TCompressionStream;
+  jsonBytes: UTF8String;
+  magic: array[0..7] of AnsiChar;
+  jsonLen: Integer;
 begin
   nodeMS := TMS64.Create;
   taskMS := TMS64.Create;
@@ -1300,6 +1303,17 @@ begin
     finally
       zs.Free;
     end;
+    { Modern trailer: keep the legacy compressed package untouched for the old
+      runtime, then append the original v2 JSON (scripts included) so the FPC
+      runner can rebuild the PascalScript runtime when opening a .ctxpkg. }
+    SaveJsonTo(jsonBytes);
+    magic[0] := 'Z'; magic[1] := 'C'; magic[2] := 'T'; magic[3] := 'X';
+    magic[4] := '2'; magic[5] := 'J'; magic[6] := 'P'; magic[7] := 'K';
+    jsonLen := Length(jsonBytes);
+    if jsonLen > 0 then
+      Output.WriteBuffer(jsonBytes[1], jsonLen);
+    Output.WriteBuffer(magic[0], 8);
+    Output.WriteBuffer(jsonLen, SizeOf(Integer));
     if Output is TMemoryStream then
       Output.Position := 0;
   finally

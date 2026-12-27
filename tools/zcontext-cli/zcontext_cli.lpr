@@ -71,11 +71,15 @@ var
   o: TJSONObject;
   arr: TJSONArray;
   i: Integer;
+  it: TContextFeedItem;
+  jo: TJSONObject;
 begin
   o := TJSONObject.Create;
   try
     o.Add('title', TJSONString.Create(U8(S.Title)));
     o.Add('source', TJSONString.Create(U8(ExtractFileName(ExcludeTrailingPathDelimiter(S.SourceName)))));
+    o.Add('header', TJSONString.Create(U8(S.HeaderText)));
+    o.Add('currentTask', TJSONString.Create(U8(S.CurrentTaskText)));
     if IncludeScene then
       o.Add('scene', TJSONString.Create(U8(S.SceneText)))
     else
@@ -89,9 +93,36 @@ begin
       arr.Add(TJSONString.Create(U8(S.NumberText(i))));
     o.Add('numbers', arr);
     arr := TJSONArray.Create;
+    for i := 0 to S.OpenNumberCount - 1 do
+    begin
+      jo := TJSONObject.Create;
+      jo.Add('group', TJSONString.Create(U8(S.OpenNumberGroup(i))));
+      jo.Add('name', TJSONString.Create(U8(S.OpenNumberName(i))));
+      jo.Add('value', TJSONString.Create(U8(S.OpenNumberValue(i))));
+      jo.Add('clickable', S.OpenNumberClickable(i));
+      arr.Add(jo);
+    end;
+    o.Add('openNumbers', arr);
+    arr := TJSONArray.Create;
     for i := 0 to S.TaskCount - 1 do
       arr.Add(TJSONString.Create(U8(S.TaskText(i))));
     o.Add('tasks', arr);
+    arr := TJSONArray.Create;
+    for i := 0 to S.FeedCount - 1 do
+    begin
+      it := S.FeedItem(i);
+      jo := TJSONObject.Create;
+      jo.Add('index', i);
+      jo.Add('kind', TJSONString.Create(U8(S.FeedKindName(i))));
+      jo.Add('title', TJSONString.Create(U8(S.FeedTitle(i))));
+      jo.Add('body', TJSONString.Create(U8(S.FeedBody(i))));
+      jo.Add('click', S.FeedHasClick(i));
+      jo.Add('dynamic', it.Dynamic);
+      if it.Kind = cfkTask then
+        jo.Add('progress', S.FeedProgress(i));
+      arr.Add(jo);
+    end;
+    o.Add('feed', arr);
     o.Add('hasScripts', S.HasScripts);
     o.Add('calls', S.ExecutedCalls);
     arr := TJSONArray.Create;

@@ -133,6 +133,12 @@ type
 function ActiveContextScriptRuntime: TContextScriptRuntime;
 procedure ZPSRegisterContextScriptHost(ARegistry: TZPSHostRegistry);
 
+{ Script-visible Post* callbacks pass a script procedure name as their final
+  argument.  While the engine synchronously dispatches OnPostHighlight/Image,
+  the runner can take (target, procedure) here and attach it to the posted
+  feed line as a real click callback. }
+function TakePendingScriptClick(out ATarget: TObject; out AProcName: string): Boolean;
+
 type
   TContextScriptHostHandlers = class
   public
@@ -268,6 +274,11 @@ type
     function Eng_PostObjectTextInfo(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_PostHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_PostObjectHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_PostImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_PostObjectImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_ClearHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_ClearImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_ClearHighlightTextAndImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_ShowTask(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_GetInteractiveText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_GetInteractive(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
@@ -299,6 +310,17 @@ uses Math,
 var
   GActiveRuntime: TContextScriptRuntime = nil;
   GHandlers: TObject = nil;
+  GPendingClickTarget: TObject = nil;
+  GPendingClickProc: string = '';
+
+function TakePendingScriptClick(out ATarget: TObject; out AProcName: string): Boolean;
+begin
+  ATarget := GPendingClickTarget;
+  AProcName := GPendingClickProc;
+  GPendingClickTarget := nil;
+  GPendingClickProc := '';
+  Result := (AProcName <> '');
+end;
 
 function ScriptToHostText(const s: string): SystemString;
 { Z.PascalScript string values use the system ANSI codepage on FPC (CP936
@@ -1375,27 +1397,169 @@ begin
 end;
 
 function TContextScriptHostHandlers.Eng_PostHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  prevTarget: TObject;
+  prevProc: string;
+  procName: string;
 begin
-  // Callback argument is accepted as a procedure-name string by the legacy
-  // rewriter; interactive click dispatch is supplied by the UI runner later.
   if AInstance is TContextInterfaceDataEngine then
-    TContextInterfaceDataEngine(AInstance).PostHighlightText(
-      ScriptToHostText(ZPSArgStr(AArgs, 0)), ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)),
-      ZPSArgBool(AArgs, 3), NativeToVariant(ZPSArg(AArgs, 4)), nil);
+  begin
+    procName := ZPSArgStr(AArgs, 5);
+    prevTarget := GPendingClickTarget;
+    prevProc := GPendingClickProc;
+    try
+      if procName <> '' then
+      begin
+        GPendingClickTarget := ContextCallbackObject;
+        GPendingClickProc := procName;
+      end
+      else
+      begin
+        GPendingClickTarget := nil;
+        GPendingClickProc := '';
+      end;
+      TContextInterfaceDataEngine(AInstance).PostHighlightText(
+        ScriptToHostText(ZPSArgStr(AArgs, 0)), ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)),
+        ZPSArgBool(AArgs, 3), NativeToVariant(ZPSArg(AArgs, 4)), nil);
+    finally
+      GPendingClickTarget := prevTarget;
+      GPendingClickProc := prevProc;
+    end;
+  end;
   Result := ZPSVoid;
 end;
 
 function TContextScriptHostHandlers.Eng_PostObjectHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
-var obj: TObject;
+var
+  obj: TObject;
+  prevTarget: TObject;
+  prevProc: string;
+  procName: string;
 begin
   if AInstance is TContextInterfaceDataEngine then
   begin
     obj := ZPSArgObj(AArgs, 0);
-    if obj is TCore_Object then
-      TContextInterfaceDataEngine(AInstance).PostObjectHighlightText(TCore_Object(obj),
-        ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)), ScriptToHostText(ZPSArgStr(AArgs, 3)),
-        ZPSArgBool(AArgs, 4), NativeToVariant(ZPSArg(AArgs, 5)), nil);
+    procName := ZPSArgStr(AArgs, 6);
+    prevTarget := GPendingClickTarget;
+    prevProc := GPendingClickProc;
+    try
+      if procName <> '' then
+      begin
+        GPendingClickTarget := ContextCallbackObject;
+        GPendingClickProc := procName;
+      end
+      else
+      begin
+        GPendingClickTarget := nil;
+        GPendingClickProc := '';
+      end;
+      if obj is TCore_Object then
+        TContextInterfaceDataEngine(AInstance).PostObjectHighlightText(TCore_Object(obj),
+          ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)), ScriptToHostText(ZPSArgStr(AArgs, 3)),
+          ZPSArgBool(AArgs, 4), NativeToVariant(ZPSArg(AArgs, 5)), nil)
+      else
+        TContextInterfaceDataEngine(AInstance).PostHighlightText(
+          ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)), ScriptToHostText(ZPSArgStr(AArgs, 3)),
+          ZPSArgBool(AArgs, 4), NativeToVariant(ZPSArg(AArgs, 5)), nil);
+    finally
+      GPendingClickTarget := prevTarget;
+      GPendingClickProc := prevProc;
+    end;
   end;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_PostImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  prevTarget: TObject;
+  prevProc: string;
+  procName: string;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+  begin
+    procName := ZPSArgStr(AArgs, 5);
+    prevTarget := GPendingClickTarget;
+    prevProc := GPendingClickProc;
+    try
+      if procName <> '' then
+      begin
+        GPendingClickTarget := ContextCallbackObject;
+        GPendingClickProc := procName;
+      end
+      else
+      begin
+        GPendingClickTarget := nil;
+        GPendingClickProc := '';
+      end;
+      TContextInterfaceDataEngine(AInstance).PostImage(
+        ScriptToHostText(ZPSArgStr(AArgs, 0)), ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)),
+        ZPSArgBool(AArgs, 3), NativeToVariant(ZPSArg(AArgs, 4)), nil);
+    finally
+      GPendingClickTarget := prevTarget;
+      GPendingClickProc := prevProc;
+    end;
+  end;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_PostObjectImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  obj: TObject;
+  prevTarget: TObject;
+  prevProc: string;
+  procName: string;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+  begin
+    obj := ZPSArgObj(AArgs, 0);
+    procName := ZPSArgStr(AArgs, 6);
+    prevTarget := GPendingClickTarget;
+    prevProc := GPendingClickProc;
+    try
+      if procName <> '' then
+      begin
+        GPendingClickTarget := ContextCallbackObject;
+        GPendingClickProc := procName;
+      end
+      else
+      begin
+        GPendingClickTarget := nil;
+        GPendingClickProc := '';
+      end;
+      if obj is TCore_Object then
+        TContextInterfaceDataEngine(AInstance).PostObjectImage(TCore_Object(obj),
+          ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)), ScriptToHostText(ZPSArgStr(AArgs, 3)),
+          ZPSArgBool(AArgs, 4), NativeToVariant(ZPSArg(AArgs, 5)), nil)
+      else
+        TContextInterfaceDataEngine(AInstance).PostImage(
+          ScriptToHostText(ZPSArgStr(AArgs, 1)), ScriptToHostText(ZPSArgStr(AArgs, 2)), ScriptToHostText(ZPSArgStr(AArgs, 3)),
+          ZPSArgBool(AArgs, 4), NativeToVariant(ZPSArg(AArgs, 5)), nil);
+    finally
+      GPendingClickTarget := prevTarget;
+      GPendingClickProc := prevProc;
+    end;
+  end;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_ClearHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).ClearHighlightText;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_ClearImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).ClearImage;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_ClearHighlightTextAndImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).ClearHighlightTextAndImage;
   Result := ZPSVoid;
 end;
 
@@ -1725,12 +1889,19 @@ begin
   c.AddMethodSimple('PostObjectTextInfo', [zvObject, zvString], zvVoid, H.Eng_PostObjectTextInfo);
   c.AddMethodSimple('PostHighlightText', [zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostHighlightText);
   c.AddMethodSimple('PostObjectHighlightText', [zvObject, zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostObjectHighlightText);
+  c.AddMethodSimple('PostImage', [zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostImage);
+  c.AddMethodSimple('PostObjectImage', [zvObject, zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostObjectImage);
+  c.AddMethodSimple('ClearHighlightText', [], zvVoid, H.Eng_ClearHighlightText);
+  c.AddMethodSimple('ClearImage', [], zvVoid, H.Eng_ClearImage);
+  c.AddMethodSimple('ClearHighlightTextAndImage', [], zvVoid, H.Eng_ClearHighlightTextAndImage);
   c.AddMethodSimple('ShowTask', [zvObject], zvVoid, H.Eng_ShowTask);
   RegisterProperty(c, 'InteractiveText', zvString, H.Eng_GetInteractiveText);
   RegisterProperty(c, 'Interactive', zvObject, H.Eng_GetInteractive);
   RegisterProperty(c, 'RootNode', zvObject, H.Eng_GetRootNode);
   RegisterProperty(c, 'Task', zvObject, H.Eng_GetTask);
   RegisterProperty(c, 'CurrentTask', zvObject, H.Eng_GetCurrentTask, H.Eng_SetCurrentTask);
+  c.AddMethodSimple('GetCurrentTask', [], zvObject, H.Eng_GetCurrentTask);
+  c.AddMethodSimple('SetCurrentTask', [zvObject], zvVoid, H.Eng_SetCurrentTask);
   RegisterProperty(c, 'NumberChangedTimeInfo', zvBoolean, H.Eng_GetNumberChangedTimeInfo, H.Eng_SetNumberChangedTimeInfo);
   RegisterProperty(c, 'TaskOpenInfo', zvBoolean, H.Eng_GetTaskOpenInfo, H.Eng_SetTaskOpenInfo);
   RegisterProperty(c, 'TaskFinishInfo', zvBoolean, H.Eng_GetTaskFinishInfo, H.Eng_SetTaskFinishInfo);
