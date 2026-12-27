@@ -123,6 +123,13 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="zcontext_editor.quickjump.pas"/>
+                <ComponentName Value="QuickJumpDialog"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="zcontext_editor.controls.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

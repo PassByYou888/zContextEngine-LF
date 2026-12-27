@@ -101,6 +101,13 @@
       end
       object MenuView: TMenuItem
         Caption = '视图'
+        object MenuItemViewQuickJump: TMenuItem
+          Caption = '快速跳转...  Ctrl+P'
+          OnClick = MenuItemViewQuickJumpClick
+        end
+        object MenuItemViewQuickJumpSep: TMenuItem
+          Caption = '-'
+        end
         object MenuItemViewOutput: TMenuItem
           Caption = '显示/隐藏输出面板'
           OnClick = MenuItemViewOutputClick

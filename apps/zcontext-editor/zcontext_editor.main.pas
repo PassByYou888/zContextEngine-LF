@@ -17,7 +17,8 @@ uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
   Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8, SynEdit, SynEditTypes, SynHighlighterPas,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
-  zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.controls;
+  zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.controls,
+  zcontext_editor.quickjump;
 
 type
   TContextSel = class
@@ -63,6 +64,8 @@ type
     BtnQuickPack: TBitBtn;
     LblQuickHint: TLabel;
     MenuView: TMenuItem;
+    MenuItemViewQuickJump: TMenuItem;
+    MenuItemViewQuickJumpSep: TMenuItem;
     MenuItemViewOutput: TMenuItem;
     MenuItemViewSep2: TMenuItem;
     MenuItemViewLight: TMenuItem;
@@ -311,6 +314,7 @@ type
     procedure BtnClearLogClick(Sender: TObject);
     procedure BtnToggleLogClick(Sender: TObject);
     procedure ActivityLinePaint(Sender: TObject);
+    procedure MenuItemViewQuickJumpClick(Sender: TObject);
     procedure MenuItemViewOutputClick(Sender: TObject);
     procedure MenuItemViewLightClick(Sender: TObject);
     procedure MenuItemViewDarkClick(Sender: TObject);
@@ -471,6 +475,10 @@ type
     procedure SelectTaskNode(T: TV2Task);
     procedure SelectNumberPtr(Num: TV2Number);
     procedure SelectCodeIndex(Idx: Integer);
+    procedure AddQuickContextItems(AList: TList; N: TV2Node);
+    procedure AddQuickTaskItems(AList: TList; T: TV2Task);
+    procedure ShowQuickJump;
+    procedure JumpToQuickItem(AItem: TQuickJumpItem);
     function ConfirmDiscard: Boolean;
     function ConfirmAction(const Msg: string): Boolean;
     function SaveProject: Boolean;
@@ -817,7 +825,7 @@ begin
     LblQuickHint.AutoSize := False;
     LblQuickHint.Height := 20;
     LblQuickHint.Top := 9;
-    LblQuickHint.Caption := 'F5 校验  ·  F6 脚本  ·  F9 运行  ·  Ctrl+Space 补全';
+    LblQuickHint.Caption := 'Ctrl+P 跳转  ·  F5 校验  ·  F6 脚本  ·  F9 运行  ·  Ctrl+Space 补全';
     LblQuickHint.Font.Height := -12;
     LblQuickHint.Font.Color := RGBColor(100, 116, 139);
     LblQuickHint.Alignment := taRightJustify;
@@ -1131,9 +1139,9 @@ begin
   if Assigned(LblQuickHint) and LblQuickHint.Visible then
   begin
     if W < 1160 then
-      LblQuickHint.Caption := 'F9 运行  ·  F6 脚本'
+      LblQuickHint.Caption := 'Ctrl+P 跳转  ·  F9 运行'
     else
-      LblQuickHint.Caption := 'F5 校验  ·  F6 脚本  ·  F9 运行  ·  Ctrl+Space 补全';
+      LblQuickHint.Caption := 'Ctrl+P 跳转  ·  F5 校验  ·  F6 脚本  ·  F9 运行  ·  Ctrl+Space 补全';
     LblQuickHint.AutoSize := False;
     LblQuickHint.Width := LblQuickHint.Canvas.TextWidth(LblQuickHint.Caption) + 12;
     if LblQuickHint.Width < 150 then LblQuickHint.Width := 150;
@@ -1295,7 +1303,7 @@ begin
     StatusBar.Panels[2].Width := midW;
     StatusBar.Panels[2].Text := 'v2 数据  ·  PascalScript';
     StatusBar.Panels[3].Width := hintW;
-    StatusBar.Panels[3].Text := 'F5 校验  ·  F6 脚本  ·  F9 运行';
+    StatusBar.Panels[3].Text := 'Ctrl+P 跳转  ·  F5 校验  ·  F9 运行';
   end
   else if W >= 900 then
   begin
@@ -1307,7 +1315,7 @@ begin
     StatusBar.Panels[2].Width := 0;
     StatusBar.Panels[2].Text := '';
     StatusBar.Panels[3].Width := hintW;
-    StatusBar.Panels[3].Text := 'F9 运行  ·  F6 脚本';
+    StatusBar.Panels[3].Text := 'Ctrl+P 跳转  ·  F9 运行';
   end
   else
   begin
@@ -1852,7 +1860,8 @@ end;
 procedure TMainForm.MenuItemHelpShortcutsClick(Sender: TObject);
 begin
   MessageDlg('常用快捷键与脚本提示：' + LineEnding +
-    'Ctrl+N 新建工程 · Ctrl+O 打开工程 · Ctrl+S 保存' + LineEnding +
+    'Ctrl+N 新建工程 · Ctrl+O 打开工程 · Ctrl+S 保存 · Ctrl+P 快速跳转' + LineEnding +
+    '快速跳转可按名称、路径、类型、符号名或正文关键字筛选节点、任务、数值、脚本库和资源' + LineEnding +
     'F5 校验工程 · F6 编辑当前对象脚本 · F9 运行预览' + LineEnding +
     '按 F7 或点击“语法检查”做脚本语法检测，错误行会自动定位光标' + LineEnding +
     '脚本编辑器中输入“.”或按 Ctrl+空格触发补全；属性/脚本窗口可同时打开多个互相参照。',
@@ -1877,6 +1886,7 @@ begin
       Ord('N'): begin MenuItemFileNewClick(Sender); Key := 0; end;
       Ord('O'): begin MenuItemFileOpenClick(Sender); Key := 0; end;
       Ord('S'): begin MenuItemFileSaveClick(Sender); Key := 0; end;
+      Ord('P'): begin ShowQuickJump; Key := 0; end;
     end;
     Exit;
   end;
@@ -2901,7 +2911,7 @@ end;
 
 procedure TMainForm.SelectContextNode(N: TV2Node);
 var
-  tn: TTreeNode;
+  tn, parentNode: TTreeNode;
 begin
   FContextNode := N;
   tn := FindContextItem(N);
@@ -2909,6 +2919,12 @@ begin
   begin
     FLoadingTree := True;
     try
+      parentNode := tn.Parent;
+      while parentNode <> nil do
+      begin
+        parentNode.Expand(False);
+        parentNode := parentNode.Parent;
+      end;
       TreeContext.Selected := tn;
       tn.MakeVisible;
     finally
@@ -2920,7 +2936,7 @@ end;
 
 procedure TMainForm.SelectTaskNode(T: TV2Task);
 var
-  tn: TTreeNode;
+  tn, parentNode: TTreeNode;
 begin
   FTaskNode := T;
   tn := FindTaskItem(T);
@@ -2928,6 +2944,12 @@ begin
   begin
     FLoadingTree := True;
     try
+      parentNode := tn.Parent;
+      while parentNode <> nil do
+      begin
+        parentNode.Expand(False);
+        parentNode := parentNode.Parent;
+      end;
       TreeTask.Selected := tn;
       tn.MakeVisible;
     finally
@@ -2947,6 +2969,246 @@ procedure TMainForm.SelectCodeIndex(Idx: Integer);
 begin
   FCodeIdx := Idx;
   RebuildCodeList;
+end;
+
+function QuickSearchLines(ALines: TStrings; AMaxLines: Integer): string;
+var
+  i, n: Integer;
+begin
+  Result := '';
+  if ALines = nil then
+    Exit;
+  n := ALines.Count;
+  if (AMaxLines > 0) and (n > AMaxLines) then
+    n := AMaxLines;
+  for i := 0 to n - 1 do
+  begin
+    if i > 0 then
+      Result := Result + ' ';
+    Result := Result + LclText(ALines[i]);
+  end;
+end;
+
+procedure TMainForm.AddQuickContextItems(AList: TList; N: TV2Node);
+var
+  item: TQuickJumpItem;
+  i: Integer;
+  extra, scriptTag: string;
+begin
+  if N = nil then
+    Exit;
+  item := TQuickJumpItem.Create;
+  item.Kind := qjContext;
+  item.Ref := N;
+  item.KindLabel := '上下文';
+  item.Title := FirstLineOf(ContextCaption(N));
+  if Trim(item.Title) = '' then
+    item.Title := '(' + LclText(N.Cls) + ')';
+  scriptTag := '';
+  if (N.Script <> nil) and (N.Script.Active or (N.Script.Code.Count > 0)) then
+    scriptTag := ' · 脚本 ' + IntToStr(N.Script.Code.Count) + ' 行';
+  item.Detail := '路径 ' + LclText(PathOfNodeIn(FProject, N)) +
+    ' · 子节点 ' + IntToStr(N.Children.Count) + scriptTag;
+  extra := LclText(N.Cls) + ' ' + LclText(N.Text) + ' ' + LclText(N.Detail) +
+    ' ' + LclText(N.Jump) + ' ' + LclText(N.IntroduceNode);
+  if N.OriginText <> nil then
+    extra := extra + ' ' + QuickSearchLines(N.OriginText, 24);
+  if (N.Script <> nil) and (N.Script.Code <> nil) then
+    extra := extra + ' ' + QuickSearchLines(N.Script.Code, 40);
+  item.Extra := extra;
+  AList.Add(item);
+  for i := 0 to N.Children.Count - 1 do
+    AddQuickContextItems(AList, TV2Node(N.Children[i]));
+end;
+
+procedure TMainForm.AddQuickTaskItems(AList: TList; T: TV2Task);
+var
+  item: TQuickJumpItem;
+  i: Integer;
+  extra, scriptTag: string;
+begin
+  if T = nil then
+    Exit;
+  item := TQuickJumpItem.Create;
+  item.Kind := qjTask;
+  item.Ref := T;
+  item.KindLabel := '任务';
+  item.Title := FirstLineOf(TaskCaption(T));
+  if Trim(item.Title) = '' then
+    item.Title := '(' + LclText(T.Cls) + ')';
+  scriptTag := '';
+  if (T.Script <> nil) and (T.Script.Active or (T.Script.Code.Count > 0)) then
+    scriptTag := ' · 脚本 ' + IntToStr(T.Script.Code.Count) + ' 行';
+  item.Detail := '路径 ' + LclText(PathOfTaskIn(FProject, T)) +
+    ' · 子任务 ' + IntToStr(T.Children.Count) + scriptTag;
+  extra := LclText(T.Cls) + ' ' + LclText(T.Name) + ' ' + LclText(T.Flag) +
+    ' ' + LclText(T.StateInformation) + ' ' + LclText(T.Text);
+  if T.Description <> nil then
+    extra := extra + ' ' + QuickSearchLines(T.Description, 12);
+  if (T.Script <> nil) and (T.Script.Code <> nil) then
+    extra := extra + ' ' + QuickSearchLines(T.Script.Code, 40);
+  item.Extra := extra;
+  AList.Add(item);
+  for i := 0 to T.Children.Count - 1 do
+    AddQuickTaskItems(AList, TV2Task(T.Children[i]));
+end;
+
+procedure TMainForm.ShowQuickJump;
+var
+  items: TList;
+  i: Integer;
+  item: TQuickJumpItem;
+  chosen: TQuickJumpItem;
+  n: TV2Number;
+  u: TV2ScriptUnit;
+  rn: string;
+  rpath: string;
+  scriptTag: string;
+  textLines: string;
+begin
+  if (not FHasProject) or (FProject = nil) then
+  begin
+    SetStatus('尚未打开工程，无法快速跳转');
+    Exit;
+  end;
+  items := TList.Create;
+  try
+    if FProject.Root <> nil then
+      AddQuickContextItems(items, FProject.Root);
+    if FProject.TaskRoot <> nil then
+      AddQuickTaskItems(items, FProject.TaskRoot);
+
+    for i := 0 to FProject.Numbers.Count - 1 do
+    begin
+      n := TV2Number(FProject.Numbers[i]);
+      item := TQuickJumpItem.Create;
+      item.Kind := qjNumber;
+      item.Ref := n;
+      item.KindLabel := '数值';
+      item.Title := FirstLineOf(LclText(n.SymbolName));
+      if Trim(item.Title) = '' then
+        item.Title := FirstLineOf(LclText(n.Name));
+      if Trim(item.Title) = '' then
+        item.Title := '(未命名数值)';
+      if Trim(LclText(n.Name)) <> '' then
+        item.Title := item.Title + '  ·  ' + FirstLineOf(LclText(n.Name));
+      scriptTag := '';
+      if (n.Script <> nil) and (n.Script.Active or (n.Script.Code.Count > 0)) then
+        scriptTag := ' · 脚本 ' + IntToStr(n.Script.Code.Count) + ' 行';
+      item.Detail := '初值 ' + VarToStr(n.Origin) + ' → 当前 ' +
+        VarToStr(n.Current) + scriptTag;
+      textLines := LclText(n.SymbolName) + ' ' + LclText(n.Name) + ' ' +
+        LclText(n.Description) + ' ' + LclText(n.DetailDescription);
+      if (n.Script <> nil) and (n.Script.Code <> nil) then
+        textLines := textLines + ' ' + QuickSearchLines(n.Script.Code, 40);
+      item.Extra := textLines;
+      items.Add(item);
+    end;
+
+    for i := 0 to FProject.ScriptUnits.Count - 1 do
+    begin
+      u := TV2ScriptUnit(FProject.ScriptUnits[i]);
+      item := TQuickJumpItem.Create;
+      item.Kind := qjCode;
+      item.Ref := u;
+      item.Aux := i;
+      item.KindLabel := '脚本库';
+      item.Title := FirstLineOf(LclText(u.Name));
+      if Trim(item.Title) = '' then
+        item.Title := '脚本库单元 ' + IntToStr(i + 1);
+      item.Detail := 'Z.PascalScript  ·  ' + IntToStr(u.Source.Count) + ' 行源码';
+      item.Extra := QuickSearchLines(u.Source, 200);
+      items.Add(item);
+    end;
+
+    for i := 0 to FProject.ResourceNames.Count - 1 do
+    begin
+      rn := LclText(UTF8String(FProject.ResourceNames[i]));
+      item := TQuickJumpItem.Create;
+      item.Kind := qjResource;
+      item.Key := rn;
+      item.KindLabel := '资源';
+      item.Title := rn;
+      rpath := string(FProjectDir) + 'resources' + PathDelim + rn;
+      if FileExists(rpath) then
+        item.Detail := 'resources/' + rn + '  ·  存在'
+      else
+        item.Detail := 'resources/' + rn + '  ·  缺失';
+      item.Extra := rn + ' 资源文件 resources';
+      items.Add(item);
+    end;
+
+    chosen := TQuickJumpDialog.Choose(Self, items, '');
+    if chosen <> nil then
+      JumpToQuickItem(chosen);
+  finally
+    for i := 0 to items.Count - 1 do
+      TObject(items[i]).Free;
+    items.Free;
+  end;
+end;
+
+procedure TMainForm.JumpToQuickItem(AItem: TQuickJumpItem);
+var
+  n: TV2Node;
+  t: TV2Task;
+  num: TV2Number;
+begin
+  if (AItem = nil) or (not FHasProject) or (FProject = nil) then
+    Exit;
+  case AItem.Kind of
+    qjContext:
+      begin
+        n := TV2Node(AItem.Ref);
+        if n = nil then
+          Exit;
+        PageMain.ActivePage := TabContext;
+        SelectContextNode(n);
+        SetStatus('已跳转：上下文节点  ' + LclText(PathOfNodeIn(FProject, n)));
+      end;
+    qjTask:
+      begin
+        t := TV2Task(AItem.Ref);
+        if t = nil then
+          Exit;
+        PageMain.ActivePage := TabTask;
+        SelectTaskNode(t);
+        SetStatus('已跳转：任务  ' + LclText(PathOfTaskIn(FProject, t)));
+      end;
+    qjNumber:
+      begin
+        num := TV2Number(AItem.Ref);
+        if num = nil then
+          Exit;
+        PageMain.ActivePage := TabNumber;
+        if Assigned(EdNumberFilter) and (EdNumberFilter.Text <> '') then
+          EdNumberFilter.Text := '';
+        SelectNumberPtr(num);
+        SetStatus('已跳转：数值模块  ' + LclText(num.SymbolName));
+      end;
+    qjCode:
+      begin
+        if (AItem.Aux < 0) or (AItem.Aux >= FProject.ScriptUnits.Count) then
+          Exit;
+        PageMain.ActivePage := TabCodeHouse;
+        SelectCodeIndex(AItem.Aux);
+        SetStatus('已跳转：脚本库单元  ' + AItem.Title);
+      end;
+    qjResource:
+      begin
+        if AItem.Key = '' then
+          Exit;
+        PageMain.ActivePage := TabResource;
+        FResName := AItem.Key;
+        RebuildResourceList;
+        SetStatus('已跳转：资源文件  ' + AItem.Key);
+      end;
+  end;
+end;
+
+procedure TMainForm.MenuItemViewQuickJumpClick(Sender: TObject);
+begin
+  ShowQuickJump;
 end;
 
 procedure TMainForm.ContextTreeSelectionChanged(Sender: TObject);

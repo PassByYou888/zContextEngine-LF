@@ -1,0 +1,145 @@
+object QuickJumpDialog: TQuickJumpDialog
+  Left = 0
+  Top = 0
+  Caption = '快速跳转'
+  ClientHeight = 580
+  ClientWidth = 860
+  Color = clBtnFace
+  Constraints.MinHeight = 420
+  Constraints.MinWidth = 640
+  Font.Height = -16
+  Font.Name = 'Microsoft YaHei UI'
+  ParentFont = False
+  Position = poOwnerFormCenter
+  KeyPreview = True
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
+  OnShow = FormShow
+  object PanelSearch: TPanel
+    Left = 0
+    Top = 0
+    Width = 860
+    Height = 76
+    Align = alTop
+    BevelOuter = bvNone
+    ParentColor = False
+    TabOrder = 0
+    object LblPrefix: TLabel
+      Left = 16
+      Top = 22
+      Width = 64
+      Height = 22
+      Caption = '跳转到'
+      Font.Height = -15
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Font.Color = 3355443
+    end
+    object EditQuery: TEdit
+      Left = 88
+      Top = 15
+      Width = 756
+      Height = 34
+      Anchors = [akLeft, akTop, akRight]
+      Font.Height = -18
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      TabOrder = 0
+      OnChange = EditQueryChange
+      OnKeyDown = EditQueryKeyDown
+    end
+    object LblSearchTip: TLabel
+      Left = 88
+      Top = 51
+      Width = 740
+      Height = 18
+      Anchors = [akLeft, akTop, akRight]
+      AutoSize = False
+      Caption = '输入名称、路径、类型、符号名或正文关键字；多个关键字用空格分隔'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Font.Color = 6579300
+    end
+  end
+  object PanelBottom: TPanel
+    Left = 0
+    Top = 534
+    Width = 860
+    Height = 46
+    Align = alBottom
+    BevelOuter = bvNone
+    ParentColor = False
+    TabOrder = 2
+    object LblCount: TLabel
+      Left = 16
+      Top = 14
+      Width = 630
+      Height = 20
+      Anchors = [akLeft, akTop, akRight]
+      AutoSize = False
+      Caption = '输入关键字筛选对象'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Font.Color = 6579300
+    end
+    object BtnGo: TButton
+      Left = 654
+      Top = 8
+      Width = 88
+      Height = 30
+      Anchors = [akTop, akRight]
+      Caption = '跳转'
+      Default = True
+      TabOrder = 0
+      OnClick = BtnGoClick
+    end
+    object BtnCancel: TButton
+      Left = 750
+      Top = 8
+      Width = 88
+      Height = 30
+      Anchors = [akTop, akRight]
+      Caption = '取消'
+      Cancel = True
+      TabOrder = 1
+      OnClick = BtnCancelClick
+    end
+  end
+  object ListViewResults: TListView
+    Left = 0
+    Top = 76
+    Width = 860
+    Height = 458
+    Align = alClient
+    BorderStyle = bsNone
+    Color = clWhite
+    Font.Height = -15
+    Font.Name = 'Microsoft YaHei UI'
+    ParentFont = False
+    HideSelection = False
+    ReadOnly = True
+    RowSelect = True
+    ShowColumnHeaders = True
+    TabOrder = 1
+    ViewStyle = vsReport
+    OnDblClick = ListViewResultsDblClick
+    OnKeyDown = ListViewResultsKeyDown
+    Columns = <
+      item
+        Caption = '类型'
+        Width = 78
+      end
+      item
+        Caption = '名称'
+        Width = 250
+      end
+      item
+        Caption = '路径 / 摘要'
+        Width = 500
+      end
+    >
+  end
+end
