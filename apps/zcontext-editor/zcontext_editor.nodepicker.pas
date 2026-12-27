@@ -1,37 +1,54 @@
 unit zcontext_editor.nodepicker;
 
 { 旧 TextGame 风格的选择节点对话框（Select node...）。
-  树中列出当前工程的全部上下文节点，返回选中节点的路径。 }
+  树中列出当前工程的全部上下文节点，返回选中节点的路径。
+  节点类型图标与主界面共用 TypeClassIcon；顶部支持即时筛选，
+  底部显示筛选计数与当前选中路径。 }
 
 {$mode delphi}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  SysUtils, Classes, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, LCLType, Dialogs,
+  SysUtils, Classes, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls,
+  LCLType, Dialogs,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.visuals;
 
 type
   TNodePickerDialog = class(TForm)
     PanelTop: TPanel;
+    LblTitle: TLabel;
     LblPrompt: TLabel;
-    TreeNodes: TTreeView;
+    EditFilter: TEdit;
+    PanelTopLine: TPanel;
     PanelBottom: TPanel;
+    PanelBottomLine: TPanel;
+    LblCount: TLabel;
     BtnOK: TButton;
     BtnCancel: TButton;
+    TreeNodes: TTreeView;
     procedure FormCreate(Sender: TObject);
+    procedure FormShow(Sender: TObject);
     procedure BtnOKClick(Sender: TObject);
     procedure TreeNodesDblClick(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure TreeSelectionChanged(Sender: TObject);
+    procedure EditFilterChange(Sender: TObject);
   private
     FProject: TV2Project;
     FPaths: TStringList;
     FSelectedPath: string;
+    FTotalNodes: Integer;
     FImages: TImageList;
     procedure BuildNode(ANode: TV2Node; AItem: TTreeNode;
-      const AParentPath: string);
+      const AParentPath, AFilter: string; AFiltering: Boolean);
+    function CountNodes(ANode: TV2Node): Integer;
+    function SubtreeMatches(ANode: TV2Node; const AParentPath,
+      AFilter: string): Boolean;
+    procedure RebuildTree(const AFilter, AKeepPath: string);
     procedure UpdateSelectedFromTree;
+    procedure UpdateCount;
+    function FindNodeByPath(const APath: string): TTreeNode;
   public
     destructor Destroy; override;
     class function PickNode(AProject: TV2Project;
@@ -55,7 +72,40 @@ begin
   if Result = '' then Result := '（无文本）';
 end;
 
+function QueryMatches(const AText, AQuery: string): Boolean;
+var
+  q, blob, tok: string;
+  i, j: Integer;
+begin
+  Result := True;
+  q := LowerCase(Trim(AQuery));
+  if q = '' then Exit;
+  blob := LowerCase(AText);
+  i := 1;
+  while i <= Length(q) do
+  begin
+    while (i <= Length(q)) and (q[i] <= ' ') do
+      Inc(i);
+    if i > Length(q) then Break;
+    j := i;
+    while (j <= Length(q)) and (q[j] > ' ') do
+      Inc(j);
+    tok := Copy(q, i, j - i);
+    if Pos(tok, blob) = 0 then
+      Exit(False);
+    i := j;
+  end;
+end;
+
+function NodeSearchText(ANode: TV2Node; const APath: string): string;
+begin
+  Result := SingleLineText(LclText(ANode.Text)) + ' ' +
+    string(ANode.Cls) + ' ' + APath;
+end;
+
 procedure TNodePickerDialog.FormCreate(Sender: TObject);
+var
+  P: TEditorPalette;
 begin
   FPaths := TStringList.Create;
   FPaths.CaseSensitive := True;
@@ -66,8 +116,24 @@ begin
   TreeNodes.Images := FImages;
   BtnOK.ModalResult := mrOK;
   BtnCancel.ModalResult := mrCancel;
+
+  P := MakeEditorPalette(False);
+  Color := P.Bg;
+  PanelTop.Color := P.Surface;
+  PanelBottom.Color := P.Surface;
+  PanelTopLine.Color := P.BorderSoft;
+  PanelBottomLine.Color := P.BorderSoft;
+  LblTitle.Font.Color := P.Text;
+  LblPrompt.Font.Color := P.TextMuted;
+  EditFilter.Color := P.Surface;
+  EditFilter.Font.Color := P.Text;
+  LblCount.Font.Color := P.TextMuted;
+  TreeNodes.Color := P.Surface;
+  TreeNodes.Font.Color := P.Text;
+  BtnOK.Font.Style := [fsBold];
+
   if Assigned(LblPrompt) then
-    LblPrompt.Caption := '选择上下文节点：';
+    LblPrompt.Caption := '选择跳转目标节点：';
 end;
 
 destructor TNodePickerDialog.Destroy;
@@ -76,9 +142,38 @@ begin
   inherited Destroy;
 end;
 
+procedure TNodePickerDialog.FormShow(Sender: TObject);
+begin
+  if Assigned(EditFilter) then
+  begin
+    EditFilter.SetFocus;
+    EditFilter.SelectAll;
+  end;
+end;
+
 procedure TNodePickerDialog.TreeSelectionChanged(Sender: TObject);
 begin
   UpdateSelectedFromTree;
+  UpdateCount;
+end;
+
+procedure TNodePickerDialog.EditFilterChange(Sender: TObject);
+begin
+  if not Assigned(FPaths) then Exit;
+  RebuildTree(EditFilter.Text, FSelectedPath);
+end;
+
+function TNodePickerDialog.FindNodeByPath(const APath: string): TTreeNode;
+var
+  i, idx: Integer;
+begin
+  Result := nil;
+  if APath = '' then Exit;
+  idx := FPaths.IndexOf(APath);
+  if idx < 0 then Exit;
+  for i := 0 to TreeNodes.Items.Count - 1 do
+    if TreeNodes.Items[i].Data = Pointer(PtrInt(idx)) then
+      Exit(TreeNodes.Items[i]);
 end;
 
 procedure TNodePickerDialog.UpdateSelectedFromTree;
@@ -97,8 +192,49 @@ begin
   end;
 end;
 
+procedure TNodePickerDialog.UpdateCount;
+var
+  msg: string;
+begin
+  if not Assigned(LblCount) then Exit;
+  if Trim(EditFilter.Text) <> '' then
+    msg := Format('显示 %d / %d 个节点', [FPaths.Count, FTotalNodes])
+  else
+    msg := Format('共 %d 个节点', [FPaths.Count]);
+  if FSelectedPath <> '' then
+    msg := msg + ' · 已选：' + FSelectedPath;
+  LblCount.Caption := msg;
+end;
+
+function TNodePickerDialog.CountNodes(ANode: TV2Node): Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  if ANode = nil then Exit;
+  Result := 1;
+  for i := 0 to ANode.Children.Count - 1 do
+    Inc(Result, CountNodes(TV2Node(ANode.Children[i])));
+end;
+
+function TNodePickerDialog.SubtreeMatches(ANode: TV2Node;
+  const AParentPath, AFilter: string): Boolean;
+var
+  path: string;
+  i: Integer;
+begin
+  Result := False;
+  if ANode = nil then Exit;
+  path := string(NodePathOf(U8Text(AParentPath), ANode.ID));
+  if QueryMatches(NodeSearchText(ANode, path), AFilter) then
+    Exit(True);
+  for i := 0 to ANode.Children.Count - 1 do
+    if SubtreeMatches(TV2Node(ANode.Children[i]), path, AFilter) then
+      Exit(True);
+end;
+
 procedure TNodePickerDialog.BuildNode(ANode: TV2Node; AItem: TTreeNode;
-  const AParentPath: string);
+  const AParentPath, AFilter: string; AFiltering: Boolean);
 var
   path, cap: string;
   tn: TTreeNode;
@@ -106,14 +242,46 @@ var
 begin
   if ANode = nil then Exit;
   path := string(NodePathOf(U8Text(AParentPath), ANode.ID));
+  if AFiltering and not SubtreeMatches(ANode, AParentPath, AFilter) then
+    Exit;
   idx := FPaths.Add(path);
   cap := SingleLineText(LclText(ANode.Text)) + '  [' + string(ANode.Cls) + ' · ' + path + ']';
   tn := TreeNodes.Items.AddChildObject(AItem, cap, Pointer(PtrInt(idx)));
   tn.ImageIndex := TypeClassIcon(string(ANode.Cls));
   tn.SelectedIndex := tn.ImageIndex;
   for i := 0 to ANode.Children.Count - 1 do
-    BuildNode(TV2Node(ANode.Children[i]), tn, path);
+    BuildNode(TV2Node(ANode.Children[i]), tn, path, AFilter, AFiltering);
   tn.Expanded := True;
+end;
+
+procedure TNodePickerDialog.RebuildTree(const AFilter, AKeepPath: string);
+var
+  filterTrimmed, keep: string;
+  filtering: Boolean;
+  n: TTreeNode;
+begin
+  filterTrimmed := Trim(AFilter);
+  filtering := filterTrimmed <> '';
+  keep := AKeepPath;
+  TreeNodes.Items.BeginUpdate;
+  try
+    TreeNodes.Items.Clear;
+    FPaths.Clear;
+    if FProject <> nil then
+      BuildNode(FProject.Root, nil, '', filterTrimmed, filtering);
+  finally
+    TreeNodes.Items.EndUpdate;
+  end;
+  n := FindNodeByPath(keep);
+  if n = nil then
+    n := TreeNodes.Items.GetFirstNode;
+  if n <> nil then
+  begin
+    TreeNodes.Selected := n;
+    n.MakeVisible;
+  end;
+  UpdateSelectedFromTree;
+  UpdateCount;
 end;
 
 procedure TNodePickerDialog.FormKeyDown(Sender: TObject; var Key: Word;
@@ -122,6 +290,11 @@ begin
   if Key = VK_ESCAPE then
   begin
     ModalResult := mrCancel;
+    Key := 0;
+  end
+  else if Key = VK_RETURN then
+  begin
+    BtnOKClick(nil);
     Key := 0;
   end;
 end;
@@ -147,7 +320,7 @@ class function TNodePickerDialog.PickNode(AProject: TV2Project;
   const ACurrentPath, APrompt: string): string;
 var
   F: TNodePickerDialog;
-  i, idx: Integer;
+  idx: Integer;
   n: TTreeNode;
 begin
   Result := '';
@@ -155,35 +328,11 @@ begin
   F := TNodePickerDialog.Create(nil);
   try
     F.FProject := AProject;
+    F.FTotalNodes := F.CountNodes(AProject.Root);
     if APrompt <> '' then
       F.LblPrompt.Caption := APrompt;
-    F.TreeNodes.Items.BeginUpdate;
-    try
-      F.TreeNodes.Items.Clear;
-      F.FPaths.Clear;
-      F.BuildNode(AProject.Root, nil, '');
-    finally
-      F.TreeNodes.Items.EndUpdate;
-    end;
-    n := nil;
-    if ACurrentPath <> '' then
-    begin
-      idx := F.FPaths.IndexOf(ACurrentPath);
-      if idx >= 0 then
-      begin
-        for i := 0 to F.TreeNodes.Items.Count - 1 do
-          if F.TreeNodes.Items[i].Data = Pointer(PtrInt(idx)) then
-          begin
-            n := F.TreeNodes.Items[i];
-            Break;
-          end;
-      end;
-    end;
-    if n = nil then
-      n := F.TreeNodes.Items.GetFirstNode;
-    if n <> nil then
-      F.TreeNodes.Selected := n;
-    F.UpdateSelectedFromTree;
+    F.FSelectedPath := ACurrentPath;
+    F.RebuildTree('', ACurrentPath);
     if F.ShowModal = mrOK then
       Result := F.FSelectedPath;
   finally
