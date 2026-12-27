@@ -151,3 +151,17 @@
 - 测试备注：`TSynCompletion` 弹出后若焦点被其他窗口抢走会自动关闭；后台自动化验证需在窗口保持前台的数百毫秒内轮询抓取弹窗。SynEdit 的 `OnChange` 由 WM_CHAR 触发，但 Backspace/方向键等编辑命令须发送 WM_KEYDOWN/KeyUp 或真实键盘事件，不能用 WM_CHAR `#8` 代替。
 - `zcontext_editor.controls.pas` 中的旧自绘控件与 `zcontext_editor.pascaledit.pas` 旧自研编辑器暂保留在源目录以兼容历史引用，但主窗与编辑窗口已不再使用。
 - SynEdit 通过 Lazarus 自带 `SynEdit` 包链接（`zcontext_editor.lpi` 的 RequiredPackages），不向仓库复制第三方源码。
+
+### 6.8 编辑器易用性整改（2026-12-28）
+
+- **顶排快捷条**：`PanelQuickBar` 宽度由 470/486 调到 512，完整模式六个按钮（新建 / 打开 / 保存 / 校验 / 运行 / 打包）文字不再裁切；compact 模式仍为 250。
+- **右键新建子节点**：上下文树右键菜单 `新建子节点` 直接挂接级联子菜单（`AttachContextNewSubmenu` 克隆 `NewNodePopup.Items`），悬停即展开章节 / 选项 / 弹窗返回 / 引导 / 容器等类型，不再二次弹窗；菜单弹出时按父节点类型同步启用状态。
+- **资源选择对话框**：新增 `zcontext_editor.respicker.lfm + .pas`（`TResourcePickerDialog`，`PickResources`），按资源类型过滤工程 `resources` 下的图片 / 视频 / 音频并显示“存在 / 缺失”；支持关键字筛选、多选（Ctrl/Shift）、双击确认、Enter/ESC；音效模式额外列出工程扩展配置 `Audio.Sounds` 的 `key=目标路径` 别名并返回别名 key。
+- **节点媒体字段**：节点属性附加图片、视频消息、背景音乐 BGM、触发音效 Sound 均由“选择…”按钮打开资源选择器，不再要求手填 VMO/路径；标签写明“说话时随消息显示，可多张/可多个”等说明，BGM/音效下方提示“音效可直接选音效别名（如 sword），留空表示不播放”。
+- **自动子菜单 / 进入战斗**：下拉框按扩展配置显示 `ID · 标题（N 个选项）` / `ID · 标题（战斗模式中文）`，无配置项显示 `（无：不自动弹出子菜单）` / `（无：不进入战斗）`；下方说明首项在节点进入时自动弹出子菜单、后者进入所选战斗及三种战斗模式含义。
+- **任务属性**：标签改为“任务编号 / 任务类型 / 任务标记”，任务类型以中文显示 `基础任务（!Base）` / `计时任务（ClockTimeBase）` 并在写回时转回原类名；`LblTaskHelp` 解释编号用于脚本 Open/Close/Finish 判定、两类任务区别以及任务标记在脚本中的 `Game.T_Ch1` 引用方式。
+- **脚本模板**：新增 `zcontext_editor.templates.pas`，节点面板和任务 / 数值属性脚本区均有“脚本模板”按钮，按类型生成可编译模板（Root / Interactive / InteractiveSub / InteractivePopupBack 的 Loaded、InHere/OutHere、OnVisible、OnJump/Progress/OnDestroy；任务 TTaskBase 的 Loaded/GetStateInformation/Open/Close/Finish/UnFinish/Progress/OnDestroy 及计时任务 OnTimer；数值模块的 Loaded/OnClick/NMChanged/OnDestroy）；主界面脚本库页新建单元时自动填入带 `ClampValue` 示例的完整 `unit ... interface ... implementation ... end.` 模板；已有脚本时覆盖前确认。
+- **脚本库引用与说明**：节点 / 任务 / 数值脚本头部新增“引用脚本库”按钮，把工程公共脚本单元加入当前脚本 `uses`（0 个时提示先到脚本库页新建，1 个直接插入，多个弹菜单选择）；脚本库页与脚本头部直接说明“脚本库 = 项目公共 PascalScript 单元，供节点 / 任务 / 数值通过 uses 引用并调用公共函数”。
+- **脚本折叠**：属性弹窗页脚“折叠脚本 / 展开脚本”切换右侧脚本面板：折叠后属性区占满全宽并隐藏脚本面板与分隔条，按钮保留；展开恢复右侧脚本区与分隔条；`Base / Container / Introduce` 等不支持脚本的类型不显示折叠按钮。
+
+**实机验收记录（2026-12-28，AIBASE2）**：`wuxia-jianghu` 工程加载后，主窗顶排“新建”完整显示；右键 `临安客栈` 显示“新建子节点”级联菜单（新建章节置灰、新建选项/弹窗返回/引导/容器可用）；节点属性弹窗可选图片（列出 13 项，选中 `img/bandit.png` 写回并标记待应用）、BGM（列出 12 个 WAV）、音效（列出 7 个音效别名 + 12 个音频，选 `sword` 写回）；自动子菜单与进入战斗下拉显示中文“无”值与说明文案；点击“脚本模板”覆盖确认后生成 InteractiveSub 模板且语法检查通过；点击“折叠脚本”属性区占满全宽、按钮变“展开脚本”，再点恢复；任务属性显示中文任务类型和编号/类型/标记说明，任务模板生成后语法检查通过；数值模块模板生成后语法检查通过；脚本库页新建 `scriptUnit` 自动生成带 `ClampValue` 的 19 行单元模板，节点脚本区“引用脚本库”可把 `scriptUnit` 插入 `uses` 并更新脚本库提示。截图归档：`docs/screenshots/editor_main_fix.png`、`editor_node_dialog_fix.png`、`editor_resource_picker_images.png`、`editor_resource_picker_sound.png`、`editor_task_dialog_fix.png`、`editor_scriptlib_template.png`、`editor_node_folded.png`。

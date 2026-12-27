@@ -151,6 +151,17 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="zcontext_editor.respicker.pas"/>
+                <ComponentName Value="ResourcePickerDialog"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="zcontext_editor.templates.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="..\..\src\editor\Z.ContextEditor.Core.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

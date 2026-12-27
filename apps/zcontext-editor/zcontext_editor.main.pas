@@ -18,7 +18,7 @@ uses
   Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8, SynEdit, SynEditTypes, SynHighlighterPas,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
   zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.controls,
-  zcontext_editor.intellisense, zcontext_editor.quickjump;
+  zcontext_editor.intellisense, zcontext_editor.quickjump, zcontext_editor.templates;
 
 type
   TContextSel = class
@@ -393,6 +393,8 @@ type
     procedure BtnApplyModuleClick(Sender: TObject);
     procedure NewNodePopupPopup(Sender: TObject);
     procedure NewNodeClassClick(Sender: TObject);
+    procedure ContextNodePopupPopup(Sender: TObject);
+    procedure AttachContextNewSubmenu;
     procedure TimerSmokeTimer(Sender: TObject);
     procedure ContextTreeCustomDraw(Sender: TCustomTreeView; Node: TTreeNode;
       State: TCustomDrawState; var DefaultDraw: Boolean);
@@ -724,6 +726,7 @@ begin
   PageMain.OnChange := PageMainChanged;
   LoadModuleInfo;
   ApplyEditorTheme;
+  AttachContextNewSubmenu;
   OnResize := FormResize;
   LayoutResponsive;
   RefreshTabButtons;
@@ -801,7 +804,7 @@ begin
   end;
 
   PanelQuickBar.Align := alRight;
-  PanelQuickBar.Width := 470;
+  PanelQuickBar.Width := 512;
   PanelQuickBar.Height := 54;
   PanelQuickBar.Color := clWhite;
 
@@ -1109,7 +1112,7 @@ begin
   if Assigned(PanelQuickBar) then
   begin
     if compactQuick then PanelQuickBar.Width := 250
-    else PanelQuickBar.Width := 486;
+    else PanelQuickBar.Width := 512;
     x := PanelQuickBar.Width - 8;
     if compactQuick then bw := 34 else bw := 0;
     if compactQuick then
@@ -2293,7 +2296,7 @@ begin
     LblCodePreview.Caption := '脚本库单元预览';
     LblCodeMeta.Caption := '未选中脚本库单元';
     LblCodeStatus.Caption := '';
-    LblCodeSummary.Caption := '在左侧列表中选择脚本库单元；双击或点击“编辑脚本”打开代码编辑器。';
+    LblCodeSummary.Caption := '脚本库 = 项目公共 PascalScript 单元，供节点 / 任务 / 数值脚本通过 uses 引用并调用其中函数。在左侧选择或新建脚本库单元；双击打开代码编辑器。';
     Exit;
   end;
   u := TV2ScriptUnit(FProject.ScriptUnits[FCodeIdx]);
@@ -2304,7 +2307,7 @@ begin
   LblCodeMeta.Caption := '单元名称：' + LclText(u.Name) + '  ·  ' + IntToStr(u.Source.Count) + ' 行源码';
   LblCodeStatus.Caption := 'PascalScript';
   LblCodeStatus.Font.Color := P.Info;
-  LblCodeSummary.Caption := '双击列表项打开带语法高亮、补全、参数提示与语法检测的编辑器。';
+  LblCodeSummary.Caption := '脚本库 = 公共脚本单元，可被节点 / 任务 / 数值脚本引用并共享函数；双击列表项打开编辑器。';
   sl := TStringList.Create;
   try
     sl.Add('// 脚本库单元：' + LclText(u.Name) + '（Z.PascalScript）');
@@ -3392,7 +3395,7 @@ begin
   desc := '路径 ' + LclText(PathOfNodeIn(FProject, n)) + ' · ' + LclText(n.Cls);
   dlg := TItemEditorDialog.Create(Self);
   dlg.OnChanged := ItemDialogChanged;
-  dlg.SetProjectContext(FProject);
+  dlg.SetProjectContext(FProject, string(FProjectDir));
   dlg.BindNode(n, desc);
   dlg.Caption := '节点属性编辑器 - ' + desc;
   dlg.Left := Left + 48 + (FItemEditors.Count mod 8) * 26;
@@ -3429,7 +3432,7 @@ begin
   desc := '路径 ' + LclText(PathOfTaskIn(FProject, t)) + ' · ' + LclText(t.Cls);
   dlg := TItemEditorDialog.Create(Self);
   dlg.OnChanged := ItemDialogChanged;
-  dlg.SetProjectContext(FProject);
+  dlg.SetProjectContext(FProject, string(FProjectDir));
   dlg.BindTask(t, desc);
   dlg.Caption := '任务属性编辑器 - ' + desc;
   dlg.Left := Left + 48 + (FItemEditors.Count mod 8) * 26;
@@ -3466,7 +3469,7 @@ begin
   desc := LclText(num.SymbolName);
   dlg := TItemEditorDialog.Create(Self);
   dlg.OnChanged := ItemDialogChanged;
-  dlg.SetProjectContext(FProject);
+  dlg.SetProjectContext(FProject, string(FProjectDir));
   dlg.BindNumber(num, desc);
   dlg.Caption := '数值模块属性编辑器 - ' + desc;
   dlg.Left := Left + 48 + (FItemEditors.Count mod 8) * 26;
@@ -3503,7 +3506,7 @@ begin
   desc := LclText(u.Name);
   dlg := TItemEditorDialog.Create(Self);
   dlg.OnChanged := ItemDialogChanged;
-  dlg.SetProjectContext(FProject);
+  dlg.SetProjectContext(FProject, string(FProjectDir));
   dlg.BindScriptUnit(u, desc);
   dlg.Caption := '脚本库单元编辑器 - ' + desc;
   dlg.Left := Left + 48 + (FItemEditors.Count mod 8) * 26;
@@ -3563,11 +3566,47 @@ begin
     for i := 0 to NewNodePopup.Items.Count - 1 do
     begin
       m := NewNodePopup.Items[i];
-      m.Enabled := allowed.IndexOf(m.Hint) >= 0;
+      if m.Hint <> '' then
+        m.Enabled := allowed.IndexOf(m.Hint) >= 0;
     end;
+    if PMContextNew <> nil then
+      for i := 0 to PMContextNew.Count - 1 do
+      begin
+        m := PMContextNew.Items[i];
+        if m.Hint <> '' then
+          m.Enabled := allowed.IndexOf(m.Hint) >= 0;
+      end;
   finally
     allowed.Free;
   end;
+end;
+
+procedure TMainForm.AttachContextNewSubmenu;
+var
+  i: Integer;
+  src, mi: TMenuItem;
+begin
+  if (PMContextNew = nil) or (NewNodePopup = nil) then Exit;
+  { 右键菜单“新建子节点”直接展开级联子菜单，不再二次弹窗。 }
+  PMContextNew.OnClick := nil;
+  PMContextNew.Clear;
+  for i := 0 to NewNodePopup.Items.Count - 1 do
+  begin
+    src := NewNodePopup.Items[i];
+    mi := TMenuItem.Create(PMContextNew);
+    mi.Caption := src.Caption;
+    mi.Hint := src.Hint;
+    mi.OnClick := NewNodeClassClick;
+    mi.Tag := src.Tag;
+    PMContextNew.Add(mi);
+  end;
+  NewNodePopup.OnPopup := NewNodePopupPopup;
+  ContextNodePopup.OnPopup := ContextNodePopupPopup;
+end;
+
+procedure TMainForm.ContextNodePopupPopup(Sender: TObject);
+begin
+  NewNodePopupPopup(Sender);
 end;
 
 procedure TMainForm.NewNodeClassClick(Sender: TObject);
@@ -4099,9 +4138,12 @@ end;
 procedure TMainForm.BtnNewCodeClick(Sender: TObject);
 var
   idx: Integer;
+  u: TV2ScriptUnit;
 begin
   if not FHasProject or (FProject = nil) then Exit;
-  AddScriptUnit(FProject);
+  u := AddScriptUnit(FProject);
+  if u <> nil then
+    u.Source.Text := BuildScriptUnitTemplate(string(u.Name));
   idx := FProject.ScriptUnits.Count - 1;
   if idx < 0 then Exit;
   FDirty := True;
@@ -4593,16 +4635,25 @@ end;
 procedure TMainForm.GenerateScriptTemplateForCurrent;
 var
   script: TV2Script;
-  what: string;
+  what, tpl, c: string;
 begin
   script := nil;
   what := '';
+  tpl := '';
   if PageMain.ActivePage = TabContext then
   begin
     if FContextNode <> nil then
     begin
       script := FContextNode.Script;
       what := '节点 ' + LclText(PathOfNodeIn(FProject, FContextNode));
+      c := LowerCase(Trim(string(FContextNode.Cls)));
+      if (c = 'base') or (c = '!base') or (c = 'container') or (c = 'introduce') then
+      begin
+        LogLine('该节点类型（' + string(FContextNode.Cls) + '）不支持脚本模板；请选择章节、选项或弹窗返回节点。');
+        SetStatus('该节点类型不支持脚本');
+        Exit;
+      end;
+      tpl := BuildNodeScriptTemplate(FContextNode, FProject);
     end;
   end
   else if PageMain.ActivePage = TabTask then
@@ -4611,6 +4662,7 @@ begin
     begin
       script := FTaskNode.Script;
       what := '任务 ' + LclText(PathOfTaskIn(FProject, FTaskNode));
+      tpl := BuildTaskScriptTemplate(FTaskNode, FProject);
     end;
   end
   else if PageMain.ActivePage = TabNumber then
@@ -4619,6 +4671,7 @@ begin
     begin
       script := FNumber.Script;
       what := '数值 ' + LclText(FNumber.SymbolName);
+      tpl := BuildNumberScriptTemplate(FNumber, FProject);
     end;
   end;
   if script = nil then
@@ -4627,15 +4680,15 @@ begin
     SetStatus('请先选中节点、任务或数值模块');
     Exit;
   end;
+  if Trim(tpl) = '' then Exit;
   if script.Code.Count > 0 then
   begin
-    LogLine('对象已有脚本代码，未覆盖：' + what);
-    SetStatus('对象已有脚本代码，未覆盖');
-    Exit;
+    if MessageDlg('“' + what + '”已有脚本代码，确定用脚本模板覆盖？',
+      mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+      Exit;
   end;
-  script.Code.Add('// Z.PascalScript 事件脚本模板');
-  script.Code.Add('// 可在脚本库单元 Code House 中定义公共逻辑，再在此处调用');
-  script.Code.Add('// 示例：Progress 回调中根据状态修改数值模块或输出提示');
+  script.Code.Text := tpl;
+  script.Active := True;
   FDirty := True;
   if PageMain.ActivePage = TabContext then UpdateContextPreview
   else if PageMain.ActivePage = TabTask then UpdateTaskPreview
@@ -5049,7 +5102,7 @@ begin
       { Real dialog code path: bound SynEdit + F12/声明 button jump + Alt+Left back. }
       dlg := TItemEditorDialog.Create(nil);
       try
-        dlg.SetProjectContext(FProject);
+        dlg.SetProjectContext(FProject, string(FProjectDir));
         dlg.BindNode(keepNode, 'smoke-nav');
         dlg.EditorScript.Lines.Text := sample;
         dlg.Show;

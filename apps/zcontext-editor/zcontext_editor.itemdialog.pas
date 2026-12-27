@@ -10,13 +10,13 @@ unit zcontext_editor.itemdialog;
 interface
 
 uses
-  SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
+  SysUtils, Classes, Variants, Types, Forms, Controls, Graphics, Dialogs, StdCtrls,
   ExtCtrls, LCLType, Menus, Buttons, ComCtrls,
   SynEdit, SynEditTypes, SynHighlighterPas, SynCompletion,
   Z.ContextEngine.V2, Z.ContextEditor.Core,
   zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.intellisense,
   zcontext_editor.signhint, zcontext_editor.textdialog, zcontext_editor.nodepicker,
-  zcontext_editor.symbolsearch;
+  zcontext_editor.symbolsearch, zcontext_editor.templates, zcontext_editor.respicker;
 
 type
   TItemEditorKind = (ikNode, ikTask, ikNumber, ikScriptUnit);
@@ -93,16 +93,24 @@ type
     MemoDetail: TMemo;
     LblImages: TLabel;
     MemoImages: TMemo;
+    BtnPickImages: TBitBtn;
     LblVideos: TLabel;
     MemoVideos: TMemo;
+    BtnPickVideos: TBitBtn;
     LblNodeBgm: TLabel;
     EdNodeBgm: TEdit;
+    BtnPickBgm: TBitBtn;
     LblNodeSound: TLabel;
     EdNodeSound: TEdit;
+    BtnPickSound: TBitBtn;
+    LblNodeAudioTip: TLabel;
     LblNodeMenu: TLabel;
     CbNodeMenu: TComboBox;
+    LblNodeMenuTip: TLabel;
     LblNodeBattle: TLabel;
     CbNodeBattle: TComboBox;
+    LblNodeBattleTip: TLabel;
+    LblTaskHelp: TLabel;
     SplitterProps: TSplitter;
     PanelScript: TPanel;
     PanelScriptHeader: TPanel;
@@ -117,6 +125,9 @@ type
     PanelScriptStatus: TPanel;
     LblScriptStatus: TLabel;
     EditorScript: TSynEdit;
+    BtnScriptTemplate: TBitBtn;
+    BtnRefLibrary: TBitBtn;
+    LblScriptLibraryTip: TLabel;
     PanelHover: TPanel;
     MemoHover: TMemo;
     TimerLint: TTimer;
@@ -149,6 +160,13 @@ type
     procedure BtnCheckSyntaxClick(Sender: TObject);
     procedure BtnGoDeclClick(Sender: TObject);
     procedure BtnFindSymbolsClick(Sender: TObject);
+    procedure BtnPickImagesClick(Sender: TObject);
+    procedure BtnPickVideosClick(Sender: TObject);
+    procedure BtnPickBgmClick(Sender: TObject);
+    procedure BtnPickSoundClick(Sender: TObject);
+    procedure BtnScriptTemplateClick(Sender: TObject);
+    procedure BtnRefLibraryClick(Sender: TObject);
+    procedure RefLibraryUnitClick(Sender: TObject);
     procedure TimerLintTimer(Sender: TObject);
     procedure TimerCompletionTimer(Sender: TObject);
     procedure TimerHoverTimer(Sender: TObject);
@@ -167,6 +185,10 @@ type
   private
     FKind: TItemEditorKind;
     FProject: TV2Project;
+    FProjectDir: string;
+    FNodeMenuIDs: TStringList;
+    FNodeBattleIDs: TStringList;
+    FRefLibraryMenu: TPopupMenu;
     FNode: TV2Node;
     FTask: TV2Task;
     FNumber: TV2Number;
@@ -181,6 +203,7 @@ type
     FModified: Boolean;
     FOnChanged: TNotifyEvent;
     FScriptExpanded: Boolean;
+    FScriptSupported: Boolean;
     FScriptUnitMode: Boolean;
     FDarkTheme: Boolean;
     FProjectSymbols: TStringList;
@@ -245,6 +268,9 @@ type
     procedure ConfigureTask;
     procedure ConfigureNumber;
     procedure ConfigureScriptUnit;
+    procedure ApplyScriptPaneLayout;
+    procedure UpdateScriptLibraryMenu;
+    procedure InsertLibraryUnit(const AUnitName: string);
     procedure LoadNodeValues;
     procedure LoadTaskValues;
     procedure LoadNumberValues;
@@ -253,7 +279,7 @@ type
     procedure ScheduleLint;
     function RunSyntaxCheck(AShowMessage: Boolean; AJumpToError: Boolean = True): Boolean;
   public
-    procedure SetProjectContext(AProject: TV2Project);
+    procedure SetProjectContext(AProject: TV2Project; const AProjectDir: string = '');
     procedure SetProjectSymbols(ASymbols: TStrings);
     procedure BindNode(ANode: TV2Node; const ADesc: string = '');
     procedure BindTask(ATask: TV2Task; const ADesc: string = '');
@@ -319,12 +345,47 @@ begin
   Result := Variant(U8Text(s));
 end;
 
+function TaskClassDisplay(const AClass: string): string;
+begin
+  if SameText(AClass, '!Base') or SameText(AClass, 'Base') then
+    Result := '基础任务（!Base）'
+  else if SameText(AClass, 'ClockTimeBase') then
+    Result := '计时任务（ClockTimeBase）'
+  else
+    Result := AClass;
+end;
+
+function TaskClassFromDisplay(const AText: string): string;
+var
+  s: string;
+begin
+  s := Trim(AText);
+  if (s = '基础任务（!Base）') or (s = '基础任务（Base）') or SameText(s, '!Base') then
+    Result := '!Base'
+  else if (s = '计时任务（ClockTimeBase）') or SameText(s, 'ClockTimeBase') then
+    Result := 'ClockTimeBase'
+  else
+    Result := s;
+end;
+
+function BattleModeLabel(const AMode: string): string;
+begin
+  if SameText(AMode, 'duel') then Result := '回合对决'
+  else if SameText(AMode, 'tactical') then Result := '见招拆招'
+  else if SameText(AMode, 'quick') then Result := '快速推演'
+  else Result := AMode;
+end;
+
 { ============================ lifecycle ================================ }
 
 procedure TItemEditorDialog.FormCreate(Sender: TObject);
 begin
   FKind := ikNode;
   FProject := nil;
+  FProjectDir := '';
+  FNodeMenuIDs := TStringList.Create;
+  FNodeBattleIDs := TStringList.Create;
+  FRefLibraryMenu := TPopupMenu.Create(Self);
   FNode := nil;
   FTask := nil;
   FNumber := nil;
@@ -338,6 +399,7 @@ begin
   FLoading := False;
   FModified := False;
   FScriptExpanded := True;
+  FScriptSupported := False;
   FScriptUnitMode := False;
   FDarkTheme := False;
   FLastLintOk := True;
@@ -410,7 +472,10 @@ begin
   ChkScriptUsedSymbol.Visible := False;
   LblScriptSymbol.Visible := False;
   EdScriptSymbol.Visible := False;
-  BtnExpandScript.Visible := False;
+  BtnExpandScript.Visible := True;
+  BtnExpandScript.Caption := '折叠脚本';
+  BtnExpandScript.Hint := '折叠或展开右侧脚本编辑区';
+  BtnExpandScript.ShowHint := True;
   { 上下文正文表 / 计划跳转表的操作按钮改为图标按钮，文字放进 Hint，避免属性区一排文字按钮。 }
   BtnContextAdd.Caption := ''; BtnContextAdd.Hint := '新增正文条目'; BtnContextAdd.ShowHint := True;
   BtnContextDel.Caption := ''; BtnContextDel.Hint := '删除所选正文条目'; BtnContextDel.ShowHint := True;
@@ -443,6 +508,8 @@ begin
   FLinkTaskIDs.Free;
   FProjectUnits.Free;
   FProjectSymbols.Free;
+  FNodeMenuIDs.Free;
+  FNodeBattleIDs.Free;
 end;
 
 procedure TItemEditorDialog.FormShow(Sender: TObject);
@@ -586,6 +653,8 @@ begin
   if (CbClass = nil) or (CbClass.ItemIndex < 0) then Exit;
   newCls := Trim(CbClass.Text);
   if newCls = '' then Exit;
+  if FKind = ikTask then
+    newCls := TaskClassFromDisplay(newCls);
   if SameText(newCls, EffectiveItemClass) then Exit;
 
   saveID := EdID.Text;
@@ -1506,16 +1575,24 @@ begin
   EdScriptSymbol.Visible := False;
   if LblImages <> nil then LblImages.Visible := False;
   if MemoImages <> nil then MemoImages.Visible := False;
+  if BtnPickImages <> nil then BtnPickImages.Visible := False;
   if LblVideos <> nil then LblVideos.Visible := False;
   if MemoVideos <> nil then MemoVideos.Visible := False;
+  if BtnPickVideos <> nil then BtnPickVideos.Visible := False;
   if LblNodeBgm <> nil then LblNodeBgm.Visible := False;
   if EdNodeBgm <> nil then EdNodeBgm.Visible := False;
+  if BtnPickBgm <> nil then BtnPickBgm.Visible := False;
   if LblNodeSound <> nil then LblNodeSound.Visible := False;
   if EdNodeSound <> nil then EdNodeSound.Visible := False;
+  if BtnPickSound <> nil then BtnPickSound.Visible := False;
+  if LblNodeAudioTip <> nil then LblNodeAudioTip.Visible := False;
   if LblNodeMenu <> nil then LblNodeMenu.Visible := False;
   if CbNodeMenu <> nil then CbNodeMenu.Visible := False;
+  if LblNodeMenuTip <> nil then LblNodeMenuTip.Visible := False;
   if LblNodeBattle <> nil then LblNodeBattle.Visible := False;
   if CbNodeBattle <> nil then CbNodeBattle.Visible := False;
+  if LblNodeBattleTip <> nil then LblNodeBattleTip.Visible := False;
+  if LblTaskHelp <> nil then LblTaskHelp.Visible := False;
 end;
 
 procedure TItemEditorDialog.SetRow(AIndex: Integer; const ALabel, AValue: string);
@@ -1806,6 +1883,45 @@ var
     Inc(y, 34);
   end;
 
+  procedure PlaceMemoPicker(ALabel: TLabel; AMemo: TMemo; AButton: TControl;
+    AHeight: Integer);
+  var
+    btnW: Integer;
+  begin
+    if (ALabel = nil) or (AMemo = nil) or (not ALabel.Visible) then Exit;
+    AMemo.Visible := True;
+    if AButton <> nil then
+      AButton.Visible := True;
+    btnW := 100;
+    ALabel.Left := 12;
+    ALabel.Top := y + 4;
+    ALabel.Width := innerW - btnW - 28;
+    if AButton <> nil then
+    begin
+      AButton.Left := innerW - btnW - 4;
+      AButton.Top := y;
+      AButton.Width := btnW;
+      AButton.Height := 28;
+    end;
+    Inc(y, 30);
+    AMemo.Left := 12;
+    AMemo.Top := y;
+    AMemo.Width := innerW - 20;
+    AMemo.Height := AHeight;
+    Inc(y, AHeight + 10);
+  end;
+
+  procedure PlaceWideLabel(ALabel: TLabel; AHeight: Integer);
+  begin
+    if (ALabel = nil) or (not ALabel.Visible) then Exit;
+    ALabel.Left := 12;
+    ALabel.Top := y;
+    ALabel.Width := innerW - 24;
+    ALabel.Height := AHeight;
+    ALabel.WordWrap := True;
+    Inc(y, AHeight + 8);
+  end;
+
   procedure PlaceSmallButton(AButton: TControl);
   begin
     if (AButton = nil) or (not AButton.Visible) then Exit;
@@ -1882,12 +1998,15 @@ begin
     PlaceCheck(ChkNoVisibleEffect);
     PlacePicker(LblNodePick, EdNodePath, BtnBrowseNode);
     PlaceMemo(LblMain, MemoMain, 100);
-    PlaceMemo(LblImages, MemoImages, 62);
-    PlaceMemo(LblVideos, MemoVideos, 54);
-    PlacePair(LblNodeBgm, EdNodeBgm);
-    PlacePair(LblNodeSound, EdNodeSound);
+    PlaceMemoPicker(LblImages, MemoImages, BtnPickImages, 62);
+    PlaceMemoPicker(LblVideos, MemoVideos, BtnPickVideos, 54);
+    PlacePicker(LblNodeBgm, EdNodeBgm, BtnPickBgm);
+    PlacePicker(LblNodeSound, EdNodeSound, BtnPickSound);
+    PlaceWideLabel(LblNodeAudioTip, 34);
     PlacePair(LblNodeMenu, CbNodeMenu);
+    PlaceWideLabel(LblNodeMenuTip, 34);
     PlacePair(LblNodeBattle, CbNodeBattle);
+    PlaceWideLabel(LblNodeBattleTip, 34);
     PlaceListBlock(LblOriginList, ListViewContexts, BtnContextAdd,
       BtnContextDel, BtnContextProp, LblOriginIndex, EdOriginIndex, True);
     PlaceListBlock(LblPlanList, ListViewPlan, BtnPlanAdd,
@@ -1898,6 +2017,7 @@ begin
     PlacePair(LblID, EdID);
     PlacePair(LblClass, CbClass);
     PlacePair(LblSymbol, EdSymbol);
+    PlaceWideLabel(LblTaskHelp, 124);
     PlacePair(LblText, EdText);
     PlacePair(LblDetail, EdDetail);
     PlacePair(LblF1, EdF1);
@@ -1954,7 +2074,27 @@ begin
     (Pos('popupback', c) > 0) or (Pos('popup_back', c) > 0);
 end;
 
+procedure TItemEditorDialog.UpdateScriptLibraryMenu;
+var
+  i: Integer;
+  mi: TMenuItem;
+begin
+  if FRefLibraryMenu = nil then Exit;
+  FRefLibraryMenu.Items.Clear;
+  for i := 0 to FProjectUnits.Count - 1 do
+  begin
+    mi := TMenuItem.Create(FRefLibraryMenu);
+    mi.Caption := FProjectUnits[i];
+    mi.Tag := i;
+    mi.OnClick := RefLibraryUnitClick;
+    FRefLibraryMenu.Items.Add(mi);
+  end;
+end;
+
 procedure TItemEditorDialog.UpdateScriptHeaderFields;
+var
+  i: Integer;
+  unitsText: string;
 begin
   if (ChkScriptActive = nil) or (ChkScriptUsedSymbol = nil) then Exit;
   ChkScriptActive.Visible := (FScript <> nil) and PanelScript.Visible;
@@ -1976,6 +2116,39 @@ begin
     EdScriptSymbol.Visible := False;
     EdScriptSymbol.Enabled := False;
   end;
+  if BtnScriptTemplate <> nil then
+  begin
+    BtnScriptTemplate.Visible := PanelScript.Visible;
+    if FScriptUnitMode then
+      BtnScriptTemplate.Caption := '单元模板'
+    else
+      BtnScriptTemplate.Caption := '脚本模板';
+    BtnScriptTemplate.Hint := '生成与当前对象事件回调匹配的完整脚本模板';
+    BtnScriptTemplate.ShowHint := True;
+  end;
+  if BtnRefLibrary <> nil then
+  begin
+    BtnRefLibrary.Visible := PanelScript.Visible and (not FScriptUnitMode);
+    BtnRefLibrary.Hint := '把脚本库单元加入当前脚本的 uses，之后可直接调用其中的公共函数';
+    BtnRefLibrary.ShowHint := True;
+  end;
+  if LblScriptLibraryTip <> nil then
+  begin
+    LblScriptLibraryTip.Visible := PanelScript.Visible;
+    unitsText := '';
+    for i := 0 to FProjectUnits.Count - 1 do
+    begin
+      if unitsText <> '' then unitsText := unitsText + '、';
+      unitsText := unitsText + FProjectUnits[i];
+    end;
+    if FScriptUnitMode then
+      LblScriptLibraryTip.Caption := '脚本库单元供节点 / 任务 / 数值脚本通过 uses 引用，公共函数只需写一份。'
+    else if unitsText <> '' then
+      LblScriptLibraryTip.Caption := '脚本库 = 项目公共脚本单元（' + unitsText + '）；点“引用脚本库”加入 uses 后可直接调用其中函数。'
+    else
+      LblScriptLibraryTip.Caption := '脚本库 = 项目公共脚本单元（可在主界面“脚本库”页新建），供节点/任务/数值脚本引用并共享函数。';
+  end;
+  UpdateScriptLibraryMenu;
 end;
 
 procedure TItemEditorDialog.ConfigureNode;
@@ -1985,11 +2158,10 @@ begin
   HideAllOptional;
   FScriptUnitMode := False;
   FScriptExpanded := True;
-  BtnExpandScript.Visible := False;
   PanelProps.Visible := True;
   cls := EffectiveItemClass;
-  PanelScript.Visible := NodeClassHasScript(cls);
-  SplitterProps.Visible := PanelScript.Visible;
+  FScriptSupported := NodeClassHasScript(cls);
+  PanelScript.Visible := FScriptSupported;
   LblDialogTitle.Caption := '节点属性编辑器';
   LblDialogSubtitle.Caption := '修改上下文文本、跳转关系与触发脚本；确定或应用后写入工程。';
   LblDialogMeta.Caption := '上下文节点 · ' + TypeClassLabel(cls);
@@ -2084,15 +2256,29 @@ begin
     BtnBrowseNode.Visible := True;
     BtnBrowseNode.Caption := '选择…';
   end;
-  LblImages.Caption := '附加图片（每行一个资源路径）';
+  LblImages.Caption := '附加图片（说话时随消息显示，可多张）';
   LblImages.Visible := True; MemoImages.Visible := True;
-  LblVideos.Caption := '视频消息（每行一个资源路径）';
+  BtnPickImages.Visible := True; BtnPickImages.Caption := '选择图片…';
+  LblVideos.Caption := '视频消息（说话时随消息显示，可多个）';
   LblVideos.Visible := True; MemoVideos.Visible := True;
-  LblNodeBgm.Caption := '背景音乐 BGM'; LblNodeBgm.Visible := True; EdNodeBgm.Visible := True;
-  LblNodeSound.Caption := '触发音效 Sound'; LblNodeSound.Visible := True; EdNodeSound.Visible := True;
-  LblNodeMenu.Caption := '自动子菜单'; LblNodeMenu.Visible := True; CbNodeMenu.Visible := True;
-  LblNodeBattle.Caption := '自动战斗'; LblNodeBattle.Visible := True; CbNodeBattle.Visible := True;
-  LayoutProps;
+  BtnPickVideos.Visible := True; BtnPickVideos.Caption := '选择视频…';
+  LblNodeBgm.Caption := '背景音乐 BGM';
+  LblNodeBgm.Visible := True; EdNodeBgm.Visible := True;
+  BtnPickBgm.Visible := True; BtnPickBgm.Caption := '选择…';
+  LblNodeSound.Caption := '触发音效 Sound';
+  LblNodeSound.Visible := True; EdNodeSound.Visible := True;
+  BtnPickSound.Visible := True; BtnPickSound.Caption := '选择…';
+  LblNodeAudioTip.Caption := 'BGM 与音效均可用“选择…”从工程资源中挑选；音效还可直接选音效别名（如 sword）。输入框留空表示不播放。';
+  LblNodeAudioTip.Visible := True;
+  LblNodeMenu.Caption := '自动弹出子菜单';
+  LblNodeMenu.Visible := True; CbNodeMenu.Visible := True;
+  LblNodeMenuTip.Caption := '进入本节点时自动在屏幕弹出所选子菜单（由“扩展配置→子菜单”定义）；“无”表示不自动弹出。';
+  LblNodeMenuTip.Visible := True;
+  LblNodeBattle.Caption := '进入战斗';
+  LblNodeBattle.Visible := True; CbNodeBattle.Visible := True;
+  LblNodeBattleTip.Caption := '进入本节点后自动进入所选战斗；战斗模式（回合对决 / 见招拆招 / 快速推演）在“扩展配置→战斗”中定义。';
+  LblNodeBattleTip.Visible := True;
+  ApplyScriptPaneLayout;
 end;
 
 procedure TItemEditorDialog.ConfigureTask;
@@ -2101,10 +2287,9 @@ var
 begin
   HideAllOptional;
   FScriptUnitMode := False;
+  FScriptSupported := True;
   FScriptExpanded := True;
-  BtnExpandScript.Visible := False;
   PanelProps.Visible := True;
-  SplitterProps.Visible := True;
   PanelScript.Visible := True;
   cls := EffectiveItemClass;
   LblDialogTitle.Caption := '任务属性编辑器';
@@ -2112,11 +2297,15 @@ begin
   LblDialogMeta.Caption := '任务 · ' + cls;
   LblID.Visible := True; EdID.Visible := True; LblID.Caption := '任务编号';
   LblClass.Visible := True; LblClass.Caption := '任务类型';
-  SetupClassCombo(['!Base', 'ClockTimeBase'], cls);
+  SetupClassCombo([TaskClassDisplay('!Base'), TaskClassDisplay('ClockTimeBase')], TaskClassDisplay(cls));
   CbClass.Visible := True;
   EdClass.Visible := False;
   EdClass.Text := cls;
-  LblSymbol.Visible := True; EdSymbol.Visible := True; LblSymbol.Caption := '标记';
+  LblSymbol.Visible := True; EdSymbol.Visible := True; LblSymbol.Caption := '任务标记';
+  LblTaskHelp.Visible := True;
+  LblTaskHelp.Caption := '任务编号：脚本在 Open / Close / Finish 中按此 ID 判断当前任务。' + #13#10 +
+    '任务类型：基础任务（!Base）由脚本或关联操作启停；计时任务（ClockTimeBase）按计时周期自动触发 OnTimer。' + #13#10 +
+    '任务标记：脚本引用本任务用的唯一名称（如 T_Ch1），通过 Game.T_Ch1 访问。';
   LblText.Visible := True; EdText.Visible := True; LblText.Caption := '任务名称';
   LblDetail.Visible := False; EdDetail.Visible := False;
   if SameText(cls, 'ClockTimeBase') then
@@ -2135,17 +2324,16 @@ begin
   end;
   LblMain.Visible := True; LblMain.Caption := '任务文本'; MemoMain.Visible := True;
   LblDetailMemo.Visible := True; LblDetailMemo.Caption := '任务描述（每行一条）'; MemoDetail.Visible := True;
-  LayoutProps;
+  ApplyScriptPaneLayout;
 end;
 
 procedure TItemEditorDialog.ConfigureNumber;
 begin
   HideAllOptional;
   FScriptUnitMode := False;
+  FScriptSupported := True;
   FScriptExpanded := True;
-  BtnExpandScript.Visible := False;
   PanelProps.Visible := True;
-  SplitterProps.Visible := True;
   PanelScript.Visible := True;
   LblDialogTitle.Caption := '数值模块属性编辑器';
   LblDialogSubtitle.Caption := '修改数值名称、符号、初始值/当前值与脚本。';
@@ -2156,13 +2344,14 @@ begin
   SetRow(2, '当前值', '');
   LblMain.Visible := True; LblMain.Caption := '说明'; MemoMain.Visible := True;
   LblDetailMemo.Visible := True; LblDetailMemo.Caption := '详细说明'; MemoDetail.Visible := True;
-  LayoutProps;
+  ApplyScriptPaneLayout;
 end;
 
 procedure TItemEditorDialog.ConfigureScriptUnit;
 begin
   HideAllOptional;
   FScriptUnitMode := True;
+  FScriptSupported := True;
   FScriptExpanded := True;
   PanelProps.Visible := True;
   SplitterProps.Visible := True;
@@ -2182,6 +2371,60 @@ begin
   LblScriptNote.Caption := '脚本库源码（PascalScript）：保存后随工程写入。';
   BtnExpandScript.Visible := False;
   EditorScript.ReadOnly := False;
+end;
+
+procedure TItemEditorDialog.ApplyScriptPaneLayout;
+begin
+  if (PanelProps = nil) or (PanelScript = nil) then Exit;
+  if FScriptUnitMode then
+  begin
+    BtnExpandScript.Visible := False;
+    Exit;
+  end;
+  if not FScriptSupported then
+  begin
+    BtnExpandScript.Visible := False;
+    SplitterProps.Visible := False;
+    PanelScript.Visible := False;
+    PanelProps.Align := alClient;
+    LayoutProps;
+    Exit;
+  end;
+  BtnExpandScript.Visible := True;
+  if FScriptExpanded then
+  begin
+    PanelProps.Align := alLeft;
+    PanelProps.Width := 430;
+    SplitterProps.Visible := True;
+    PanelScript.Visible := True;
+    BtnExpandScript.Caption := '折叠脚本';
+  end
+  else
+  begin
+    SplitterProps.Visible := False;
+    PanelProps.Align := alClient;
+    PanelScript.Visible := False;
+    BtnExpandScript.Caption := '展开脚本';
+  end;
+  LayoutProps;
+end;
+
+procedure TItemEditorDialog.InsertLibraryUnit(const AUnitName: string);
+var
+  u, newSrc: string;
+begin
+  u := Trim(AUnitName);
+  if u = '' then Exit;
+  newSrc := InsertProjectLibraryUse(EditorScript.Text, u);
+  if newSrc = EditorScript.Text then
+  begin
+    LblDialogStatus.Caption := '当前脚本已经引用脚本库单元 ' + u + '，无需重复添加。';
+    Exit;
+  end;
+  EditorScript.Text := newSrc;
+  EditorScript.TopLine := 1;
+  MarkPropertyChanged('已引用脚本库单元 ' + u + '；现在可直接调用其中的公共函数。');
+  ScheduleLint;
 end;
 
 procedure TItemEditorDialog.LoadScriptFields;
@@ -2213,6 +2456,8 @@ var
   cls: string;
   i, idx, taskIdx: Integer;
   entry: TStringList;
+  m: TV2MenuDef;
+  bt: TV2BattleDef;
 begin
   cls := EffectiveItemClass;
   EdID.Text := IntToStr(FNode.ID);
@@ -2250,19 +2495,33 @@ begin
   if CbNodeMenu <> nil then
   begin
     CbNodeMenu.Items.Clear;
-    CbNodeMenu.Items.Add('（无）');
+    FNodeMenuIDs.Clear;
+    CbNodeMenu.Items.Add('（无：不自动弹出子菜单）');
+    FNodeMenuIDs.Add('');
     if FProject <> nil then
       for i := 0 to FProject.Menus.Count - 1 do
-        CbNodeMenu.Items.Add(string(TV2MenuDef(FProject.Menus[i]).ID));
+      begin
+        m := TV2MenuDef(FProject.Menus[i]);
+        CbNodeMenu.Items.Add(string(m.ID) + ' · ' + LclText(m.Title) +
+          '（' + IntToStr(m.Items.Count) + ' 个选项）');
+        FNodeMenuIDs.Add(string(m.ID));
+      end;
     CbNodeMenu.ItemIndex := 0;
   end;
   if CbNodeBattle <> nil then
   begin
     CbNodeBattle.Items.Clear;
-    CbNodeBattle.Items.Add('（无）');
+    FNodeBattleIDs.Clear;
+    CbNodeBattle.Items.Add('（无：不进入战斗）');
+    FNodeBattleIDs.Add('');
     if FProject <> nil then
       for i := 0 to FProject.Battles.Count - 1 do
-        CbNodeBattle.Items.Add(string(TV2BattleDef(FProject.Battles[i]).ID));
+      begin
+        bt := TV2BattleDef(FProject.Battles[i]);
+        CbNodeBattle.Items.Add(string(bt.ID) + ' · ' + LclText(bt.Title) +
+          '（' + BattleModeLabel(string(bt.Mode)) + '）');
+        FNodeBattleIDs.Add(string(bt.ID));
+      end;
     CbNodeBattle.ItemIndex := 0;
   end;
   if FNode <> nil then
@@ -2277,10 +2536,11 @@ begin
         CbNodeMenu.ItemIndex := 0
       else
       begin
-        idx := CbNodeMenu.Items.IndexOf(string(FNode.Menu));
+        idx := FNodeMenuIDs.IndexOf(string(FNode.Menu));
         if idx < 0 then
         begin
-          CbNodeMenu.Items.Add(string(FNode.Menu));
+          CbNodeMenu.Items.Add(string(FNode.Menu) + '（未在扩展配置中定义）');
+          FNodeMenuIDs.Add(string(FNode.Menu));
           idx := CbNodeMenu.Items.Count - 1;
         end;
         CbNodeMenu.ItemIndex := idx;
@@ -2292,10 +2552,11 @@ begin
         CbNodeBattle.ItemIndex := 0
       else
       begin
-        idx := CbNodeBattle.Items.IndexOf(string(FNode.Battle));
+        idx := FNodeBattleIDs.IndexOf(string(FNode.Battle));
         if idx < 0 then
         begin
-          CbNodeBattle.Items.Add(string(FNode.Battle));
+          CbNodeBattle.Items.Add(string(FNode.Battle) + '（未在扩展配置中定义）');
+          FNodeBattleIDs.Add(string(FNode.Battle));
           idx := CbNodeBattle.Items.Count - 1;
         end;
         CbNodeBattle.ItemIndex := idx;
@@ -2368,7 +2629,7 @@ begin
   EdClass.Text := cls;
   if CbClass <> nil then
   begin
-    idx := CbClass.Items.IndexOf(cls);
+    idx := CbClass.Items.IndexOf(TaskClassDisplay(cls));
     if idx >= 0 then
       CbClass.ItemIndex := idx;
   end;
@@ -2498,7 +2759,7 @@ begin
   end;
 end;
 
-procedure TItemEditorDialog.SetProjectContext(AProject: TV2Project);
+procedure TItemEditorDialog.SetProjectContext(AProject: TV2Project; const AProjectDir: string);
 var
   i, j: Integer;
   sym, detail, unitName: string;
@@ -2538,6 +2799,7 @@ var
 
 begin
   FProject := AProject;
+  FProjectDir := AProjectDir;
   if FIntelliSense <> nil then
     FIntelliSense.SetProject(AProject);
   FClassOverride := '';
@@ -2581,7 +2843,13 @@ end;
 
 procedure TItemEditorDialog.FocusScript;
 begin
-  EditorScript.SetFocus;
+  if FScriptSupported and (not FScriptUnitMode) and (not FScriptExpanded) then
+  begin
+    FScriptExpanded := True;
+    ApplyScriptPaneLayout;
+  end;
+  if PanelScript.Visible then
+    EditorScript.SetFocus;
 end;
 
 function TItemEditorDialog.ApplyEdits: Boolean;
@@ -2657,15 +2925,15 @@ begin
             FNode.Sound := U8Text(Trim(EdNodeSound.Text));
           if CbNodeMenu <> nil then
           begin
-            if (CbNodeMenu.ItemIndex > 0) and (CbNodeMenu.ItemIndex < CbNodeMenu.Items.Count) then
-              FNode.Menu := U8Text(CbNodeMenu.Items[CbNodeMenu.ItemIndex])
+            if (CbNodeMenu.ItemIndex > 0) and (CbNodeMenu.ItemIndex < FNodeMenuIDs.Count) then
+              FNode.Menu := U8Text(FNodeMenuIDs[CbNodeMenu.ItemIndex])
             else
               FNode.Menu := '';
           end;
           if CbNodeBattle <> nil then
           begin
-            if (CbNodeBattle.ItemIndex > 0) and (CbNodeBattle.ItemIndex < CbNodeBattle.Items.Count) then
-              FNode.Battle := U8Text(CbNodeBattle.Items[CbNodeBattle.ItemIndex])
+            if (CbNodeBattle.ItemIndex > 0) and (CbNodeBattle.ItemIndex < FNodeBattleIDs.Count) then
+              FNode.Battle := U8Text(FNodeBattleIDs[CbNodeBattle.ItemIndex])
             else
               FNode.Battle := '';
           end;
@@ -2773,7 +3041,11 @@ end;
 
 procedure TItemEditorDialog.BtnExpandScriptClick(Sender: TObject);
 begin
-  FocusScript;
+  if FScriptUnitMode or not FScriptSupported then Exit;
+  FScriptExpanded := not FScriptExpanded;
+  ApplyScriptPaneLayout;
+  if FScriptExpanded then
+    FocusScript;
 end;
 
 procedure TItemEditorDialog.BtnCompletionClick(Sender: TObject);
@@ -2796,6 +3068,190 @@ procedure TItemEditorDialog.BtnFindSymbolsClick(Sender: TObject);
 begin
   HideHover;
   OpenSymbolSearch;
+end;
+
+procedure TItemEditorDialog.BtnPickImagesClick(Sender: TObject);
+var
+  sel: TStringList;
+  i: Integer;
+begin
+  if FProject = nil then
+  begin
+    ShowMessage('请先打开或新建工程。');
+    Exit;
+  end;
+  sel := TStringList.Create;
+  try
+    if MemoImages <> nil then
+      for i := 0 to MemoImages.Lines.Count - 1 do
+        if Trim(MemoImages.Lines[i]) <> '' then
+          sel.Add(Trim(MemoImages.Lines[i]));
+    if TResourcePickerDialog.PickResources(FProject, FProjectDir,
+      '选择附加图片',
+      '从当前工程资源中选择要随节点消息显示的图片；重新选择会替换下方列表',
+      rpkImage, True, sel) then
+    begin
+      MemoImages.Lines.Clear;
+      for i := 0 to sel.Count - 1 do
+        MemoImages.Lines.Add(sel[i]);
+      MarkPropertyChanged('已选择附加图片（' + IntToStr(sel.Count) + ' 张）；点击“应用”写入模型。');
+    end;
+  finally
+    sel.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.BtnPickVideosClick(Sender: TObject);
+var
+  sel: TStringList;
+  i: Integer;
+begin
+  if FProject = nil then
+  begin
+    ShowMessage('请先打开或新建工程。');
+    Exit;
+  end;
+  sel := TStringList.Create;
+  try
+    if MemoVideos <> nil then
+      for i := 0 to MemoVideos.Lines.Count - 1 do
+        if Trim(MemoVideos.Lines[i]) <> '' then
+          sel.Add(Trim(MemoVideos.Lines[i]));
+    if TResourcePickerDialog.PickResources(FProject, FProjectDir,
+      '选择视频消息',
+      '从当前工程资源中选择要随节点消息显示的视频；重新选择会替换下方列表',
+      rpkVideo, True, sel) then
+    begin
+      MemoVideos.Lines.Clear;
+      for i := 0 to sel.Count - 1 do
+        MemoVideos.Lines.Add(sel[i]);
+      MarkPropertyChanged('已选择视频消息（' + IntToStr(sel.Count) + ' 个）；点击“应用”写入模型。');
+    end;
+  finally
+    sel.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.BtnPickBgmClick(Sender: TObject);
+var
+  sel: TStringList;
+begin
+  if FProject = nil then
+  begin
+    ShowMessage('请先打开或新建工程。');
+    Exit;
+  end;
+  sel := TStringList.Create;
+  try
+    if Trim(EdNodeBgm.Text) <> '' then
+      sel.Add(Trim(EdNodeBgm.Text));
+    if TResourcePickerDialog.PickResources(FProject, FProjectDir,
+      '选择背景音乐 BGM',
+      '从当前工程音频资源中选择进入本节点时循环播放的背景音乐',
+      rpkAudio, False, sel) then
+      if sel.Count > 0 then
+      begin
+        EdNodeBgm.Text := sel[0];
+        MarkPropertyChanged('已选择背景音乐：' + sel[0]);
+      end;
+  finally
+    sel.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.BtnPickSoundClick(Sender: TObject);
+var
+  sel: TStringList;
+begin
+  if FProject = nil then
+  begin
+    ShowMessage('请先打开或新建工程。');
+    Exit;
+  end;
+  sel := TStringList.Create;
+  try
+    if Trim(EdNodeSound.Text) <> '' then
+      sel.Add(Trim(EdNodeSound.Text));
+    if TResourcePickerDialog.PickResources(FProject, FProjectDir,
+      '选择触发音效 Sound',
+      '选择进入本节点时播放一次的触发音效：可选音效别名（如 sword），也可选音频资源',
+      rpkSound, False, sel) then
+      if sel.Count > 0 then
+      begin
+        EdNodeSound.Text := sel[0];
+        MarkPropertyChanged('已选择触发音效：' + sel[0]);
+      end;
+  finally
+    sel.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.BtnScriptTemplateClick(Sender: TObject);
+var
+  tpl: string;
+begin
+  if FScriptUnitMode then
+  begin
+    if Trim(EditorScript.Text) <> '' then
+      if MessageDlg('当前脚本库单元已有源码，确定用脚本库模板覆盖？',
+        mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+    tpl := BuildScriptUnitTemplate(EdText.Text);
+  end
+  else
+  begin
+    if FScript = nil then
+    begin
+      ShowMessage('当前对象没有脚本字段。');
+      Exit;
+    end;
+    if Trim(EditorScript.Text) <> '' then
+      if MessageDlg('当前已有脚本，确定用模板覆盖现有内容？',
+        mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+    case FKind of
+      ikNode: tpl := BuildNodeScriptTemplate(FNode, FProject);
+      ikTask: tpl := BuildTaskScriptTemplate(FTask, FProject);
+      ikNumber: tpl := BuildNumberScriptTemplate(FNumber, FProject);
+    else
+      tpl := '';
+    end;
+  end;
+  if Trim(tpl) = '' then Exit;
+  EditorScript.Text := tpl;
+  EditorScript.TopLine := 1;
+  MarkPropertyChanged('已生成脚本模板；请按注释补全逻辑后点击“应用”写入模型。');
+  SetSyntaxStatus('语法状态：模板已生成，尚未检查', 0);
+  ScheduleLint;
+  FocusScript;
+end;
+
+procedure TItemEditorDialog.BtnRefLibraryClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  if FProjectUnits.Count = 0 then
+  begin
+    ShowMessage('当前工程还没有脚本库单元。' + #13#10 +
+      '请先在主界面左侧切到“脚本库”页，新建一个公共脚本单元（例如 Common），再回到这里引用。');
+    Exit;
+  end;
+  if FProjectUnits.Count = 1 then
+  begin
+    InsertLibraryUnit(FProjectUnits[0]);
+    Exit;
+  end;
+  p := BtnRefLibrary.ClientToScreen(Point(0, BtnRefLibrary.Height));
+  if FRefLibraryMenu <> nil then
+    FRefLibraryMenu.Popup(p.X, p.Y);
+end;
+
+procedure TItemEditorDialog.RefLibraryUnitClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  if not (Sender is TMenuItem) then Exit;
+  idx := TMenuItem(Sender).Tag;
+  if (idx >= 0) and (idx < FProjectUnits.Count) then
+    InsertLibraryUnit(FProjectUnits[idx]);
 end;
 
 procedure TItemEditorDialog.TimerHoverTimer(Sender: TObject);

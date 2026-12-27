@@ -805,6 +805,15 @@ object ItemEditorDialog: TItemEditorDialog
         WordWrap = False
         OnChange = ControlChanged
       end
+      object BtnPickImages: TBitBtn
+        Left = 300
+        Top = 620
+        Width = 100
+        Height = 28
+        Caption = '选择图片…'
+        TabOrder = 38
+        OnClick = BtnPickImagesClick
+      end
       object LblVideos: TLabel
         Left = 18
         Top = 620
@@ -830,10 +839,19 @@ object ItemEditorDialog: TItemEditorDialog
         WordWrap = False
         OnChange = ControlChanged
       end
+      object BtnPickVideos: TBitBtn
+        Left = 300
+        Top = 620
+        Width = 100
+        Height = 28
+        Caption = '选择视频…'
+        TabOrder = 39
+        OnClick = BtnPickVideosClick
+      end
       object LblNodeBgm: TLabel
         Left = 18
         Top = 620
-        Width = 390
+        Width = 200
         Height = 20
         Caption = '背景音乐 BGM'
         Font.Height = -14
@@ -851,10 +869,19 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 37
         OnChange = ControlChanged
       end
+      object BtnPickBgm: TBitBtn
+        Left = 318
+        Top = 644
+        Width = 92
+        Height = 28
+        Caption = '选择…'
+        TabOrder = 40
+        OnClick = BtnPickBgmClick
+      end
       object LblNodeSound: TLabel
         Left = 18
         Top = 620
-        Width = 390
+        Width = 200
         Height = 20
         Caption = '触发音效 Sound'
         Font.Height = -14
@@ -872,12 +899,34 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 37
         OnChange = ControlChanged
       end
+      object BtnPickSound: TBitBtn
+        Left = 318
+        Top = 644
+        Width = 92
+        Height = 28
+        Caption = '选择…'
+        TabOrder = 41
+        OnClick = BtnPickSoundClick
+      end
+      object LblNodeAudioTip: TLabel
+        Left = 18
+        Top = 620
+        Width = 390
+        Height = 34
+        AutoSize = False
+        Caption = 'BGM 与音效可用“选择…”从工程资源中挑选；输入框留空表示不播放。'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        WordWrap = True
+      end
       object LblNodeMenu: TLabel
         Left = 18
         Top = 620
         Width = 390
         Height = 20
-        Caption = '自动子菜单'
+        Caption = '自动弹出子菜单'
         Font.Height = -14
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
@@ -892,12 +941,25 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 37
         OnChange = ControlChanged
       end
+      object LblNodeMenuTip: TLabel
+        Left = 18
+        Top = 620
+        Width = 390
+        Height = 34
+        AutoSize = False
+        Caption = '进入本节点时自动弹出所选子菜单；子菜单内容在“扩展配置→子菜单”中定义。'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        WordWrap = True
+      end
       object LblNodeBattle: TLabel
         Left = 18
         Top = 620
         Width = 390
         Height = 20
-        Caption = '自动战斗'
+        Caption = '进入战斗'
         Font.Height = -14
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
@@ -911,6 +973,32 @@ object ItemEditorDialog: TItemEditorDialog
         Style = csDropDownList
         TabOrder = 37
         OnChange = ControlChanged
+      end
+      object LblNodeBattleTip: TLabel
+        Left = 18
+        Top = 620
+        Width = 390
+        Height = 34
+        AutoSize = False
+        Caption = '进入本节点后自动进入所选战斗；战斗模式在“扩展配置→战斗”中定义。'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        WordWrap = True
+      end
+      object LblTaskHelp: TLabel
+        Left = 18
+        Top = 620
+        Width = 390
+        Height = 78
+        AutoSize = False
+        Caption = ''
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        WordWrap = True
       end
     end
   end
@@ -935,7 +1023,7 @@ object ItemEditorDialog: TItemEditorDialog
       Left = 0
       Top = 0
       Width = 744
-      Height = 64
+      Height = 112
       Align = alTop
       BevelOuter = bvNone
       Color = clBtnFace
@@ -1074,6 +1162,52 @@ object ItemEditorDialog: TItemEditorDialog
         ShowHint = True
         TabOrder = 6
         OnClick = BtnFindSymbolsClick
+      end
+      object BtnScriptTemplate: TBitBtn
+        Left = 8
+        Top = 70
+        Width = 104
+        Height = 30
+        Hint = '生成与当前对象事件回调匹配的完整脚本模板'
+        Caption = '脚本模板'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 7
+        OnClick = BtnScriptTemplateClick
+      end
+      object BtnRefLibrary: TBitBtn
+        Left = 118
+        Top = 70
+        Width = 104
+        Height = 30
+        Hint = '把脚本库单元加入当前脚本的 uses'
+        Caption = '引用脚本库'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 8
+        OnClick = BtnRefLibraryClick
+      end
+      object LblScriptLibraryTip: TLabel
+        Left = 232
+        Top = 66
+        Width = 500
+        Height = 40
+        Anchors = [akLeft, akTop, akRight]
+        AutoSize = False
+        Caption = ''
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        WordWrap = True
       end
     end
     object PanelScriptStatus: TPanel
