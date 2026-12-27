@@ -16,7 +16,7 @@ bin\zcontext_runner.exe
 
 # 直接打开《小黑屋》工程或游戏包
 bin\zcontext_runner.exe games\a-dark-room
-bin\zcontext_runner.exe D:\Temp\a-dark-room.ctxpkg
+bin\zcontext_runner.exe out\darkroom.ctxpkg
 
 # 自动 smoke（载入 → 推进 → 数值/日志点击 → 存档/读档 → 退出）
 bin\zcontext_runner.exe --smoke games\a-dark-room --steps=6 --save=out\darkroom.sav --result=out\darkroom.txt
@@ -84,7 +84,7 @@ bin\zcontext_runner.exe --smoke games\a-dark-room --steps=6 --save=out\darkroom.
 - 无 trailer 的旧包保留原兼容加载路径（无脚本）。
 - 项目目录路径无需打包即可运行；CLI `validate` 与 `pack` 均已通过《小黑屋》验证。
 
-## 7. 验证矩阵（本机 AIBASE2，2026-12-28）
+## 7. 验证矩阵（本机 Windows，2026-12-28）
 
 | 入口 | 验证内容 | 结果 |
 | --- | --- | --- |

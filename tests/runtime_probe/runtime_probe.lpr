@@ -100,7 +100,7 @@ begin
     else
       Check(False, 'static highlight re-posted');
 
-    S.SaveRootDir := 'D:\Temp\zcontext_runtime_probe_saves';
+    S.SaveRootDir := IncludeTrailingPathDelimiter(GetTempDir) + 'zcontext_runtime_probe_saves';
     Check(S.SaveSlot(1), 'save slot 1: ' + S.LastError);
     Check(S.SlotExists(1) and (S.SlotInfo(1) <> ''), 'slot exists with timestamp');
     Check(not S.SlotExists(2), 'empty slot reported');

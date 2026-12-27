@@ -425,7 +425,7 @@ begin
       Check(S.Runtime.Errors.Count = 0, 'no script errors after victory interactions');
 
       // Four-slot save/load on the dynamic game state.
-      S.SaveRootDir := 'D:\Temp\zcontext_darkroom_probe_saves';
+      S.SaveRootDir := IncludeTrailingPathDelimiter(GetTempDir) + 'zcontext_darkroom_probe_saves';
       saved := S.SaveSlot(1);
       Check(saved, 'save slot 1: ' + S.LastError);
       Check(S.SlotExists(1) and (S.SlotInfo(1) <> ''), 'slot info present');
