@@ -32,6 +32,9 @@ type
     { Cached copy of the parser source. ParsingData.Text returns a fresh string
       on every read, so hot scan loops must use this field instead. }
     SourceText: USystemString;
+    { Most recent declaration/token start offset, used as the fallback location
+      for diagnostics raised by helper routines that have no local offset. }
+    LastPos: Integer;
   end;
 
   { Pascal-specific parser layered on TTextParsing. The class keeps the
@@ -1053,42 +1056,54 @@ begin
 end;
 
 procedure TPascalParsing.PostError(const s: TP_String);
-{ Declaration-level failure without a usable offset. PostError always aborts
-  parsing, so the diagnostic is recorded as fatal. }
+{ Declaration-level failure raised from helpers without a local offset. Use
+  the current declaration/token position so hosts always receive a real
+  1-based line and column instead of a 0/0 diagnostic. }
+var
+  pos: Integer;
 begin
-  if s = '' then
-      DoStatus('Error %s.pas', [PascalData.Engine.CodeStruct.Name.Text])
-  else
-      DoStatus('Error %s.pas - info:%s', [PascalData.Engine.CodeStruct.Name.Text, s.Text]);
-
-  { Checker mode: keep the message so the report is never empty. }
-  if (PascalData.Engine <> nil) and PascalData.Engine.SyntaxCheckMode then
-      PascalData.Engine.AddSyntaxIssueRaw(s.Text, True);
-
-  if (PascalData.Engine.Global <> nil) and
-    (PascalData.Engine.Global.MainUnit <> nil) then
-    begin
-      if PascalData.Engine.Global.MainUnit.LastErrorText = '' then
-          PascalData.Engine.Global.MainUnit.LastErrorText := s
-      else
-          PascalData.Engine.Global.MainUnit.LastErrorText :=
-            PascalData.Engine.Global.MainUnit.LastErrorText + #13#10 + s;
-    end;
-
-  PascalData.Engine.Global.Aborted := True;
+  pos := PascalData.LastPos;
+  if pos < 1 then
+      pos := 1;
+  PostError(s, pos);
 end;
 
 procedure TPascalParsing.PostError(const s: TP_String; const cOffset: Integer);
 var
   pt: TPoint;
   msg: TP_String;
+  line, col, pos: Integer;
 begin
-  pt := GetPoint(cOffset);
+  pos := cOffset;
+  if pos < 1 then
+    begin
+      if PascalData.LastPos > 0 then
+          pos := PascalData.LastPos
+      else
+          pos := 1;
+    end;
+  { ZPS_Text_Pos_To_Line_Col is the single source of truth for 1-based line
+    and column values; GetPoint resets its column to 0 after a newline, which
+    made every non-first-line error one column early. }
+  ZPS_Text_Pos_To_Line_Col(ParsingData.Text, pos, line, col);
+  pt := Point(col, line);
   if s = '' then
-      msg := TP_String(Format('line %d: %s', [pt.y, GetWord(cOffset).Text]))
+      msg := TP_String(Format('line %d, col %d: %s', [pt.y, pt.x, GetWord(pos).Text]))
   else
-      msg := TP_String(Format('line %d: %s', [pt.y, s.Text]));
-  DoStatus('Error %s.pas - line:%d %s', [PascalData.Engine.CodeStruct.Name.Text, pt.y, s.Text]);
+      msg := TP_String(Format('line %d, col %d: %s', [pt.y, pt.x, s.Text]));
+  DoStatus('Error %s.pas - line:%d col:%d %s',
+    [PascalData.Engine.CodeStruct.Name.Text, pt.y, pt.x, s.Text]);
+
+  { Keep the first diagnostic's exact location as structured parser state.
+    Engine exposes it through LastErrorLine/Column/Position so host editors
+    can jump directly to the token that rejected the script. }
+  if (PascalData.Engine <> nil) and
+    (PascalData.Engine.LastErrorLine <= 0) and (pt.y > 0) then
+    begin
+      PascalData.Engine.LastErrorPos := pos;
+      PascalData.Engine.LastErrorLine := pt.y;
+      PascalData.Engine.LastErrorColumn := pt.x;
+    end;
 
   { Checker mode: record the same diagnostic with its exact line and column,
     so callers get a structured issue instead of parsing status text. The raw
@@ -1096,9 +1111,9 @@ begin
   if (PascalData.Engine <> nil) and PascalData.Engine.SyntaxCheckMode then
     begin
       if s = '' then
-          PascalData.Engine.AddSyntaxIssue(GetWord(cOffset).Text, cOffset, True)
+          PascalData.Engine.AddSyntaxIssue(GetWord(pos).Text, pos, True)
       else
-          PascalData.Engine.AddSyntaxIssue(s.Text, cOffset, True);
+          PascalData.Engine.AddSyntaxIssue(s.Text, pos, True);
     end;
 
   if (PascalData.Engine.Global <> nil) and
@@ -1180,6 +1195,7 @@ begin
     bPos := GetWordBeginPos(ePos, ',;');
     ePos := GetWordEndPos(bPos, ',;');
     PascalData.LastKeyword := GetStr(bPos, ePos);
+    PascalData.LastPos := bPos;
 
     if False then
       begin
@@ -1455,6 +1471,7 @@ end;
 procedure TPascalParsing.ParsingTypeClass(TypeList: TTypeList; className: TP_String; declStart: Integer; var ParsePos: Integer);
 var
   bPos, ePos: Integer;
+  namePos, declTokenPos: Integer;
   cd: TTypeClassDecl;
   declText, memberName, typName: TP_String;
   kid: TPascal_Keyword;
@@ -1705,6 +1722,7 @@ begin
       bPos := GetWordBeginPos(ePos, ';:');
       ePos := GetWordEndPos(bPos, ';:');
       declText := GetStr(bPos, ePos);
+      declTokenPos := bPos;
       if False then
           WriteLn('DBGMEMBER class=', className.Text, ' pos=', bPos,
             ' end=', ePos, ' decl=[', declText.Text, ']');
@@ -1944,6 +1962,7 @@ begin
           bPos := GetWordBeginPos(ePos, '(;:');
           ePos := GetWordEndPos(bPos, '(;:');
           memberName := GetStr(bPos, ePos);
+          namePos := bPos;
 
           meth := TClassMethod.Create(cd);
           meth.Name := memberName;
@@ -2064,6 +2083,8 @@ begin
                 end;
             end;
 
+          meth.bPos := namePos;
+          meth.ePos := ePos;
           if SkipMethod then
               DisposeObject(meth)
           else
@@ -2074,6 +2095,7 @@ begin
           bPos := GetWordBeginPos(ePos, ':;[');
           ePos := GetWordEndPos(bPos, ':;[');
           memberName := GetStr(bPos, ePos);
+          namePos := bPos;
 
           NextPos := NextCodePos(PascalData.SourceText, ePos);
           if (NextPos <= Length(PascalData.SourceText)) and (PascalData.SourceText[NextPos] = '[') then
@@ -2109,6 +2131,7 @@ begin
 
           prop := TClassMemberProperty.Create(cd);
           prop.Name := memberName;
+          prop.bPos := namePos;
           prop.Visibility := CurrentVisibility;
           prop.IsClassProperty := ClassPropertyPrefix;
           prop.NativeIndexed := propIndexed;
@@ -2152,6 +2175,7 @@ begin
               ePos := bPos + 1
           else
               ePos := Length(PascalData.SourceText) + 1;
+          prop.ePos := ePos;
           cd.Add(prop);
         end
       else
@@ -2170,6 +2194,7 @@ begin
 
               field := TClassMemberField.Create(cd);
               field.Name := declText;
+              field.bPos := declTokenPos;
               field.Visibility := CurrentVisibility;
               field.IsClassVar := ClassVarSection;
               field.TypeDecl := typName;
@@ -2191,6 +2216,7 @@ begin
                       Inc(ePos);
                   Continue;
                 end;
+              field.ePos := ePos;
               cd.Add(field);
             end
           else
@@ -2689,6 +2715,7 @@ begin
       bPos := GetWordBeginPos(ePos, ',:=;');
       ePos := GetWordEndPos(bPos, ',:=;');
       Decl := GetStr(bPos, ePos);
+      PascalData.LastPos := bPos;
 
       { A type declaration can carry a trailing directive after its
         terminating semicolon ("TFoo = class ... end deprecated;").  The next
@@ -3267,6 +3294,7 @@ begin
       bPos := GetWordBeginPos(ePos, ':=;');
       ePos := GetWordEndPos(bPos, ':=;');
       PascalData.LastKeyword := GetStr(bPos, ePos);
+      PascalData.LastPos := bPos;
 
       kid := Pascal_Keyword(PascalData.LastKeyword);
       if kid = kEmpty then
@@ -3323,6 +3351,7 @@ begin
               constDecl.bPos := constTextPos;
               constDecl.ePos := tmpPos;
 
+              PascalData.LastPos := constTextPos;
               constDecl.Value := EvaluateConst(constDecl);
 
               if VarIsNull(constDecl.Value) then
@@ -3734,6 +3763,7 @@ begin
       bPos := GetWordBeginPos(ePos, ',:=;');
       ePos := GetWordEndPos(bPos, ',:=;');
       PascalData.LastKeyword := GetStr(bPos, ePos);
+      PascalData.LastPos := bPos;
       VarAbsolute := '';
 
       kid := Pascal_Keyword(PascalData.LastKeyword);
@@ -4471,6 +4501,15 @@ var
   resumeFrom: Integer;
 begin
   pe := PascalData.Engine;
+  if AErrPos < 1 then
+    begin
+      { Some syntax exceptions (for example "method body expected") carry no
+        offset. Fall back to the parser cursor instead of reporting 1:1. }
+      if sp <> nil then
+          AErrPos := sp.CurrentPos
+      else
+          AErrPos := ParsePos;
+    end;
   if pe = nil then
     begin
       PostError(AMsg, AErrPos);
@@ -4487,15 +4526,6 @@ begin
     end;
   { Checker mode: keep every recovered statement error, then this fatal one. }
   FlushBodyIssues(sp);
-  if AErrPos < 1 then
-    begin
-      { No usable offset (typical at end of file). Falling back to the body start
-        would rescan the same method forever, so use the parser cursor. }
-      if sp <> nil then
-          AErrPos := sp.CurrentPos
-      else
-          AErrPos := ParsePos;
-    end;
   pe.AddSyntaxIssue(AMsg, AErrPos, True);
   { Panic-mode resume so the following method bodies are still checked. The
     search is strictly forward from the furthest known offset and must beat the
@@ -4793,12 +4823,13 @@ end;
 
 procedure TPascalParsing.ParsingProcMethod(MethodList: TMethodList; var ParsePos: Integer);
 var
-  bPos, ePos: Integer;
+  bPos, ePos, namePos: Integer;
   fn: TP_String;
   md: TMethodDecl;
 begin
   ePos := ParsePos;
   bPos := ParsePos;
+  namePos := -1;
 
   md := TMethodDecl.Create(MethodList);
 
@@ -4832,6 +4863,7 @@ begin
         end;
 
       bPos := ePos;
+      namePos := bPos;
 
       md.Name := fn;
 
@@ -4856,6 +4888,8 @@ begin
     begin
       if md.Name <> '' then
         begin
+          md.bPos := namePos;
+          md.ePos := ePos;
           MethodList.AddMethodDecl(md);
           if MethodList.Owner.InImp then
               ParseMethodBodyOf(md, ePos);
@@ -4871,7 +4905,7 @@ end;
 
 procedure TPascalParsing.ParsingFuncMethod(MethodList: TMethodList; var ParsePos: Integer);
 var
-  bPos, ePos: Integer;
+  bPos, ePos, namePos: Integer;
   fn, typName: TP_String;
   md: TMethodDecl;
   rt: TVarDecl;
@@ -4879,6 +4913,7 @@ var
 begin
   ePos := ParsePos;
   bPos := ParsePos;
+  namePos := -1;
 
   md := TMethodDecl.Create(MethodList);
 
@@ -4910,6 +4945,7 @@ begin
           Exit;
         end;
       md.Name := fn;
+      namePos := bPos;
       bPos := ePos;
 
       if SniffingNextChar(bPos, '(', ePos) then
@@ -4977,6 +5013,8 @@ begin
     begin
       if md.Name <> '' then
         begin
+          md.bPos := namePos;
+          md.ePos := ePos;
           MethodList.AddMethodDecl(md);
           if MethodList.Owner.InImp then
               ParseMethodBodyOf(md, ePos);
@@ -5031,6 +5069,7 @@ begin
         bPos := GetWordBeginPos(ePos, ':=;');
         ePos := GetWordEndPos(bPos, ':=;');
         PascalData.LastKeyword := GetStr(bPos, ePos);
+        PascalData.LastPos := bPos;
 
         if False then
             WriteLn('DBGPRIMARY unit=', PascalData.Engine.CodeStruct.Name.Text,
@@ -5191,6 +5230,7 @@ begin
   inherited Create(AText, tsPascal);
   PascalData.Engine := nil;
   PascalData.ParamParseFailed := False;
+  PascalData.LastPos := 1;
   InitSearchConstVar;
 end;
 
@@ -5397,6 +5437,31 @@ begin
               if SniffingNextChar(bPos, '.', ePos) then
                   bPos := ePos + 1;
               Break;
+            end
+          else if kid in [kUses, kVar, kConst, kType, kProcedure, kFunction,
+            kConstructor, kDestructor, kClass] then
+            begin
+              { Program-level declarations are part of the implementation
+                section in a program source.  Without this, tolerant parsing
+                of "program Demo; var ...; procedure Run; ... begin ... end."
+                used to skip every declaration and jump straight to the main
+                block, leaving IntelliSense with an empty symbol table. }
+              ParsingPrimary(
+                PascalData.Engine.CodeStruct.Imp.IncludeContainer.IncludeList,
+                PascalData.Engine.CodeStruct.Imp.ConstContainer.ConstList,
+                PascalData.Engine.CodeStruct.Imp.VarContainer.VarList,
+                PascalData.Engine.CodeStruct.Imp.TypeContainer.TypeList,
+                PascalData.Engine.CodeStruct.Imp.MethodContainder.MethodList,
+                bPos);
+              ePos := bPos;
+              if Aborted then
+                begin
+                  if (PascalData.Engine = nil) or
+                    (PascalData.Engine.SyntaxIssues = nil) or
+                    (PascalData.Engine.SyntaxIssues.Count = 0) then
+                      PostError('parsing program declarations error!', bPos);
+                  Exit;
+                end;
             end
           else if (kid = kEnd) or (ePos <= bPos) then
               Break;

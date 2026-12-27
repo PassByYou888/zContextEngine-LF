@@ -1408,6 +1408,7 @@ begin
   if t^.tokenType = ttTextDecl then
     begin
       s := DecodePascalTextLiteral(t^.Text.Text);
+
       Advance;
       Result := TStringExpr.Create;
       TStringExpr(Result).Value := TP_String(s);
@@ -1723,15 +1724,21 @@ begin
 
   if TokenIs('break') then
     begin
+      bPos := CurToken^.bPos;
       Advance;
       Result := TBreakStatement.Create;
+      Result.bPos := bPos;
+      Result.ePos := bPos;
       Exit;
     end;
 
   if TokenIs('continue') then
     begin
+      bPos := CurToken^.bPos;
       Advance;
       Result := TContinueStatement.Create;
+      Result.bPos := bPos;
+      Result.ePos := bPos;
       Exit;
     end;
 

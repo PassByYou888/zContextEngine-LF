@@ -178,6 +178,10 @@ type
     ConstContainer: TMethod_ConstStruct;
     TypeContainer: TMethod_TypeStruct;
     MethodContainder: TMethod_MethodStruct;
+    { Source span of the declaration's name/signature. Used by editor
+      navigation and symbol search; -1 means not recorded. }
+    bPos: Integer;
+    ePos: Integer;
 
     constructor Create(AOwner: TMethodList);
     destructor Destroy; override;
@@ -199,7 +203,6 @@ type
     { Copies default parameter values from AOther into this list. Used to
       connect an implementation signature with its interface declaration. }
     procedure MergeDefaultsFrom(AOther: TMethodList);
-
     function GetDecl(Name: TP_String): TMethodDecl;
     property Decl[Name: TP_String]: TMethodDecl read GetDecl; default;
   end;
@@ -743,6 +746,13 @@ type
     NativeHostRegistry: TZPSHostRegistry;
     OwnsNativeHostRegistry: Boolean;
     LastErrorText: TP_String;
+    { Structured location of the first parser diagnostic. All values are
+      1-based; 0 means the parser had no usable source offset. Engine copies
+      these into LastErrorLine/Column/Position so host editors can jump to the
+      exact token without parsing LastErrorText. }
+    LastErrorPos: Integer;
+    LastErrorLine: Integer;
+    LastErrorColumn: Integer;
     SourceText: TP_String;
     { Owns every parser created for a uses clause while this parse tree is
       alive. TParsingGlobal is only a name cache; it must not free children. }
@@ -996,6 +1006,8 @@ begin
   inherited Create;
   Owner := AOwner;
   Name := '';
+  bPos := -1;
+  ePos := -1;
   ReturnDecl := nil;
   ParamList := TMethod_VarStruct.Create(Self);
   LocalVarList := TMethod_VarStruct.Create(Self);
@@ -1093,6 +1105,13 @@ begin
       finally
         FMergeOld := nil;
       end;
+      { Keep the interface declaration's source span so editor navigation
+        lands on the prototype rather than the later implementation body. }
+      if old.bPos > 0 then
+        begin
+          Obj.bPos := old.bPos;
+          Obj.ePos := old.ePos;
+        end;
     end;
   FList.Add(Obj.Name.Text, Obj);
 end;
@@ -2161,6 +2180,7 @@ begin
       WriteLn('DBGUNIT begin ', uName.Text, ' chars=', Length(ns.Text));
       {$IFDEF FPC}Flush(Output);{$ENDIF}
     end;
+  pe.SourceText := ns.Text;
   if pe.InternalParsing(ns.Text) then
     begin
       Result := pe;
@@ -2232,6 +2252,7 @@ begin
   if Global.MainUnit <> nil then
       Global.MainUnit.LoadedUnits.Add(pe);
   Global.ImpUnit.Add(uName.Text, pe);
+  pe.SourceText := ns.Text;
   if pe.InternalParsing(ns.Text) then
     begin
       Result := pe;
@@ -2609,6 +2630,9 @@ begin
   CaptureTopLevelDecls := False;
   SyntaxCheckMode := False;
   SyntaxIssues := TCore_ObjectList.Create(True);
+  LastErrorPos := 0;
+  LastErrorLine := 0;
+  LastErrorColumn := 0;
   RegisterBuiltinHost(NativeHostRegistry);
 end;
 
@@ -2752,6 +2776,9 @@ begin
     this call; SysUnitRef escapes so later lookups can still see system types. }
   Result := False;
   LastErrorText := '';
+  LastErrorPos := 0;
+  LastErrorLine := 0;
+  LastErrorColumn := 0;
   SourceText := Code;
   if SyntaxIssues <> nil then
       SyntaxIssues.Clear;
