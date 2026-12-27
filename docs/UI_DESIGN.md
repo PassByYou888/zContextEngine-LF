@@ -165,3 +165,14 @@
 - **脚本折叠**：属性弹窗页脚“折叠脚本 / 展开脚本”切换右侧脚本面板：折叠后属性区占满全宽并隐藏脚本面板与分隔条，按钮保留；展开恢复右侧脚本区与分隔条；`Base / Container / Introduce` 等不支持脚本的类型不显示折叠按钮。
 
 **实机验收记录（2026-12-28，AIBASE2）**：`wuxia-jianghu` 工程加载后，主窗顶排“新建”完整显示；右键 `临安客栈` 显示“新建子节点”级联菜单（新建章节置灰、新建选项/弹窗返回/引导/容器可用）；节点属性弹窗可选图片（列出 13 项，选中 `img/bandit.png` 写回并标记待应用）、BGM（列出 12 个 WAV）、音效（列出 7 个音效别名 + 12 个音频，选 `sword` 写回）；自动子菜单与进入战斗下拉显示中文“无”值与说明文案；点击“脚本模板”覆盖确认后生成 InteractiveSub 模板且语法检查通过；点击“折叠脚本”属性区占满全宽、按钮变“展开脚本”，再点恢复；任务属性显示中文任务类型和编号/类型/标记说明，任务模板生成后语法检查通过；数值模块模板生成后语法检查通过；脚本库页新建 `scriptUnit` 自动生成带 `ClampValue` 的 19 行单元模板，节点脚本区“引用脚本库”可把 `scriptUnit` 插入 `uses` 并更新脚本库提示。截图归档：`docs/screenshots/editor_main_fix.png`、`editor_node_dialog_fix.png`、`editor_resource_picker_images.png`、`editor_resource_picker_sound.png`、`editor_task_dialog_fix.png`、`editor_scriptlib_template.png`、`editor_node_folded.png`。
+
+## 6.9 编辑器数据正确性检查与弹窗易用性修复（2026-12-28）
+
+- **资源选择器取消**：`BtnCancel` 补 `OnClick = BtnCancelClick` 并设 `ModalResult = mrCancel`（LFM 同步 `ModalResult = 2`）；点击“取消”后选择器关闭且不修改字段。
+- **属性弹窗滚动**：`ScrollProps` 关闭 `AutoScroll`、隐藏水平滚动条，垂直条 `Increment = 64` 并改为非平滑；`LayoutProps` 按视口 `ClientHeight` 精确设置 `VertScrollBar.Page / Range`（内容不足时自动隐藏滚动条）并钳制滚动位置；自写 `ScrollPropsMouseWheel` 每格（120）滚动 72px，滚轮不再需要滚半天。
+- **属性弹窗“数据检查”**：节点 / 任务 / 数值 / 脚本库属性弹窗底栏新增 `BtnCheckData`。覆盖节点编号/类型/入口与跳转目标是否存在、正文编号、计划跳转表与索引、图片/视频资源登记与文件存在/扩展名/重复、BGM 与音效别名或文件、自动子菜单/战斗 ID、脚本语法；任务编号/类型/名称/任务标记标识符/计时周期与已用时间/脚本语法；数值符号名/标识符/重名/初始值与当前值类型/脚本语法；脚本库单元名/标识符/重名/空源码/单元或旧库语法。`ApplyEdits` 在应用/确定前先校验：有错误弹窗拦截，仅提示可确认后继续。
+- **各页面“数据检查”**：主窗上下文 / 任务 / 数值 / 脚本库 / 资源页各新增一个“数据检查”按钮，统一调用 `BtnCheckPageDataClick`：先跑工程级 `ValidateProject` 并按当前页面与选中对象过滤问题，再现场复核选中节点/任务/数值脚本语法、脚本库单元语法（传入项目公共单元列表）、资源页空条目/重复条目/文件缺失；结果用消息框列出并写入日志和状态栏。
+- **保存前校验**：`SaveProject` 在非 smoke 模式下若工程存在错误，弹窗给出错误数量与首条错误并询问是否继续保存。
+- **核心校验补强**：`Z.ContextEditor.Core.pas` 资源列表校验新增空条目、重复条目检测。
+
+**实机验收记录（2026-12-28，AIBASE2）**：节点 `0:1` 图片选择器点“取消”后选择器关闭、节点属性弹窗保留；节点属性弹窗滚轮 2 格即从顶部滚到底部，底部字段完整可见；节点 `0:1` 数据检查提示“数据检查通过”；临时脏工程（删 `resources/audio/theme.wav`、把跳转改成 `0:999`）节点检查拦截“跳转目标不存在：0:999”且确定被拦截；上下文页对 `0:1:102` 提示“上下文节点数据检查通过”，对 `0:1:101` 提示“跳转目标不存在：0:999”；资源页提示“资源文件缺失：audio/theme.wav（应位于 resources/audio/theme.wav）”。自动化回归 `editor_smoke` wuxia/darkroom 均 PASS。截图归档：`docs/screenshots/editor_check_dialog.png`、`editor_check_dialog_bottom.png`、`editor_check_node_ok.png`、`editor_check_context_ok.png`、`editor_check_context_error.png`、`editor_check_dialog_error.png`、`editor_check_resource_error.png`。

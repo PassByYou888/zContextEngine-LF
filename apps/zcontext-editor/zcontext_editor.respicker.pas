@@ -34,6 +34,7 @@ type
     procedure EditFilterChange(Sender: TObject);
     procedure ListViewResDblClick(Sender: TObject);
     procedure BtnOKClick(Sender: TObject);
+    procedure BtnCancelClick(Sender: TObject);
   private
     FProject: TV2Project;
     FProjectDir: string;
@@ -325,6 +326,11 @@ procedure TResourcePickerDialog.ListViewResDblClick(Sender: TObject);
 begin
   if ListViewRes.Selected <> nil then
     BtnOKClick(nil);
+end;
+
+procedure TResourcePickerDialog.BtnCancelClick(Sender: TObject);
+begin
+  ModalResult := mrCancel;
 end;
 
 procedure TResourcePickerDialog.FormKeyDown(Sender: TObject; var Key: Word;

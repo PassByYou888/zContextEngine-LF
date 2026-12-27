@@ -31,6 +31,7 @@ type
     PanelFooter: TPanel;
     LblDialogStatus: TLabel;
     BtnExpandScript: TBitBtn;
+    BtnCheckData: TBitBtn;
     BtnApply: TBitBtn;
     BtnCancel: TBitBtn;
     BtnOK: TBitBtn;
@@ -155,6 +156,7 @@ type
     procedure BtnOKClick(Sender: TObject);
     procedure BtnApplyClick(Sender: TObject);
     procedure BtnCancelClick(Sender: TObject);
+    procedure BtnCheckDataClick(Sender: TObject);
     procedure BtnExpandScriptClick(Sender: TObject);
     procedure BtnCompletionClick(Sender: TObject);
     procedure BtnCheckSyntaxClick(Sender: TObject);
@@ -263,6 +265,10 @@ type
     procedure MarkPropertyChanged(const AMsg: string);
     procedure HideAllOptional;
     procedure LayoutProps;
+    procedure ScrollPropsMouseWheel(Sender: TObject; Shift: TShiftState;
+      WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
+    procedure CollectDataIssues(AList: TStrings; var AHasError: Boolean);
+    function ValidateCurrentData(AShowDialog: Boolean): Boolean;
     procedure SetRow(AIndex: Integer; const ALabel, AValue: string);
     procedure ConfigureNode;
     procedure ConfigureTask;
@@ -410,7 +416,16 @@ begin
   OnResize := FormResize;
   OnShow := FormShow;
   if Assigned(ScrollProps) then
+  begin
+    { 关闭 TScrollBox 的自动范围计算：窗体里许多隐藏字段仍保留设计期 Top，
+      AutoScroll 会把它们算进滚动范围，导致滚动条过长、滚轮滚半天。 }
+    ScrollProps.AutoScroll := False;
     ScrollProps.HorzScrollBar.Visible := False;
+    ScrollProps.VertScrollBar.Visible := True;
+    ScrollProps.VertScrollBar.Increment := 64;
+    ScrollProps.VertScrollBar.Smooth := False;
+    ScrollProps.OnMouseWheel := ScrollPropsMouseWheel;
+  end;
   LoadToolIcons(ImagesDialog);
   FHighlighter := TSynFreePascalSyn.Create(Self);
   ConfigureDelphiPascalHighlighter(FHighlighter);
@@ -1821,7 +1836,7 @@ end;
 
 procedure TItemEditorDialog.LayoutProps;
 var
-  y, innerW, x: Integer;
+  y, innerW, x, maxPos: Integer;
 
   procedure PlacePair(ALabel: TLabel; AControl: TControl);
   begin
@@ -1979,7 +1994,12 @@ begin
   if FScriptUnitMode then
   begin
     ScrollProps.HorzScrollBar.Range := 400;
-    ScrollProps.VertScrollBar.Range := 80;
+    if ScrollProps.ClientHeight > 0 then
+      ScrollProps.VertScrollBar.Page := ScrollProps.ClientHeight
+    else
+      ScrollProps.VertScrollBar.Page := 1;
+    ScrollProps.VertScrollBar.Range := ScrollProps.VertScrollBar.Page;
+    ScrollProps.VertScrollBar.Position := 0;
     Exit;
   end;
   if FKind = ikNode then
@@ -2039,7 +2059,41 @@ begin
     PlaceMemo(LblDetailMemo, MemoDetail, 78);
   end;
   ScrollProps.HorzScrollBar.Range := innerW;
-  ScrollProps.VertScrollBar.Range := y + 8;
+  if ScrollProps.ClientHeight > 0 then
+    ScrollProps.VertScrollBar.Page := ScrollProps.ClientHeight
+  else
+    ScrollProps.VertScrollBar.Page := 1;
+  if y + 8 <= ScrollProps.VertScrollBar.Page then
+    ScrollProps.VertScrollBar.Range := ScrollProps.VertScrollBar.Page
+  else
+    ScrollProps.VertScrollBar.Range := y + 8;
+  maxPos := ScrollProps.VertScrollBar.Range - ScrollProps.VertScrollBar.Page;
+  if maxPos < 0 then maxPos := 0;
+  if ScrollProps.VertScrollBar.Position > maxPos then
+    ScrollProps.VertScrollBar.Position := maxPos;
+end;
+
+procedure TItemEditorDialog.ScrollPropsMouseWheel(Sender: TObject;
+  Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
+  var Handled: Boolean);
+var
+  delta, step, maxPos, newPos: Integer;
+begin
+  if (ScrollProps = nil) or FScriptUnitMode then Exit;
+  if WheelDelta = 0 then Exit;
+  step := (Abs(WheelDelta) div 120) * 72;
+  if step <= 0 then step := 72;
+  if WheelDelta < 0 then
+    delta := step
+  else
+    delta := -step;
+  maxPos := ScrollProps.VertScrollBar.Range - ScrollProps.VertScrollBar.Page;
+  if maxPos < 0 then maxPos := 0;
+  newPos := ScrollProps.VertScrollBar.Position + delta;
+  if newPos < 0 then newPos := 0;
+  if newPos > maxPos then newPos := maxPos;
+  ScrollProps.VertScrollBar.Position := newPos;
+  Handled := True;
 end;
 
 function TItemEditorDialog.ScriptContext: TEditorScriptContext;
@@ -2852,6 +2906,424 @@ begin
     EditorScript.SetFocus;
 end;
 
+procedure TItemEditorDialog.CollectDataIssues(AList: TStrings;
+  var AHasError: Boolean);
+var
+  cls, rel, ext, cue, report, shortReport, planPath, unitName: string;
+  i, idVal, idx, k, p: Integer;
+  id64: Int64;
+  d: Double;
+  vt: Integer;
+  path, targetPath: string;
+  sl: TStringList;
+  seen: TStringList;
+  hasBody: Boolean;
+
+  procedure AddErr(const AMsg: string);
+  begin
+    AList.Add('【错误】' + AMsg);
+    AHasError := True;
+  end;
+
+  procedure AddWarn(const AMsg: string);
+  begin
+    AList.Add('【提示】' + AMsg);
+  end;
+
+  function IsIdentifier(const S: string): Boolean;
+  var
+    j: Integer;
+  begin
+    Result := S <> '';
+    if not Result then Exit;
+    if not (S[1] in ['A'..'Z', 'a'..'z', '_']) then
+    begin
+      Result := False;
+      Exit;
+    end;
+    for j := 2 to Length(S) do
+      if not (S[j] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
+      begin
+        Result := False;
+        Break;
+      end;
+  end;
+
+  function ResourceFileExists(const ARel: string): Boolean;
+  begin
+    Result := FileExists(IncludeTrailingPathDelimiter(string(FProjectDir)) +
+      'resources' + PathDelim + ARel);
+  end;
+
+  function CueKnown(const ACue: string): Boolean;
+  var
+    j, ep: Integer;
+    line, sname, starget: string;
+  begin
+    Result := False;
+    if Trim(ACue) = '' then Exit(True);
+    if (Pos('/', ACue) > 0) or (Pos('.', ACue) > 0) then
+    begin
+      Result := (FProject <> nil) and
+        (FProject.ResourceNames.IndexOf(ACue) >= 0) and ResourceFileExists(ACue);
+      Exit;
+    end;
+    if (FProject = nil) or (FProject.Audio = nil) then Exit(False);
+    for j := 0 to FProject.Audio.Sounds.Count - 1 do
+    begin
+      line := string(FProject.Audio.Sounds[j]);
+      ep := Pos('=', line);
+      if ep <= 0 then Continue;
+      sname := Trim(Copy(line, 1, ep - 1));
+      if sname <> ACue then Continue;
+      starget := Trim(Copy(line, ep + 1, MaxInt));
+      if starget = '' then Exit(False);
+      Result := (FProject.ResourceNames.IndexOf(starget) >= 0) and
+        ResourceFileExists(starget);
+      Exit;
+    end;
+  end;
+
+  procedure CheckMediaLines(ALines: TStrings; const AWhat: string; AKind: Integer);
+  var
+    j: Integer;
+    item, e: string;
+    listSeen: TStringList;
+  begin
+    if ALines = nil then Exit;
+    listSeen := TStringList.Create;
+    try
+      for j := 0 to ALines.Count - 1 do
+      begin
+        item := Trim(ALines[j]);
+        if item = '' then Continue;
+        if listSeen.IndexOf(item) >= 0 then
+          AddWarn('重复添加了同一个' + AWhat + '：' + item)
+        else
+          listSeen.Add(item);
+        if (FProject = nil) or (FProject.ResourceNames.IndexOf(item) < 0) then
+          AddErr(AWhat + '资源未登记在资源列表：' + item)
+        else if not ResourceFileExists(item) then
+          AddErr(AWhat + '资源文件缺失：' + item);
+        e := LowerCase(ExtractFileExt(item));
+        case AKind of
+          0:
+            if not ((e = '.png') or (e = '.jpg') or (e = '.jpeg') or
+              (e = '.bmp') or (e = '.gif') or (e = '.webp')) then
+              AddErr(AWhat + '不是支持的图片格式：' + item);
+          1:
+            if not ((e = '.mp4') or (e = '.webm') or (e = '.mov') or
+              (e = '.m4v')) then
+              AddErr(AWhat + '不是支持的视频格式：' + item);
+        end;
+      end;
+    finally
+      listSeen.Free;
+    end;
+  end;
+
+  procedure CheckScriptData(AKind: TZEditorScriptKind; const AUnit: string);
+  var
+    src: string;
+    lineNo: Integer;
+  begin
+    if FScript = nil then Exit;
+    src := EditorScript.Text;
+    if ChkScriptActive.Checked and (Trim(src) = '') then
+      AddWarn('脚本已启用，但脚本代码为空');
+    if Trim(src) = '' then Exit;
+    if not CheckPascalScriptSource(src, AKind, AUnit, FProjectUnits, report) then
+    begin
+      shortReport := StringReplace(report, #13#10, '；', [rfReplaceAll]);
+      shortReport := StringReplace(shortReport, #10, '；', [rfReplaceAll]);
+      if Length(shortReport) > 180 then
+        shortReport := Copy(shortReport, 1, 179) + '…';
+      lineNo := FirstDiagnosticLine(report);
+      if lineNo > 0 then
+        AddErr('脚本语法检查未通过（第 ' + IntToStr(lineNo) + ' 行）：' + shortReport)
+      else
+        AddErr('脚本语法检查未通过：' + shortReport);
+    end;
+  end;
+
+  procedure CheckNumberText(const AText, AField: string; const AOld: Variant);
+  var
+    t: string;
+    i64: Int64;
+    dd: Double;
+    tvt: Integer;
+  begin
+    t := Trim(AText);
+    if t = '' then
+    begin
+      AddErr(AField + '不能为空');
+      Exit;
+    end;
+    tvt := VarType(AOld) and varTypeMask;
+    case tvt of
+      varBoolean:
+        if not (SameText(t, 'true') or SameText(t, 'false') or (t = '1') or (t = '0')) then
+          AddErr(AField + '必须是 true / false（或 1 / 0）：' + AText);
+      varSmallint, varInteger, varShortInt, varByte, varWord, varLongWord, varInt64:
+        if not (TryStrToInt64(t, i64) or TryStrToFloat(t, dd)) then
+          AddErr(AField + '不是有效数字：' + AText);
+      varSingle, varDouble, varCurrency:
+        if not (TryStrToFloat(t, dd) or TryStrToInt64(t, i64)) then
+          AddErr(AField + '不是有效数字：' + AText);
+    end;
+  end;
+
+begin
+  AHasError := False;
+  if FProject = nil then
+  begin
+    AddErr('工程尚未加载');
+    Exit;
+  end;
+  if (FNode = nil) and (FTask = nil) and (FNumber = nil) and (FUnit = nil) then
+  begin
+    AddErr('当前没有绑定可检查的数据对象');
+    Exit;
+  end;
+  seen := TStringList.Create;
+  try
+    case FKind of
+      ikNode:
+        begin
+          if FNode = nil then Exit;
+          cls := Trim(EffectiveItemClass);
+          if cls = '' then cls := string(FNode.Cls);
+          if not (SameText(cls, 'Root') or SameText(cls, 'Container') or
+            SameText(cls, 'Base') or SameText(cls, '!Base') or
+            SameText(cls, 'Interactive') or SameText(cls, 'InteractiveSub') or
+            SameText(cls, 'InteractivePopupBack') or SameText(cls, 'Introduce')) then
+            AddErr('未知的节点类型：' + cls);
+          if not TryStrToInt(Trim(EdID.Text), idVal) then
+            AddErr('节点编号必须是整数：' + EdID.Text)
+          else if idVal < 0 then
+            AddErr('节点编号不能为负数：' + EdID.Text);
+
+          if SameText(cls, 'Root') then
+          begin
+            if Trim(FSelectedPath) = '' then
+              AddErr('Root 尚未设置入口路径')
+            else if FindNodeByPath(FProject, U8Text(FSelectedPath)) = nil then
+              AddErr('入口路径不存在：' + FSelectedPath)
+            else if not SameText(string(FindNodeByPath(FProject, U8Text(FSelectedPath)).Cls), 'Interactive') then
+              AddWarn('入口节点不是 Interactive 类：' + string(FindNodeByPath(FProject, U8Text(FSelectedPath)).Cls));
+          end
+          else if SameText(cls, 'Interactive') then
+          begin
+            if not TryStrToInt(Trim(EdOriginIndex.Text), idVal) then
+              AddErr('当前正文编号必须是整数：' + EdOriginIndex.Text)
+            else if (idVal < -1) or ((idVal >= 0) and (idVal >= FOriginEntries.Count)) then
+              AddErr('当前正文编号超出正文表范围：' + EdOriginIndex.Text);
+            hasBody := Trim(MemoMain.Text) <> '';
+            for i := 0 to FOriginEntries.Count - 1 do
+              if Trim(TStrings(FOriginEntries[i]).Text) <> '' then
+                hasBody := True;
+            if (not hasBody) and (FNode.Children.Count = 0) then
+              AddWarn('交互节点尚未填写正文，也没有子节点');
+          end
+          else if SameText(cls, 'InteractiveSub') then
+          begin
+            if Trim(FSelectedPath) = '' then
+              AddErr('选项节点尚未设置跳转目标')
+            else
+            begin
+              path := FSelectedPath;
+              if FindNodeByPath(FProject, U8Text(path)) = nil then
+                AddErr('跳转目标不存在：' + path);
+            end;
+            if not TryStrToInt(Trim(EdPlanIndex.Text), idVal) then
+              AddErr('当前计划跳转编号必须是整数：' + EdPlanIndex.Text)
+            else if (idVal < -1) or ((idVal >= 0) and (idVal >= FPlanPaths.Count)) then
+              AddErr('当前计划跳转编号超出计划表范围：' + EdPlanIndex.Text);
+            for i := 0 to FPlanPaths.Count - 1 do
+            begin
+              planPath := Trim(FPlanPaths[i]);
+              if planPath = '' then
+                AddErr('计划跳转表第 ' + IntToStr(i + 1) + ' 项为空')
+              else if FindNodeByPath(FProject, U8Text(planPath)) = nil then
+                AddErr('计划跳转表第 ' + IntToStr(i + 1) + ' 项目标不存在：' + planPath);
+            end;
+            if ChkUsedPlanJump.Checked and (FPlanPaths.Count = 0) then
+              AddWarn('已启用计划跳转，但计划跳转表为空');
+          end
+          else if SameText(cls, 'Introduce') then
+          begin
+            if Trim(FSelectedPath) = '' then
+              AddErr('引导节点尚未设置 Introduce 目标')
+            else if FindNodeByPath(FProject, U8Text(FSelectedPath)) = nil then
+              AddErr('引导目标不存在：' + FSelectedPath);
+          end;
+
+          CheckMediaLines(MemoImages.Lines, '图片', 0);
+          CheckMediaLines(MemoVideos.Lines, '视频', 1);
+
+          if Assigned(EdNodeBgm) and (Trim(EdNodeBgm.Text) <> '') then
+            if not CueKnown(Trim(EdNodeBgm.Text)) then
+              AddErr('背景音乐引用了未知或缺失的音频：' + EdNodeBgm.Text);
+          if Assigned(EdNodeSound) and (Trim(EdNodeSound.Text) <> '') then
+            if not CueKnown(Trim(EdNodeSound.Text)) then
+              AddErr('触发音效引用了未知或缺失的音频：' + EdNodeSound.Text);
+
+          if Assigned(CbNodeMenu) and (CbNodeMenu.ItemIndex > 0) and
+            (CbNodeMenu.ItemIndex < FNodeMenuIDs.Count) then
+            if FProject.FindMenu(U8Text(FNodeMenuIDs[CbNodeMenu.ItemIndex])) = nil then
+              AddErr('自动子菜单不存在：' + FNodeMenuIDs[CbNodeMenu.ItemIndex]);
+          if Assigned(CbNodeBattle) and (CbNodeBattle.ItemIndex > 0) and
+            (CbNodeBattle.ItemIndex < FNodeBattleIDs.Count) then
+            if FProject.FindBattle(U8Text(FNodeBattleIDs[CbNodeBattle.ItemIndex])) = nil then
+              AddErr('进入战斗配置不存在：' + FNodeBattleIDs[CbNodeBattle.ItemIndex]);
+
+          if FScript <> nil then
+            CheckScriptData(eskLegacyFragment, 'ZEditorCheck');
+        end;
+
+      ikTask:
+        begin
+          if FTask = nil then Exit;
+          cls := Trim(EffectiveItemClass);
+          if cls = '' then cls := string(FTask.Cls);
+          if not (SameText(cls, '!Base') or SameText(cls, 'Base') or
+            SameText(cls, 'ClockTimeBase')) then
+            AddErr('未知的任务类型：' + cls);
+          if not TryStrToInt(Trim(EdID.Text), idVal) then
+            AddErr('任务编号必须是整数：' + EdID.Text)
+          else if idVal < 0 then
+            AddErr('任务编号不能为负数：' + EdID.Text);
+          if Trim(EdText.Text) = '' then
+            AddWarn('任务名称尚未填写');
+          if (Trim(EdSymbol.Text) <> '') and not IsIdentifier(Trim(EdSymbol.Text)) then
+            AddWarn('任务标记建议使用 ASCII 标识符（如 T_Ch1）：' + EdSymbol.Text);
+          if not TryStrToFloat(Trim(EdF1.Text), d) then
+            AddErr('数值字段 1 不是有效数字：' + EdF1.Text)
+          else if SameText(cls, 'ClockTimeBase') and (d <= 0) then
+            AddErr('计时任务的触发周期必须大于 0：' + EdF1.Text);
+          if not TryStrToFloat(Trim(EdF2.Text), d) then
+            AddErr('数值字段 2 不是有效数字：' + EdF2.Text)
+          else if d < 0 then
+            AddErr('数值字段 2 不能为负数：' + EdF2.Text);
+          if Trim(MemoMain.Text) = '' then
+            AddWarn('任务文本尚未填写');
+          if FScript <> nil then
+            CheckScriptData(eskLegacyFragment, 'ZEditorCheck');
+        end;
+
+      ikNumber:
+        begin
+          if FNumber = nil then Exit;
+          if Trim(EdSymbol.Text) = '' then
+            AddErr('数值模块缺少符号名称 (symbolName)')
+          else
+          begin
+            if not IsIdentifier(Trim(EdSymbol.Text)) then
+              AddWarn('数值符号名建议使用 ASCII 标识符：' + EdSymbol.Text);
+            for i := 0 to FProject.Numbers.Count - 1 do
+            begin
+              if FProject.Numbers[i] = FNumber then Continue;
+              if SameText(string(TV2Number(FProject.Numbers[i]).SymbolName),
+                Trim(EdSymbol.Text)) then
+              begin
+                AddErr('数值模块符号名重复：' + Trim(EdSymbol.Text));
+                Break;
+              end;
+            end;
+          end;
+          if Trim(EdText.Text) = '' then
+            AddWarn('数值模块尚未填写显示名称');
+          CheckNumberText(EdF1.Text, '初始值', FNumber.Origin);
+          CheckNumberText(EdF2.Text, '当前值', FNumber.Current);
+          if FScript <> nil then
+            CheckScriptData(eskLegacyFragment, 'ZEditorCheck');
+        end;
+
+      ikScriptUnit:
+        begin
+          if FUnit = nil then Exit;
+          unitName := Trim(EdText.Text);
+          if unitName = '' then
+            AddErr('脚本库单元缺少名称')
+          else
+          begin
+            if not IsIdentifier(unitName) then
+              AddErr('脚本库单元名称不是有效的 Pascal 标识符：' + unitName);
+            for i := 0 to FProject.ScriptUnits.Count - 1 do
+            begin
+              if FProject.ScriptUnits[i] = FUnit then Continue;
+              if SameText(string(TV2ScriptUnit(FProject.ScriptUnits[i]).Name), unitName) then
+              begin
+                AddErr('脚本库单元重名：' + unitName);
+                Break;
+              end;
+            end;
+          end;
+          if Trim(EditorScript.Text) = '' then
+            AddWarn('脚本库单元源码为空：' + unitName)
+          else
+          begin
+            if unitName = '' then unitName := 'ZEditorCheck';
+            cls := LowerCase(Trim(Copy(EditorScript.Text, 1, 5)));
+            k := 0;
+            while (k < Length(EditorScript.Text)) and
+              (EditorScript.Text[k + 1] in [' ', #9, #10, #13]) do Inc(k);
+            cls := LowerCase(Copy(EditorScript.Text, k + 1, 5));
+            if (cls = 'unit ') or (cls = 'unit'#9) or (cls = 'unit'#10) or
+              (cls = 'unit'#13) then
+              CheckScriptData(eskPascalUnit, unitName)
+            else
+              CheckScriptData(eskLegacyLibrary, unitName);
+          end;
+        end;
+    end;
+  finally
+    seen.Free;
+  end;
+end;
+
+function TItemEditorDialog.ValidateCurrentData(AShowDialog: Boolean): Boolean;
+var
+  issues: TStringList;
+  hasErr: Boolean;
+  msg: string;
+  i, maxLines: Integer;
+begin
+  issues := TStringList.Create;
+  try
+    hasErr := False;
+    CollectDataIssues(issues, hasErr);
+    Result := not hasErr;
+    if not AShowDialog then Exit;
+    if issues.Count = 0 then
+    begin
+      LblDialogStatus.Caption := '数据检查通过：当前对象字段、引用与脚本均未发现问题。';
+      ShowMessage('数据检查通过：当前对象未发现数据问题。');
+      Exit;
+    end;
+    msg := '数据检查发现 ' + IntToStr(issues.Count) + ' 项问题：' + LineEnding + LineEnding;
+    maxLines := issues.Count;
+    if maxLines > 12 then maxLines := 12;
+    for i := 0 to maxLines - 1 do
+      msg := msg + issues[i] + LineEnding;
+    if issues.Count > maxLines then
+      msg := msg + '…… 还有 ' + IntToStr(issues.Count - maxLines) + ' 项未列出。' + LineEnding;
+    if hasErr then
+      msg := msg + LineEnding + '请先修正错误项。'
+    else
+      msg := msg + LineEnding + '以上为提示项，可继续编辑。';
+    LblDialogStatus.Caption := '数据检查发现 ' + IntToStr(issues.Count) + ' 项问题。';
+    ShowMessage(msg);
+  finally
+    issues.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.BtnCheckDataClick(Sender: TObject);
+begin
+  ValidateCurrentData(True);
+end;
+
 function TItemEditorDialog.ApplyEdits: Boolean;
 var
   cls: string;
@@ -3025,11 +3497,14 @@ end;
 
 procedure TItemEditorDialog.BtnApplyClick(Sender: TObject);
 begin
-  ApplyEdits;
+  if ValidateCurrentData(True) then
+    ApplyEdits;
 end;
 
 procedure TItemEditorDialog.BtnOKClick(Sender: TObject);
 begin
+  if not ValidateCurrentData(True) then
+    Exit;
   if ApplyEdits then
     Close;
 end;

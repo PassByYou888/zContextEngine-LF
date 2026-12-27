@@ -621,10 +621,24 @@ begin
 
     CheckProjectExtras;
 
-    if ResourcesDir <> '' then
+    begin
+      dupCheck.Clear;
       for i := 0 to P.ResourceNames.Count - 1 do
-        if not FileExists(string(ResourcesDir + U8Text('/') + P.ResourceNames[i])) then
-          Err(U8Text('资源文件缺失：') + P.ResourceNames[i]);
+      begin
+        if Trim(P.ResourceNames[i]) = '' then
+          Err(U8Text('资源列表存在空条目（第 ') + UTF8String(IntToStr(i + 1)) + U8Text(' 项）'))
+        else
+        begin
+          if dupCheck.IndexOf(P.ResourceNames[i]) >= 0 then
+            Err(U8Text('资源列表存在重复条目：') + UTF8String(P.ResourceNames[i]))
+          else
+            dupCheck.Add(P.ResourceNames[i]);
+          if (ResourcesDir <> '') and
+            not FileExists(string(ResourcesDir + U8Text('/') + P.ResourceNames[i])) then
+            Err(U8Text('资源文件缺失：') + UTF8String(P.ResourceNames[i]));
+        end;
+      end;
+    end;
   finally
     unitNames.Free;
     numSymbols.Free;

@@ -126,7 +126,9 @@ object ResourcePickerDialog: TResourcePickerDialog
       Anchors = [akTop, akRight]
       Caption = '取消'
       Cancel = True
+      ModalResult = 2
       TabOrder = 2
+      OnClick = BtnCancelClick
     end
   end
   object ListViewRes: TListView

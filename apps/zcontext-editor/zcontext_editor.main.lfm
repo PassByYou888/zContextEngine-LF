@@ -1010,6 +1010,21 @@
             Spacing = 0
             OnClick = BtnCollapseAllClick
           end
+          object BtnCheckContext: TBitBtn
+            Left = 396
+            Top = 6
+            Width = 104
+            Height = 32
+            Hint = '检查当前上下文节点及关联数据'
+            Caption = '数据检查'
+            ShowHint = True
+            Font.Height = -15
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+            OnClick = BtnCheckPageDataClick
+          end
           object BtnNodeScript: TBitBtn
             Left = 90
             Top = 6
@@ -1785,6 +1800,21 @@
             Spacing = 0
             OnClick = BtnDeleteTaskClick
           end
+          object BtnCheckTask: TBitBtn
+            Left = 280
+            Top = 6
+            Width = 104
+            Height = 32
+            Hint = '检查当前任务及关联数据'
+            Caption = '数据检查'
+            ShowHint = True
+            Font.Height = -15
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+            OnClick = BtnCheckPageDataClick
+          end
           object BtnTaskScript: TBitBtn
             Left = 90
             Top = 6
@@ -2108,6 +2138,21 @@
             Spacing = 0
             OnClick = BtnNumberDownClick
           end
+          object BtnCheckNumber: TBitBtn
+            Left = 510
+            Top = 6
+            Width = 104
+            Height = 32
+            Hint = '检查当前数值模块及关联数据'
+            Caption = '数据检查'
+            ShowHint = True
+            Font.Height = -15
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+            OnClick = BtnCheckPageDataClick
+          end
         end
         object PanelNumberLeft: TPanel
           Left = 0
@@ -2366,6 +2411,21 @@
             Margin = 0
             Spacing = 0
             OnClick = BtnDeleteCodeClick
+          end
+          object BtnCheckCode: TBitBtn
+            Left = 190
+            Top = 6
+            Width = 104
+            Height = 32
+            Hint = '检查当前脚本库单元的数据与语法'
+            Caption = '数据检查'
+            ShowHint = True
+            Font.Height = -15
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+            OnClick = BtnCheckPageDataClick
           end
           object BtnCodeScript: TBitBtn
             Left = 90
@@ -2639,6 +2699,21 @@
             Margin = 0
             Spacing = 0
             OnClick = BtnRefreshResourceClick
+          end
+          object BtnCheckResource: TBitBtn
+            Left = 150
+            Top = 6
+            Width = 104
+            Height = 32
+            Hint = '检查资源登记、重复项与文件完整性'
+            Caption = '数据检查'
+            ShowHint = True
+            Font.Height = -15
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+            OnClick = BtnCheckPageDataClick
           end
         end
         object PanelResourceLeft: TPanel

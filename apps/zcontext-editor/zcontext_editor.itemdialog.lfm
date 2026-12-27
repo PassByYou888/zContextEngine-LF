@@ -96,7 +96,7 @@ object ItemEditorDialog: TItemEditorDialog
     object LblDialogStatus: TLabel
       Left = 12
       Top = 12
-      Width = 720
+      Width = 620
       Height = 20
       Anchors = [akLeft, akTop, akRight]
       AutoSize = False
@@ -115,6 +115,19 @@ object ItemEditorDialog: TItemEditorDialog
       Caption = '展开脚本'
       TabOrder = 0
       OnClick = BtnExpandScriptClick
+    end
+    object BtnCheckData: TBitBtn
+      Left = 640
+      Top = 7
+      Width = 96
+      Height = 30
+      Anchors = [akTop, akRight]
+      Hint = '检查当前对象字段、引用和脚本的数据正确性'
+      Caption = '数据检查'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 4
+      OnClick = BtnCheckDataClick
     end
     object BtnCancel: TBitBtn
       Left = 872

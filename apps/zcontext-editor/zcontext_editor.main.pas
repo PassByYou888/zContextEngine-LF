@@ -129,6 +129,7 @@ type
     BtnExpandAll: TBitBtn;
     BtnCollapseAll: TBitBtn;
     BtnNodeScript: TBitBtn;
+    BtnCheckContext: TBitBtn;
     PanelContextLeft: TPanel;
     PanelContextTreeHeader: TPanel;
     LblContextTreeHeader: TLabel;
@@ -157,6 +158,7 @@ type
     BtnTaskDown: TBitBtn;
     BtnDeleteTask: TBitBtn;
     BtnTaskScript: TBitBtn;
+    BtnCheckTask: TBitBtn;
     PanelTaskLeft: TPanel;
     PanelTaskTreeHeader: TPanel;
     LblTaskTreeHeader: TLabel;
@@ -182,6 +184,7 @@ type
     BtnDeleteNumber: TBitBtn;
     BtnNumberUp: TBitBtn;
     BtnNumberDown: TBitBtn;
+    BtnCheckNumber: TBitBtn;
     PanelNumberLeft: TPanel;
     PanelNumberListHeader: TPanel;
     LblNumberListHeader: TLabel;
@@ -203,6 +206,7 @@ type
     BtnPropCode: TBitBtn;
     BtnDeleteCode: TBitBtn;
     BtnCodeScript: TBitBtn;
+    BtnCheckCode: TBitBtn;
     PanelCodeLeft: TPanel;
     PanelCodeListHeader: TPanel;
     LblCodeListHeader: TLabel;
@@ -223,6 +227,7 @@ type
     BtnAddResource: TBitBtn;
     BtnDeleteResource: TBitBtn;
     BtnRefreshResource: TBitBtn;
+    BtnCheckResource: TBitBtn;
     PanelResourceLeft: TPanel;
     PanelResourceListHeader: TPanel;
     LblResourceListHeader: TLabel;
@@ -388,6 +393,7 @@ type
     procedure BtnAddResourceClick(Sender: TObject);
     procedure BtnDeleteResourceClick(Sender: TObject);
     procedure BtnRefreshResourceClick(Sender: TObject);
+    procedure BtnCheckPageDataClick(Sender: TObject);
     procedure ResourceListSelectionChanged(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure ModuleChanged(Sender: TObject);
     procedure BtnApplyModuleClick(Sender: TObject);
@@ -876,6 +882,9 @@ begin
   PlaceActionButton(BtnExpandAll, X, 80);
   StyleActionButton(BtnCollapseAll, '折叠', 80);
   PlaceActionButton(BtnCollapseAll, X, 80);
+  Inc(X, 8);
+  StyleActionButton(BtnCheckContext, '数据检查', 104);
+  PlaceActionButton(BtnCheckContext, X, 104);
 
   X := 10;
   StyleActionButton(BtnNewTask, '新建任务', 104);
@@ -891,6 +900,9 @@ begin
   PlaceActionButton(BtnTaskUp, X, 80);
   PlaceActionButton(BtnTaskDown, X, 80);
   PlaceActionButton(BtnDeleteTask, X, 80);
+  Inc(X, 8);
+  StyleActionButton(BtnCheckTask, '数据检查', 104);
+  PlaceActionButton(BtnCheckTask, X, 104);
 
   X := 10;
   StyleActionButton(BtnNewNumber, '新建数值', 104);
@@ -904,6 +916,9 @@ begin
   PlaceActionButton(BtnDeleteNumber, X, 80);
   PlaceActionButton(BtnNumberUp, X, 80);
   PlaceActionButton(BtnNumberDown, X, 80);
+  Inc(X, 8);
+  StyleActionButton(BtnCheckNumber, '数据检查', 104);
+  PlaceActionButton(BtnCheckNumber, X, 104);
   LblNumberFilter.Caption := '筛选';
   LblNumberFilter.Font.Height := -13;
   LblNumberFilter.Font.Color := RGBColor(100, 116, 139);
@@ -925,6 +940,9 @@ begin
   PlaceActionButton(BtnCodeScript, X, 88);
   Inc(X, 8);
   PlaceActionButton(BtnDeleteCode, X, 80);
+  Inc(X, 8);
+  StyleActionButton(BtnCheckCode, '数据检查', 104);
+  PlaceActionButton(BtnCheckCode, X, 104);
 
   X := 10;
   StyleActionButton(BtnAddResource, '添加资源', 104);
@@ -933,6 +951,9 @@ begin
   PlaceActionButton(BtnAddResource, X, 104);
   PlaceActionButton(BtnDeleteResource, X, 104);
   PlaceActionButton(BtnRefreshResource, X, 80);
+  Inc(X, 8);
+  StyleActionButton(BtnCheckResource, '数据检查', 104);
+  PlaceActionButton(BtnCheckResource, X, 104);
 
   { 图例、旧徽章与覆盖层不再占用主工作区。 }
   LegendContext.Visible := False;
@@ -4239,6 +4260,277 @@ begin
   SetStatus('资源列表已刷新');
 end;
 
+procedure TMainForm.BtnCheckPageDataClick(Sender: TObject);
+var
+  v: TContextValidation;
+  issues, resSeen, units: TStringList;
+  i, idx, maxLines, errCount: Integer;
+  title, msg, line, token, sym, unitName, rel, resDir, rpt, src, head: string;
+  path: UTF8String;
+  u: TV2ScriptUnit;
+  hasErr, pageOk: Boolean;
+
+  function Mentioned(const ALine, AToken: string): Boolean;
+  var
+    p, startPos, afterPos: Integer;
+    c: Char;
+  begin
+    Result := False;
+    if AToken = '' then Exit;
+    startPos := 1;
+    while startPos <= Length(ALine) do
+    begin
+      p := Pos(AToken, Copy(ALine, startPos, MaxInt));
+      if p = 0 then Exit;
+      afterPos := startPos + p - 1 + Length(AToken);
+      if afterPos > Length(ALine) then Exit(True);
+      c := ALine[afterPos];
+      if not (c in ['0'..'9', ':']) then Exit(True);
+      startPos := startPos + p;
+    end;
+  end;
+
+  procedure AddIssue(const AText: string; AIsError: Boolean);
+  begin
+    if issues.IndexOf(AText) >= 0 then Exit;
+    issues.Add(AText);
+    if AIsError then Inc(errCount);
+  end;
+
+  procedure AddFromValidation(const AText: string; AIsError: Boolean);
+  begin
+    if AIsError then
+      AddIssue('[错误] ' + AText, True)
+    else
+      AddIssue('[提示] ' + AText, False);
+  end;
+
+  procedure CheckEmbeddedScript(const ALabel: string; AScript: TV2Script);
+  var
+    code, report: string;
+  begin
+    if AScript = nil then Exit;
+    code := string(AScript.Code.Text);
+    if Trim(code) = '' then Exit;
+    if not CheckPascalScriptSource(code, eskLegacyFragment, 'ZEditorCheck', units, report) then
+    begin
+      report := StringReplace(StringReplace(report, #13#10, '；', [rfReplaceAll]),
+        #10, '；', [rfReplaceAll]);
+      if Length(report) > 180 then
+        report := Copy(report, 1, 179) + '…';
+      AddIssue('[错误] ' + ALabel + '脚本语法检查未通过：' + report, True);
+    end;
+  end;
+
+begin
+  if (not FHasProject) or (FProject = nil) then
+  begin
+    ShowMessage('请先打开一个工程，再执行数据检查。');
+    Exit;
+  end;
+  ApplyModuleInfo;
+  issues := TStringList.Create;
+  resSeen := TStringList.Create;
+  units := TStringList.Create;
+  v := nil;
+  try
+    for i := 0 to FProject.ScriptUnits.Count - 1 do
+      if Trim(string(TV2ScriptUnit(FProject.ScriptUnits[i]).Name)) <> '' then
+        units.Add(string(TV2ScriptUnit(FProject.ScriptUnits[i]).Name));
+    hasErr := False;
+    errCount := 0;
+    title := '数据检查';
+    resDir := string(FProjectDir) + 'resources' + PathDelim;
+    v := ValidateProject(FProject, FProjectDir + U8Text('resources'));
+
+    if PageMain.ActivePage = TabContext then
+    begin
+      title := '上下文节点数据检查';
+      if FContextNode = nil then
+        AddIssue('[提示] 请先在左侧上下文树中选择一个节点。', False)
+      else
+      begin
+        token := string(PathOfNodeIn(FProject, FContextNode));
+        for i := 0 to v.Errors.Count - 1 do
+          if Mentioned(string(v.Errors[i]), token) then
+            AddFromValidation(string(v.Errors[i]), True);
+        for i := 0 to v.Warnings.Count - 1 do
+          if Mentioned(string(v.Warnings[i]), token) then
+            AddFromValidation(string(v.Warnings[i]), False);
+        CheckEmbeddedScript('节点 ' + token + ' 的', FContextNode.Script);
+      end;
+    end
+    else if PageMain.ActivePage = TabTask then
+    begin
+      title := '任务数据检查';
+      if FTaskNode = nil then
+        AddIssue('[提示] 请先在左侧任务树中选择一个任务。', False)
+      else
+      begin
+        path := PathOfTaskIn(FProject, FTaskNode);
+        token := string(path);
+        for i := 0 to v.Errors.Count - 1 do
+          if Mentioned(string(v.Errors[i]), token) then
+            AddFromValidation(string(v.Errors[i]), True);
+        for i := 0 to v.Warnings.Count - 1 do
+          if Mentioned(string(v.Warnings[i]), token) then
+            AddFromValidation(string(v.Warnings[i]), False);
+        CheckEmbeddedScript('任务 ' + token + ' 的', FTaskNode.Script);
+      end;
+    end
+    else if PageMain.ActivePage = TabNumber then
+    begin
+      title := '数值模块数据检查';
+      if FNumber = nil then
+        AddIssue('[提示] 请先在左侧数值列表中选择一个数值模块。', False)
+      else
+      begin
+        idx := FProject.Numbers.IndexOf(FNumber);
+        sym := Trim(string(FNumber.SymbolName));
+        if sym = '' then
+          token := '#' + IntToStr(idx + 1)
+        else
+          token := sym;
+        for i := 0 to v.Errors.Count - 1 do
+        begin
+          line := string(v.Errors[i]);
+          if (Pos('数值模块', line) > 0) and Mentioned(line, token) then
+            AddFromValidation(line, True);
+        end;
+        for i := 0 to v.Warnings.Count - 1 do
+        begin
+          line := string(v.Warnings[i]);
+          if (Pos('数值模块', line) > 0) and Mentioned(line, token) then
+            AddFromValidation(line, False);
+        end;
+        if sym = '' then
+          AddIssue('[错误] 数值模块缺少符号名称 (symbolName)。', True);
+        CheckEmbeddedScript('数值模块 ' + token + ' 的', FNumber.Script);
+      end;
+    end
+    else if PageMain.ActivePage = TabCodeHouse then
+    begin
+      title := '脚本库单元数据检查';
+      if (FCodeIdx < 0) or (FCodeIdx >= FProject.ScriptUnits.Count) then
+        AddIssue('[提示] 请先在左侧脚本库列表中选择一个单元。', False)
+      else
+      begin
+        u := TV2ScriptUnit(FProject.ScriptUnits[FCodeIdx]);
+        unitName := Trim(string(u.Name));
+        token := unitName;
+        for i := 0 to v.Errors.Count - 1 do
+        begin
+          line := string(v.Errors[i]);
+          if (Pos('脚本库', line) > 0) and
+             ((token = '') or Mentioned(line, token)) then
+            AddFromValidation(line, True);
+        end;
+        for i := 0 to v.Warnings.Count - 1 do
+        begin
+          line := string(v.Warnings[i]);
+          if (Pos('脚本库', line) > 0) and
+             ((token = '') or Mentioned(line, token)) then
+            AddFromValidation(line, False);
+        end;
+        src := string(u.Source.Text);
+        if Trim(src) <> '' then
+        begin
+          head := LowerCase(Trim(Copy(StringReplace(src, #13#10, #10, [rfReplaceAll]), 1, 5)));
+          if (head = 'unit ') or (head = 'unit'#10) or (head = 'unit'#9) or
+            (head = 'unit'#13) then
+            pageOk := CheckPascalScriptSource(src, eskPascalUnit, unitName, units, rpt)
+          else
+            pageOk := CheckPascalScriptSource(src, eskLegacyLibrary, unitName, units, rpt);
+          if not pageOk then
+          begin
+            rpt := StringReplace(StringReplace(rpt, #13#10, '；', [rfReplaceAll]),
+              #10, '；', [rfReplaceAll]);
+            AddIssue('[错误] 脚本语法检查未通过：' + rpt, True);
+          end;
+        end;
+      end;
+    end
+    else if PageMain.ActivePage = TabResource then
+    begin
+      title := '资源数据检查';
+      if FProject.ResourceNames.Count = 0 then
+        AddIssue('[提示] 当前工程还没有登记任何资源。', False);
+      for i := 0 to FProject.ResourceNames.Count - 1 do
+      begin
+        rel := Trim(FProject.ResourceNames[i]);
+        if rel = '' then
+        begin
+          AddIssue('[错误] 资源列表第 ' + IntToStr(i + 1) + ' 项为空。', True);
+          Continue;
+        end;
+        if resSeen.IndexOf(rel) >= 0 then
+          AddIssue('[错误] 资源列表存在重复条目：' + rel, True)
+        else
+          resSeen.Add(rel);
+        if not FileExists(resDir + rel) then
+          AddIssue('[错误] 资源文件缺失：' + rel + '（应位于 resources/' + rel + '）', True);
+      end;
+      for i := 0 to v.Errors.Count - 1 do
+      begin
+        line := string(v.Errors[i]);
+        if Pos('音频', line) > 0 then
+          AddFromValidation(line, True);
+      end;
+      for i := 0 to v.Warnings.Count - 1 do
+      begin
+        line := string(v.Warnings[i]);
+        if Pos('音频', line) > 0 then
+          AddFromValidation(line, False);
+      end;
+      if FResName <> '' then
+        if resSeen.IndexOf(string(FResName)) < 0 then
+          AddIssue('[错误] 当前选中的资源未登记在资源列表：' + string(FResName), True);
+    end
+    else
+    begin
+      title := '工程数据检查';
+      for i := 0 to v.Errors.Count - 1 do
+        AddFromValidation(string(v.Errors[i]), True);
+      for i := 0 to v.Warnings.Count - 1 do
+        AddFromValidation(string(v.Warnings[i]), False);
+    end;
+
+    hasErr := errCount > 0;
+    if issues.Count = 0 then
+    begin
+      msg := title + '通过：未发现数据正确性问题。';
+      ShowMessage(msg);
+      SetStatus(title + '通过');
+      LogLine('【' + title + '】通过：未发现数据正确性问题。');
+      Exit;
+    end;
+
+    msg := title + '发现 ' + IntToStr(issues.Count) + ' 项问题' +
+      '（错误 ' + IntToStr(errCount) + ' 项）：' + LineEnding + LineEnding;
+    maxLines := issues.Count;
+    if maxLines > 12 then maxLines := 12;
+    for i := 0 to maxLines - 1 do
+      msg := msg + issues[i] + LineEnding;
+    if issues.Count > maxLines then
+      msg := msg + '…… 还有 ' + IntToStr(issues.Count - maxLines) + ' 项未列出。' + LineEnding;
+    if hasErr then
+      msg := msg + LineEnding + '请先修正错误项。'
+    else
+      msg := msg + LineEnding + '以上为提示项，可继续编辑。';
+    ShowMessage(msg);
+    SetStatus(title + '：发现 ' + IntToStr(issues.Count) + ' 项问题');
+    LogLine('【' + title + '】发现 ' + IntToStr(issues.Count) + ' 项问题（错误 ' +
+      IntToStr(errCount) + ' 项）：');
+    for i := 0 to issues.Count - 1 do
+      LogLine('  ' + issues[i]);
+  finally
+    v.Free;
+    units.Free;
+    resSeen.Free;
+    issues.Free;
+  end;
+end;
+
 { ============================== module info ============================== }
 
 procedure TMainForm.ModuleChanged(Sender: TObject);
@@ -4352,12 +4644,26 @@ var
   saveNum: TV2Number;
   saveCode: Integer;
   saveRes: UTF8String;
+  v: TContextValidation;
 begin
   Result := False;
   if not FHasProject or (FProject = nil) then Exit;
   if FProjectDir = '' then
     Exit(SaveProjectAs);
   ApplyModuleInfo;
+  if not FSmokeMode then
+  begin
+    v := ValidateProject(FProject, FProjectDir + U8Text('resources'));
+    try
+      if not v.Ok then
+        if MessageDlg('数据检查发现 ' + IntToStr(v.Errors.Count) + ' 项错误：' +
+          LineEnding + string(v.Errors[0]) + LineEnding + LineEnding +
+          '是否仍要保存当前工程？', mtWarning, [mbYes, mbNo], 0) <> mrYes then
+          Exit;
+    finally
+      v.Free;
+    end;
+  end;
   if not SaveProjectToDir(FProject, FProjectDir) then
   begin
     ShowMessage('保存 project.json 失败，请检查目录写入权限。');
