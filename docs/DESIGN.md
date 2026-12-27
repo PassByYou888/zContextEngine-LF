@@ -1,4 +1,4 @@
-# 设计说明（zContextEngine-LF）
+﻿# 设计说明（zContextEngine-LF）
 
 日期：2026-12-27
 状态：进行中（M1 完成；M2-a 脚本宿主完成；M2-b 通用运行器完成：无头会话层 + LCL GUI 运行器；M3 编辑器已按旧 TextGame 编辑器形态重构为六页签 TreeView + 弹窗属性/脚本编辑，并完成运行器缩放自适应与内置能力对齐）
@@ -34,7 +34,7 @@
 - **L1 脚本**：宿主 API 暴露 `Engine / NM / Task / Node / Macro ...`；脚本按路径/符号绑定到节点事件（OnVisible/OnJump/OnDestroy/Loaded/Progress 等）；旧脚本中的 `Game.NM_x` / `Game.Node_y` 由迁移器改写或在宿主符号表中注册同名符号。
 - **L2 数据**：v2 文本格式（可 diff、带 schema 版本）+ 二进制包（DFE 压缩，兼容旧 core 的包结构）。
 - **L3 运行器**：Lazarus/FPC；以 LCL `.lfm + .pas` 设计源实现场景文本、选项按钮（超过 8 项滚动）、任务详情、数值面板、存档/读档/重新开始/关于作品；左右栏与右栏列表使用对齐/自适应布局，避免窗口缩放走样；观感升级时再评估 Z.DrawEngine.UI 渲染主壳。
-- **L4 编辑器**：Lazarus/FPC `.lfm + .pas`，保留旧 TextGame Context Editor 体系：Context / Task / Number / Code House / Resource File / Module information 六页签，`TTreeView` 上下文树（带跳转/弹窗/计划表后缀）单击预览、双击/右键弹窗属性与脚本编辑，底部日志区与 File/Compile 菜单；数据结构升级为 v2，编辑器形式不变。
+- **L4 编辑器**：Lazarus/FPC `.lfm + .pas`，保留旧 TextGame Context Editor 体系：Context / Task / Number / Code House / Resource File / Module information 六页签，`TTreeView` 上下文树（带跳转/弹窗/计划表后缀）单击预览、上下文右侧上下列表/脚本双窗预览、双击/右键打开非模态多窗口属性与脚本编辑（SynEdit + TSynCompletion），底部日志区与 File/Compile 菜单；数据结构升级为 v2，编辑器形式不变。
 - **L5 配套**：CLI（pack/validate/run）、MCP、demo 矩阵、pmmake、自包含依赖、门禁、GitHub/Gitee/zpascal.net 发布。
 
 ## 4. 旧工程数据格式要点（供迁移器使用）
@@ -161,12 +161,12 @@ project.json
 
 ### LCL GUI 编辑器（`apps/zcontext-editor/`）
 
-- 保留旧 `TextGame Context Editor` 的完整编辑形态：六页签（上下文 / 任务 / 数值 / 脚本库 / 资源文件 / 模块信息）+ `TTreeView` 上下文树 + 单击即时预览 + 双击/右键模态属性与脚本弹窗 + 底部“输出与诊断”日志；界面全汉化。
-- 视觉体系：`zcontext_editor.visuals.pas` 提供浅/深主题色板、按工程标题/路径散列生成的工程识别色、节点/任务/数值/脚本/资源类型色与 18×18 程序绘制图标（`assets/icons/*.png` + LazRes `zcontext_editor.icons.lrs`）、顶部统计芯片（节点/任务/数值/脚本/资源）与色点式图例；`zcontext_editor.controls.pas` 提供按主题自绘的按钮/复选框/徽章/状态栏/列头/日志预览/滚动条覆盖层 `TZScrollOverlay` 与自绘下拉菜单 `TZMenuPanel`；主体 UI 仍由 `.lfm + .pas` 成对定义，浅/深色均覆盖主窗体、树/列表、菜单与属性/脚本弹窗（弹窗输入框扁平无原生白边）。
-- 属性/脚本弹窗：`zcontext_editor.itemdialog.lfm + .pas` 按对象类型动态显示字段，保留“展开脚本编辑 / 返回属性编辑”；弹窗打开脚本模式时自动聚焦代码编辑器并调度自动语法检测。
+- 保留旧 `TextGame Context Editor` 的完整编辑形态：六页签（上下文 / 任务 / 数值 / 脚本库 / 资源文件 / 模块信息）+ `TTreeView` 上下文树 + 单击即时预览（右侧上 ListView 字段 + 下只读 SynEdit 脚本双窗）+ 双击/右键打开非模态多窗口属性与脚本编辑（可同时打开多个节点对照）+ 底部“输出与诊断”日志；界面全汉化，Windows 原生单主题。
+- 视觉体系：编辑器回归 Windows 原生单主题，主窗与编辑窗全部用原生控件（`TBitBtn`/`TCheckBox`/`TPanel`/`TListView`/`TTreeView`/`TPageControl`/`TSynEdit` 等），仅在原生按钮上点缀 24×24 图标（`assets/icons/ui/*.png` → `zcontext_editor.uiicons.lrs`）。旧 `zcontext_editor.visuals.pas`、`zcontext_editor.controls.pas`、`zcontext_editor.pascaledit.pas` 自绘/主题/自研编辑器保留为历史代码但不再被主窗引用。
+- 属性/脚本编辑窗口：`zcontext_editor.itemdialog.lfm + .pas` 为非模态多窗口，按对象类型动态显示原生属性控件；右侧为 SynEdit 脚本区与“代码补全 / 语法检查”按钮，可同时打开多个节点互相参照，同一对象重复打开时置前复用。
 - 工具条图标：`assets/icons/ui/*.png`（20 个 24×24 RGBA）写入 `zcontext_editor.uiicons.lrs`，经 `LoadToolIcons` 载入 `ImagesTool`；素材由 本地 CUDA GPU 上的 zSDCPP（stable-diffusion.cpp，sd-turbo/sd15）生成后去底、裁剪与局部合成。顶部快捷条改用 `TBitBtn` 图标 + 两字短标签，六个页签操作栏改用 36×32 纯图标按钮（Hint 提示完整名称）。
-- 脚本编辑器：`zcontext_editor.pascaledit.pas` 自绘 `TPascalEditor`，提供行号、当前行高亮、PascalScript 语法高亮、`.` 成员补全、`(` 参数签名提示、`Ctrl+空格` 手动补全、`F7` 与编辑后约 500ms 自动语法检测、诊断行标记；补全符号表由当前工程的节点/任务/数值/脚本单元与内置宿主基础符号组成。补全弹窗采用 460px 宽、28px 行高、最多 9 行的中性列表（选中行浅强调色 + 左侧强调条、右侧滚动条、底部操作栏），签名提示为底部 30px 中性条；绘制文字前统一 `Brush.Style := bsClear`，修复 `TextOut` 铺满蓝底色块的显示问题。
-- 语法检查：`zcontext_editor.scriptcheck.pas` 将旧脚本片段/脚本库经 `Z.ContextEngine.ScriptRewriter` 转为 PascalScript 单元，补齐旧宿主类型声明（`TContextEngineInteractiveNode` 等）后交给 `Z.PascalScript` 静态解析器检测（不执行脚本），并叠加本地结构检查（未闭合字符串/注释/括号、`begin-end` 配对），报告统一中文化。
+- 脚本编辑器：改用 Lazarus 官方 SynEdit（`TSynEdit` + `TSynFreePascalSyn` + `TSynCompletion`，`zcontext_editor.lpi` 增加 `SynEdit` 依赖包）。支持行号、当前行高亮、PascalScript 语法高亮、`.` 与 `Ctrl+空格` 成员补全（输入 `.` 后 30ms 自动触发，弹窗按光标位置钳制在当前显示器工作区内）、`(` 调用签名提示（底部 `LblScriptNote` 显示）、`F7` 与编辑后约 600ms 自动语法检测，以及错误行跳转并整行选中定位。
+- 语法检查：`zcontext_editor.scriptcheck.pas` 将旧脚本片段/脚本库经 `Z.ContextEngine.ScriptRewriter` 转为 PascalScript 单元，补齐旧宿主类型声明（`TContextEngineInteractiveNode` 等）后交给 `Z.PascalScript` 静态解析器检测（不执行脚本），并叠加本地结构检查（未闭合字符串/注释/括号、`begin-end` 配对），报告统一中文化；`FirstDiagnosticLine` 同时解析英文 `line N` 与编译器中文诊断中的 `第 N 行`，保证错误光标定位可靠。
 - 工具栏与菜单：新建工程、打开工程、保存、校验工程、运行预览、打包工程；页签内保留新建/编辑属性/上移/下移/删除/展开折叠/编辑脚本等操作；右键菜单保留旧编辑器的跳转/弹窗/计划表线索。
 - 切换选择时自动 `ApplyCurrentEdits` 到内存模型；有未保存修改时在切换/关闭/重载前确认。`--smoke <v2工程目录> [--smoke-save] [--result=<txt>]` 在窗口内自动验证树构建、默认选择、节点/脚本/数值/项目/任务属性读取与回写、校验日志，并可对临时副本测试保存/重载 UTF-8 往返后退出。
 

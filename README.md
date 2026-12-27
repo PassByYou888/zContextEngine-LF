@@ -1,4 +1,4 @@
-# zContextEngine-LF
+﻿# zContextEngine-LF
 
 面向文本冒险 / 对话类作品的 Zen Pascal 体系（Z 系）重构版：**通用引擎库 + 数据包 + 运行器 + 编辑器**。
 
@@ -15,7 +15,7 @@
 - [x] 脚本宿主 M2-a：`Z.PascalScript` 取代旧商业脚本编译器；5 个真实样本 808 个脚本全部编译，生命周期与点击交互可运行（`tests/script_smoke`）
 - [x] 通用运行器 M2-b：无头会话层 `Z.ContextRunner.Session` + LCL GUI 运行器 `apps/zcontext-runner`（加载 v2 工程/`.ctxpkg`、选项滚动/数值/任务详情/日志、存档读档、重新开始、关于作品、浅/深色主题、窗口缩放自适应布局、`--smoke`）
 - [x] 编辑器 M3：无头编辑/校验核心 `src/editor/Z.ContextEditor.Core.pas` + LCL GUI 编辑器 `apps/zcontext-editor`（按旧 TextGame 编辑器形态重构：Context/Task/Number/Code House/Resource File/Module information 六页签、TTreeView 上下文树单击预览、双击/右键弹窗属性与脚本编辑，兼容旧编辑器跳转线索与日志/File/Compile 菜单）
-- [x] 编辑器 M6：全汉化 + 游戏工具视觉体系（工程识别色、类型着色/图标、统计芯片、图例、浅/深主题）+ PascalScript 脚本编辑器（语法高亮、`.` 成员补全、`(` 参数签名提示、`Ctrl+空格` 补全、`F7`/自动语法检测与诊断行标记）；工具条图标化（AI 生成的 24×24 图标集 + 顶部图标短标签按钮 + 各页签纯图标操作按钮）与补全弹窗可读性修复（中性底色、统一字号、选中高亮、底部操作栏）
+- [x] 编辑器 M6：全汉化 + 回归 Windows 原生单主题（去掉自绘皮肤/深浅主题/自绘菜单；顶部原生菜单与图标短标签快捷条 + 各页签图标按钮）；上下文预览拆成“上 ListView 字段 + 下 SynEdit 只读脚本”双窗；属性/脚本窗口改为非模态多窗口可同时打开互相参照；脚本区改用 Lazarus 官方 SynEdit/TSynCompletion（语法高亮、`.` 与 `Ctrl+空格` 补全、`(` 调用签名提示、`F7`/自动语法检测并把光标定位选中到出错行）
 - [x] CLI M4-a：通用命令行 `tools/zcontext-cli`（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出与存读档）；修复 FPC 下 DFE Variant 字符串序列化丢中文（仓库内 `dep/CoreLibrary/Z.DFE.pas` 优先覆盖外部只读副本）
 - [x] MCP M4-b：stdio JSON-RPC 服务 `tools/zcontext-mcp`（单行消息；`initialize` / `ping` / `tools/list` / `tools/call`；12 个 `context_*` 工具覆盖查询、游玩、校验、打包、会话与存读档）
 - [x] 自包含依赖 M4-c：`dep/CoreLibrary` + `dep/ScriptEngine` 最小 FPC 源码闭包；全部 `.lpi` 改为仓库相对路径，不再引用本机外部依赖目录
@@ -33,7 +33,7 @@
 - `src/runner/`：可复用无头会话层 `Z.ContextRunner.Session.pas`（加载 v2 工程/包、场景/选项/数值/任务/日志、存读档）
 - `src/editor/`：可复用编辑器核心 `Z.ContextEditor.Core.pas`（工程树操作、结构校验、资源/打包辅助）
 - `apps/zcontext-runner/`：LCL GUI 通用运行器（`.lfm + .pas`，标准控件；浅/深色主题；选项滚动、任务详情、重新开始、关于作品、缩放自适应；`--smoke` 自动验证）
-- `apps/zcontext-editor/`：LCL GUI 对话工程编辑器（`.lfm + .pas`，全汉化，旧体系六页签 + TreeView 上下文树 + 模态属性/脚本弹窗保留；新增视觉模块/程序绘制类型图标/24×24 工具条图标、浅深主题、PascalScript 语法高亮/补全/签名提示/语法检测；`--smoke` 自动验证）
+- `apps/zcontext-editor/`：LCL GUI 对话工程编辑器（`.lfm + .pas`，全汉化，Windows 原生单主题；六页签 + TreeView 上下文树 + 上下列表/脚本双窗预览 + 非模态多窗口属性/脚本编辑；SynEdit 语法高亮/TSynCompletion 补全/调用签名提示/语法检测与错误行定位；`--smoke` 自动验证）
 - `tools/ctxmig/`：命令行工具：`migrate`（旧工程→v2 工程）/ `pack`（v2 工程→`.ctxpkg`）/ `info` / `legacy-info`
 - `tools/zcontext-cli/`：通用命令行（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出，支持 `--steps` / `--choice` / `--save` / `--load`）
 - `tools/zcontext-mcp/`：stdio MCP 服务（JSON-RPC 2.0 单行消息；`context_info/play/validate/pack/open/scene/choose/number_click/tick/save/load/close`）
@@ -119,7 +119,7 @@ bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
 - **随仓依赖**：`dep/CoreLibrary` 与 `dep/ScriptEngine` 是 Z 系上游源码副本，原创部分按 MIT，内嵌第三方组件保留各自许可，逐项见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/`。
 - **第三方组件**：`dep/CoreLibrary/Z.Cipher.imp_TBlowfish.inc` 为 mbed TLS Blowfish 移植（Apache-2.0）；`dep/CoreLibrary/Z.MD5.pas` 含 FastMD5 / MD5_Transform-x64 汇编来源（MPL-2.0 或 LGPL-3.0-or-later，本仓库按 LGPL-3.0-or-later 披露）。
 - **尚未完全清零的来源**：`Z.Cipher.imp_TSerpent.inc` 等 AES 候选算法参考实现提示尚无单独许可文本；商业发布前需向上游确认或替换为独立实现。
-- **已清除的来源**：旧 Delphi 编辑器中的 paxCompiler、SynEdit、Graphics32 源码与 9 MB 样式表均未进入本仓库；`Z.AES.pas` 与 `Z.Int128.pas` 已替换为洁净重写版本。
+- **已清除的来源**：旧 Delphi 编辑器中的 paxCompiler、SynEdit、Graphics32 源码与 9 MB 样式表均未进入本仓库（当前脚本编辑器链接 Lazarus 自带 SynEdit 包，不复制其源码）；`Z.AES.pas` 与 `Z.Int128.pas` 已替换为洁净重写版本。
 - **无担保**：软件按“现状”提供；分发源码/二进制时请保留 `LICENSE`、`THIRD_PARTY_NOTICES.md`、`LICENSES/` 与源文件版权头。
 - **快速自评**：只本地运行 → 保留声明即可；要闭源分发二进制（尤其启用 MD5 汇编）→ 先确认 LGPL-3.0-or-later/MPL-2.0 义务；商业发布 → 先处理 Serpent/MARS/Twofish 残余来源提示；不接受任一风险 → 不要分发，或先完成替换。
 
@@ -146,7 +146,7 @@ bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
 - **CLI 运行器**：`bin/zcontext_cli.exe info/validate/play/pack`，支持 v2 工程与 `.ctxpkg`，UTF-8 JSON 输出与存读档。
 - **MCP stdio 服务**：`bin/zcontext_mcp.exe`，12 个 `context_*` 工具，支持 `initialize` / `ping` / `tools/list` / `tools/call`。
 - **LCL GUI 运行器**：`bin/zcontext_runner.exe`，浅/深色主题，任务详情/重新开始/关于作品、选项滚动与缩放自适应，`--smoke` 自动验证；见下方实机截图。
-- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，全汉化；保留旧六页签/TreeView 上下文树/模态属性与脚本弹窗，重做游戏开发工具视觉（工程识别色、类型颜色/图标/徽标、统计芯片、色点图例、浅/深主题）图标工具条（顶部图标+短标签快捷按钮、六页签纯图标操作栏）并内置 PascalScript 语法高亮、`.`/`(` 提示（中性可读补全弹窗）、`Ctrl+空格` 补全与 `F7` 语法检测；浅/深主题统一覆盖主窗、自绘下拉菜单 `TZMenuPanel`、树深色滚动条覆盖层 `TZScrollOverlay` 与属性/脚本弹窗（扁平无白边字段），`--smoke` 自动验证；见下方实机截图。
+- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，全汉化；回归 Windows 原生单主题（原生控件 + 图标按钮），保留旧六页签/TreeView 上下文树/单击预览/双击或右键编辑体系；上下文页右侧为上 ListView 字段 + 下 SynEdit 只读脚本双窗预览；属性/脚本编辑为非模态多窗口，可同时打开多个节点互相参照；脚本区使用 Lazarus 官方 SynEdit + TSynCompletion（语法高亮、`.`/`Ctrl+空格` 补全、`(` 调用签名提示、`F7`/自动语法检测并定位选中错误行），`--smoke` 自动验证；见下方实机截图。
 - **小黑屋式演示工程**：`demos/darkroom/`，生火 → 添柴 / 收留陌生人 → 尘路探索，CLI / MCP / GUI 全入口验证。
 
 LCL GUI 运行器浅色主题：加载小黑屋式演示工程 `demos/darkroom` 并展示正文、选项、数值、任务与日志。
@@ -157,17 +157,17 @@ LCL GUI 运行器深色主题：同一工程在深色主题下的运行界面。
 
 ![zcontext runner dark](docs/screenshots/runner_dark.png)
 
-LCL GUI 编辑器浅色主题：六中文页签、Context 彩色树与类型徽标、工程识别色与统计芯片、节点预览、图例和“输出与诊断”日志区。
+LCL GUI 编辑器（Windows 原生单主题）：原生菜单与图标快捷条、六页签、上下文树和右侧“上字段列表 + 下 SynEdit 脚本”双窗预览、底部输出与诊断区。
 
 ![zcontext editor light](docs/screenshots/editor_light.png)
 
-LCL GUI 编辑器深色主题：同一工程的深浅主题切换效果。
-
-![zcontext editor dark](docs/screenshots/editor_dark.png)
-
-节点属性/脚本弹窗（深色主题）：扁平无原生白边字段、自绘复选框/按钮、脚本区行号/语法高亮、中文工具栏与自动语法检测状态；浅色主题同步适配。
+节点属性/脚本编辑窗口（非模态，可多开互相参照）：左侧原生属性控件、右侧 SynEdit 语法高亮脚本、代码补全/语法检查按钮与中文状态栏。
 
 ![zcontext editor dialog](docs/screenshots/editor_dialog.png)
+
+`game.` 补全弹窗（TSynCompletion，位于光标附近且钳制在当前显示器工作区内，无越界与花屏）。
+
+![zcontext editor completion](docs/screenshots/editor_completion.png)
 
 ## 关于作者
 

@@ -1,4 +1,4 @@
-# zContextEngine-LF
+﻿# zContextEngine-LF
 
 A Z-framework reimplementation of a text-adventure / dialogue engine: **reusable engine library + v2 data projects + headless runner + CLI + MCP server + LCL GUI runner and editor**.
 
@@ -10,8 +10,8 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - [x] Legacy package loading probe and v2 JSON data model, packer, legacy migrator, and 5 migrated real samples
 - [x] Script host with Z.PascalScript; all 808 sample scripts compile and run
 - [x] Headless session layer + LCL GUI runner (`apps/zcontext-runner`): scrollable choices, task details, restart, about dialog, save/load, light/dark themes and resize-safe layout
-- [x] Editor core + LCL GUI editor (`apps/zcontext-editor`): restored legacy-style six tabs, TreeView context tree with click preview and modal property/script editor, plus log panel and File/Compile menus
-- [x] Editor M6: full Chinese UI, game-tool visual system (project accent color, type colors/icons, stat chips, legend, light/dark themes), and PascalScript editor with syntax highlighting, `.` member completion, `(` signature hints, `Ctrl+Space` completion, `F7`/auto syntax checking and diagnostic line markers; icon-based toolbars (20 AI-generated 24x24 icons: compact icon+short-label quick bar, icon-only tab action bars) and readable neutral completion/signature popups
+- [x] Editor core + LCL GUI editor (`apps/zcontext-editor`): restored legacy-style six tabs, TreeView context tree with click preview, and non-modal multi-window property/script editors, plus log panel and File/Compile menus
+- [x] Editor M6: full Chinese UI, return to Windows-native single-theme controls (no custom skinning, light/dark toggle or owner-drawn menu; native menu + icon quick bar + tab action icons), context preview split into upper ListView fields and lower read-only SynEdit script, non-modal multi-window property/script editing; script pane uses the official Lazarus SynEdit + TSynCompletion (syntax highlighting, `.`/`Ctrl+Space` completion, `(` signature hints, `F7`/auto syntax checking that jumps to and selects the offending line)
 - [x] Headless CLI (`info` / `play` / `validate` / `pack` / `version`)
 - [x] stdio MCP server (`initialize` / `ping` / `tools/list` / `tools/call`, 12 `context_*` tools)
 - [x] Self-contained `dep/CoreLibrary` + `dep/ScriptEngine` closure; `.lpi` files use repo-relative paths
@@ -28,7 +28,7 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - `src/runner/` — reusable headless `Z.ContextRunner.Session`
 - `src/editor/` — reusable editor core `Z.ContextEditor.Core`
 - `apps/zcontext-runner/` — LCL GUI runner (`.lfm + .pas`, light/dark themes, scrollable choices, task details, restart/about, resize-safe layout, `--smoke`)
-- `apps/zcontext-editor/` — LCL GUI editor (`.lfm + .pas`, localized Chinese UI, legacy six tabs + TreeView context tree + modal property/script dialog, visual theme/icons, 24x24 toolbar icon set + icon buttons, PascalScript highlighting/completion/signature help/syntax check, `--smoke`)
+- `apps/zcontext-editor/` — LCL GUI editor (`.lfm + .pas`, localized Chinese UI, Windows-native single theme, legacy six tabs + TreeView context tree, upper ListView + lower script preview, non-modal multi-window property/script editors, 24x24 icon buttons, SynEdit highlighting/completion/signature help/syntax check with error-line jump, `--smoke`)
 - `tools/ctxmig/` — legacy migrator and packer
 - `tools/zcontext-cli/` — headless CLI
 - `tools/zcontext-mcp/` — stdio MCP JSON-RPC 2.0 server
@@ -77,7 +77,7 @@ bin/zcontext_mcp.exe
 - `dep/CoreLibrary/Z.Cipher.imp_TBlowfish.inc` is a Pascal port of mbed TLS Blowfish (Apache-2.0).
 - `dep/CoreLibrary/Z.MD5.pas` contains FastMD5 / MD5_Transform-x64 lineage (MPL-2.0 or LGPL-3.0-or-later); disclosed under LGPL-3.0-or-later. Current FPC builds use the pure Pascal fallback; binaries enabling the assembly path must comply with LGPL-3.0-or-later or MPL-2.0.
 - Residual source boundary: `Z.Cipher.imp_TSerpent.inc` and other AES-candidate reference implementations (MARS, Twofish, RC6) may reference public reference code without a separate license file inside the source; confirm upstream terms or replace with independent implementations before commercial distribution.
-- `Z.AES.pas` and `Z.Int128.pas` are clean-room implementations; no legacy EldoS / eStreamSoftware code remains. No paxCompiler, SynEdit, Graphics32 or legacy stylebook is included.
+- `Z.AES.pas` and `Z.Int128.pas` are clean-room implementations; no legacy EldoS / eStreamSoftware code remains. No paxCompiler, SynEdit, Graphics32 or legacy stylebook is vendored (the editor now links the Lazarus SynEdit package as an external dependency).
 - Software is provided "AS IS"; keep `LICENSE`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` and source headers when redistributing.
 
 ## Dependencies
@@ -95,7 +95,7 @@ bin/zcontext_mcp.exe
 - **CLI**: `bin/zcontext_cli.exe info/play/validate/pack` with UTF-8 JSON and save/load.
 - **MCP**: `bin/zcontext_mcp.exe` over stdio with 12 `context_*` tools.
 - **LCL GUI runner**: `bin/zcontext_runner.exe`, light/dark themes, task details/restart/about, scrollable choices, resize-safe layout, `--smoke`.
-- **LCL GUI editor**: `bin/zcontext_editor.exe`, localized Chinese UI; legacy six tabs, TreeView context tree and modal property/script dialog kept; game-tool visuals (project accent, type colors/icons, stat chips, dot legend, light/dark themes); icon toolbars (icon+short-label quick bar, icon-only tab action bars), PascalScript syntax highlighting, readable neutral `.`/`(` completion and signature popups, `Ctrl+Space` completion and `F7` syntax check. Both themes cover the main form, self-drawn dropdown menu `TZMenuPanel`, themed tree scrollbar overlay `TZScrollOverlay`, and the property/script dialog with flat borderless fields; `--smoke`.
+- **LCL GUI editor**: `bin/zcontext_editor.exe`, localized Chinese UI; return to Windows-native single-theme controls (native menu, 24x24 icon quick bar, tab action icons; no custom skin or light/dark toggle); legacy six tabs + TreeView context tree + click preview; context preview split into upper ListView fields and lower read-only SynEdit script; non-modal multi-window property/script editors (multiple nodes open at once for cross-reference); official Lazarus SynEdit + TSynCompletion for syntax highlighting, `.`/`Ctrl+Space` completion, `(` signature hints and `F7`/auto syntax check that jumps to and selects the offending line; `--smoke`.
 - **Darkroom demo**: `demos/darkroom/`, single-button loop with fire decay, resources, tasks and stranger/road events.
 
 LCL GUI runner in light theme: loads the `demos/darkroom` project and shows story text, choices, numbers, tasks and log.
@@ -106,17 +106,17 @@ LCL GUI runner in dark theme: the same project rendered with the dark theme.
 
 ![zcontext runner dark](docs/screenshots/runner_dark.png)
 
-LCL GUI editor (light theme): six localized tabs, colored Context tree with type badges, project accent, stat chips, node preview, legend and diagnostics log.
+LCL GUI editor (Windows-native single theme): native menu and icon quick bar, six tabs, Context tree and right-side upper field list + lower read-only SynEdit script preview, diagnostics log at the bottom.
 
 ![zcontext editor light](docs/screenshots/editor_light.png)
 
-LCL GUI editor (dark theme) on the same project.
-
-![zcontext editor dark](docs/screenshots/editor_dark.png)
-
-Node property/script dialog in dark theme: flat borderless fields, self-drawn checkboxes and buttons, line numbers, PascalScript highlighting, Chinese toolbar and automatic syntax check status; the light theme is adapted in sync.
+Node property/script editor window (non-modal, multiple windows can stay open for cross-reference): native property controls on the left, syntax-highlighted SynEdit script on the right, completion/syntax-check buttons and Chinese status bar.
 
 ![zcontext editor dialog](docs/screenshots/editor_dialog.png)
+
+`game.` member completion popup (TSynCompletion, anchored near the caret and clamped to the current monitor work area).
+
+![zcontext editor completion](docs/screenshots/editor_completion.png)
 
 ## About the author
 

@@ -64,8 +64,29 @@ begin
 end;
 
 function FirstDiagnosticLine(const AReport: string): Integer;
+var
+  p, q, i, n: Integer;
+  s: UTF8String;
 begin
   Result := ParseIntAfter(AReport, 'line ', 1);
+  if Result > 0 then Exit;
+  { 本地化报告格式：第 12 行，第 3 列：... / 第 12 行：...
+    统一按 UTF-8 字节串定位“行”字，再向前读取紧邻的数字。 }
+  s := UTF8String(AReport);
+  p := Pos(UTF8String('行'), s);
+  if p <= 0 then Exit;
+  i := p - 1;
+  while (i > 0) and (s[i] = ' ') do Dec(i);
+  q := i;
+  while (q > 0) and (s[q] >= '0') and (s[q] <= '9') do Dec(q);
+  Inc(q);
+  n := 0;
+  while (q <= i) and (q <= Length(s)) and (s[q] >= '0') and (s[q] <= '9') do
+  begin
+    n := n * 10 + Ord(s[q]) - Ord('0');
+    Inc(q);
+  end;
+  if n > 0 then Result := n;
 end;
 
 function LocalizeSyntaxReport(const AReport: string; ALineOffset: Integer): string;

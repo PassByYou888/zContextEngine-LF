@@ -1,7 +1,7 @@
-# 运行器与编辑器 UI 设计说明
+﻿# 运行器与编辑器 UI 设计说明
 
 日期：2026-12-27
-状态：M2-b 通用运行器 + M6 对话引擎编辑器（全汉化、游戏工具视觉体系、PascalScript 语法高亮/补全/语法检测；Lazarus/FPC LCL 标准控件，`.lfm + .pas` 成对文本设计）
+状态：M2-b 通用运行器 + M6 对话引擎编辑器（全汉化；回归 Windows 原生单主题；上下文预览上下双窗；非模态多窗口属性/脚本编辑；SynEdit 脚本编辑 + TSynCompletion 补全 + 语法错误行定位；Lazarus/FPC LCL 标准控件，`.lfm + .pas` 成对文本设计）
 
 ## 1. 运行器定位与窗体
 
@@ -74,83 +74,52 @@
 
 ### 6.1 定位与形态
 
-编辑器继续沿用旧 `TextGame Context Editor` 的完整体系：**六页签 + `TTreeView` 上下文树 + 单击预览 + 双击/右键模态属性与脚本弹窗**，不改成纯属性面板；可视为对 Delphi `TTreeView` 编辑形态在 Lazarus/FPC LCL 下的继承实现。界面已完成全汉化（菜单、工具条、页签、树/列表列、属性字段、弹窗、提示、日志与状态栏均为中文）。
+编辑器回归 Windows 原生单主题，去掉自绘皮肤、浅/深主题切换与自绘菜单；控件全部是原生 `TPanel` / `TLabel` / `TEdit` / `TCheckBox` / `TMemo` / `TBitBtn` / `TTreeView` / `TListView` / `TPageControl` / `TScrollBox`，仅在原生按钮上点缀 24×24 图标。界面全汉化，布局继续以 `.lfm + .pas` 成对声明。
 
-在保留旧形态的基础上，编辑器按现代游戏开发工具重做视觉层，脚本区升级为面向 PascalScript 的代码编辑器：
-
-- 视觉模块 `zcontext_editor.visuals.pas`：定义浅色/深色两套主题色板、工程识别色、节点/任务/数值/脚本/资源类型色、类型徽标与图例。图例改为“色点 + 弱化文字”形式（仅色块填充，文字前 `Brush.Style := bsClear`，避免文字被不透明色块覆盖），并压缩标签与间距使 7 类上下文图例在 470px 左栏内完整显示。
-- 主题自绘控件 `zcontext_editor.controls.pas`：`TZButton`、`TZCheckBox`、`TZBadge`、`TZStatusBar`、`TZColumnHeader`、`TZTextView`、`TZScrollOverlay`、`TZMenuPanel` 全部由程序按当前浅/深色板绘制，仍以 `.lfm + .pas` 成对声明与绑定，不退回纯代码拼 UI。
-  - `TZScrollOverlay` 覆盖原生 `TTreeView` 的滚动条区域并自绘主题色轨道/滑块（支持拖拽），消除深色树右侧白色原生滚动条；`TZTextView` 的预览/日志滚动条同样按主题色绘制。
-  - `TZMenuPanel` 替代原生白色弹出菜单：圆角主题卡片 + 阴影、悬停/键盘上下选择、回车执行、Esc/失焦/点击外部/窗口缩放关闭；只对 `ShortCut <> 0` 且非 `Unknown` 的菜单项显示快捷键列（内嵌在标题中的 F6/F5/F9 保留在标题文字里）。
-  - 属性/脚本弹窗的输入框、多行文本与符号名输入统一 `BorderStyle=bsNone` 扁平主题填充，去掉深色下刺眼的原生白色单行边框；主窗体模块页与弹窗字段观感一致。
-- 工程识别色：按工程标题/路径散列生成固定颜色，顶部工程标记色块、标题栏色条与统计芯片统一使用；不同工程一眼可区分。
-- 顶部信息栏：品牌标记 + 产品名与副标题、工程标题/目录、统计芯片（节点 / 任务 / 数值 / 脚本 / 资源）、浅/深主题复选框。
-- 类型视觉：上下文树节点、任务树、数值列表、脚本库与资源列表使用不同颜色与 18×18 图标徽标；Context 树保留旧编辑器的跳转/弹窗/计划表后缀线索（`<jump 目标>`、`<popup jump 目标>`、`<jump plan table: index = N>`、`-= Introduce ... =-`），类型一目了然。
-- 各页签预览头与底部图例使用同一套类型色与文字，底部为“输出与诊断”日志面板和状态栏。
-- 工具条图标：`assets/icons/ui/*.png`（20 个 24×24 RGBA）与 `zcontext_editor.uiicons.lrs`，由 本地 CUDA GPU 上的 zSDCPP（stable-diffusion.cpp，sd-turbo/sd15）生成后去底、裁剪与局部合成，经 `LoadToolIcons` 载入 `ImagesTool`；顶部快捷栏与各页签操作栏统一使用，原有 14 个 18×18 类型徽标继续用于树/列表。
+保留旧 `TextGame Context Editor` 的核心体系：**六页签 + `TTreeView` 上下文树 + 单击预览 + 双击/右键打开属性与脚本窗口**；但属性/脚本窗口改为**非模态多窗口**，可同时打开多个节点互相参照，同一对象重复打开会置前复用。
 
 ### 6.2 主窗体与页签布局
 
-- 主窗体 `TMainForm`：`zcontext_editor.main.lfm + .pas`；设计尺寸 1360×860，最小 1100×700，`Microsoft YaHei UI`，正文 12pt（`Font.Height=-16`），`Application.Scaled := False`。
-- 菜单：`文件`（新建工程、打开工程、保存、校验工程、运行预览、打包工程、退出等）、`脚本`、`构建`、`视图`、`帮助`；下拉菜单由自绘 `TZMenuPanel` 呈现并随浅/深主题切换；常用动作同时出现在顶部快捷按钮条。
-- 顶部快捷条：`PanelQuickBar` 使用 `TBitBtn` + `ImagesTool`（24×24 图标）紧凑排列，按钮显示图标 + 两字短标签：`新建`、`打开`、`保存`、`校验`、`运行`、`打包`，完整名称与快捷键写入 Hint；右侧为快捷操作提示（双击树节点/列表项打开属性/脚本弹窗、F7 检测脚本语法、Ctrl+空格触发补全）。`PageMain` 顶部保留 4px 间距，使快捷条与页签行视觉分离。
-- 页签 `PageMain`（六页签保持旧体系，全部中文标签）：
-  - `上下文`：`TreeContext`（上下文树）＋ 8 个 36×32 纯图标按钮：新建节点、编辑属性、编辑脚本、上移、下移、删除节点、全部展开、全部折叠（按语义分组留空，悬停 Hint 显示名称）＋ 右侧“上下文节点预览”。树按类型着色并带徽标；单击预览，双击或右键菜单打开节点属性/脚本弹窗；右键还提供新建子节点、上下移、删除、展开/折叠子树。新建节点按父节点类型约束可新建类：Interactive / InteractiveSub / InteractivePopupBack / Introduce / Container。
-  - `任务`：`TreeTask`（任务树）＋ 6 个 36×32 纯图标按钮：新建任务、编辑属性、编辑脚本、上移、下移、删除任务（Hint 显示名称）＋ 右侧任务预览；右键菜单提供新建任务、属性、上下移、删除。
-  - `数值`：筛选框 + `ListNumbers`（名称 / 符号名 / 脚本 / 说明）＋ 5 个 36×32 纯图标按钮：新建数值、编辑属性、删除、上移、下移（Hint 显示名称）＋ 右侧数值预览。
-  - `脚本库`：`ListCode`（脚本单元名 / 语言 / 行数）＋ 4 个 36×32 纯图标按钮：新建脚本单元、编辑属性、编辑脚本、删除脚本单元（Hint 显示名称）＋ 右侧脚本单元预览。
-  - `资源文件`：`ListResources`（资源名 / 状态 / 相对路径）＋ 3 个 36×32 纯图标按钮：添加资源（风景图 + 绿加号）、移除引用（风景图 + 红减号）、刷新列表（循环箭头），Hint 显示名称 ＋ 右侧资源文本预览。
-  - `模块信息`：游戏标题 / 存档前缀 / 作者 / 官网 / 欢迎信息 / 启用授权 / 授权标题 / 授权文本字段与带勾选盾牌图标的“应用模块信息”按钮。
-- 主题：顶部“深色主题”复选框即时切换编辑器浅/深主题，覆盖主窗体、TreeView/列表、预览区、日志区、自绘下拉菜单、滚动条覆盖层与弹窗；两套主题均保持正文对比度。树/列表标题、图例与列头改为显式布局（Top/Height + Anchors），不再被后创建的原生控件覆盖；“输出与诊断”的“清空日志”改为带边框的中性按钮，不再是纯文字幽灵按钮。
-- 缩放与布局：`PageMain` 随窗体伸缩，页签内部树/列表、Splitter 与预览区随宽度调整；顶栏 `LayoutResponsive` 在窄宽度（`PanelHeader.ClientWidth < 1240`）自动压缩统计芯片、工程信息切换为紧凑项目标题（按像素宽度用 `LazUTF8` 安全截断并加省略号）与短快捷提示，1100×700 最小约束下工程标题/统计芯片/快捷提示无重叠或裁切，默认 1360×860 保持完整信息。实机复核：1100×700 与 1376×919 主窗口、六页签、属性编辑弹窗截图均正常，全 6 工程 GUI smoke 全部 `RESULT: PASS`。
+- 原生 `TMainMenu` 菜单栏（文件、脚本、构建、视图、帮助）替代自绘菜单卡片；顶部信息栏保留项目名、路径统计与 `PanelQuickBar` 六个原生 `TBitBtn` 图标短标签按钮：`新建 / 打开 / 保存 / 校验 / 运行 / 打包`。
+- `PageMain` 为原生六页签：`上下文 / 任务 / 数值 / 脚本库 / 资源文件 / 模块信息`；各页操作按钮为原生 `TBitBtn` + 图标。
+- `上下文` 页：左侧原生 `TreeContext`（类型颜色 + 18×18 图标徽标，保留旧编辑器的 jump / popup jump / plan table / Introduce 后缀线索）；右侧预览拆成上下两窗——上方 `ListContextPreview`（两列 `字段 / 值` 展示选中节点的结构化字段），下方 `EditorContextScript`（只读 `TSynEdit` + `TSynFreePascalSyn` 显示该节点脚本并带行号）；两者之间由 `SplitterContextPreview` 分隔。
+- `任务 / 数值 / 脚本库 / 资源文件 / 模块信息` 页保持旧布局：左侧原生树/列表，右侧原生 `TMemo` 预览，底部 `MemoLog` 输出与诊断；不再自绘滚动条覆盖层、统计芯片底色、图例色点和下拉菜单。
+- `LayoutResponsive` 继续按宽度压缩标题和提示，1100×700 最小窗口与 1376×919 默认窗口均无控件重叠或裁切。
 
-### 6.3 属性/脚本弹窗与脚本编辑器
+### 6.3 属性/脚本编辑窗口与 SynEdit 脚本编辑器
 
-- `TItemEditorDialog`：`zcontext_editor.itemdialog.lfm + .pas`；模态弹窗，标题为“节点属性编辑器 - 路径 … · 类型”；支持节点、任务、数值模块与脚本库单元四类对象。
-- 左侧属性区位于滚动容器内，按对象类型动态显示字段（Root 入口、Interactive 的 OriginText / ActiveOriginTextIndex / VisibledTitle / PrintTriggerInfo、InteractiveSub 的 Detail / Jump / LinkTaskProgress / ActivePlanIndex / 弹窗与计划跳转标记/PlanJumpTable、PopupBack 的 Visible、Introduce 来源节点、任务的 Flag / Name / StateInformation / TriggerCycle / UsedTime / 状态复选框 / Text / Description、数值的 SymbolName / Name / Origin / Current / Description / DetailDescription 等）。
-- 脚本区（“触发脚本”）：`启用脚本`、`符号名`、工具栏“补全提示 / 语法检测”与自绘代码编辑器 `TPascalEditor`（`zcontext_editor.pascaledit.pas`）：
-  - 行号、当前行高亮、PascalScript 语法高亮（关键字、类型/标识符、字符串、数字、注释、运算符）；
-  - 输入 `.` 自动弹出成员补全，输入 `(` 弹出参数签名提示，`Ctrl+空格` 手动触发补全，`Enter/Tab` 接受补全，`Esc` 关闭提示；
-  - `F7` 手动语法检测；编辑后约 500ms 自动检测，底部状态区显示“通过 / 等待自动检查 / 未通过 + 首条中文诊断”，出错行在编辑器中标记；
-  - 旧脚本片段/脚本库先由 `Z.ContextEngine.ScriptRewriter` 转换为 PascalScript 单元，再补齐旧宿主类型声明（`TContextEngineInteractiveNode` 等）交给内置 `Z.PascalScript` 解析器做静态语法检测；不执行用户脚本。另做本地结构检查（未闭合字符串/注释/括号、`begin-end` 配对）；
-  - 补全符号表由当前工程上下文注入：节点、任务、数值模块、脚本单元及 PascalScript/宿主基础符号（`Node`、`HostGame()`、`NMVarToStr`、`ContextTree` 等）；
-  - 补全/签名弹窗统一为中性视觉：补全列表 460px 宽、28px 行高、最多 9 行，`Surface` 底色 + `SurfaceAlt` 底部操作栏（`↑↓ 选择 · Enter 确认 · Esc 取消` 与匹配项计数），选中行使用 `AccentSoft` 背景 + 左侧强调条，名称加粗，描述与类型标签统一弱化为 `TextMuted`，右侧显示滚动条；不再使用彩虹色 KindColor 条与隔行底色。
-  - 修复 LCL `TCanvas.TextOut` 在 `Brush.Style=bsSolid` 时给文字铺不透明背景色块的问题：弹窗与签名条绘制文字前统一 `Brush.Style := bsClear`，消除“整行蓝底/花屏”；`(` 调用提示改为底部 30px 中性提示条（左侧强调条 + 弱化“调用提示”标签 + 正文），超出宽度自动裁切。
-  - 支持“返回属性编辑 / 展开脚本编辑”在属性与脚本全宽间切换；打开脚本弹窗时自动聚焦编辑器并调度一次自动检查。
-- 按钮：`确定`（应用并关闭）、`应用`（写回内存模型并触发 `OnChanged`，主窗体标记工程已修改）、`取消`（有未应用修改时确认放弃）。
-- 弹窗浅/深主题随主窗体当前主题同步：标题栏通过 `ApplyNativeTitleBarDark` 切换；`ApplyTheme` 统一设置页头/左右卡片/底栏/标签/输入框/自绘按钮与复选框；所有 `TEdit`/`TMemo`/符号名输入框去掉原生边框并使用主题填充色；深色下属性字段、复选开关、脚本编辑区与底部按钮均为深色一致外观，已实机截图复核浅/深两套弹窗。
+- `TItemEditorDialog`（`zcontext_editor.itemdialog.lfm + .pas`）为**非模态窗口**，支持节点、任务、数值模块、脚本库单元四类对象；主窗用 `FItemEditors` 管理打开的窗口，呈阶梯偏移，重复打开同一对象时只置前不新建；关闭时从列表移除，切换/新建工程或删除对象前会先关闭窗口（有未应用修改时询问是否放弃）。
+- 左侧属性区在原生 `TScrollBox` 内按对象类型动态显示字段，隐藏水平滚动条；字段使用原生 `TEdit` / `TCheckBox` / `TMemo`，保留全部旧字段（Root 入口、Interactive 的 OriginText / ActiveOriginTextIndex / VisibledTitle / PrintTriggerInfo、InteractiveSub 的 Detail / Jump / LinkTaskProgress / ActivePlanIndex / PlanJumpTable、PopupBack 的 Visible、Introduce 来源、任务 Flag / Name / StateInformation / 触发计数与状态、数值 SymbolName / Name / Origin / Current / Description 等）。
+- 右侧脚本区使用 Lazarus 官方 **SynEdit**（`required package SynEdit`）：`TSynEdit` + `TSynFreePascalSyn` 语法高亮、行号、当前行/括号高亮、自动缩进、Tab 转空格、Consolas 16px；
+- 补全使用官方 `TSynCompletion`：`Ctrl+空格` 或点击“代码补全”触发，输入 `.` 后 30ms 定时器自动触发；成员表覆盖 `game` / `game.engine` / `node` / `rootnode` / `task` / `currenttask` / `nm` / `numbermodule` 与工程内节点、数值、任务、脚本单元符号；弹窗坐标在 `OnBeforeExecute` 中按当前显示器工作区钳制，避免越界。
+- 调用提示：输入 `(` 后在脚本页脚显示内置函数/方法签名提示（如 `PostTextInfo(文本 : String)`、`Open()`、`Max(a, b)` 等），输入 `)` 恢复默认提示。
+- 语法检查：`F7` / “语法检查”按钮 / 修改后自动 lint 均调用 `CheckPascalScriptSource`；失败时从本地化报告解析“第 N 行”，`JumpToDiagnosticLine` 把光标移到该行、选中整行并滚动到可见区域，底部状态栏显示“未通过 — 第 N 行…”；不再弹阻塞式错误框。脚本窗口打开时自动检查一次。
+- 回写：`应用` 只写回内存并保持窗口打开，`确定` 写回后关闭，`取消` 放弃；有未应用修改关闭窗口时确认。回写后主窗刷新树/列表与预览。
 
 ### 6.4 编辑器点击路径
 
-1. 启动：`zcontext_editor.exe`，或 `zcontext_editor.exe <v2工程目录>` 直接载入；状态栏与“输出与诊断”显示载入结果。
-2. 浏览与预览：在 `上下文 / 任务 / 数值` 页点击树节点或列表项，右侧预览即时刷新；树节点带类型图标、颜色与跳转/弹窗/计划后缀。
-3. 编辑对象：双击树节点/列表项，或选中后点工具条 `编辑属性`，或右键选编辑项，打开 `TItemEditorDialog`；切换 `深色主题` 可即时预览深浅主题。
-4. 编辑脚本：在节点/任务/数值弹窗点 `展开脚本编辑` 或主工具条 `编辑脚本`；编辑脚本源码后观察自动语法检测或按 `F7`；输入 `.` / `(` / `Ctrl+空格` 使用补全与签名提示；`应用/确定` 写回。
-5. 增删与排序：`上下文 / 任务` 页使用 `新建节点 / 新建任务 / 删除 / 上移 / 下移`；删除根节点/任务根会被拒绝。
-6. 数值与脚本库：`数值` 页可筛选、增删、上下移与属性编辑；`脚本库` 页可新建脚本单元、打开属性/脚本编辑器与查看预览。
-7. 模块信息与资源：`模块信息` 页填写后点 `应用模块信息`；`资源文件` 页可添加/移除/刷新资源引用并预览文本资源。
-8. 验证/打包/运行：`校验工程` 输出校验摘要到日志；`打包工程` 先校验再生成 `.ctxpkg`；`运行预览` 启动同目录 `zcontext_runner.exe` 载入当前工程；菜单还支持清理字节码缓存、生成脚本模板、查看模块/宏信息等。
-9. 保存/另存为、退出前未保存确认与旧版一致。
+1. 启动：`bin\zcontext_editor.exe [工程目录]`；启动后可打开 `demos/darkroom/project.json`。
+2. 浏览与预览：在 `上下文 / 任务 / 数值` 页单击树节点或列表项，右侧预览即时刷新；上下文页上方显示字段列表、下方显示只读脚本。
+3. 打开编辑器窗口：双击节点/列表项，或选中后点页内 `编辑属性` / `编辑脚本` 图标按钮，或右键菜单；窗口非模态，可继续操作主窗或再双击另一节点打开第二个窗口并排参照。
+4. 编辑脚本：在脚本区直接输入；输入 `.` 或按 `Ctrl+空格` 弹出补全；输入 `(` 查看调用签名；按 `F7` 或点 `语法检查`，有错时自动定位并选中出错行；`应用` / `确定` 写回。
+5. 顶部快捷条：`新建 / 打开 / 保存 / 校验 / 运行 / 打包`；`运行` 调用同目录 `zcontext_runner.exe` 进行预览。
 
 ### 6.5 编辑器截图与复验
 
-真实运行截图仅截取目标应用窗口自身内容（`PrintWindow`），不使用全桌面截图：
-
-- `docs/screenshots/editor_light.png`：浅色主题，载入 `demos/darkroom`；顶部品牌/工程识别色/统计芯片/6 个图标 + 短标签快捷按钮、六中文页签、各页签 36×32 图标操作栏、Context 树彩色节点与徽标、色点式图例、右侧节点预览与底部“输出与诊断”均可见，快捷条与页签行之间有 4px 间距。
-- `docs/screenshots/editor_dark.png`：同一工程切换深色主题后的主窗口，面板、树、预览、菜单栏与日志均切深色；自绘主题下拉菜单、树自绘深色滚动条、色点图例与“清空日志”中性按钮均已实机验证；1100×700 最小窗口下快捷提示切换为短句、工程标题按像素安全截断。
-- `docs/screenshots/editor_dialog.png`：深色主题下的节点属性/脚本弹窗：扁平无原生白边字段、自绘深色复选框/按钮、脚本区行号/语法高亮、中文工具栏与“语法检查通过”状态；浅色弹窗同结构同步验证。另实机验证了自绘菜单的悬停/点击菜单项切换主题、Esc 与点击外部关闭，以及主窗体 1100×700 与 1376×919 布局。
-- `demos/darkroom` 的 GUI smoke：`RESULT: PASS project=darkroom tree=5 summary=错误 0 项，提示 0 项`。
+- `docs/screenshots/editor_light.png`：Windows 原生单主题主窗口，载入 `demos/darkroom`；顶部原生菜单/快捷条、六页签、上下文树与右侧“上 ListView 字段 + 下 SynEdit 只读脚本”双窗预览、底部日志与状态栏。
+- `docs/screenshots/editor_dialog.png`：非模态节点属性/脚本编辑窗口：左侧原生属性控件、右侧 SynEdit 高亮脚本、`代码补全` / `语法检查` 工具栏按钮、中文状态与底部 `取消 / 应用 / 确定`。
+- `docs/screenshots/editor_completion.png`：`game.` 上下文的 `TSynCompletion` 成员候选弹窗，窗口位于光标下方屏幕工作区内，无越界或花屏。
+- 实机复核：`demo_darkroom` 下双击两个不同节点可同时打开两个非模态窗口（位置阶梯偏移）；语法错误注入后点“语法检查”，状态显示“已定位到第 21 行”且第 21 行被选中；`game.` 补全候选中显示 `InterfaceEngine / Engine / NM / Task / Node / Node_0..4 / NM_Fire / NM_Wood`。
 
 ### 6.6 编辑器自动化 smoke 覆盖
 
-- `tests/editor_smoke`：无头核心测试覆盖多份样本加载/校验、增删节点/任务/数值/脚本、保存重载、打包非空。
-- `zcontext_editor.exe --smoke <工程目录> [--smoke-save] [--result=<txt>]`：验证树构建、默认选中章节、节点文本/脚本代码/数值属性/任务加载/模块信息编辑回写、校验摘要；`--smoke-save` 把保存与回读校验写到系统临时目录，不改动原工程。
+- 核心：`tests/editor_smoke/editor_smoke.exe demos/darkroom` → `PASS darkroom nodes=5 tasks=3 numbers=3 units=0 warn=0`、`RESULT: PASS samples=1 fails=0`。
+- GUI：`zcontext_editor.exe --smoke demos/darkroom --result=...` → `RESULT: PASS project=darkroom tree=5 summary=错误 0 项，提示 0 项`；smoke 内构造 `TItemEditorDialog` 并验证属性往返、脚本源码往返与语法检查。
+- 提交前门禁：隐私检查脚本、Markdown 排版检查、`git diff --check`。
 
 ### 6.7 编辑器已知约束
 
-- 节点 ID 允许直接修改，批量改 ID 时不会自动重写其他节点的 `jump`/`entry` 引用，需用“校验工程”发现失效路径后手工修正。
-- `Task.UserVariants` 与 `Task.Log` 当前只保留在模型中，属性弹窗暂不直接编辑。
-- 脚本语法检查为静态检查（不执行用户脚本）；旧脚本片段会先按旧规则重写并补齐旧宿主类型声明，极少数动态/自定义宿主调用可能在静态检查中报告未知标识符，需结合运行预览确认。
-- 代码补全以工程符号表 + 内置基础符号为主，暂不提供跨文件语义重构/跳转定义。
-- 列表（数值 / 脚本库 / 资源）在数据量超出可视区时仍使用 LCL 原生滚动条，深色下可能偏亮；后续可复用 `TZScrollOverlay` 覆盖，当前 demo 数据量未触发。
-- 导出/导入翻译源菜单项仍为未启用占位；资源文件预览只对文本类资源显示正文，二进制资源显示大小与状态。
+- 补全以内置宿主/工程符号表为主，不提供跨文件语义重构、跳转定义与实时类型推断。
+- 调用签名提示为内置函数/方法表，未收录的用户自定义脚本库函数仅显示 `名称(...) — 暂无内置参数签名`。
+- `zcontext_editor.controls.pas` 中的旧自绘控件与 `zcontext_editor.pascaledit.pas` 旧自研编辑器暂保留在源目录以兼容历史引用，但主窗与编辑窗口已不再使用。
+- SynEdit 通过 Lazarus 自带 `SynEdit` 包链接（`zcontext_editor.lpi` 的 RequiredPackages），不向仓库复制第三方源码。

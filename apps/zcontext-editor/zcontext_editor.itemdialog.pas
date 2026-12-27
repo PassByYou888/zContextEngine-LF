@@ -1,8 +1,9 @@
-unit zcontext_editor.itemdialog;
+﻿unit zcontext_editor.itemdialog;
 
-{ 旧 TextGame 风格的模态属性/脚本编辑弹窗。
+{ 旧 TextGame 风格的非模态属性/脚本编辑窗口。
   布局全部在 zcontext_editor.itemdialog.lfm 中声明；本单元负责绑定模型、
-  属性回写、中文界面、主题、属性重排和 PascalScript 语法检查。 }
+  属性回写、中文界面、PascalScript 语法检查，以及 SynEdit + TSynCompletion
+  提供的正规脚本编辑、补全、错误行定位。多个窗口可同时打开互相参照。 }
 
 {$mode delphi}{$H+}{$CODEPAGE UTF8}
 
@@ -10,39 +11,35 @@ interface
 
 uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ExtCtrls, LCLType,
+  ExtCtrls, LCLType, Menus, Buttons,
+  SynEdit, SynEditTypes, SynHighlighterPas, SynCompletion,
   Z.ContextEngine.V2, Z.ContextEditor.Core,
-  zcontext_editor.visuals, zcontext_editor.pascaledit, zcontext_editor.scriptcheck,
-  zcontext_editor.controls;
+  zcontext_editor.visuals, zcontext_editor.scriptcheck;
 
 type
   TItemEditorKind = (ikNode, ikTask, ikNumber, ikScriptUnit);
 
   TItemEditorDialog = class(TForm)
+    ImagesDialog: TImageList;
     PanelHeader: TPanel;
-    PanelHeaderAccent: TPanel;
-    PnlDlgBadge: TPanel;
-    LblDlgBadge: TLabel;
     LblDialogTitle: TLabel;
     LblDialogSubtitle: TLabel;
     LblDialogMeta: TLabel;
-    PnlModified: TPanel;
     LblModified: TLabel;
     PanelFooter: TPanel;
     LblDialogStatus: TLabel;
-    BtnExpandScript: TZButton;
-    BtnApply: TZButton;
-    BtnCancel: TZButton;
-    BtnOK: TZButton;
+    BtnExpandScript: TBitBtn;
+    BtnApply: TBitBtn;
+    BtnCancel: TBitBtn;
+    BtnOK: TBitBtn;
     PanelProps: TPanel;
-    PanelPropsHeader: TPanel;
     LblPropsHeader: TLabel;
     ScrollProps: TScrollBox;
     LblID: TLabel;
     EdID: TEdit;
     LblClass: TLabel;
     EdClass: TEdit;
-    ChkExpanded: TZCheckBox;
+    ChkExpanded: TCheckBox;
     LblSymbol: TLabel;
     EdSymbol: TEdit;
     LblText: TLabel;
@@ -57,17 +54,17 @@ type
     EdF3: TEdit;
     LblF4: TLabel;
     EdF4: TEdit;
-    ChkVisibledTitle: TZCheckBox;
-    ChkPrintTrigger: TZCheckBox;
-    ChkVisible: TZCheckBox;
-    ChkUsesPopupJump: TZCheckBox;
-    ChkUsedPlanJump: TZCheckBox;
-    ChkNoVisibleEffect: TZCheckBox;
-    ChkTaskExtracted: TZCheckBox;
-    ChkTaskSilence: TZCheckBox;
-    ChkTaskOpened: TZCheckBox;
-    ChkTaskFinished: TZCheckBox;
-    ChkTaskTimer: TZCheckBox;
+    ChkVisibledTitle: TCheckBox;
+    ChkPrintTrigger: TCheckBox;
+    ChkVisible: TCheckBox;
+    ChkUsesPopupJump: TCheckBox;
+    ChkUsedPlanJump: TCheckBox;
+    ChkNoVisibleEffect: TCheckBox;
+    ChkTaskExtracted: TCheckBox;
+    ChkTaskSilence: TCheckBox;
+    ChkTaskOpened: TCheckBox;
+    ChkTaskFinished: TCheckBox;
+    ChkTaskTimer: TCheckBox;
     LblMain: TLabel;
     MemoMain: TMemo;
     LblDetailMemo: TLabel;
@@ -76,25 +73,26 @@ type
     PanelScript: TPanel;
     PanelScriptHeader: TPanel;
     LblScriptTitle: TLabel;
-    ChkScriptActive: TZCheckBox;
+    ChkScriptActive: TCheckBox;
     LblScriptSymbol: TLabel;
     EdScriptSymbol: TEdit;
     LblScriptNote: TLabel;
-    BtnCompletion: TZButton;
-    BtnCheckSyntax: TZButton;
+    BtnCompletion: TBitBtn;
+    BtnCheckSyntax: TBitBtn;
     PanelScriptStatus: TPanel;
     LblScriptStatus: TLabel;
-    EditorScript: TPascalEditor;
+    EditorScript: TSynEdit;
     TimerLint: TTimer;
+    TimerCompletion: TTimer;
 
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormResize(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ControlChanged(Sender: TObject);
     procedure EditorScriptChange(Sender: TObject);
-    procedure EditorScriptCaretChanged(Sender: TObject);
     procedure BtnOKClick(Sender: TObject);
     procedure BtnApplyClick(Sender: TObject);
     procedure BtnCancelClick(Sender: TObject);
@@ -102,6 +100,12 @@ type
     procedure BtnCompletionClick(Sender: TObject);
     procedure BtnCheckSyntaxClick(Sender: TObject);
     procedure TimerLintTimer(Sender: TObject);
+    procedure TimerCompletionTimer(Sender: TObject);
+    procedure EditorScriptKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure CompletionExecute(Sender: TObject);
+    procedure CompletionBeforeExecute(ASender: TSynBaseCompletion;
+      var ACurrentString: String; var APosition: Integer;
+      var AnX, AnY: Integer; var AnResult: TOnBeforeExeucteFlags);
   private
     FKind: TItemEditorKind;
     FNode: TV2Node;
@@ -118,8 +122,18 @@ type
     FProjectSymbols: TStringList;
     FProjectUnits: TStringList;
     FLastLintOk: Boolean;
+    FHighlighter: TSynFreePascalSyn;
+    FCompletion: TSynCompletion;
+    function CandidateField(const ALine: string; AIndex: Integer): string;
+    procedure AddCandidate(AList: TStringList; const AValue: string);
+    procedure AddGeneralCandidates(AList: TStringList);
+    procedure AddMemberCandidates(AList: TStringList; const AQualifier: string);
+    function QualifierBeforeDot(const ALine: string; ADotPos: Integer): string;
+    function CurrentTokenPrefix(out ATokenStart: Integer): string;
+    procedure ShowScriptCompletion;
+    procedure UpdateCallHint;
+    procedure JumpToDiagnosticLine(ALine: Integer);
     procedure SetDarkTheme(AValue: Boolean);
-    procedure ApplyTheme;
     procedure ApplyModifiedStyle;
     procedure SetSyntaxStatus(const AText: string; AState: Integer);
     procedure UpdateKindVisuals;
@@ -146,6 +160,12 @@ type
     procedure BindScriptUnit(AUnit: TV2ScriptUnit; const ADesc: string = '');
     function ApplyEdits: Boolean;
     function CheckScriptSyntax(AShowMessage: Boolean = False): Boolean;
+    procedure FocusScript;
+    property Kind: TItemEditorKind read FKind;
+    property Node: TV2Node read FNode;
+    property Task: TV2Task read FTask;
+    property Number: TV2Number read FNumber;
+    property ScriptUnit: TV2ScriptUnit read FUnit;
     property DarkTheme: Boolean read FDarkTheme write SetDarkTheme;
     property Modified: Boolean read FModified;
     property OnChanged: TNotifyEvent read FOnChanged write FOnChanged;
@@ -198,6 +218,8 @@ begin
   Result := Variant(U8Text(s));
 end;
 
+{ ============================ lifecycle ================================ }
+
 procedure TItemEditorDialog.FormCreate(Sender: TObject);
 begin
   FKind := ikNode;
@@ -208,7 +230,7 @@ begin
   FScript := nil;
   FLoading := False;
   FModified := False;
-  FScriptExpanded := False;
+  FScriptExpanded := True;
   FScriptUnitMode := False;
   FDarkTheme := False;
   FLastLintOk := True;
@@ -218,12 +240,40 @@ begin
   KeyPreview := True;
   OnResize := FormResize;
   OnShow := FormShow;
+  if Assigned(ScrollProps) then
+    ScrollProps.HorzScrollBar.Visible := False;
+  LoadToolIcons(ImagesDialog);
+  FHighlighter := TSynFreePascalSyn.Create(Self);
+  EditorScript.Highlighter := FHighlighter;
   EditorScript.Font.Name := 'Consolas';
-  EditorScript.Font.Height := -15;
-  ApplyTheme;
+  EditorScript.Font.Height := -16;
+  EditorScript.Gutter.Visible := True;
+  EditorScript.Gutter.AutoSize := True;
+  EditorScript.Options := EditorScript.Options + [eoAutoIndent, eoTabsToSpaces,
+    eoBracketHighlight, eoPersistentCaret];
+  EditorScript.TabWidth := 2;
+  FCompletion := TSynCompletion.Create(Self);
+  FCompletion.Editor := EditorScript;
+  FCompletion.OnExecute := CompletionExecute;
+  FCompletion.OnBeforeExecute := CompletionBeforeExecute;
+  FCompletion.LinesInWindow := 12;
+  FCompletion.Width := 300;
+  FCompletion.ShowSizeDrag := True;
+  FCompletion.AutoUseSingleIdent := True;
+  FCompletion.ShortCut := ShortCut(VK_SPACE, [ssCtrl]);
+  TimerCompletion := TTimer.Create(Self);
+  TimerCompletion.Interval := 30;
+  TimerCompletion.Enabled := False;
+  TimerCompletion.OnTimer := TimerCompletionTimer;
+  EditorScript.OnKeyUp := EditorScriptKeyUp;
+  FCompletion.ShortCut := Menus.ShortCut(Ord(' '), [ssCtrl]);
+  ChkScriptActive.Visible := False;
+  LblScriptSymbol.Visible := False;
+  EdScriptSymbol.Visible := False;
+  BtnExpandScript.Visible := False;
   ApplyModifiedStyle;
   SetSyntaxStatus('语法状态：尚未检查', 0);
-  LblDialogStatus.Caption := '修改后点击“应用”写入内存，点击“确定”应用并关闭。';
+  LblDialogStatus.Caption := '修改后点击“应用”写入内存，点击“确定”应用并关闭；可同时打开多个窗口互相参照。';
 end;
 
 procedure TItemEditorDialog.FormDestroy(Sender: TObject);
@@ -234,14 +284,18 @@ end;
 
 procedure TItemEditorDialog.FormShow(Sender: TObject);
 begin
-  ApplyNativeTitleBarDark(Self, FDarkTheme);
-  if FScriptExpanded and EditorScript.Visible then
-  begin
-    ActiveControl := EditorScript;
-    EditorScript.FocusEditor;
-  end;
-  if Trim(EditorScript.SourceText) <> '' then
+  if Trim(EditorScript.Text) <> '' then
     ScheduleLint;
+end;
+
+procedure TItemEditorDialog.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if FModified then
+  begin
+    if MessageDlg('当前窗口有尚未应用的修改，确定放弃？', mtConfirmation,
+      [mbYes, mbNo], 0) <> mrYes then
+      CanClose := False;
+  end;
 end;
 
 procedure TItemEditorDialog.FormResize(Sender: TObject);
@@ -265,201 +319,53 @@ begin
   end
   else if (Key = 32) and (ssCtrl in Shift) then
   begin
-    EditorScript.FocusEditor;
-    EditorScript.ShowCompletion(False);
+    ShowScriptCompletion;
     Key := 0;
   end;
 end;
 
-procedure ThemeCustomIn(AParent: TWinControl; ADark: Boolean);
-var
-  i: Integer;
-  c: TControl;
-begin
-  if AParent = nil then Exit;
-  for i := 0 to AParent.ControlCount - 1 do
-  begin
-    c := AParent.Controls[i];
-    if c is TZButton then
-    begin
-      TZButton(c).DarkTheme := ADark;
-      c.Invalidate;
-    end
-    else if c is TZCheckBox then
-    begin
-      TZCheckBox(c).DarkTheme := ADark;
-      c.Invalidate;
-    end;
-    if c is TWinControl then
-      ThemeCustomIn(TWinControl(c), ADark);
-  end;
-end;
+{ ============================ state / status ========================== }
 
 procedure TItemEditorDialog.SetDarkTheme(AValue: Boolean);
 begin
-  if FDarkTheme = AValue then Exit;
-  FDarkTheme := AValue;
-  ApplyTheme;
-  if HandleAllocated then
-    ApplyNativeTitleBarDark(Self, FDarkTheme);
+  { 编辑器统一使用 Windows 原生单主题；保留属性以兼容调用方。 }
+  FDarkTheme := False;
 end;
 
-procedure TItemEditorDialog.ApplyTheme;
-var
-  P: TEditorPalette;
-  i: Integer;
-  c: TControl;
-  inputBg: TColor;
-begin
-  P := MakeEditorPalette(FDarkTheme);
-  inputBg := P.SurfaceAlt;
-  Color := P.Bg;
-  PanelHeader.Color := P.Surface;
-  PanelHeaderAccent.Color := P.Accent;
-  LblDialogTitle.Font.Color := P.Text;
-  LblDialogSubtitle.Font.Color := P.TextMuted;
-  LblDialogMeta.Font.Color := P.TextMuted;
-  PanelFooter.Color := P.Surface;
-  LblDialogStatus.Font.Color := P.TextMuted;
-  PanelProps.Color := P.Surface;
-  PanelPropsHeader.Color := P.SurfaceAlt;
-  LblPropsHeader.Font.Color := P.Text;
-  ScrollProps.Color := P.Surface;
-  PanelScript.Color := P.Surface;
-  PanelScriptHeader.Color := P.SurfaceAlt;
-  LblScriptTitle.Font.Color := P.Text;
-  LblScriptNote.Font.Color := P.TextMuted;
-  LblScriptSymbol.Font.Color := P.TextMuted;
-  EdScriptSymbol.BorderStyle := bsNone;
-  EdScriptSymbol.Color := inputBg;
-  EdScriptSymbol.Font.Color := P.Text;
-  PanelScriptStatus.Color := P.SurfaceAlt;
-  LblScriptStatus.Font.Color := P.TextMuted;
-  for i := 0 to ScrollProps.ControlCount - 1 do
-  begin
-    c := ScrollProps.Controls[i];
-    if c is TLabel then
-      TLabel(c).Font.Color := P.TextMuted
-    else if c is TEdit then
-    begin
-      TEdit(c).BorderStyle := bsNone;
-      TEdit(c).Color := inputBg;
-      TEdit(c).Font.Color := P.Text;
-      if TEdit(c).ReadOnly then
-        TEdit(c).Color := P.SurfaceAlt;
-    end
-    else if c is TMemo then
-    begin
-      TMemo(c).BorderStyle := bsNone;
-      TMemo(c).Color := inputBg;
-      TMemo(c).Font.Color := P.Text;
-    end
-    else if c is TZCheckBox then
-    begin
-      TZCheckBox(c).Font.Color := P.Text;
-      TZCheckBox(c).Color := P.Surface;
-    end;
-  end;
-  ChkScriptActive.Font.Color := P.Text;
-  ChkScriptActive.Color := PanelScript.Color;
-  PnlModified.Color := P.SurfaceAlt;
-  ThemeCustomIn(Self, FDarkTheme);
-  EditorScript.DarkTheme := FDarkTheme;
-  UpdateKindVisuals;
-  ApplyModifiedStyle;
-  Invalidate;
-end;
 procedure TItemEditorDialog.ApplyModifiedStyle;
-var
-  P: TEditorPalette;
 begin
-  P := MakeEditorPalette(FDarkTheme);
   if FModified then
   begin
-    PnlModified.Color := P.WarningSoft;
-    LblModified.Font.Color := P.Warning;
+    LblModified.Caption := '已修改 · 待应用';
+    LblModified.Font.Color := clMaroon;
   end
   else
   begin
-    PnlModified.Color := P.SurfaceAlt;
-    LblModified.Font.Color := P.TextMuted;
+    LblModified.Caption := '未修改';
+    LblModified.Font.Color := clGray;
   end;
 end;
 
 procedure TItemEditorDialog.SetSyntaxStatus(const AText: string; AState: Integer);
-var
-  P: TEditorPalette;
 begin
-  P := MakeEditorPalette(FDarkTheme);
   LblScriptStatus.Caption := AText;
   case AState of
-    1: LblScriptStatus.Font.Color := P.Success;
-    2: LblScriptStatus.Font.Color := P.Danger;
-    3: LblScriptStatus.Font.Color := P.Warning;
+    1: LblScriptStatus.Font.Color := clGreen;
+    2: LblScriptStatus.Font.Color := clRed;
+    3: LblScriptStatus.Font.Color := clOlive;
   else
-    LblScriptStatus.Font.Color := P.TextMuted;
+    LblScriptStatus.Font.Color := clGray;
   end;
 end;
 
 procedure TItemEditorDialog.UpdateKindVisuals;
-var
-  P: TEditorPalette;
-  cls: string;
-  badge: string;
-  color: TColor;
 begin
-  P := MakeEditorPalette(FDarkTheme);
-  badge := '文';
-  color := P.Accent;
-  case FKind of
-    ikNode:
-      begin
-        if FNode <> nil then
-        begin
-          cls := string(FNode.Cls);
-          badge := TypeClassBadge(cls);
-          color := TypeClassColor(cls);
-        end
-        else
-        begin
-          badge := '节';
-          color := P.Accent;
-        end;
-      end;
-    ikTask:
-      begin
-        badge := '任';
-        color := RGBColor(13, 148, 136);
-        if (FTask <> nil) and (Pos('CLOCK', UpperCase(string(FTask.Cls))) > 0) then
-        begin
-          badge := '时';
-          color := RGBColor(37, 99, 235);
-        end;
-      end;
-    ikNumber:
-      begin
-        badge := '数';
-        color := RGBColor(234, 88, 12);
-      end;
-    ikScriptUnit:
-      begin
-        badge := '码';
-        color := RGBColor(79, 70, 229);
-      end;
-  end;
-  PnlDlgBadge.Color := color;
-  LblDlgBadge.Caption := badge;
-  LblDlgBadge.Font.Color := clWhite;
-  PanelHeaderAccent.Color := color;
+  { 原生界面不再绘制彩色类型徽标，类型信息显示在标题与元信息中。 }
 end;
 
 procedure TItemEditorDialog.SetModified(AValue: Boolean);
 begin
   FModified := AValue;
-  if FModified then
-    LblModified.Caption := '已修改 · 待应用'
-  else
-    LblModified.Caption := '未修改';
   ApplyModifiedStyle;
 end;
 
@@ -468,7 +374,7 @@ begin
   if FLoading then Exit;
   SetModified(True);
   LblDialogStatus.Caption := '属性已修改，尚未写入内存。';
-  if (Sender = EditorScript) or (Sender = ChkScriptActive) or (Sender = EdScriptSymbol) or
+  if (Sender = ChkScriptActive) or (Sender = EdScriptSymbol) or
      (FScriptUnitMode and (Sender = EdText)) then
     ScheduleLint;
 end;
@@ -478,12 +384,8 @@ begin
   if FLoading then Exit;
   SetModified(True);
   LblDialogStatus.Caption := '脚本已修改，尚未写入内存。';
+  UpdateCallHint;
   ScheduleLint;
-end;
-
-procedure TItemEditorDialog.EditorScriptCaretChanged(Sender: TObject);
-begin
-  // 光标移动时由编辑器自身绘制，不覆盖底部状态提示。
 end;
 
 procedure TItemEditorDialog.ScheduleLint;
@@ -501,19 +403,38 @@ begin
   RunSyntaxCheck(False);
 end;
 
+procedure TItemEditorDialog.JumpToDiagnosticLine(ALine: Integer);
+var
+  p: TPoint;
+  lineLen: Integer;
+begin
+  if ALine < 1 then ALine := 1;
+  if ALine > EditorScript.Lines.Count then
+    ALine := EditorScript.Lines.Count;
+  if ALine < 1 then Exit;
+  lineLen := Length(UTF8String(EditorScript.Lines[ALine - 1]));
+  EditorScript.CaretX := 1;
+  EditorScript.CaretY := ALine;
+  p.X := 1;
+  p.Y := ALine;
+  EditorScript.BlockBegin := p;
+  p.X := lineLen + 1;
+  EditorScript.BlockEnd := p;
+  EditorScript.SetFocus;
+  EditorScript.MoveCaretToVisibleArea;
+end;
+
 function TItemEditorDialog.RunSyntaxCheck(AShowMessage: Boolean): Boolean;
 var
   kind: TZEditorScriptKind;
   report, firstPart, src, unitName, head: string;
+  errLine: Integer;
 begin
-  src := EditorScript.SourceText;
+  src := EditorScript.Text;
   if Trim(src) = '' then
   begin
-    EditorScript.ClearDiagnostics;
     FLastLintOk := True;
     SetSyntaxStatus('语法状态：脚本为空，不会随工程编译。', 0);
-    if AShowMessage then
-      MessageDlg('脚本为空，没有需要检查的内容。', mtInformation, [mbOK], 0);
     Result := True;
     Exit;
   end;
@@ -535,7 +456,6 @@ begin
   Application.ProcessMessages;
   Result := CheckPascalScriptSource(src, kind, unitName, FProjectUnits, report);
   FLastLintOk := Result;
-  EditorScript.SetDiagnostics(report, Result);
   if Result then
   begin
     SetSyntaxStatus('语法状态：通过 ✓  ' + report, 1);
@@ -548,9 +468,14 @@ begin
     if Length(firstPart) > 140 then
       firstPart := Copy(firstPart, 1, 139) + '…';
     SetSyntaxStatus('语法状态：未通过 — ' + firstPart, 2);
-    LblDialogStatus.Caption := '语法检测未通过，请修正脚本中标红的行。';
-    if AShowMessage then
-      MessageDlg('语法检测未通过：' + #13#10 + report, mtError, [mbOK], 0);
+    errLine := FirstDiagnosticLine(report);
+    if errLine > 0 then
+    begin
+      JumpToDiagnosticLine(errLine);
+      LblDialogStatus.Caption := '语法检测未通过，已定位到第 ' + IntToStr(errLine) + ' 行。';
+    end
+    else
+      LblDialogStatus.Caption := '语法检测未通过：' + firstPart;
   end;
 end;
 
@@ -559,6 +484,387 @@ begin
   TimerLint.Enabled := False;
   Result := RunSyntaxCheck(AShowMessage);
 end;
+
+{ ============================ completion ============================== }
+
+function TItemEditorDialog.CandidateField(const ALine: string; AIndex: Integer): string;
+var
+  parts: TStringList;
+begin
+  Result := '';
+  parts := TStringList.Create;
+  try
+    parts.StrictDelimiter := True;
+    parts.Delimiter := #9;
+    parts.DelimitedText := ALine;
+    if (AIndex >= 0) and (AIndex < parts.Count) then
+      Result := parts[AIndex];
+  finally
+    parts.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.AddCandidate(AList: TStringList; const AValue: string);
+begin
+  if (AList = nil) or (AValue = '') then Exit;
+  if AList.IndexOf(AValue) < 0 then
+    AList.Add(AValue);
+end;
+
+procedure TItemEditorDialog.AddGeneralCandidates(AList: TStringList);
+const
+  Keywords: array[0..27] of string = (
+    'begin', 'end', 'if', 'then', 'else', 'case', 'of', 'for', 'to', 'downto',
+    'while', 'do', 'repeat', 'until', 'try', 'except', 'finally', 'raise',
+    'var', 'const', 'procedure', 'function', 'uses', 'unit', 'interface',
+    'implementation', 'and', 'or'
+  );
+  Types: array[0..14] of string = (
+    'Integer', 'Boolean', 'String', 'Double', 'Single', 'Variant', 'TObject',
+    'TStringList', 'TNumberModule', 'TTaskBase', 'TContextEngineNode',
+    'TContextEngineNodeBase', 'TContextEngineInteractiveNode',
+    'TContextEngineNodeRoot', 'TTaskForTimeClock'
+  );
+  Builtins: array[0..29] of string = (
+    'Length', 'Copy', 'Pos', 'Delete', 'Insert', 'Trim', 'LowerCase', 'UpperCase',
+    'IntToStr', 'StrToInt', 'StrToIntDef', 'FloatToStr', 'StrToFloat', 'Format',
+    'Inc', 'Dec', 'Ord', 'Chr', 'Round', 'Trunc', 'Abs', 'Sqr', 'Sqrt', 'Min',
+    'Max', 'Assigned', 'Now', 'Date', 'Time', 'FormatDateTime'
+  );
+  Hosts: array[0..17] of string = (
+    'HostGame', 'SelfObject', 'UVGet', 'UVSet', 'NMVarToStr', 'DeleteFirstStr',
+    'RandomRange', 'IncMilliSecond', 'LongDateToStr', 'LongTimeToStr',
+    'StrToLongDateTime', 'DateYearOf', 'DateMonthOf', 'DateDayOf', 'TimeHourOf',
+    'TimeMinuteOf', 'TimeSecondOf', 'TimeMilliSecondOf'
+  );
+  Units: array[0..5] of string = (
+    'System', 'CoreClasses', 'DataFrameEngine', 'Bytecode', 'ContextEngine', 'Game'
+  );
+var
+  i: Integer;
+begin
+  for i := 0 to High(Keywords) do AddCandidate(AList, Keywords[i]);
+  for i := 0 to High(Types) do AddCandidate(AList, Types[i]);
+  for i := 0 to High(Builtins) do AddCandidate(AList, Builtins[i]);
+  for i := 0 to High(Hosts) do AddCandidate(AList, Hosts[i]);
+  for i := 0 to High(Units) do AddCandidate(AList, Units[i]);
+  for i := 0 to FProjectSymbols.Count - 1 do
+    AddCandidate(AList, CandidateField(FProjectSymbols[i], 0));
+end;
+
+procedure TItemEditorDialog.AddMemberCandidates(AList: TStringList; const AQualifier: string);
+var
+  low: string;
+  i: Integer;
+  n, k: string;
+begin
+  low := LowerCase(Trim(AQualifier));
+  if low = 'game' then
+  begin
+    AddCandidate(AList, 'InterfaceEngine');
+    AddCandidate(AList, 'Engine');
+    AddCandidate(AList, 'NM');
+    AddCandidate(AList, 'Task');
+    AddCandidate(AList, 'Node');
+    for i := 0 to FProjectSymbols.Count - 1 do
+    begin
+      n := CandidateField(FProjectSymbols[i], 0);
+      k := CandidateField(FProjectSymbols[i], 1);
+      if (k = '数值') or (k = '任务') or (k = '工程') then
+        AddCandidate(AList, n);
+    end;
+    Exit;
+  end;
+  if (low = 'game.interfaceengine') or (low = 'game.engine') or
+     (low = 'interfaceengine') or (low = 'engine') then
+  begin
+    AddCandidate(AList, 'PostTextInfo');
+    AddCandidate(AList, 'PostObjectTextInfo');
+    AddCandidate(AList, 'PostHighlightText');
+    AddCandidate(AList, 'NodeJump');
+    AddCandidate(AList, 'PopupJump');
+    AddCandidate(AList, 'OpenNumber');
+    AddCandidate(AList, 'CloseNumber');
+    AddCandidate(AList, 'ShowTask');
+    AddCandidate(AList, 'Click');
+    AddCandidate(AList, 'Update');
+    AddCandidate(AList, 'Clear');
+    AddCandidate(AList, 'Quit');
+    AddCandidate(AList, 'NumberByIndex');
+    AddCandidate(AList, 'RootNode');
+    AddCandidate(AList, 'Interactive');
+    AddCandidate(AList, 'InteractiveText');
+    AddCandidate(AList, 'Task');
+    AddCandidate(AList, 'CurrentTask');
+    AddCandidate(AList, 'PopupBack');
+    AddCandidate(AList, 'NumberCount');
+    AddCandidate(AList, 'GameSpeed');
+    AddCandidate(AList, 'NumberIsOpen');
+    AddCandidate(AList, 'NodeIsActive');
+    AddCandidate(AList, 'CloseAllNumber');
+    AddCandidate(AList, 'DisableSaveState');
+    AddCandidate(AList, 'EnabledSaveState');
+    Exit;
+  end;
+  if (low = 'node') or (low = 'rootnode') then
+  begin
+    AddCandidate(AList, 'Text');
+    AddCandidate(AList, 'Path');
+    AddCandidate(AList, 'OriginText');
+    AddCandidate(AList, 'Visible');
+    AddCandidate(AList, 'Detail');
+    AddCandidate(AList, 'ActiveOriginTextIndex');
+    AddCandidate(AList, 'JumpInteractiveNode');
+    AddCandidate(AList, 'ActivePlanIndex');
+    AddCandidate(AList, 'PlanJumpTable');
+    AddCandidate(AList, 'UserVariants');
+    AddCandidate(AList, 'FromPath');
+    AddCandidate(AList, 'GetOwnerInteractiveNode');
+    Exit;
+  end;
+  if (low = 'task') or (low = 'currenttask') then
+  begin
+    AddCandidate(AList, 'Open');
+    AddCandidate(AList, 'Close');
+    AddCandidate(AList, 'Finish');
+    AddCandidate(AList, 'UnFinish');
+    AddCandidate(AList, 'ResetProgressState');
+    AddCandidate(AList, 'IsOpened');
+    AddCandidate(AList, 'IsFinished');
+    AddCandidate(AList, 'IsClose');
+    AddCandidate(AList, 'Name');
+    AddCandidate(AList, 'Text');
+    AddCandidate(AList, 'StateInformation');
+    AddCandidate(AList, 'TriggerCycle');
+    AddCandidate(AList, 'EnabledTimer');
+    AddCandidate(AList, 'Silence');
+    AddCandidate(AList, 'ID');
+    Exit;
+  end;
+  if (low = 'nm') or (low = 'numbermodule') then
+  begin
+    AddCandidate(AList, 'CurrentValue');
+    AddCandidate(AList, 'OriginValue');
+    AddCandidate(AList, 'CurrentAsInteger');
+    AddCandidate(AList, 'CurrentAsDouble');
+    AddCandidate(AList, 'CurrentAsSingle');
+    AddCandidate(AList, 'CurrentAsString');
+    AddCandidate(AList, 'CurrentAsBool');
+    AddCandidate(AList, 'OriginAsInteger');
+    AddCandidate(AList, 'OriginAsDouble');
+    AddCandidate(AList, 'OriginAsBool');
+    AddCandidate(AList, 'Name');
+    AddCandidate(AList, 'SymbolName');
+    AddCandidate(AList, 'Description');
+    AddCandidate(AList, 'DetailDescription');
+    AddCandidate(AList, 'UpdateValue');
+    AddCandidate(AList, 'DoClick');
+    Exit;
+  end;
+  AddGeneralCandidates(AList);
+end;
+
+function IsIdentChar(C: Char): Boolean;
+begin
+  Result := (C = '_') or (C in ['A'..'Z', 'a'..'z', '0'..'9']);
+end;
+
+function TItemEditorDialog.CurrentTokenPrefix(out ATokenStart: Integer): string;
+var
+  line: string;
+  p, col: Integer;
+begin
+  line := EditorScript.LineText;
+  col := EditorScript.CaretX;
+  if col < 1 then col := 1;
+  if col > Length(line) + 1 then col := Length(line) + 1;
+  p := col - 1;
+  while (p >= 1) and (p <= Length(line)) and IsIdentChar(line[p]) do
+    Dec(p);
+  ATokenStart := p + 1;
+  Result := Copy(line, ATokenStart, col - ATokenStart);
+end;
+
+function TItemEditorDialog.QualifierBeforeDot(const ALine: string; ADotPos: Integer): string;
+var
+  p, wStart: Integer;
+  parts: TStringList;
+  w: string;
+begin
+  Result := '';
+  parts := TStringList.Create;
+  try
+    p := ADotPos - 1;
+    while p >= 1 do
+    begin
+      while (p >= 1) and (ALine[p] in [' ', #9]) do Dec(p);
+      if p < 1 then Break;
+      wStart := p;
+      while (p >= 1) and IsIdentChar(ALine[p]) do Dec(p);
+      if p = wStart then Break;
+      w := Copy(ALine, p + 1, wStart - p);
+      parts.Insert(0, w);
+      while (p >= 1) and (ALine[p] in [' ', #9]) do Dec(p);
+      if (p >= 1) and (ALine[p] = '.') then
+        Dec(p)
+      else
+        Break;
+    end;
+    for p := 0 to parts.Count - 1 do
+    begin
+      if Result <> '' then Result := Result + '.';
+      Result := Result + parts[p];
+    end;
+  finally
+    parts.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.CompletionExecute(Sender: TObject);
+var
+  line, token, qual: string;
+  tokenStart, dotPos, i: Integer;
+  list: TStringList;
+begin
+  if (Sender <> FCompletion) then Exit;
+  line := EditorScript.LineText;
+  token := CurrentTokenPrefix(tokenStart);
+  if tokenStart = 0 then tokenStart := 1;
+  qual := '';
+  if tokenStart > 1 then
+  begin
+    dotPos := tokenStart - 1;
+    if (dotPos >= 1) and (dotPos <= Length(line)) and (line[dotPos] = '.') then
+      qual := QualifierBeforeDot(line, dotPos);
+  end;
+  list := TStringList.Create;
+  try
+    if qual <> '' then
+      AddMemberCandidates(list, qual)
+    else
+      AddGeneralCandidates(list);
+    if list.Count = 0 then
+      AddGeneralCandidates(list);
+    FCompletion.ItemList.Clear;
+    for i := 0 to list.Count - 1 do
+      FCompletion.ItemList.Add(list[i]);
+  finally
+    list.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.CompletionBeforeExecute(ASender: TSynBaseCompletion;
+  var ACurrentString: String; var APosition: Integer;
+  var AnX, AnY: Integer; var AnResult: TOnBeforeExeucteFlags);
+var
+  mon: TMonitor;
+  r: TRect;
+  w, h: Integer;
+begin
+  AnResult := [];
+  w := 330;
+  h := 260;
+  mon := Screen.MonitorFromPoint(Point(AnX, AnY));
+  if mon <> nil then
+  begin
+    r := mon.WorkAreaRect;
+    if AnX + w > r.Right then AnX := r.Right - w;
+    if AnX < r.Left then AnX := r.Left;
+    if AnY + h > r.Bottom then AnY := r.Bottom - h;
+    if AnY < r.Top then AnY := r.Top;
+  end;
+end;
+
+procedure TItemEditorDialog.EditorScriptKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = Ord('.') then
+  begin
+    TimerCompletion.Enabled := False;
+    TimerCompletion.Enabled := True;
+  end;
+end;
+
+procedure TItemEditorDialog.TimerCompletionTimer(Sender: TObject);
+var
+  lineText: string;
+  pos: Integer;
+begin
+  TimerCompletion.Enabled := False;
+  if FLoading or EditorScript.ReadOnly then Exit;
+  if not EditorScript.Focused then Exit;
+  lineText := EditorScript.LineText;
+  pos := EditorScript.CaretX;
+  if (pos > 1) and (pos - 2 < Length(lineText)) and (lineText[pos - 1] = '.') then
+    ShowScriptCompletion;
+end;
+procedure TItemEditorDialog.UpdateCallHint;
+var
+  line, ident, low: string;
+  pos, p, e: Integer;
+  sig: string;
+begin
+  if not Assigned(LblScriptNote) then Exit;
+  line := EditorScript.LineText;
+  pos := EditorScript.CaretX;
+  if (pos <= 1) or (pos - 1 > Length(line)) then Exit;
+  if line[pos - 1] = ')' then
+  begin
+    LblScriptNote.Caption := '脚本提示：输入 . 或 Ctrl+空格触发补全；F7 语法检查';
+    Exit;
+  end;
+  if line[pos - 1] <> '(' then Exit;
+  p := pos - 2;
+  while (p >= 1) and (line[p] in [' ', #9]) do Dec(p);
+  e := p;
+  while (p >= 1) and (line[p] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do Dec(p);
+  ident := Copy(line, p + 1, e - p);
+  low := LowerCase(ident);
+  if low = 'max' then sig := 'Max(a, b) : Integer/Variant'
+  else if low = 'min' then sig := 'Min(a, b) : Integer/Variant'
+  else if low = 'format' then sig := 'Format(格式字符串, 参数数组) : String'
+  else if low = 'copy' then sig := 'Copy(源字符串, 起始位置, 长度) : String'
+  else if low = 'pos' then sig := 'Pos(子串, 源字符串) : Integer'
+  else if low = 'strtointdef' then sig := 'StrToIntDef(文本, 默认值) : Integer'
+  else if low = 'assigned' then sig := 'Assigned(对象/指针) : Boolean'
+  else if low = 'hostgame' then sig := 'HostGame() : TContextGameHost'
+  else if low = 'selfobject' then sig := 'SelfObject() : TObject'
+  else if low = 'uvget' then sig := 'UVGet(对象, 键名) : Variant'
+  else if low = 'uvset' then sig := 'UVSet(对象, 键名, 值)'
+  else if low = 'randomrange' then sig := 'RandomRange(最小值, 最大值) : Integer'
+  else if low = 'nmvartostr' then sig := 'NMVarToStr(值) : String'
+  else if low = 'posttextinfo' then sig := 'PostTextInfo(文本 : String)'
+  else if low = 'postobjecttextinfo' then sig := 'PostObjectTextInfo(对象, 文本 : String)'
+  else if low = 'showtask' then sig := 'ShowTask(任务 : TTaskBase)'
+  else if low = 'nodejump' then sig := 'NodeJump(节点路径 : String)'
+  else if low = 'popupjump' then sig := 'PopupJump(节点路径 : String)'
+  else if low = 'opennumber' then sig := 'OpenNumber(数值模块 [, 是否显示 : Boolean])'
+  else if low = 'closenumber' then sig := 'CloseNumber(数值模块)'
+  else if low = 'click' then sig := 'Click(节点)'
+  else if low = 'frompath' then sig := 'FromPath(节点路径 : String) : TContextEngineNode'
+  else if low = 'finish' then sig := 'Finish()'
+  else if low = 'unfinish' then sig := 'UnFinish()'
+  else if low = 'open' then sig := 'Open()'
+  else if low = 'close' then sig := 'Close()'
+  else if low = 'doclick' then sig := 'DoClick() : Boolean'
+  else if low = 'updatevalue' then sig := 'UpdateValue()'
+  else if low = 'nm' then sig := 'NM(名称 : String) : TNumberModule'
+  else if low = 'task' then sig := 'Task(名称 : String) : TTaskBase'
+  else if low = 'node' then sig := 'Node(符号 : String) : TContextEngineNode'
+  else if low = 'update' then sig := 'Update()'
+  else if low = 'clear' then sig := 'Clear()'
+  else if low = 'quit' then sig := 'Quit()'
+  else if ident <> '' then sig := ident + '(...) — 暂无内置参数签名'
+  else Exit;
+  LblScriptNote.Caption := '调用提示：' + sig;
+end;
+procedure TItemEditorDialog.ShowScriptCompletion;
+begin
+  if EditorScript.ReadOnly then Exit;
+  EditorScript.SetFocus;
+  EditorScript.CommandProcessor(ecSynCompletionExecute, '', nil);
+end;
+
+{ ============================ props layout ============================ }
 
 procedure TItemEditorDialog.HideAllOptional;
 begin
@@ -608,43 +914,43 @@ var
   begin
     if not ALabel.Visible then Exit;
     AEdit.Visible := True;
-    ALabel.Left := 18;
-    ALabel.Top := y + 5;
-    ALabel.Width := 150;
-    AEdit.Left := 176;
-    AEdit.Top := y + 1;
-    AEdit.Width := innerW - 176;
-    Inc(y, 40);
+    ALabel.Left := 12;
+    ALabel.Top := y + 3;
+    ALabel.Width := 120;
+    AEdit.Left := 138;
+    AEdit.Top := y;
+    AEdit.Width := innerW - 138;
+    Inc(y, 34);
   end;
 
-  procedure PlaceCheck(ACheck: TZCheckBox);
+  procedure PlaceCheck(ACheck: TCheckBox);
   begin
     if not ACheck.Visible then Exit;
-    ACheck.Left := 18;
-    ACheck.Top := y + 4;
-    ACheck.Width := innerW - 36;
-    Inc(y, 31);
+    ACheck.Left := 12;
+    ACheck.Top := y;
+    ACheck.Width := innerW - 24;
+    Inc(y, 28);
   end;
 
   procedure PlaceMemo(ALabel: TLabel; AMemo: TMemo; AHeight: Integer);
   begin
     if not ALabel.Visible then Exit;
-    ALabel.Left := 18;
-    ALabel.Top := y + 2;
-    ALabel.Width := innerW - 36;
-    Inc(y, 28);
-    AMemo.Left := 18;
+    ALabel.Left := 12;
+    ALabel.Top := y;
+    ALabel.Width := innerW - 24;
+    Inc(y, 22);
+    AMemo.Left := 12;
     AMemo.Top := y;
-    AMemo.Width := innerW - 24;
+    AMemo.Width := innerW - 20;
     AMemo.Height := AHeight;
-    Inc(y, AHeight + 14);
+    Inc(y, AHeight + 10);
   end;
 
 begin
   if ScrollProps = nil then Exit;
-  innerW := ScrollProps.Width - 28;
-  if innerW < 420 then innerW := 420;
-  y := 10;
+  innerW := ScrollProps.Width - 20;
+  if innerW < 380 then innerW := 380;
+  y := 8;
   PlacePair(LblID, EdID);
   PlacePair(LblClass, EdClass);
   PlaceCheck(ChkExpanded);
@@ -666,10 +972,10 @@ begin
   PlaceCheck(ChkTaskOpened);
   PlaceCheck(ChkTaskFinished);
   PlaceCheck(ChkTaskTimer);
-  PlaceMemo(LblMain, MemoMain, 104);
-  PlaceMemo(LblDetailMemo, MemoDetail, 78);
-  ScrollProps.HorzScrollBar.Range := 480;
-  ScrollProps.Invalidate;
+  PlaceMemo(LblMain, MemoMain, 100);
+  PlaceMemo(LblDetailMemo, MemoDetail, 76);
+  ScrollProps.HorzScrollBar.Range := innerW;
+  ScrollProps.VertScrollBar.Range := y + 8;
 end;
 
 procedure TItemEditorDialog.ConfigureNode;
@@ -678,10 +984,14 @@ var
 begin
   HideAllOptional;
   FScriptUnitMode := False;
-  BtnExpandScript.Visible := True;
+  FScriptExpanded := True;
+  BtnExpandScript.Visible := False;
+  PanelProps.Visible := True;
+  SplitterProps.Visible := True;
+  PanelScript.Visible := True;
   cls := string(FNode.Cls);
   LblDialogTitle.Caption := '节点属性编辑器';
-  LblDialogSubtitle.Caption := '修改上下文文本、跳转关系与触发脚本；确定后应用到工程。';
+  LblDialogSubtitle.Caption := '修改上下文文本、跳转关系与触发脚本；确定或应用后写入工程。';
   LblDialogMeta.Caption := '上下文节点 · ' + TypeClassLabel(cls);
   if Trim(cls) <> '' then
     LblDialogMeta.Caption := LblDialogMeta.Caption + '；' + cls;
@@ -698,7 +1008,7 @@ begin
   begin
     LblSymbol.Visible := True; EdSymbol.Visible := True;
     LblSymbol.Caption := '入口路径';
-    LblSymbol.Hint := '根节点的默认入口路径';
+    EdSymbol.Hint := '根节点的默认入口路径';
   end
   else if SameText(cls, 'Interactive') then
   begin
@@ -733,7 +1043,7 @@ begin
   begin
     LblSymbol.Visible := True; EdSymbol.Visible := True;
     LblSymbol.Caption := '引导目标路径';
-    LblSymbol.Hint := '引导节点跳转目标路径';
+    EdSymbol.Hint := '引导节点跳转目标路径';
   end;
   LayoutProps;
 end;
@@ -742,7 +1052,11 @@ procedure TItemEditorDialog.ConfigureTask;
 begin
   HideAllOptional;
   FScriptUnitMode := False;
-  BtnExpandScript.Visible := True;
+  FScriptExpanded := True;
+  BtnExpandScript.Visible := False;
+  PanelProps.Visible := True;
+  SplitterProps.Visible := True;
+  PanelScript.Visible := True;
   LblDialogTitle.Caption := '任务属性编辑器';
   LblDialogSubtitle.Caption := '修改任务名称、状态、计时参数与任务脚本。';
   LblDialogMeta.Caption := '任务 · ' + string(FTask.Cls);
@@ -768,7 +1082,11 @@ procedure TItemEditorDialog.ConfigureNumber;
 begin
   HideAllOptional;
   FScriptUnitMode := False;
-  BtnExpandScript.Visible := True;
+  FScriptExpanded := True;
+  BtnExpandScript.Visible := False;
+  PanelProps.Visible := True;
+  SplitterProps.Visible := True;
+  PanelScript.Visible := True;
   LblDialogTitle.Caption := '数值模块属性编辑器';
   LblDialogSubtitle.Caption := '修改数值名称、符号、初始值/当前值与脚本。';
   LblDialogMeta.Caption := '数值模块 · ' + string(FNumber.Name);
@@ -785,16 +1103,18 @@ procedure TItemEditorDialog.ConfigureScriptUnit;
 begin
   HideAllOptional;
   FScriptUnitMode := True;
+  FScriptExpanded := True;
   PanelProps.Visible := True;
   SplitterProps.Visible := True;
   PanelScript.Visible := True;
   LblDialogTitle.Caption := '脚本库单元编辑器';
-  LblDialogSubtitle.Caption := '编辑项目脚本库单元；右侧为带语法高亮、补全与语法检测的 PascalScript 编辑器。';
+  LblDialogSubtitle.Caption := '编辑项目脚本库单元；右侧为 SynEdit Pascal 脚本编辑器。';
   LblDialogMeta.Caption := '脚本库单元 · PascalScript';
   LblText.Visible := True; EdText.Visible := True;
-  LblText.Left := 18; LblText.Width := 140; LblText.Top := 22; LblText.Caption := '脚本单元名称';
-  EdText.Left := 166; EdText.Top := 18; EdText.Width := 310; EdText.Height := 28;
-  ScrollProps.HorzScrollBar.Range := 480;
+  LblText.Left := 12; LblText.Width := 120; LblText.Top := 16; LblText.Caption := '脚本单元名称';
+  EdText.Left := 138; EdText.Top := 12; EdText.Width := 250; EdText.Height := 26;
+  ScrollProps.HorzScrollBar.Range := 400;
+  ScrollProps.VertScrollBar.Range := 80;
   LblScriptTitle.Caption := '脚本源码';
   ChkScriptActive.Visible := False;
   LblScriptSymbol.Visible := False;
@@ -814,10 +1134,10 @@ begin
   begin
     ChkScriptActive.Checked := FScript.Active;
     EdScriptSymbol.Text := LclText(FScript.SymbolName);
-    EditorScript.SetLines(FScript.Code);
+    EditorScript.Lines.Assign(FScript.Code);
   end
   else
-    EditorScript.SourceText := '';
+    EditorScript.Text := '';
 end;
 
 procedure TItemEditorDialog.LoadNodeValues;
@@ -911,12 +1231,6 @@ begin
     LoadNodeValues;
     LoadScriptFields;
     UpdateKindVisuals;
-    PanelProps.Visible := not FScriptExpanded;
-    SplitterProps.Visible := not FScriptExpanded;
-    if FScriptExpanded then
-      BtnExpandScript.Caption := '返回属性编辑'
-    else
-      BtnExpandScript.Caption := '展开脚本编辑';
     SetModified(False);
     SetSyntaxStatus('语法状态：尚未检查', 0);
     LblDialogStatus.Caption := '已载入节点属性；修改后点击“应用”或“确定”。';
@@ -938,12 +1252,6 @@ begin
     LoadTaskValues;
     LoadScriptFields;
     UpdateKindVisuals;
-    PanelProps.Visible := not FScriptExpanded;
-    SplitterProps.Visible := not FScriptExpanded;
-    if FScriptExpanded then
-      BtnExpandScript.Caption := '返回属性编辑'
-    else
-      BtnExpandScript.Caption := '展开脚本编辑';
     SetModified(False);
     SetSyntaxStatus('语法状态：尚未检查', 0);
     LblDialogStatus.Caption := '已载入任务属性；修改后点击“应用”或“确定”。';
@@ -965,12 +1273,6 @@ begin
     LoadNumberValues;
     LoadScriptFields;
     UpdateKindVisuals;
-    PanelProps.Visible := not FScriptExpanded;
-    SplitterProps.Visible := not FScriptExpanded;
-    if FScriptExpanded then
-      BtnExpandScript.Caption := '返回属性编辑'
-    else
-      BtnExpandScript.Caption := '展开脚本编辑';
     SetModified(False);
     SetSyntaxStatus('语法状态：尚未检查', 0);
     LblDialogStatus.Caption := '已载入数值模块属性；修改后点击“应用”或“确定”。';
@@ -989,12 +1291,9 @@ begin
     if AUnit = nil then Exit;
     ConfigureScriptUnit;
     EdText.Text := LclText(AUnit.Name);
-    EditorScript.SetLines(AUnit.Source);
+    EditorScript.Lines.Assign(AUnit.Source);
     EditorScript.ReadOnly := False;
     UpdateKindVisuals;
-    FScriptExpanded := True;
-    PanelProps.Visible := True;
-    SplitterProps.Visible := True;
     SetModified(False);
     SetSyntaxStatus('语法状态：尚未检查', 0);
     LblDialogStatus.Caption := '已载入脚本库单元；右侧编辑器支持高亮、补全与语法检测。';
@@ -1008,7 +1307,6 @@ var
   i, j: Integer;
   sym, detail, unitName: string;
   n: TV2Number;
-  t: TV2Task;
   u: TV2ScriptUnit;
 
   procedure AddNodeSymbols(N: TV2Node);
@@ -1026,32 +1324,26 @@ var
   procedure AddTaskSymbols(ATask: TV2Task);
   var
     k: Integer;
-    cur: TV2Task;
   begin
     if ATask = nil then Exit;
-    cur := ATask;
-    sym := string(cur.Name);
+    sym := string(ATask.Name);
     if sym <> '' then
     begin
       if not SameText(Copy(sym, 1, 2), 'T_') then
         sym := 'T_' + sym;
-      detail := string(cur.Text);
+      detail := string(ATask.Text);
       if Pos(#10, detail) > 0 then detail := Copy(detail, 1, Pos(#10, detail) - 1);
       FProjectSymbols.Add(sym + #9'任务'#9 + detail);
     end;
-    if cur.Children <> nil then
-      for k := 0 to cur.Children.Count - 1 do
-        AddTaskSymbols(TV2Task(cur.Children[k]));
+    if ATask.Children <> nil then
+      for k := 0 to ATask.Children.Count - 1 do
+        AddTaskSymbols(TV2Task(ATask.Children[k]));
   end;
 
 begin
   FProjectSymbols.Clear;
   FProjectUnits.Clear;
-  if AProject = nil then
-  begin
-    EditorScript.SetProjectSymbols(FProjectSymbols);
-    Exit;
-  end;
+  if AProject = nil then Exit;
   AddNodeSymbols(AProject.Root);
   for i := 0 to AProject.Numbers.Count - 1 do
   begin
@@ -1076,13 +1368,19 @@ begin
   for j := FProjectUnits.Count - 1 downto 0 do
     if SameText(FProjectUnits[j], 'Game') then
       FProjectUnits.Delete(j);
-  EditorScript.SetProjectSymbols(FProjectSymbols);
 end;
 
 procedure TItemEditorDialog.SetProjectSymbols(ASymbols: TStrings);
 begin
   if ASymbols <> nil then
-    EditorScript.SetProjectSymbols(ASymbols);
+  begin
+    FProjectSymbols.Text := ASymbols.Text;
+  end;
+end;
+
+procedure TItemEditorDialog.FocusScript;
+begin
+  EditorScript.SetFocus;
 end;
 
 function TItemEditorDialog.ApplyEdits: Boolean;
@@ -1130,7 +1428,7 @@ begin
             FScript.Active := ChkScriptActive.Checked;
             FScript.SymbolName := U8Text(EdScriptSymbol.Text);
             FScript.UsedSymbolName := Trim(EdScriptSymbol.Text) <> '';
-            EditorScript.GetLines(FScript.Code);
+            FScript.Code.Assign(EditorScript.Lines);
           end;
         end;
       ikTask:
@@ -1155,7 +1453,7 @@ begin
             FScript.Active := ChkScriptActive.Checked;
             FScript.SymbolName := U8Text(EdScriptSymbol.Text);
             FScript.UsedSymbolName := Trim(EdScriptSymbol.Text) <> '';
-            EditorScript.GetLines(FScript.Code);
+            FScript.Code.Assign(EditorScript.Lines);
           end;
         end;
       ikNumber:
@@ -1172,14 +1470,14 @@ begin
             FScript.Active := ChkScriptActive.Checked;
             FScript.SymbolName := U8Text(EdScriptSymbol.Text);
             FScript.UsedSymbolName := Trim(EdScriptSymbol.Text) <> '';
-            EditorScript.GetLines(FScript.Code);
+            FScript.Code.Assign(EditorScript.Lines);
           end;
         end;
       ikScriptUnit:
         begin
           if FUnit = nil then Exit(True);
           FUnit.Name := U8Text(EdText.Text);
-          EditorScript.GetLines(FUnit.Source);
+          FUnit.Source.Assign(EditorScript.Lines);
         end;
     end;
     SetModified(False);
@@ -1205,43 +1503,30 @@ end;
 procedure TItemEditorDialog.BtnOKClick(Sender: TObject);
 begin
   if ApplyEdits then
-    ModalResult := mrOk;
+    Close;
 end;
 
 procedure TItemEditorDialog.BtnCancelClick(Sender: TObject);
 begin
-  if FModified and (MessageDlg('有尚未应用的修改，确定放弃？', mtConfirmation,
-    [mbYes, mbNo], 0) <> mrYes) then
-    Exit;
-  ModalResult := mrCancel;
+  Close;
 end;
 
 procedure TItemEditorDialog.BtnExpandScriptClick(Sender: TObject);
 begin
-  if FKind = ikScriptUnit then Exit;
-  FScriptExpanded := not FScriptExpanded;
-  PanelProps.Visible := not FScriptExpanded;
-  SplitterProps.Visible := not FScriptExpanded;
-  if FScriptExpanded then
-  begin
-    BtnExpandScript.Caption := '返回属性编辑';
-    EditorScript.FocusEditor;
-  end
-  else
-  begin
-    BtnExpandScript.Caption := '展开脚本编辑';
-  end;
+  FocusScript;
 end;
 
 procedure TItemEditorDialog.BtnCompletionClick(Sender: TObject);
 begin
-  EditorScript.FocusEditor;
-  EditorScript.ShowCompletion(False);
+  ShowScriptCompletion;
 end;
 
 procedure TItemEditorDialog.BtnCheckSyntaxClick(Sender: TObject);
 begin
-  RunSyntaxCheck(True);
+  CheckScriptSyntax(True);
 end;
 
+initialization
+  RegisterClass(TSynEdit);
+  RegisterClass(TSynFreePascalSyn);
 end.
