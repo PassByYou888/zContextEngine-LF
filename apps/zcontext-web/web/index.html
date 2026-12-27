@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12100e">
-<title>小黑屋 · ZContext 手机运行端</title>
+<title>ZContext 手机运行端</title>
 <style>
 :root, html[data-theme="dark"] {
   --page-bg: #080706;
@@ -710,6 +710,115 @@ body.immersive.dock-open .status-pane,
 body.immersive.dock-open .actions-pane { padding-top: 40px; }
 body.immersive.dock-open .dock-collapse { display: block; }
 body.immersive.dock-open #fsActionsBtn { display: none !important; }
+
+/* ---------- guidance, choice details, media hints, ending card ---------- */
+.choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+}
+.choice-main { font-size: 17px; font-weight: 800; line-height: 1.3; }
+.choice-sub { font-size: 12.5px; font-weight: 500; line-height: 1.38; color: var(--muted); }
+.media-frame, .video-frame { position: relative; }
+.media-tap-hint {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.media-tip {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.lightbox-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.guide-lead {
+  padding: 2px 2px 10px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.guide-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.guide-num {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 14px;
+  font-weight: 800;
+}
+.guide-title { font-size: 16px; font-weight: 800; color: var(--text); line-height: 1.35; }
+.guide-text { margin-top: 3px; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.guide-tip {
+  margin: 4px 0 12px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.ending-card {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--accent);
+  background: linear-gradient(180deg, var(--accent-soft), var(--card));
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.25);
+}
+.ending-title { font-size: 18px; font-weight: 800; color: var(--accent-strong); line-height: 1.4; }
+.ending-body { margin-top: 6px; color: var(--text); font-size: 15px; line-height: 1.55; }
+.ending-btn {
+  margin-top: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ending-btn:active { transform: scale(0.98); }
 </style>
 </head>
 <body>
@@ -725,7 +834,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   <div id="offline" class="hidden">与电脑的连接已断开，正在重试…</div>
 
   <main class="feed" id="feed" aria-live="polite">
-    <div class="empty-feed">正在载入《小黑屋》…</div>
+    <div class="empty-feed">正在载入游戏…</div>
   </main>
 
   <div id="dockBackdrop" class="dock-backdrop hidden"></div>
@@ -751,10 +860,11 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
         <div class="summary" id="menuSummary"></div>
         <div class="menu-grid">
           <button class="menu-item primary full" id="btnResume" type="button">继续游戏</button>
+          <button class="menu-item" id="btnHelp" type="button">玩法帮助</button>
           <button class="menu-item" id="btnRestart" type="button">重新开始</button>
-          <button class="menu-item" id="btnTasks" type="button">展开所有任务</button>
           <button class="menu-item" id="btnSave" type="button">保存进度</button>
           <button class="menu-item" id="btnLoad" type="button">读取进度</button>
+          <button class="menu-item" id="btnTasks" type="button">展开所有任务</button>
           <button class="menu-item" id="btnClear" type="button">清空屏幕</button>
           <button class="menu-item full" id="btnTheme2" type="button">切换浅色 / 深色</button>
           <button class="menu-item full" id="btnFullscreen" type="button">进入全屏沉浸阅读</button>
@@ -803,12 +913,50 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     </section>
   </div>
 
+  <div id="guideMask" class="overlay top hidden" aria-hidden="true">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="guideHeading">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="guideHeading">怎么玩 · 三步上手</h2>
+        <button class="close-btn" id="guideClose" type="button" aria-label="关闭玩法帮助">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="guide-lead">这是一个「点选项推进剧情」的文字冒险游戏。看不懂界面时，看这三步就够了：</div>
+        <div class="guide-item">
+          <div class="guide-num">1</div>
+          <div>
+            <div class="guide-title">选行动</div>
+            <div class="guide-text">底部（全屏时是底部「行动」按钮）列出你现在能做的事；每个按钮下面的小字说明会发生什么。点一下就会推进剧情、弹出子菜单或开始战斗。</div>
+          </div>
+        </div>
+        <div class="guide-item">
+          <div class="guide-num">2</div>
+          <div>
+            <div class="guide-title">看图片 / 视频，听音乐</div>
+            <div class="guide-text">点图片右上角写着「点击放大」的图片可看大图；视频点画面上的 ▶ 播放；右上角 🔊 可开关背景音乐和音效（手机第一次点屏幕后才会出声）。</div>
+          </div>
+        </div>
+        <div class="guide-item">
+          <div class="guide-num">3</div>
+          <div>
+            <div class="guide-title">看任务、状态和菜单</div>
+            <div class="guide-text">顶部是当前任务；左下角是气血、内力、银两、声望。点「☰ 菜单」可看玩法帮助、展开任务、保存/读取进度、重新开始和切换全屏。</div>
+          </div>
+        </div>
+        <div class="guide-tip">全屏模式会隐藏顶部和底部栏：用底部「行动」按钮展开选项，用顶部悬浮条打开菜单、声音、帮助或退出全屏。</div>
+        <button class="menu-item primary full" id="guideStart" type="button">开始闯江湖</button>
+      </div>
+    </section>
+  </div>
+
   <div id="lightbox" class="lightbox hidden" role="dialog" aria-label="查看大图">
     <img id="lightboxImg" alt="大图">
+    <div class="lightbox-hint">点任意处关闭</div>
   </div>
 
   <div id="immersiveBar" class="hidden" aria-label="全屏阅读控制">
     <button class="im-chip" id="fsMenuBtn" type="button" aria-label="打开系统选单">☰ 菜单</button>
+    <button class="im-chip icon-only" id="fsHelpBtn" type="button" aria-label="玩法帮助">?</button>
     <button class="im-chip icon-only" id="fsSoundBtn" type="button" aria-label="静音或开启声音">🔊</button>
     <button class="im-chip icon-only" id="fsThemeBtn" type="button" aria-label="切换浅色或深色主题">☀</button>
     <button class="im-chip primary" id="fsExitBtn" type="button" aria-label="退出全屏">✕ 退出全屏</button>
@@ -865,6 +1013,11 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   const fsActionCount = document.getElementById('fsActionCount');
   const dockBackdrop = document.getElementById('dockBackdrop');
   const dockCollapseBtn = document.getElementById('dockCollapseBtn');
+  const guideMask = document.getElementById('guideMask');
+  const guideClose = document.getElementById('guideClose');
+  const guideStart = document.getElementById('guideStart');
+  const btnHelp = document.getElementById('btnHelp');
+  const fsHelpBtn = document.getElementById('fsHelpBtn');
 
   let state = null;
   let menuOpen = false;
@@ -890,6 +1043,9 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   let immersive = false;
   try { immersive = localStorage.getItem('zctx_immersive') === '1'; } catch (e) {}
   let nativeFsActive = false;
+  let guideOpen = false;
+  let audioTipShown = false;
+  try { audioTipShown = localStorage.getItem('zctx_audio_tip') === '1'; } catch (e) {}
 
   function el(tag, className, text) {
     const n = document.createElement(tag);
@@ -977,6 +1133,27 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   document.addEventListener('fullscreenchange', onFullscreenChange);
   document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
+  function openGuide() {
+    if (actionPending) return;
+    guideOpen = true;
+    guideMask.classList.remove('hidden');
+    guideMask.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeGuide() {
+    guideOpen = false;
+    guideMask.classList.add('hidden');
+    guideMask.setAttribute('aria-hidden', 'true');
+    try { localStorage.setItem('zctx_guide_v1', '1'); } catch (e) {}
+    if (isEndingState(state)) scrollEndingIntoView();
+  }
+
+  function maybeAutoShowGuide() {
+    let seen = false;
+    try { seen = localStorage.getItem('zctx_guide_v1') === '1'; } catch (e) {}
+    if (!seen) openGuide();
+  }
+
   function setOnline(v) {
     online = v;
     offlineEl.classList.toggle('hidden', v);
@@ -1001,6 +1178,13 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     bgmFile = '';
   }
 
+  function maybeAudioTip() {
+    if (audioTipShown || muted) return;
+    audioTipShown = true;
+    try { localStorage.setItem('zctx_audio_tip', '1'); } catch (e) {}
+    showToast('🎵 背景音乐播放中 · 右上角 🔊 可开关声音', 3000);
+  }
+
   function startBgm(file) {
     if (!file) { stopBgm(); return; }
     if (bgmFile === file && bgmAudio) return;
@@ -1013,7 +1197,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       a.volume = 0.42;
       a.muted = muted;
       bgmAudio = a;
-      a.play().catch(function () {});
+      a.play().then(maybeAudioTip).catch(function () {});
     } catch (e) {}
   }
 
@@ -1209,7 +1393,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   }
 
   function overlaysOpen() {
-    return menuOpen || slotsOpen || !!(state && state.menu) || !!(state && state.battle);
+    return menuOpen || slotsOpen || guideOpen || !!(state && state.menu) || !!(state && state.battle);
   }
 
   function net(task) {
@@ -1340,6 +1524,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
           openLightbox(img.src);
         });
         frame.appendChild(img);
+        frame.appendChild(el('span', 'media-tap-hint', '🔍 点击放大'));
         card.appendChild(frame);
       } else {
         card.appendChild(el('div', 'image-title', '[图片] ' + (item.image || '')));
@@ -1353,7 +1538,8 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     if (kind === 'video') {
       const card = el('div', 'image-card' + (clickableByCallback ? ' clickable' : ''));
       const topText = normalizeText(item.top || '').trim();
-      card.appendChild(el('div', 'video-title', topText || '[视频]'));
+      card.appendChild(el('div', 'video-title', topText || '🎬 剧情视频'));
+      card.appendChild(el('div', 'media-tip', '🎬 点画面上的 ▶ 播放视频'));
       if (item.video) {
         const frame = el('div', 'video-frame');
         const video = document.createElement('video');
@@ -1411,7 +1597,47 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     return el('div', 'feed-item text-card', txt);
   }
 
-  function renderFeed(feed) {
+  function isEndingState(data) {
+    if (!data) return false;
+    const tasks = data.tasks || [];
+    if (!tasks.length) return false;
+    let done = 0;
+    tasks.forEach(function (t) {
+      if (String(t.text || '').indexOf('已完成') >= 0) done++;
+    });
+    return done === tasks.length;
+  }
+
+  function buildEndingCard() {
+    const card = el('div', 'ending-card');
+    card.appendChild(el('div', 'ending-title', '🏁 本局已达成结局'));
+    card.appendChild(el('div', 'ending-body', '这一程故事已经走到终章。想从头再玩一遍，点下面按钮即可重新开始；也可以继续在下方选择行动，或打开「☰ 菜单」保存进度。'));
+    const btn = el('button', 'ending-btn', '↻ 重新开始一局');
+    btn.type = 'button';
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (actionPending) return;
+      runAction('/api/restart', {});
+    });
+    card.appendChild(btn);
+    return card;
+  }
+
+  function scrollEndingIntoView() {
+    function scrollNow() {
+      const card = feedEl.querySelector('.ending-card');
+      if (card && typeof card.scrollIntoView === 'function') {
+        card.scrollIntoView({ block: 'end', behavior: 'auto' });
+      } else {
+        feedEl.scrollTop = feedEl.scrollHeight;
+      }
+    }
+    requestAnimationFrame(function () { requestAnimationFrame(scrollNow); });
+    setTimeout(scrollNow, 180);
+    setTimeout(scrollNow, 520);
+  }
+
+  function renderFeed(feed, ending) {
     const stick = forceScroll ||
       (feedEl.scrollHeight - feedEl.scrollTop - feedEl.clientHeight < 96);
     feedEl.innerHTML = '';
@@ -1423,10 +1649,12 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
         const node = buildFeedItem(item);
         if (node) frag.appendChild(node);
       });
+      if (ending) frag.appendChild(buildEndingCard());
       feedEl.appendChild(frag);
     }
     forceScroll = false;
-    if (stick) {
+    if (ending) scrollEndingIntoView();
+    else if (stick) {
       requestAnimationFrame(function () { feedEl.scrollTop = feedEl.scrollHeight; });
     }
   }
@@ -1441,8 +1669,10 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       const b = el('button', 'choice-btn' + (c.back ? ' secondary' : ''));
       b.type = 'button';
       const label = String(c.text || '').trim() || '（继续）';
-      b.textContent = label;
-      if (c.detail) b.title = c.detail;
+      b.appendChild(el('span', 'choice-main', label));
+      const detail = normalizeText(c.detail || '').trim();
+      if (detail) b.appendChild(el('span', 'choice-sub', detail));
+      else if (c.detail) b.title = c.detail;
       b.addEventListener('click', function () {
         runAction('/api/click', { type: 'choice', index: c.index });
       });
@@ -1601,13 +1831,16 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       return;
     }
     state = data;
+    const gameTitle = String(data.title || '').trim();
+    if (gameTitle) document.title = gameTitle;
     topTaskEl.textContent = data.topTask || '暂无任务';
 
     const feed = data.feed || [];
-    const newFeedSig = JSON.stringify(feed);
+    const ending = isEndingState(data);
+    const newFeedSig = JSON.stringify(feed) + (ending ? '|ending' : '');
     if (newFeedSig !== feedSig) {
       feedSig = newFeedSig;
-      renderFeed(feed);
+      renderFeed(feed, ending);
     }
 
     const choices = data.choices || [];
@@ -1663,6 +1896,11 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   }
   soundBtn.addEventListener('click', toggleMute);
   fsSoundBtn.addEventListener('click', toggleMute);
+  guideClose.addEventListener('click', closeGuide);
+  guideStart.addEventListener('click', closeGuide);
+  guideMask.addEventListener('click', function (e) { if (e.target === guideMask) closeGuide(); });
+  btnHelp.addEventListener('click', function () { closeMenu(); openGuide(); });
+  fsHelpBtn.addEventListener('click', function () { setDockOpen(false); openGuide(); });
   updateSoundBtn();
   subMenuMask.addEventListener('click', function (e) { if (e.target === subMenuMask) runAction('/api/menu', { action: 'close' }); });
   document.getElementById('subMenuClose').addEventListener('click', function () {
@@ -1722,7 +1960,8 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   applyTheme(savedTheme);
   syncImmersiveUi();
 
-  getState(false).then(function () {
+  getState(false).then(function (data) {
+    if (data) maybeAutoShowGuide();
     schedulePoll();
   });
 })();

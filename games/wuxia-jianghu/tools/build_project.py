@@ -610,12 +610,11 @@ scene_finale = {
     "bgm": "audio/victory.wav",
     "script": {"active": True, "style": "pascal", "code": code(finale_script)},
     "children": [
-        sub_node(601, "回顾江湖路", "细数这一路斩妖除魔、结交豪杰的江湖声名。",
+        sub_node(601, "查看江湖履历", "在信息流里显示本次旅程摘要（不会重置进度）。",
                  "True",
-                 """Game.InterfaceEngine.PostTextInfo('你想起临安客栈的灯火、山道上的刀光、古井里的微光，还有破庙中那一剑。');
-Game.InterfaceEngine.PostTextInfo('江湖声望：' + NMVarToStr(Game.NM_Fame.AsInteger) + '。');""", "0:6"),
-        sub_node(602, "山高水长，再行一程", "江湖故事暂告一段落，可以继续探索或重新启程。",
-                 "True", "Game.InterfaceEngine.PostTextInfo('你迎着朝阳迈出一步，山风卷起衣角。');", "0:6"),
+                 """Game.InterfaceEngine.PostTextInfo('【江湖履历】斩山贼、破黑寨、探古井、问剑破庙；江湖声望 ' + NMVarToStr(Game.NM_Fame.AsInteger) + '。');""", "0:6"),
+        sub_node(602, "重返临安客栈（继续探索）", "回到客栈，可继续游历各村镇；想从头再玩请点结局卡片的「重新开始一局」或打开菜单 → 重新开始。",
+                 "True", "Game.InterfaceEngine.PostTextInfo('你收剑入鞘，沿来路走回临安客栈。');", "0:1"),
     ],
 }
 

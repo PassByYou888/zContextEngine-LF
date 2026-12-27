@@ -66,7 +66,10 @@ bin\zcontext_web.exe --game=games\wuxia-jianghu --port=8090
 - 纯 Pascal/FPC 的轻量 HTTP 服务 + 单页 `web/index.html`，通过 `/api/state`、`/api/choose`、`/api/menu`、`/api/battle`、`/api/reset` 等接口驱动同一 `TContextRunnerSession`；
 - 支持多图与 lightbox 放大、内嵌 `<video>` 播放、BGM/点击音效（由浏览器策略决定首次交互后开始播放）、子菜单底部弹层、三种战斗模式（duel/tactical/quick）界面与结束结算；
 - `/res/` 静态资源直接流式输出，保证图片/音频/视频字节与源文件 SHA256 一致；
-- **全屏沉浸阅读模式**：顶部栏新增 `⛶` 按钮、系统选单新增“进入/退出全屏沉浸阅读”；开启后隐藏页面顶部栏与底部状态/行动 dock，信息流占满视口，并尝试调用浏览器 Fullscreen API（Android Chrome 等支持原生全屏；不支持时自动降级为纯 CSS 沉浸布局）。悬浮条保留“菜单 / 静音 / 主题 / 退出全屏”，底部“行动 (N) ▴”按钮可拉起状态与行动底部抽屉（可“收起”或点击遮罩关闭），执行任一行动后抽屉自动收起；主题、静音与沉浸状态记入 `localStorage`。
+- **全屏沉浸阅读模式**：顶部栏新增 `⛶` 按钮、系统选单新增“进入/退出全屏沉浸阅读”；开启后隐藏页面顶部栏与底部状态/行动 dock，信息流占满视口，并尝试调用浏览器 Fullscreen API（Android Chrome 等支持原生全屏；不支持时自动降级为纯 CSS 沉浸布局）。悬浮条保留“菜单 / 帮助 / 静音 / 主题 / 退出全屏”，底部“行动 (N) ▴”按钮可拉起状态与行动底部抽屉（可“收起”或点击遮罩关闭），执行任一行动后抽屉自动收起；主题、静音与沉浸状态记入 `localStorage`。
+- **动态页面标题**：`<title>` 默认使用中性文案“ZContext 手机运行端”，载入工程后按 `/api/state` 的 `title` 自动更新为当前游戏名（如“武侠仿真 · 江湖行”），重新开始/读档后同步保持；加载占位不再写死《小黑屋》。
+- **新手引导与操作提示**：首次打开自动弹出“怎么玩 · 三步上手”引导（选行动 / 看图片视频听音乐 / 看任务状态菜单），关闭后记入 `localStorage`；系统选单新增“玩法帮助”，沉浸悬浮条新增 `?` 按钮可随时重看。每个行动按钮直接显示 `detail` 说明文字；图片右上角显示“🔍 点击放大”，视频卡片显示“🎬 点画面上的 ▶ 播放视频”，首次 BGM 播放时提示可用 🔊 开关声音；lightbox 增加“点任意处关闭”提示。
+- **结局与重开兜底**：当状态中所有任务均为 `[已完成]` 时，信息流末尾自动追加“🏁 本局已达成结局”卡片并提供“↻ 重新开始一局”按钮（调用 `/api/restart`），并自动滚动到卡片可见；`《武侠》` 终章按钮改为“查看江湖履历”（只显示一行摘要）与“重返临安客栈（继续探索）”（真实跳回客栈），不再出现点了没反应的死路。
 
 ## 3. 编辑器扩展（`apps/zcontext-editor`）
 
@@ -89,8 +92,11 @@ bin\zcontext_web.exe --game=games\wuxia-jianghu --port=8090
 
 Web 端（390×844@2x）：
 
-- 全屏沉浸阅读（隐藏顶部栏与底部 dock，悬浮菜单/音频/主题/退出）：`docs/screenshots/web_wuxia_fullscreen.png`
-- 全屏模式行动底部抽屉：`docs/screenshots/web_wuxia_fullscreen_dock.png`
+- 全屏沉浸阅读（隐藏顶部栏与底部 dock，悬浮菜单/帮助/音频/主题/退出）：`docs/screenshots/web_wuxia_fullscreen.png`
+- 全屏模式行动底部抽屉（选项带说明文字）：`docs/screenshots/web_wuxia_fullscreen_dock.png`
+- 首次进入的“怎么玩 · 三步上手”引导：`docs/screenshots/web_wuxia_guide.png`
+- 引导后的客栈页（行动按钮说明 + 图片放大提示）：`docs/screenshots/web_wuxia_guided_inn.png`
+- 终章结局卡片与“重新开始一局”：`docs/screenshots/web_wuxia_finale_ending.png`
 - 客栈初始页（多图 + BGM）：`docs/screenshots/web_wuxia_inn.png`
 - 客栈见闻子菜单弹层：`docs/screenshots/web_wuxia_submenu.png`
 - 山道（多图 + 视频卡片）：`docs/screenshots/web_wuxia_road.png`
@@ -120,6 +126,7 @@ LCL 运行端（442×792）：
 | `tests\wuxia_probe` / Web API 全流程 | 客栈→子菜单→山道→duel→山寨→tactical→古井→破庙→quick→终章，含音频与图片/视频资源校验 | 全部通过，`calls=507 audioSeq=53` |
 | Web 手机尺寸 E2E（CDP 390×844@2x） | 图片/视频加载、lightbox、子菜单、三模式战斗、终章 | `errors: []`、`finalOverflow: 0`、图片 `ok:true`、视频 `ready:4` |
 | Web 全屏沉浸模式 E2E（390×844 与 360×740） | 隐藏 topbar/dock、信息流高度扩展、行动抽屉开关与执行后自动收起、悬浮菜单/退出、浅色主题、360 宽无横向溢出 | 全部通过，`errors: []`；`feedH 462→844`，顶栏 `scrollWidth=360` |
+| Web 新手引导 / 标题 / 结局闭环 E2E（CDP 390×844@2x） | 页面标题跟随游戏、首次引导自动弹出与关闭持久化、选项说明可见、图片/视频提示、终章结局卡片自动滚入并可重新开始、菜单“玩法帮助”、沉浸抽屉选项说明 | 全部通过，`errors: []`；API 全流程 520 calls 后 7 个任务均已完成，结局卡片可重开并回到 3 个客栈选项 |
 | LCL 运行端实机点击 | 客栈子菜单关闭、duel 战斗胜利、山道视频卡片与战后选项 | 无崩溃，界面刷新正确 |
 | `zcontext_editor.exe --smoke games\wuxia-jianghu --smoke-save` | 节点富字段往返、扩展对话框应用/回滚、保存重载保留字段与扩展 | `RESULT: PASS project=wuxia-jianghu tree=24 summary=错误 0 项，提示 0 项` |
 | 编辑器保存副本 → `zcontext_cli validate` / Web `/api/state` | 编辑器保存产物可被运行端读取（含节点图片、BGM、菜单/战斗字段） | 校验通过；初始状态含 `img/inn.png`、`audio/theme.wav` |
