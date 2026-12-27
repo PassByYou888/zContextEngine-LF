@@ -101,6 +101,13 @@
       end
       object MenuView: TMenuItem
         Caption = '视图'
+        object MenuItemViewOutput: TMenuItem
+          Caption = '显示/隐藏输出面板'
+          OnClick = MenuItemViewOutputClick
+        end
+        object MenuItemViewSep2: TMenuItem
+          Caption = '-'
+        end
         object MenuItemViewReset: TMenuItem
           Caption = '重置项目识别色'
           OnClick = MenuItemViewResetClick
@@ -316,38 +323,38 @@
       Left = 0
       Top = 30
       Width = 1360
-      Height = 108
+      Height = 54
       BevelOuter = bvNone
-      Color = clBtnFace
+      Color = clWhite
       Align = alTop
-      Color = clBtnFace
       object PaintBrand: TPaintBox
-        Left = 18
-        Top = 14
-        Width = 38
-        Height = 38
+        Left = 14
+        Top = 10
+        Width = 34
+        Height = 34
         OnPaint = BrandMarkPaint
       end
       object LblBrand: TLabel
-        Left = 68
-        Top = 10
-        Width = 330
-        Height = 30
-        Caption = 'Z Context 对话引擎编辑器'
-        Font.Height = -24
+        Left = 58
+        Top = 6
+        Width = 240
+        Height = 24
+        Caption = 'Z Context Studio'
+        Font.Height = -18
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Font.Style = [fsBold]
       end
       object LblSubtitle: TLabel
-        Left = 68
-        Top = 38
-        Width = 320
-        Height = 20
-        Caption = '游戏级文本对话与 PascalScript 脚本工作台'
-        Font.Height = -15
+        Left = 59
+        Top = 30
+        Width = 300
+        Height = 18
+        Caption = '对话引擎编辑器  ·  数据 + PascalScript'
+        Font.Height = -12
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
+        Font.Color = 9408402
       end
       object PaintProjectMark: TPaintBox
         Left = 400
@@ -435,13 +442,13 @@
         OnChange = ChkDarkThemeChange
       end
       object PanelQuickBar: TPanel
-        Left = 0
-        Top = 68
-        Width = 1360
-        Height = 40
+        Left = 870
+        Top = 0
+        Width = 490
+        Height = 54
         BevelOuter = bvNone
-        Color = clBtnFace
-        Align = alBottom
+        Color = clWhite
+        Align = alRight
         object BtnQuickNew: TBitBtn
           Left = 12
           Top = 4
@@ -562,6 +569,15 @@
         end
       end
     end
+    object PanelHeaderLine: TPanel
+      Left = 0
+      Top = 84
+      Width = 1360
+      Height = 1
+      BevelOuter = bvNone
+      Color = 14737632
+      Align = alTop
+    end
     object LogPanel: TPanel
       Left = 0
       Top = 684
@@ -575,37 +591,62 @@
         Left = 0
         Top = 0
         Width = 1360
-        Height = 32
+        Height = 34
         BevelOuter = bvNone
-        Color = clBtnFace
+        Color = clWhite
         Align = alTop
         object LblLogTitle: TLabel
           Left = 14
-          Top = 5
-          Width = 260
+          Top = 6
+          Width = 56
           Height = 22
-          Caption = '输出与诊断'
-          Font.Height = -16
+          Caption = '输出'
+          Font.Height = -15
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Font.Style = [fsBold]
         end
+        object LblLogSummary: TLabel
+          Left = 76
+          Top = 8
+          Width = 520
+          Height = 20
+          Caption = '就绪'
+          Font.Height = -13
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Font.Color = 9408402
+        end
         object BtnClearLog: TBitBtn
-          Left = 286
-          Top = 3
+          Left = 1156
+          Top = 5
           Width = 84
-          Height = 26
-          Caption = '清空日志'
-          Font.Height = -15
+          Height = 24
+          Anchors = [akTop, akRight]
+          Caption = '清空'
+          Font.Height = -13
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
           OnClick = BtnClearLogClick
         end
+        object BtnToggleLog: TBitBtn
+          Left = 1248
+          Top = 5
+          Width = 96
+          Height = 24
+          Anchors = [akTop, akRight]
+          Caption = '收起面板'
+          Font.Height = -13
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          TabOrder = 1
+          OnClick = BtnToggleLogClick
+        end
       end
       object MemoLog: TMemo
         Left = 0
-        Top = 32
+        Top = 34
         Width = 1360
         Height = 118
         Align = alClient
@@ -619,99 +660,173 @@
     end
     object StatusBar: TStatusBar
       Left = 0
-      Top = 834
+      Top = 832
       Width = 1360
-      Height = 26
+      Height = 28
       Align = alBottom
-      SimpleText = '就绪'
+      Panels = <
+        item
+          Width = 480
+        end
+        item
+          Width = 380
+        end
+        item
+          Width = 190
+        end
+        item
+          Width = 200
+        end>
     end
     object PanelTabs: TPanel
       Left = 0
-      Top = 138
+      Top = 84
       Width = 1360
-      Height = 44
+      Height = 38
       BevelOuter = bvNone
-      Color = clBtnFace
+      Color = clWhite
       Align = alTop
-      object BtnTabContext: TBitBtn
-        Left = 12
-        Top = 6
-        Width = 92
-        Height = 32
+    end
+    object PanelTabLine: TPanel
+      Left = 0
+      Top = 122
+      Width = 1360
+      Height = 1
+      BevelOuter = bvNone
+      Color = 14737632
+      Align = alTop
+    end
+    object PanelActivity: TPanel
+      Left = 0
+      Top = 123
+      Width = 72
+      Height = 559
+      BevelOuter = bvNone
+      Color = 16448250
+      Align = alLeft
+      object PaintActivityLine: TPaintBox
+        Left = 0
+        Top = 20
+        Width = 3
+        Height = 40
+        OnPaint = ActivityLinePaint
+      end
+      object BtnTabContext: TSpeedButton
+        Left = 4
+        Top = 12
+        Width = 64
+        Height = 56
         Caption = '上下文'
-        Font.Height = -15
+        Flat = True
+        GroupIndex = 1
+        Down = True
+        Font.Height = -12
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
-        TabOrder = 0
+        Layout = blGlyphTop
+        Margin = 4
+        Spacing = 2
+        Images = ImagesTool
+        ImageIndex = 6
         OnClick = BtnTabContextClick
       end
-      object BtnTabTask: TBitBtn
-        Left = 108
-        Top = 6
-        Width = 92
-        Height = 32
+      object BtnTabTask: TSpeedButton
+        Left = 4
+        Top = 72
+        Width = 64
+        Height = 56
         Caption = '任务'
-        Font.Height = -15
+        Flat = True
+        GroupIndex = 1
+        Font.Height = -12
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
-        TabOrder = 0
+        Layout = blGlyphTop
+        Margin = 4
+        Spacing = 2
+        Images = ImagesTool
+        ImageIndex = 14
         OnClick = BtnTabTaskClick
       end
-      object BtnTabNumber: TBitBtn
-        Left = 204
-        Top = 6
-        Width = 92
-        Height = 32
+      object BtnTabNumber: TSpeedButton
+        Left = 4
+        Top = 132
+        Width = 64
+        Height = 56
         Caption = '数值'
-        Font.Height = -15
+        Flat = True
+        GroupIndex = 1
+        Font.Height = -12
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
-        TabOrder = 0
+        Layout = blGlyphTop
+        Margin = 4
+        Spacing = 2
+        Images = ImagesTool
+        ImageIndex = 15
         OnClick = BtnTabNumberClick
       end
-      object BtnTabCode: TBitBtn
-        Left = 300
-        Top = 6
-        Width = 92
-        Height = 32
+      object BtnTabCode: TSpeedButton
+        Left = 4
+        Top = 192
+        Width = 64
+        Height = 56
         Caption = '脚本库'
-        Font.Height = -15
+        Flat = True
+        GroupIndex = 1
+        Font.Height = -12
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
-        TabOrder = 0
+        Layout = blGlyphTop
+        Margin = 4
+        Spacing = 2
+        Images = ImagesTool
+        ImageIndex = 13
         OnClick = BtnTabCodeClick
       end
-      object BtnTabResource: TBitBtn
-        Left = 396
-        Top = 6
-        Width = 92
-        Height = 32
-        Caption = '资源文件'
-        Font.Height = -15
+      object BtnTabResource: TSpeedButton
+        Left = 4
+        Top = 252
+        Width = 64
+        Height = 56
+        Caption = '资源'
+        Flat = True
+        GroupIndex = 1
+        Font.Height = -12
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
-        TabOrder = 0
+        Layout = blGlyphTop
+        Margin = 4
+        Spacing = 2
+        Images = ImagesTool
+        ImageIndex = 17
         OnClick = BtnTabResourceClick
       end
-      object BtnTabModule: TBitBtn
-        Left = 492
-        Top = 6
-        Width = 92
-        Height = 32
-        Caption = '模块信息'
-        Font.Height = -15
+      object BtnTabModule: TSpeedButton
+        Left = 4
+        Top = 312
+        Width = 64
+        Height = 56
+        Caption = '模块'
+        Flat = True
+        GroupIndex = 1
+        Font.Height = -12
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
-        TabOrder = 0
+        Layout = blGlyphTop
+        Margin = 4
+        Spacing = 2
+        Images = ImagesTool
+        ImageIndex = 19
         OnClick = BtnTabModuleClick
       end
     end
     object PageMain: TPageControl
-      ShowTabs = True
-      Left = 0
-      Top = 108
-      Width = 1360
-      Height = 576
+      ShowTabs = False
+      Left = 72
+      Top = 123
+      Width = 1288
+      Height = 559
       Align = alClient
       Font.Height = -16
       Font.Name = 'Microsoft YaHei UI'

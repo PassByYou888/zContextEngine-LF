@@ -42,6 +42,7 @@ type
     BtnMenuHelp: TBitBtn;
     LblMenuHint: TLabel;
     PanelHeader: TPanel;
+    PanelHeaderLine: TPanel;
     PaintBrand: TPaintBox;
     LblBrand: TLabel;
     LblSubtitle: TLabel;
@@ -62,6 +63,8 @@ type
     BtnQuickPack: TBitBtn;
     LblQuickHint: TLabel;
     MenuView: TMenuItem;
+    MenuItemViewOutput: TMenuItem;
+    MenuItemViewSep2: TMenuItem;
     MenuItemViewLight: TMenuItem;
     MenuItemViewDark: TMenuItem;
     MenuItemViewSep1: TMenuItem;
@@ -93,16 +96,21 @@ type
     LogPanel: TPanel;
     PanelLogHeader: TPanel;
     LblLogTitle: TLabel;
+    LblLogSummary: TLabel;
     BtnClearLog: TBitBtn;
+    BtnToggleLog: TBitBtn;
     MemoLog: TMemo;
     StatusBar: TStatusBar;
     PanelTabs: TPanel;
-    BtnTabContext: TBitBtn;
-    BtnTabTask: TBitBtn;
-    BtnTabNumber: TBitBtn;
-    BtnTabCode: TBitBtn;
-    BtnTabResource: TBitBtn;
-    BtnTabModule: TBitBtn;
+    PanelTabLine: TPanel;
+    PanelActivity: TPanel;
+    PaintActivityLine: TPaintBox;
+    BtnTabContext: TSpeedButton;
+    BtnTabTask: TSpeedButton;
+    BtnTabNumber: TSpeedButton;
+    BtnTabCode: TSpeedButton;
+    BtnTabResource: TSpeedButton;
+    BtnTabModule: TSpeedButton;
     HeaderNumbers: TPanel;
     HeaderCode: TPanel;
     HeaderResources: TPanel;
@@ -301,6 +309,9 @@ type
     procedure LegendResourcePaint(Sender: TObject);
     procedure ChkDarkThemeChange(Sender: TObject);
     procedure BtnClearLogClick(Sender: TObject);
+    procedure BtnToggleLogClick(Sender: TObject);
+    procedure ActivityLinePaint(Sender: TObject);
+    procedure MenuItemViewOutputClick(Sender: TObject);
     procedure MenuItemViewLightClick(Sender: TObject);
     procedure MenuItemViewDarkClick(Sender: TObject);
     procedure MenuItemViewResetClick(Sender: TObject);
@@ -404,17 +415,24 @@ type
     FEditorAccentName: string;
     FIconOk: Boolean;
     FIconToolOk: Boolean;
+    FLogExpanded: Boolean;
     FPreviewHighlighter: TSynFreePascalSyn;
     FItemEditors: TList;
     FProjectInfoFull: string;
     FProjectInfoCompact: string;
 
     procedure LayoutResponsive;
+    procedure SetupWorkspaceChrome;
+    procedure StyleActionButton(AButton: TBitBtn; const ACaption: string; AWidth: Integer);
+    procedure PlaceActionButton(AButton: TBitBtn; var AX: Integer; AWidth: Integer);
     procedure RefreshTabButtons;
+    procedure UpdateStatusPanels;
     procedure ShowMenuItemAtButton(AItem: TMenuItem; AButton: TBitBtn);
     procedure ThemeCustomControls(AParent: TWinControl);
     procedure FitListColumns(AList: TListView; AMin1, AMin2, AMin3, AMin4, AGrowCol: Integer);
-    procedure DrawZTreeItem(Sender: TCustomTreeView; Node: TTreeNode; var DefaultDraw: Boolean; AIsTask: Boolean);    procedure SetStatus(const s: string);
+    procedure DrawZTreeItem(Sender: TCustomTreeView; Node: TTreeNode; var DefaultDraw: Boolean; AIsTask: Boolean);
+    procedure SetStatus(const s: string);
+    procedure RefreshSelectionStatus;
     procedure SetEditorDark(AValue: Boolean);
     procedure ApplyEditorTheme;
     procedure UpdateProjectVisuals;
@@ -652,79 +670,11 @@ begin
   FIconOk := LoadEditorIcons(ImagesTree);
   FIconToolOk := LoadToolIcons(ImagesTool);
 
-  { 统一为 Windows 原生单主题界面：原生菜单、原生页签、原生按钮图标。 }
-  Menu := MainMenu;
-  PanelMenu.Visible := False;
-  PanelTabs.Visible := False;
-  PageMain.ShowTabs := True;
-  PageMain.Images := ImagesTool;
-  TabContext.ImageIndex := 6;
-  TabTask.ImageIndex := 14;
-  TabNumber.ImageIndex := 15;
-  TabCodeHouse.ImageIndex := 13;
-  TabResource.ImageIndex := 17;
-  ChkDarkTheme.Visible := False;
-  MenuPopupPanel.Visible := False;
-  PaintBrand.Visible := False;
-  PaintProjectMark.Visible := False;
-  { 顶部压缩为单行紧凑工具栏：图标快捷按钮在左，工程信息在右。 }
-  PanelHeader.Height := 46;
-  LblBrand.Visible := False;
-  LblSubtitle.Visible := False;
-  LblQuickHint.Visible := False;
-  ChipNodes.Visible := False;
-  ChipTasks.Visible := False;
-  ChipNumbers.Visible := False;
-  ChipScripts.Visible := False;
-  ChipResources.Visible := False;
-  PanelQuickBar.Align := alClient;
-  PanelQuickBar.Top := 0;
-  PanelQuickBar.Left := 0;
-  PanelQuickBar.Height := 46;
-  LblProjectInfo.Parent := PanelQuickBar;
-  LblProjectInfo.BringToFront;
-  BtnQuickNew.Caption := ''; BtnQuickNew.Left := 8; BtnQuickNew.Top := 7;
-  BtnQuickNew.Width := 36; BtnQuickNew.Height := 32; BtnQuickNew.Margin := 9;
-  BtnQuickOpen.Caption := ''; BtnQuickOpen.Left := 48; BtnQuickOpen.Top := 7;
-  BtnQuickOpen.Width := 36; BtnQuickOpen.Height := 32; BtnQuickOpen.Margin := 9;
-  BtnQuickSave.Caption := ''; BtnQuickSave.Left := 88; BtnQuickSave.Top := 7;
-  BtnQuickSave.Width := 36; BtnQuickSave.Height := 32; BtnQuickSave.Margin := 9;
-  BtnQuickValidate.Caption := ''; BtnQuickValidate.Left := 136; BtnQuickValidate.Top := 7;
-  BtnQuickValidate.Width := 36; BtnQuickValidate.Height := 32; BtnQuickValidate.Margin := 9;
-  BtnQuickRun.Caption := ''; BtnQuickRun.Left := 176; BtnQuickRun.Top := 7;
-  BtnQuickRun.Width := 36; BtnQuickRun.Height := 32; BtnQuickRun.Margin := 9;
-  BtnQuickPack.Caption := ''; BtnQuickPack.Left := 216; BtnQuickPack.Top := 7;
-  BtnQuickPack.Width := 36; BtnQuickPack.Height := 32; BtnQuickPack.Margin := 9;
-  LblProjectInfo.Left := 264;
-  LblProjectInfo.Top := 12;
-  LblProjectInfo.Height := 22;
-  LblProjectInfo.AutoSize := False;
-  LblProjectInfo.Font.Height := -15;
-  ChipNodes.BevelOuter := bvNone;
-  ChipTasks.BevelOuter := bvNone;
-  ChipNumbers.BevelOuter := bvNone;
-  ChipScripts.BevelOuter := bvNone;
-  ChipResources.BevelOuter := bvNone;
+  SetupWorkspaceChrome;
 
-  { 上下文页：左侧原生 TreeView；右侧上为结构化 ListView，下为 SynEdit 脚本。 }
-  LegendContext.Visible := False;
-  LegendTask.Visible := False;
-  LegendNumber.Visible := False;
-  LegendCode.Visible := False;
-  LegendResource.Visible := False;
-  ScrollOverlayContext.Visible := False;
-  ScrollOverlayTask.Visible := False;
-  PnlContextBadge.Visible := False;
-  PnlTaskBadge.Visible := False;
-  PnlNumberBadge.Visible := False;
-  PnlCodeBadge.Visible := False;
-  PnlResourceBadge.Visible := False;
-  HeaderNumbers.Visible := False;
-  HeaderCode.Visible := False;
-  HeaderResources.Visible := False;
-
-  TreeContext.BorderStyle := bsSingle;
-  TreeTask.BorderStyle := bsSingle;
+  { 上下文页：左侧原生 TreeView；右侧为字段检查器与 SynEdit 脚本预览。 }
+  TreeContext.BorderStyle := bsNone;
+  TreeTask.BorderStyle := bsNone;
   TreeContext.ShowLines := True;
   TreeTask.ShowLines := True;
   TreeContext.ShowButtons := True;
@@ -736,15 +686,15 @@ begin
   TreeTask.Top := PanelTaskTreeHeader.Top + PanelTaskTreeHeader.Height;
   TreeTask.Height := PanelTaskLeft.ClientHeight - TreeTask.Top;
 
-  ListNumbers.BorderStyle := bsSingle;
+  ListNumbers.BorderStyle := bsNone;
   ListNumbers.ShowColumnHeaders := True;
   ListNumbers.Top := PanelNumberListHeader.Top + PanelNumberListHeader.Height;
   ListNumbers.Height := PanelNumberLeft.ClientHeight - ListNumbers.Top;
-  ListCode.BorderStyle := bsSingle;
+  ListCode.BorderStyle := bsNone;
   ListCode.ShowColumnHeaders := True;
   ListCode.Top := PanelCodeListHeader.Top + PanelCodeListHeader.Height;
   ListCode.Height := PanelCodeLeft.ClientHeight - ListCode.Top;
-  ListResources.BorderStyle := bsSingle;
+  ListResources.BorderStyle := bsNone;
   ListResources.ShowColumnHeaders := True;
   ListResources.Top := PanelResourceListHeader.Top + PanelResourceListHeader.Height;
   ListResources.Height := PanelResourceLeft.ClientHeight - ListResources.Top;
@@ -769,6 +719,302 @@ begin
   UpdateFormCaption;
   SetStatus('就绪');
 end;
+procedure TMainForm.StyleActionButton(AButton: TBitBtn; const ACaption: string; AWidth: Integer);
+begin
+  if not Assigned(AButton) then Exit;
+  AButton.Caption := ACaption;
+  AButton.Width := AWidth;
+  AButton.Height := 32;
+  AButton.Top := 6;
+  AButton.Layout := blGlyphLeft;
+  AButton.Margin := 4;
+  AButton.Spacing := 3;
+  AButton.Font.Height := -13;
+  AButton.ParentFont := False;
+end;
+
+procedure TMainForm.PlaceActionButton(AButton: TBitBtn; var AX: Integer; AWidth: Integer);
+begin
+  if not Assigned(AButton) then Exit;
+  AButton.Left := AX;
+  Inc(AX, AWidth + 4);
+end;
+
+procedure TMainForm.SetupWorkspaceChrome;
+var
+  X: Integer;
+begin
+  { IDE 外壳：品牌标题栏 + 右侧构建操作；第二行是当前工程标签条；
+    左侧是活动工作区导航；底部是输出面板与分段状态栏。 }
+  Menu := MainMenu;
+  MenuPopupPanel.Visible := False;
+  PanelMenu.Visible := False;
+  ChkDarkTheme.Visible := False;
+  PanelTabs.Visible := True;
+  PanelActivity.Visible := True;
+  PanelHeaderLine.Visible := True;
+  PanelTabLine.Visible := True;
+  PageMain.ShowTabs := False;
+  PageMain.Images := ImagesTool;
+  TabContext.ImageIndex := 6;
+  TabTask.ImageIndex := 14;
+  TabNumber.ImageIndex := 15;
+  TabCodeHouse.ImageIndex := 13;
+  TabResource.ImageIndex := 17;
+
+  PanelHeader.Height := 54;
+  PanelHeader.Color := clWhite;
+  PaintBrand.Visible := True;
+  PaintBrand.Left := 14; PaintBrand.Top := 10;
+  PaintBrand.Width := 34; PaintBrand.Height := 34;
+  LblBrand.Visible := True;
+  LblBrand.Caption := 'Z Context Studio';
+  LblBrand.Left := 58; LblBrand.Top := 6;
+  LblBrand.Font.Height := -18;
+  LblBrand.Font.Style := [fsBold];
+  LblSubtitle.Visible := True;
+  LblSubtitle.Caption := '对话引擎编辑器  ·  数据 + PascalScript';
+  LblSubtitle.Left := 59; LblSubtitle.Top := 30;
+  LblSubtitle.Font.Height := -12;
+  LblSubtitle.Font.Color := RGBColor(100, 116, 139);
+
+  ChipNodes.Visible := False;
+  ChipTasks.Visible := False;
+  ChipNumbers.Visible := False;
+  ChipScripts.Visible := False;
+  ChipResources.Visible := False;
+  if Assigned(LblQuickHint) then
+  begin
+    LblQuickHint.Visible := False;
+    LblQuickHint.Parent := PanelTabs;
+  end;
+
+  PanelQuickBar.Align := alRight;
+  PanelQuickBar.Width := 470;
+  PanelQuickBar.Height := 54;
+  PanelQuickBar.Color := clWhite;
+
+  { 工程标签条：模拟 IDE 的当前文档标签，显示识别色与工程路径。 }
+  PanelTabs.Height := 38;
+  PanelTabs.Align := alTop;
+  PanelTabs.Color := clWhite;
+  PaintProjectMark.Parent := PanelTabs;
+  PaintProjectMark.Visible := True;
+  PaintProjectMark.Left := 14; PaintProjectMark.Top := 10;
+  PaintProjectMark.Width := 18; PaintProjectMark.Height := 18;
+  LblProjectInfo.Parent := PanelTabs;
+  LblProjectInfo.Visible := True;
+  LblProjectInfo.Left := 38; LblProjectInfo.Top := 8;
+  LblProjectInfo.Height := 22;
+  LblProjectInfo.AutoSize := False;
+  LblProjectInfo.Font.Height := -14;
+  LblProjectInfo.Font.Style := [];
+  LblProjectInfo.Font.Color := RGBColor(30, 41, 59);
+  LblProjectInfo.Transparent := True;
+  if Assigned(LblQuickHint) then
+  begin
+    LblQuickHint.Visible := True;
+    LblQuickHint.AutoSize := False;
+    LblQuickHint.Height := 20;
+    LblQuickHint.Top := 9;
+    LblQuickHint.Caption := 'F5 校验  ·  F6 脚本  ·  F9 运行  ·  Ctrl+Space 补全';
+    LblQuickHint.Font.Height := -12;
+    LblQuickHint.Font.Color := RGBColor(100, 116, 139);
+    LblQuickHint.Alignment := taRightJustify;
+    LblQuickHint.Anchors := [akTop, akRight];
+  end;
+  if Assigned(LblMenuHint) then
+    LblMenuHint.Visible := False;
+
+  { 左侧活动工作区导航。 }
+  PanelActivity.Width := 72;
+  PanelActivity.Color := RGBColor(248, 250, 253);
+  PaintActivityLine.Visible := True;
+  PaintActivityLine.Width := 4;
+  BtnTabContext.Flat := True; BtnTabTask.Flat := True; BtnTabNumber.Flat := True;
+  BtnTabCode.Flat := True; BtnTabResource.Flat := True; BtnTabModule.Flat := True;
+  BtnTabContext.GroupIndex := 1; BtnTabTask.GroupIndex := 1; BtnTabNumber.GroupIndex := 1;
+  BtnTabCode.GroupIndex := 1; BtnTabResource.GroupIndex := 1; BtnTabModule.GroupIndex := 1;
+  BtnTabContext.Images := ImagesTool; BtnTabContext.ImageIndex := 6;
+  BtnTabTask.Images := ImagesTool; BtnTabTask.ImageIndex := 14;
+  BtnTabNumber.Images := ImagesTool; BtnTabNumber.ImageIndex := 15;
+  BtnTabCode.Images := ImagesTool; BtnTabCode.ImageIndex := 13;
+  BtnTabResource.Images := ImagesTool; BtnTabResource.ImageIndex := 17;
+  BtnTabModule.Images := ImagesTool; BtnTabModule.ImageIndex := 19;
+
+  { 页内工具栏：图标 + 文字动作，和主操作按钮保持相同语义。 }
+  X := 10;
+  StyleActionButton(BtnNewNode, '新建节点', 104);
+  StyleActionButton(BtnPropNode, '属性', 80);
+  StyleActionButton(BtnNodeScript, '脚本', 88);
+  PlaceActionButton(BtnNewNode, X, 104);
+  PlaceActionButton(BtnPropNode, X, 80);
+  PlaceActionButton(BtnNodeScript, X, 88);
+  Inc(X, 8);
+  StyleActionButton(BtnNodeUp, '上移', 80);
+  PlaceActionButton(BtnNodeUp, X, 80);
+  StyleActionButton(BtnNodeDown, '下移', 80);
+  PlaceActionButton(BtnNodeDown, X, 80);
+  StyleActionButton(BtnDeleteNode, '删除', 80);
+  PlaceActionButton(BtnDeleteNode, X, 80);
+  Inc(X, 8);
+  StyleActionButton(BtnExpandAll, '展开', 80);
+  PlaceActionButton(BtnExpandAll, X, 80);
+  StyleActionButton(BtnCollapseAll, '折叠', 80);
+  PlaceActionButton(BtnCollapseAll, X, 80);
+
+  X := 10;
+  StyleActionButton(BtnNewTask, '新建任务', 104);
+  StyleActionButton(BtnPropTask, '属性', 80);
+  StyleActionButton(BtnTaskScript, '脚本', 88);
+  StyleActionButton(BtnTaskUp, '上移', 80);
+  StyleActionButton(BtnTaskDown, '下移', 80);
+  StyleActionButton(BtnDeleteTask, '删除', 80);
+  PlaceActionButton(BtnNewTask, X, 104);
+  PlaceActionButton(BtnPropTask, X, 80);
+  PlaceActionButton(BtnTaskScript, X, 88);
+  Inc(X, 8);
+  PlaceActionButton(BtnTaskUp, X, 80);
+  PlaceActionButton(BtnTaskDown, X, 80);
+  PlaceActionButton(BtnDeleteTask, X, 80);
+
+  X := 10;
+  StyleActionButton(BtnNewNumber, '新建数值', 104);
+  StyleActionButton(BtnPropNumber, '属性', 80);
+  StyleActionButton(BtnDeleteNumber, '删除', 80);
+  StyleActionButton(BtnNumberUp, '上移', 80);
+  StyleActionButton(BtnNumberDown, '下移', 80);
+  PlaceActionButton(BtnNewNumber, X, 104);
+  PlaceActionButton(BtnPropNumber, X, 80);
+  Inc(X, 8);
+  PlaceActionButton(BtnDeleteNumber, X, 80);
+  PlaceActionButton(BtnNumberUp, X, 80);
+  PlaceActionButton(BtnNumberDown, X, 80);
+  LblNumberFilter.Caption := '筛选';
+  LblNumberFilter.Font.Height := -13;
+  LblNumberFilter.Font.Color := RGBColor(100, 116, 139);
+  LblNumberFilter.Top := 12;
+  LblNumberFilter.Anchors := [akTop, akRight];
+  EdNumberFilter.Top := 7;
+  EdNumberFilter.Height := 28;
+  EdNumberFilter.Width := 190;
+  EdNumberFilter.Font.Height := -13;
+  EdNumberFilter.Anchors := [akTop, akRight];
+
+  X := 10;
+  StyleActionButton(BtnNewCode, '新建单元', 104);
+  StyleActionButton(BtnPropCode, '属性', 80);
+  StyleActionButton(BtnCodeScript, '脚本', 88);
+  StyleActionButton(BtnDeleteCode, '删除', 80);
+  PlaceActionButton(BtnNewCode, X, 104);
+  PlaceActionButton(BtnPropCode, X, 80);
+  PlaceActionButton(BtnCodeScript, X, 88);
+  Inc(X, 8);
+  PlaceActionButton(BtnDeleteCode, X, 80);
+
+  X := 10;
+  StyleActionButton(BtnAddResource, '添加资源', 104);
+  StyleActionButton(BtnDeleteResource, '移除资源', 104);
+  StyleActionButton(BtnRefreshResource, '刷新', 80);
+  PlaceActionButton(BtnAddResource, X, 104);
+  PlaceActionButton(BtnDeleteResource, X, 104);
+  PlaceActionButton(BtnRefreshResource, X, 80);
+
+  { 图例、旧徽章与覆盖层不再占用主工作区。 }
+  LegendContext.Visible := False;
+  LegendTask.Visible := False;
+  LegendNumber.Visible := False;
+  LegendCode.Visible := False;
+  LegendResource.Visible := False;
+  ScrollOverlayContext.Visible := False;
+  ScrollOverlayTask.Visible := False;
+  HeaderNumbers.Visible := False;
+  HeaderCode.Visible := False;
+  HeaderResources.Visible := False;
+  PnlContextBadge.Visible := False;
+
+  { 检查器头部显示类型色块。 }
+  PnlTaskBadge.Visible := True;
+  PnlTaskBadge.Left := 14; PnlTaskBadge.Top := 10;
+  PnlTaskBadge.Width := 38; PnlTaskBadge.Height := 38;
+  LblTaskBadge.AutoSize := False; LblTaskBadge.Align := alClient;
+  LblTaskBadge.Alignment := taCenter; LblTaskBadge.Layout := tlCenter;
+  LblTaskBadge.Font.Height := -17;
+  PnlNumberBadge.Visible := True;
+  PnlNumberBadge.Left := 14; PnlNumberBadge.Top := 10;
+  PnlNumberBadge.Width := 38; PnlNumberBadge.Height := 38;
+  LblNumberBadge.AutoSize := False; LblNumberBadge.Align := alClient;
+  LblNumberBadge.Alignment := taCenter; LblNumberBadge.Layout := tlCenter;
+  LblNumberBadge.Font.Height := -17;
+  PnlCodeBadge.Visible := True;
+  PnlCodeBadge.Left := 14; PnlCodeBadge.Top := 10;
+  PnlCodeBadge.Width := 38; PnlCodeBadge.Height := 38;
+  LblCodeBadge.AutoSize := False; LblCodeBadge.Align := alClient;
+  LblCodeBadge.Alignment := taCenter; LblCodeBadge.Layout := tlCenter;
+  LblCodeBadge.Font.Height := -17;
+  PnlResourceBadge.Visible := True;
+  PnlResourceBadge.Left := 14; PnlResourceBadge.Top := 10;
+  PnlResourceBadge.Width := 38; PnlResourceBadge.Height := 38;
+  LblResourceBadge.AutoSize := False; LblResourceBadge.Align := alClient;
+  LblResourceBadge.Alignment := taCenter; LblResourceBadge.Layout := tlCenter;
+  LblResourceBadge.Font.Height := -17;
+
+  { 预览标题与元信息的层级。 }
+  LblContextPreview.Top := 8; LblContextPreview.Font.Height := -18;
+  LblContextPreview.Font.Style := [fsBold];
+  LblContextMeta.Top := 32; LblContextMeta.Font.Height := -13;
+  LblContextStatus.Top := 10; LblContextStatus.Font.Height := -13;
+  LblContextSummary.Top := 55; LblContextSummary.Font.Height := -12;
+  LblContextScriptHeader.Font.Height := -12;
+  LblContextScriptHeader.Font.Style := [fsBold];
+  LblContextScriptHeader.AutoSize := True;
+  LblTaskPreview.Left := 64; LblTaskPreview.Top := 8; LblTaskPreview.Font.Height := -18;
+  LblTaskPreview.Font.Style := [fsBold];
+  LblTaskMeta.Left := 64; LblTaskMeta.Top := 32; LblTaskMeta.Font.Height := -13;
+  LblTaskStatus.Top := 10; LblTaskStatus.Font.Height := -13;
+  LblTaskSummary.Top := 55; LblTaskSummary.Font.Height := -12;
+  LblNumberPreview.Left := 64; LblNumberPreview.Top := 8; LblNumberPreview.Font.Height := -18;
+  LblNumberPreview.Font.Style := [fsBold];
+  LblNumberMeta.Left := 64; LblNumberMeta.Top := 32; LblNumberMeta.Font.Height := -13;
+  LblNumberStatus.Top := 10; LblNumberStatus.Font.Height := -13;
+  LblNumberSummary.Top := 55; LblNumberSummary.Font.Height := -12;
+  LblCodePreview.Left := 64; LblCodePreview.Top := 8; LblCodePreview.Font.Height := -18;
+  LblCodePreview.Font.Style := [fsBold];
+  LblCodeMeta.Left := 64; LblCodeMeta.Top := 32; LblCodeMeta.Font.Height := -13;
+  LblCodeStatus.Top := 10; LblCodeStatus.Font.Height := -13;
+  LblCodeSummary.Top := 55; LblCodeSummary.Font.Height := -12;
+  LblResourcePreview.Left := 64; LblResourcePreview.Top := 8; LblResourcePreview.Font.Height := -18;
+  LblResourcePreview.Font.Style := [fsBold];
+  LblResourceMeta.Left := 64; LblResourceMeta.Top := 32; LblResourceMeta.Font.Height := -13;
+  LblResourceStatus.Top := 10; LblResourceStatus.Font.Height := -13;
+  LblResourceSummary.Top := 55; LblResourceSummary.Font.Height := -12;
+
+  { 输出面板与预览区层级：避免右上字段列表遮住下方脚本预览标题。 }
+  PanelContextScript.BringToFront;
+  if Assigned(SplitterContextPreview) then
+    SplitterContextPreview.BringToFront;
+
+  { 底部输出面板与可折叠状态。 }
+  FLogExpanded := True;
+  LogPanel.Height := 148;
+  PanelLogHeader.Height := 34;
+  MemoLog.Visible := True;
+  BtnToggleLog.Caption := '收起面板';
+  LblLogTitle.Caption := '输出';
+  LblLogSummary.Caption := '就绪';
+  LblLogSummary.Anchors := [akLeft, akTop];
+  LblLogSummary.AutoSize := False;
+  LblLogSummary.Width := 900;
+  LblLogSummary.Height := 20;
+  LblLogSummary.Font.Height := -12;
+  BtnClearLog.Font.Height := -12;
+  BtnToggleLog.Font.Height := -12;
+  MemoLog.Font.Height := -15;
+  BtnApplyModule.Width := 172;
+  BtnApplyModule.Height := 32;
+  BtnApplyModule.Top := 478;
+end;
+
 procedure TMainForm.FormDestroy(Sender: TObject);
 begin
   CloseAllItemEditors;
@@ -815,35 +1061,116 @@ end;
 
 procedure TMainForm.LayoutResponsive;
 var
-  W, infoW: Integer;
+  W, infoW, x, bw: Integer;
   baseInfo: string;
+  compactQuick: Boolean;
+
+  procedure PutQuick(AButton: TBitBtn; AWidth: Integer; AWithCaption: Boolean);
+  begin
+    if not Assigned(AButton) then Exit;
+    Dec(x, AWidth);
+    AButton.Left := x;
+    AButton.Top := 11;
+    AButton.Width := AWidth;
+    AButton.Height := 32;
+    AButton.Font.Height := -13;
+    AButton.ParentFont := False;
+    if AWithCaption then
+    begin
+      AButton.Layout := blGlyphLeft;
+      AButton.Margin := 4;
+      AButton.Spacing := 3;
+    end
+    else
+    begin
+      AButton.Layout := blGlyphLeft;
+      AButton.Margin := 9;
+      AButton.Spacing := 0;
+    end;
+    Dec(x, 4);
+  end;
+
 begin
   if not Assigned(PanelHeader) then Exit;
-  W := PanelHeader.ClientWidth;
+  W := ClientWidth;
   if W <= 0 then Exit;
+  compactQuick := W < 1120;
   if Assigned(PanelQuickBar) then
-    PanelQuickBar.Width := W;
+  begin
+    if compactQuick then PanelQuickBar.Width := 250
+    else PanelQuickBar.Width := 486;
+    x := PanelQuickBar.Width - 8;
+    if compactQuick then bw := 34 else bw := 0;
+    if compactQuick then
+    begin
+      BtnQuickNew.Caption := ''; BtnQuickOpen.Caption := ''; BtnQuickSave.Caption := '';
+      BtnQuickValidate.Caption := ''; BtnQuickRun.Caption := ''; BtnQuickPack.Caption := '';
+      PutQuick(BtnQuickPack, bw, False);
+      PutQuick(BtnQuickRun, bw, False);
+      PutQuick(BtnQuickValidate, bw, False);
+      Inc(x, -6);
+      PutQuick(BtnQuickSave, bw, False);
+      PutQuick(BtnQuickOpen, bw, False);
+      PutQuick(BtnQuickNew, bw, False);
+    end
+    else
+    begin
+      BtnQuickNew.Caption := '新建'; BtnQuickOpen.Caption := '打开'; BtnQuickSave.Caption := '保存';
+      BtnQuickValidate.Caption := '校验'; BtnQuickRun.Caption := '运行'; BtnQuickPack.Caption := '打包';
+      PutQuick(BtnQuickPack, 78, True);
+      PutQuick(BtnQuickRun, 86, True);
+      PutQuick(BtnQuickValidate, 78, True);
+      Inc(x, -8);
+      PutQuick(BtnQuickSave, 78, True);
+      PutQuick(BtnQuickOpen, 78, True);
+      PutQuick(BtnQuickNew, 78, True);
+    end;
+    BtnQuickRun.Font.Style := [fsBold];
+  end;
+
+  if Assigned(LblQuickHint) and LblQuickHint.Visible then
+  begin
+    if W < 1160 then
+      LblQuickHint.Caption := 'F9 运行  ·  F6 脚本'
+    else
+      LblQuickHint.Caption := 'F5 校验  ·  F6 脚本  ·  F9 运行  ·  Ctrl+Space 补全';
+    LblQuickHint.AutoSize := False;
+    LblQuickHint.Width := LblQuickHint.Canvas.TextWidth(LblQuickHint.Caption) + 12;
+    if LblQuickHint.Width < 150 then LblQuickHint.Width := 150;
+    LblQuickHint.Left := PanelTabs.ClientWidth - LblQuickHint.Width - 14;
+    LblQuickHint.Top := 9;
+  end;
+
   if Assigned(LblProjectInfo) then
   begin
     LblProjectInfo.AutoSize := False;
-    infoW := W - LblProjectInfo.Left - 12;
-    if infoW < 60 then infoW := 60;
+    infoW := PanelTabs.ClientWidth - LblProjectInfo.Left - 18;
+    if Assigned(LblQuickHint) and LblQuickHint.Visible then
+      Dec(infoW, LblQuickHint.Width + 16);
+    if infoW < 80 then infoW := 80;
     LblProjectInfo.Width := infoW;
     if W < 1040 then baseInfo := FProjectInfoCompact else baseInfo := FProjectInfoFull;
     if baseInfo = '' then baseInfo := LblProjectInfo.Hint;
     if baseInfo = '' then baseInfo := LblProjectInfo.Caption;
     LblProjectInfo.Caption := FitLabelText(LblProjectInfo.Canvas, baseInfo, infoW);
+    LblProjectInfo.Hint := baseInfo;
   end;
-  if Assigned(LblMenuHint) then
+
+  if Assigned(EdNumberFilter) then
   begin
-    if W < 1240 then
-      LblMenuHint.Caption := 'F9 运行 · F6 脚本'
-    else
-      LblMenuHint.Caption := 'F5 校验   ·   F9 运行   ·   F6 编辑脚本   ·   Ctrl+Space 补全';
+    EdNumberFilter.Left := BarNumber.ClientWidth - EdNumberFilter.Width - 12;
+    if Assigned(LblNumberFilter) then
+    begin
+      LblNumberFilter.AutoSize := False;
+      LblNumberFilter.Width := 46;
+      LblNumberFilter.Left := EdNumberFilter.Left - 52;
+      LblNumberFilter.Top := 13;
+    end;
   end;
   if Assigned(ListNumbers) then FitListColumns(ListNumbers, 125, 95, 90, 140, 3);
   if Assigned(ListCode) then FitListColumns(ListCode, 160, 115, 70, 0, 0);
   if Assigned(ListResources) then FitListColumns(ListResources, 190, 75, 150, 0, 2);
+  UpdateStatusPanels;
 end;
 
 procedure TMainForm.FormShow(Sender: TObject);
@@ -858,6 +1185,7 @@ begin
     LoadProjectDir(ParamStr(1), False);
   end;
   Visible := True;
+  LayoutResponsive;
 end;
 
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -877,8 +1205,123 @@ end;
 procedure TMainForm.SetStatus(const s: string);
 begin
   FLastStatus := s;
-  if Assigned(StatusBar) then
+  if not Assigned(StatusBar) then Exit;
+  if StatusBar.Panels.Count > 0 then
+    StatusBar.Panels[0].Text := s
+  else
     StatusBar.SimpleText := s;
+end;
+
+procedure TMainForm.RefreshSelectionStatus;
+begin
+  if not FHasProject or (FProject = nil) or not Assigned(PageMain) then
+  begin
+    SetStatus('就绪');
+    Exit;
+  end;
+  if PageMain.ActivePage = TabContext then
+  begin
+    if FContextNode <> nil then
+      SetStatus('选中 Context 节点：' + LclText(PathOfNodeIn(FProject, FContextNode)))
+    else
+      SetStatus('上下文结构：未选中节点');
+  end
+  else if PageMain.ActivePage = TabTask then
+  begin
+    if FTaskNode <> nil then
+      SetStatus('选中 Task：' + LclText(PathOfTaskIn(FProject, FTaskNode)))
+    else
+      SetStatus('任务树：未选中任务');
+  end
+  else if PageMain.ActivePage = TabNumber then
+  begin
+    if FNumber <> nil then
+      SetStatus('选中数值模块：' + LclText(FNumber.SymbolName))
+    else
+      SetStatus('数值模块列表：未选中模块');
+  end
+  else if PageMain.ActivePage = TabCodeHouse then
+  begin
+    if (FCodeIdx >= 0) and (FCodeIdx < FProject.ScriptUnits.Count) then
+      SetStatus('选中脚本库单元：' + LclText(TV2ScriptUnit(FProject.ScriptUnits[FCodeIdx]).Name))
+    else
+      SetStatus('脚本库：未选中单元');
+  end
+  else if PageMain.ActivePage = TabResource then
+  begin
+    if FResName <> '' then
+      SetStatus('选中资源文件：' + LclText(FResName))
+    else
+      SetStatus('资源文件列表：未选中资源');
+  end
+  else
+    SetStatus('模块信息与全局设置');
+end;
+
+procedure TMainForm.UpdateStatusPanels;
+var
+  W, p0, statsW, midW, hintW, taskCount: Integer;
+  stats: string;
+begin
+  if not Assigned(StatusBar) then Exit;
+  while StatusBar.Panels.Count < 4 do
+    StatusBar.Panels.Add;
+  while StatusBar.Panels.Count > 4 do
+    StatusBar.Panels.Delete(StatusBar.Panels.Count - 1);
+  StatusBar.SimplePanel := False;
+  StatusBar.SimpleText := '';
+  W := StatusBar.ClientWidth;
+  stats := '节点 0  ·  任务 0  ·  数值 0  ·  脚本 0  ·  资源 0';
+  if FHasProject and Assigned(FProject) then
+  begin
+    taskCount := CountTasksIn(FProject.TaskRoot) - 1;
+    if taskCount < 0 then taskCount := 0;
+    stats := '节点 ' + IntToStr(CountNodesIn(FProject.Root)) +
+      '  ·  任务 ' + IntToStr(taskCount) +
+      '  ·  数值 ' + IntToStr(FProject.Numbers.Count) +
+      '  ·  脚本 ' + IntToStr(FProject.ScriptUnits.Count) +
+      '  ·  资源 ' + IntToStr(FProject.ResourceNames.Count);
+  end;
+  statsW := 386;
+  midW := 190;
+  hintW := 246;
+  if W >= 1120 then
+  begin
+    p0 := W - statsW - midW - hintW;
+    StatusBar.Panels[0].Text := FLastStatus;
+    StatusBar.Panels[0].Width := p0;
+    StatusBar.Panels[1].Width := statsW;
+    StatusBar.Panels[1].Text := stats;
+    StatusBar.Panels[2].Width := midW;
+    StatusBar.Panels[2].Text := 'v2 数据  ·  PascalScript';
+    StatusBar.Panels[3].Width := hintW;
+    StatusBar.Panels[3].Text := 'F5 校验  ·  F6 脚本  ·  F9 运行';
+  end
+  else if W >= 900 then
+  begin
+    p0 := W - statsW - hintW;
+    StatusBar.Panels[0].Text := FLastStatus;
+    StatusBar.Panels[0].Width := p0;
+    StatusBar.Panels[1].Width := statsW;
+    StatusBar.Panels[1].Text := stats;
+    StatusBar.Panels[2].Width := 0;
+    StatusBar.Panels[2].Text := '';
+    StatusBar.Panels[3].Width := hintW;
+    StatusBar.Panels[3].Text := 'F9 运行  ·  F6 脚本';
+  end
+  else
+  begin
+    p0 := W - 300;
+    if p0 < 100 then p0 := 100;
+    StatusBar.Panels[0].Text := FLastStatus;
+    StatusBar.Panels[0].Width := p0;
+    StatusBar.Panels[1].Width := 300;
+    StatusBar.Panels[1].Text := stats;
+    StatusBar.Panels[2].Width := 0;
+    StatusBar.Panels[2].Text := '';
+    StatusBar.Panels[3].Width := 0;
+    StatusBar.Panels[3].Text := '';
+  end;
 end;
 
 procedure TMainForm.LogLine(const s: string);
@@ -896,57 +1339,198 @@ begin
 end;
 
 procedure TMainForm.ApplyEditorTheme;
+var
+  P: TEditorPalette;
+  clAppBg, clSurface, clAlt, clBorder, clMuted: TColor;
+
+  procedure StyleListHeader(APanel: TPanel; ALabel: TLabel);
+  begin
+    if Assigned(APanel) then APanel.Color := clAlt;
+    if Assigned(ALabel) then
+    begin
+      ALabel.Font.Height := -14;
+      ALabel.Font.Style := [fsBold];
+      ALabel.Font.Color := P.Text;
+      ALabel.Top := 7;
+    end;
+  end;
+
+  procedure StylePreviewHead(APanel: TPanel);
+  begin
+    if Assigned(APanel) then APanel.Color := clSurface;
+  end;
+
 begin
   if not Assigned(PanelHeader) then Exit;
-  Color := clBtnFace;
-  PanelHeader.Color := clBtnFace;
-  PanelQuickBar.Color := clBtnFace;
-  PanelTabs.Color := clBtnFace;
-  LogPanel.Color := clBtnFace;
-  PanelLogHeader.Color := clBtnFace;
-  MemoLog.Color := clWindow;
-  MemoLog.Font.Color := clBlack;
-  MemoLog.WordWrap := False;
-  MemoLog.ScrollBars := ssAutoBoth;
-  TreeContext.Color := clWindow;
-  TreeContext.Font.Color := clBlack;
-  TreeTask.Color := clWindow;
-  TreeTask.Font.Color := clBlack;
-  ListNumbers.Color := clWindow;
-  ListNumbers.Font.Color := clBlack;
-  ListCode.Color := clWindow;
-  ListCode.Font.Color := clBlack;
-  ListResources.Color := clWindow;
-  ListResources.Font.Color := clBlack;
-  MemoTaskPreview.Color := clWindow;
-  MemoTaskPreview.Font.Color := clBlack;
+  P := MakeEditorPalette(False);
+  clAppBg := RGBColor(240, 243, 248);
+  clSurface := clWhite;
+  clAlt := RGBColor(247, 249, 252);
+  clBorder := RGBColor(222, 228, 237);
+  clMuted := RGBColor(100, 116, 139);
+  Color := clAppBg;
+  PanelHeader.Color := clSurface;
+  PanelQuickBar.Color := clSurface;
+  PanelTabs.Color := clSurface;
+  PanelActivity.Color := clAlt;
+  PanelHeaderLine.Color := clBorder;
+  PanelTabLine.Color := clBorder;
+  LogPanel.Color := clAppBg;
+  PanelLogHeader.Color := clAlt;
+  MemoLog.Color := clSurface;
+  MemoLog.Font.Color := RGBColor(30, 41, 59);
+  MemoLog.WordWrap := True;
+  MemoLog.ScrollBars := ssVertical;
+  if Assigned(LblBrand) then LblBrand.Font.Color := P.Text;
+  if Assigned(LblSubtitle) then LblSubtitle.Font.Color := clMuted;
+  if Assigned(LblProjectInfo) then LblProjectInfo.Font.Color := P.Text;
+  if Assigned(LblQuickHint) then LblQuickHint.Font.Color := clMuted;
+  if Assigned(LblLogTitle) then LblLogTitle.Font.Color := P.Text;
+  if Assigned(LblLogSummary) then LblLogSummary.Font.Color := clMuted;
+
+  { 页面与面板。 }
+  TabContext.Color := clAppBg; TabTask.Color := clAppBg;
+  TabNumber.Color := clAppBg; TabCodeHouse.Color := clAppBg;
+  TabResource.Color := clAppBg; TabModule.Color := clAppBg;
+  BarContext.Color := clSurface; BarTask.Color := clSurface;
+  BarNumber.Color := clSurface; BarCode.Color := clSurface;
+  BarResource.Color := clSurface;
+  PanelContextLeft.Color := clSurface; PanelContextPreview.Color := clSurface;
+  PanelTaskLeft.Color := clSurface; PanelTaskPreview.Color := clSurface;
+  PanelNumberLeft.Color := clSurface; PanelNumberPreview.Color := clSurface;
+  PanelCodeLeft.Color := clSurface; PanelCodePreview.Color := clSurface;
+  PanelResourceLeft.Color := clSurface; PanelResourcePreview.Color := clSurface;
+  PanelModule.Color := clAppBg;
+  PanelModuleLeft.Color := clSurface;
+  PanelModuleRight.Color := clAlt;
+  PanelContextScript.Color := clAlt;
+  PnlContextPreviewHead.Color := clSurface;
+  PnlTaskPreviewHead.Color := clSurface;
+  PnlNumberPreviewHead.Color := clSurface;
+  PnlCodePreviewHead.Color := clSurface;
+  PnlResourcePreviewHead.Color := clSurface;
+  StyleListHeader(PanelContextTreeHeader, LblContextTreeHeader);
+  StyleListHeader(PanelTaskTreeHeader, LblTaskTreeHeader);
+  StyleListHeader(PanelNumberListHeader, LblNumberListHeader);
+  StyleListHeader(PanelCodeListHeader, LblCodeListHeader);
+  StyleListHeader(PanelResourceListHeader, LblResourceListHeader);
+  StylePreviewHead(PnlContextPreviewHead);
+  StylePreviewHead(PnlTaskPreviewHead);
+  StylePreviewHead(PnlNumberPreviewHead);
+  StylePreviewHead(PnlCodePreviewHead);
+  StylePreviewHead(PnlResourcePreviewHead);
+  if Assigned(SplitterContext) then SplitterContext.Color := clBorder;
+  if Assigned(SplitterTask) then SplitterTask.Color := clBorder;
+  if Assigned(SplitterNumber) then SplitterNumber.Color := clBorder;
+  if Assigned(SplitterCode) then SplitterCode.Color := clBorder;
+  if Assigned(SplitterResource) then SplitterResource.Color := clBorder;
+
+  TreeContext.Color := clSurface;
+  TreeContext.Font.Color := P.Text;
+  TreeTask.Color := clSurface;
+  TreeTask.Font.Color := P.Text;
+  ListNumbers.Color := clSurface;
+  ListNumbers.Font.Color := P.Text;
+  ListCode.Color := clSurface;
+  ListCode.Font.Color := P.Text;
+  ListResources.Color := clSurface;
+  ListResources.Font.Color := P.Text;
+  MemoTaskPreview.Color := clSurface;
+  MemoTaskPreview.Font.Color := P.Text;
   MemoTaskPreview.WordWrap := False;
   MemoTaskPreview.ScrollBars := ssAutoBoth;
-  MemoNumberPreview.Color := clWindow;
-  MemoNumberPreview.Font.Color := clBlack;
+  MemoNumberPreview.Color := clSurface;
+  MemoNumberPreview.Font.Color := P.Text;
   MemoNumberPreview.WordWrap := False;
   MemoNumberPreview.ScrollBars := ssAutoBoth;
-  MemoCodePreview.Color := clWindow;
-  MemoCodePreview.Font.Color := clBlack;
+  MemoCodePreview.Color := clSurface;
+  MemoCodePreview.Font.Color := P.Text;
   MemoCodePreview.WordWrap := False;
   MemoCodePreview.ScrollBars := ssAutoBoth;
-  MemoResourcePreview.Color := clWindow;
-  MemoResourcePreview.Font.Color := clBlack;
+  MemoResourcePreview.Color := clSurface;
+  MemoResourcePreview.Font.Color := P.Text;
   MemoResourcePreview.WordWrap := False;
   MemoResourcePreview.ScrollBars := ssAutoBoth;
   if Assigned(EditorContextScript) then
   begin
-    EditorContextScript.Color := clWindow;
-    EditorContextScript.Font.Color := clBlack;
+    EditorContextScript.Color := clSurface;
+    EditorContextScript.Font.Color := P.Text;
     EditorContextScript.ReadOnly := True;
+    EditorContextScript.BorderStyle := bsNone;
   end;
+  if Assigned(ListContextPreview) then
+  begin
+    ListContextPreview.Color := clSurface;
+    ListContextPreview.Font.Color := P.Text;
+    ListContextPreview.BorderStyle := bsNone;
+  end;
+  if Assigned(LblContextPreview) then LblContextPreview.Font.Color := P.Text;
+  if Assigned(LblContextMeta) then LblContextMeta.Font.Color := clMuted;
+  if Assigned(LblContextSummary) then LblContextSummary.Font.Color := clMuted;
+  if Assigned(LblContextScriptHeader) then LblContextScriptHeader.Font.Color := clMuted;
+  if Assigned(LblTaskPreview) then LblTaskPreview.Font.Color := P.Text;
+  if Assigned(LblTaskMeta) then LblTaskMeta.Font.Color := clMuted;
+  if Assigned(LblTaskSummary) then LblTaskSummary.Font.Color := clMuted;
+  if Assigned(LblNumberPreview) then LblNumberPreview.Font.Color := P.Text;
+  if Assigned(LblNumberMeta) then LblNumberMeta.Font.Color := clMuted;
+  if Assigned(LblNumberSummary) then LblNumberSummary.Font.Color := clMuted;
+  if Assigned(LblCodePreview) then LblCodePreview.Font.Color := P.Text;
+  if Assigned(LblCodeMeta) then LblCodeMeta.Font.Color := clMuted;
+  if Assigned(LblCodeSummary) then LblCodeSummary.Font.Color := clMuted;
+  if Assigned(LblResourcePreview) then LblResourcePreview.Font.Color := P.Text;
+  if Assigned(LblResourceMeta) then LblResourceMeta.Font.Color := clMuted;
+  if Assigned(LblResourceSummary) then LblResourceSummary.Font.Color := clMuted;
+  if Assigned(LblModGeneralTitle) then LblModGeneralTitle.Font.Color := P.Text;
+  if Assigned(LblModContentTitle) then LblModContentTitle.Font.Color := P.Text;
+  if Assigned(EdTitle) then begin EdTitle.Color := clSurface; EdTitle.Font.Color := P.Text; end;
+  if Assigned(EdPrefix) then begin EdPrefix.Color := clSurface; EdPrefix.Font.Color := P.Text; end;
+  if Assigned(EdAuthor) then begin EdAuthor.Color := clSurface; EdAuthor.Font.Color := P.Text; end;
+  if Assigned(EdWeb) then begin EdWeb.Color := clSurface; EdWeb.Font.Color := P.Text; end;
+  if Assigned(EdLicenseTitle) then begin EdLicenseTitle.Color := clSurface; EdLicenseTitle.Font.Color := P.Text; end;
+  if Assigned(MemoWelcome) then begin MemoWelcome.Color := clSurface; MemoWelcome.Font.Color := P.Text; end;
+  if Assigned(MemoLicenseText) then begin MemoLicenseText.Color := clSurface; MemoLicenseText.Font.Color := P.Text; end;
+
+  UpdateStatusPanels;
   if Assigned(StatusBar) then
-    StatusBar.SimpleText := FLastStatus;
+  begin
+    StatusBar.Font.Height := -12;
+    if StatusBar.Panels.Count > 0 then
+      StatusBar.Panels[0].Text := FLastStatus;
+  end;
 end;
+
 procedure TMainForm.RefreshTabButtons;
+var
+  active: TSpeedButton;
 begin
-  { 使用原生 TPageControl 页签，无需自绘按钮选中态。 }
+  if not Assigned(PageMain) then Exit;
+  BtnTabContext.Down := PageMain.ActivePage = TabContext;
+  BtnTabTask.Down := PageMain.ActivePage = TabTask;
+  BtnTabNumber.Down := PageMain.ActivePage = TabNumber;
+  BtnTabCode.Down := PageMain.ActivePage = TabCodeHouse;
+  BtnTabResource.Down := PageMain.ActivePage = TabResource;
+  BtnTabModule.Down := PageMain.ActivePage = TabModule;
+  BtnTabContext.Font.Style := [];
+  BtnTabTask.Font.Style := [];
+  BtnTabNumber.Font.Style := [];
+  BtnTabCode.Font.Style := [];
+  BtnTabResource.Font.Style := [];
+  BtnTabModule.Font.Style := [];
+  active := BtnTabContext;
+  if PageMain.ActivePage = TabTask then active := BtnTabTask
+  else if PageMain.ActivePage = TabNumber then active := BtnTabNumber
+  else if PageMain.ActivePage = TabCodeHouse then active := BtnTabCode
+  else if PageMain.ActivePage = TabResource then active := BtnTabResource
+  else if PageMain.ActivePage = TabModule then active := BtnTabModule;
+  active.Font.Style := [fsBold];
+  if Assigned(PaintActivityLine) then
+  begin
+    PaintActivityLine.Top := active.Top + 8;
+    PaintActivityLine.Height := active.Height - 16;
+    PaintActivityLine.Invalidate;
+  end;
 end;
+
 procedure TMainForm.PageMainChanged(Sender: TObject);
 begin
   RefreshTabButtons;
@@ -955,6 +1539,42 @@ begin
   else if PageMain.ActivePage = TabNumber then UpdateNumberPreview
   else if PageMain.ActivePage = TabCodeHouse then UpdateCodePreview
   else if PageMain.ActivePage = TabResource then UpdateResourcePreview;
+  RefreshSelectionStatus;
+end;
+
+procedure TMainForm.ActivityLinePaint(Sender: TObject);
+var
+  P: TEditorPalette;
+begin
+  if not Assigned(PaintActivityLine) then Exit;
+  P := MakeEditorPalette(False);
+  PaintActivityLine.Canvas.Brush.Color := PanelActivity.Color;
+  PaintActivityLine.Canvas.FillRect(PaintActivityLine.ClientRect);
+  P := MakeEditorPalette(False);
+  DrawRoundedBox(PaintActivityLine.Canvas,
+    Rect(0, 0, PaintActivityLine.Width, PaintActivityLine.Height),
+    2, P.Accent, P.Accent);
+end;
+
+procedure TMainForm.BtnToggleLogClick(Sender: TObject);
+begin
+  FLogExpanded := not FLogExpanded;
+  MemoLog.Visible := FLogExpanded;
+  if FLogExpanded then
+  begin
+    LogPanel.Height := 148;
+    BtnToggleLog.Caption := '收起面板';
+  end
+  else
+  begin
+    LogPanel.Height := PanelLogHeader.Height;
+    BtnToggleLog.Caption := '展开面板';
+  end;
+end;
+
+procedure TMainForm.MenuItemViewOutputClick(Sender: TObject);
+begin
+  BtnToggleLogClick(Sender);
 end;
 
 procedure TMainForm.ThemeCustomControls(AParent: TWinControl);
@@ -990,18 +1610,20 @@ end;
 
 procedure TMainForm.UpdateProjectVisuals;
 var
-  tasks: Integer;
+  tasks, nodes: Integer;
 begin
   if not Assigned(LblProjectInfo) or not Assigned(ChipNodes) then Exit;
   if FHasProject and (FProject <> nil) then
   begin
     FEditorAccent := ProjectAccentColor(LclText(FProject.Title), string(FProjectDir), FEditorAccentName);
-    FProjectInfoCompact := LclText(FProject.Title);
     if FProjectDir <> '' then
       FProjectInfoFull := '工程：' + LclText(FProject.Title) + '  ·  ' +
         ExtractFileName(ExcludeTrailingPathDelimiter(string(FProjectDir)))
     else
       FProjectInfoFull := '工程：' + LclText(FProject.Title) + '  ·  未保存';
+    if FDirty then FProjectInfoFull := FProjectInfoFull + '  ·  ● 未保存';
+    FProjectInfoCompact := LclText(FProject.Title);
+    if FDirty then FProjectInfoCompact := FProjectInfoCompact + '  ●';
     LblProjectInfo.Caption := FProjectInfoFull;
     ChipNodes.Caption := '节点 ' + IntToStr(CountNodesIn(FProject.Root));
     tasks := CountTasksIn(FProject.TaskRoot) - 1;
@@ -1010,6 +1632,17 @@ begin
     ChipNumbers.Caption := '数值 ' + IntToStr(FProject.Numbers.Count);
     ChipScripts.Caption := '脚本 ' + IntToStr(FProject.ScriptUnits.Count);
     ChipResources.Caption := '资源 ' + IntToStr(FProject.ResourceNames.Count);
+    nodes := CountNodesIn(FProject.Root);
+    if Assigned(LblContextTreeHeader) then
+      LblContextTreeHeader.Caption := '上下文结构  ·  ' + IntToStr(nodes) + ' 个节点';
+    if Assigned(LblTaskTreeHeader) then
+      LblTaskTreeHeader.Caption := '任务树  ·  ' + IntToStr(tasks) + ' 个任务';
+    if Assigned(LblNumberListHeader) then
+      LblNumberListHeader.Caption := '数值模块列表  ·  ' + IntToStr(FProject.Numbers.Count);
+    if Assigned(LblCodeListHeader) then
+      LblCodeListHeader.Caption := '脚本库单元  ·  ' + IntToStr(FProject.ScriptUnits.Count);
+    if Assigned(LblResourceListHeader) then
+      LblResourceListHeader.Caption := '资源文件列表  ·  ' + IntToStr(FProject.ResourceNames.Count);
   end
   else
   begin
@@ -1022,6 +1655,11 @@ begin
     ChipNumbers.Caption := '数值 0';
     ChipScripts.Caption := '脚本 0';
     ChipResources.Caption := '资源 0';
+    if Assigned(LblContextTreeHeader) then LblContextTreeHeader.Caption := '上下文结构';
+    if Assigned(LblTaskTreeHeader) then LblTaskTreeHeader.Caption := '任务树';
+    if Assigned(LblNumberListHeader) then LblNumberListHeader.Caption := '数值模块列表';
+    if Assigned(LblCodeListHeader) then LblCodeListHeader.Caption := '脚本库单元';
+    if Assigned(LblResourceListHeader) then LblResourceListHeader.Caption := '资源文件列表';
   end;
   if Assigned(LblProjectInfo) then
     LblProjectInfo.Hint := LblProjectInfo.Caption;
@@ -1048,7 +1686,7 @@ begin
   try
     oldFont.Assign(PaintBrand.Canvas.Font);
     PaintBrand.Canvas.Font.Name := 'Microsoft YaHei UI';
-    PaintBrand.Canvas.Font.Height := -24;
+    PaintBrand.Canvas.Font.Height := -18;
     PaintBrand.Canvas.Font.Style := [fsBold];
     PaintBrand.Canvas.Font.Color := clWhite;
     PaintBrand.Canvas.Brush.Style := bsClear;
@@ -1067,7 +1705,10 @@ var
 begin
   if not Assigned(PaintProjectMark) then Exit;
   P := MakeEditorPalette(FEditorDark);
-  PaintProjectMark.Canvas.Brush.Color := PanelHeader.Color;
+  if Assigned(PanelTabs) then
+    PaintProjectMark.Canvas.Brush.Color := PanelTabs.Color
+  else
+    PaintProjectMark.Canvas.Brush.Color := clWhite;
   PaintProjectMark.Canvas.FillRect(PaintProjectMark.ClientRect);
   if FHasProject and (FProject <> nil) then
     c := FEditorAccent
@@ -1149,6 +1790,7 @@ begin
   PageMain.ActivePage := TabContext;
   RefreshTabButtons;
   UpdateContextPreview;
+  RefreshSelectionStatus;
 end;
 
 procedure TMainForm.BtnTabTaskClick(Sender: TObject);
@@ -1156,6 +1798,7 @@ begin
   PageMain.ActivePage := TabTask;
   RefreshTabButtons;
   UpdateTaskPreview;
+  RefreshSelectionStatus;
 end;
 
 procedure TMainForm.BtnTabNumberClick(Sender: TObject);
@@ -1163,6 +1806,7 @@ begin
   PageMain.ActivePage := TabNumber;
   RefreshTabButtons;
   UpdateNumberPreview;
+  RefreshSelectionStatus;
 end;
 
 procedure TMainForm.BtnTabCodeClick(Sender: TObject);
@@ -1170,6 +1814,7 @@ begin
   PageMain.ActivePage := TabCodeHouse;
   RefreshTabButtons;
   UpdateCodePreview;
+  RefreshSelectionStatus;
 end;
 
 procedure TMainForm.BtnTabResourceClick(Sender: TObject);
@@ -1177,12 +1822,14 @@ begin
   PageMain.ActivePage := TabResource;
   RefreshTabButtons;
   UpdateResourcePreview;
+  RefreshSelectionStatus;
 end;
 
 procedure TMainForm.BtnTabModuleClick(Sender: TObject);
 begin
   PageMain.ActivePage := TabModule;
   RefreshTabButtons;
+  RefreshSelectionStatus;
 end;
 
 procedure TMainForm.MenuItemViewLightClick(Sender: TObject);
@@ -1452,7 +2099,14 @@ begin
       if Assigned(EditorContextScript) then
         EditorContextScript.Lines.Assign(n.Script.Code);
       if Assigned(LblContextScriptHeader) then
-        LblContextScriptHeader.Caption := '节点脚本（只读预览） · ' + LclText(n.Script.SymbolName);
+      begin
+        if Trim(LclText(n.Script.SymbolName)) <> '' then
+          LblContextScriptHeader.Caption := '节点脚本（只读预览） · ' + LclText(n.Script.SymbolName)
+        else if (n.Script.Code.Count > 0) and (Trim(string(n.Script.Code.Text)) <> '') then
+          LblContextScriptHeader.Caption := '节点脚本（只读预览）'
+        else
+          LblContextScriptHeader.Caption := '节点脚本（只读预览） · 该节点无脚本内容';
+      end;
     end
     else if Assigned(LblContextScriptHeader) then
       LblContextScriptHeader.Caption := '节点脚本（只读预览） · 该节点没有脚本';
@@ -3311,6 +3965,21 @@ begin
     MemoLog.Lines.Clear;
     v.SaveToLines(MemoLog.Lines);
     Result := v.Ok;
+    if not FLogExpanded then
+    begin
+      FLogExpanded := True;
+      MemoLog.Visible := True;
+      LogPanel.Height := 148;
+      BtnToggleLog.Caption := '收起面板';
+    end;
+    if Assigned(LblLogSummary) then
+    begin
+      LblLogSummary.Caption := '诊断结果  ·  ' + LclText(v.Summary);
+      if Result then
+        LblLogSummary.Font.Color := MakeEditorPalette(False).Success
+      else
+        LblLogSummary.Font.Color := MakeEditorPalette(False).Danger;
+    end;
     if Result then
     begin
       LogLine('验证通过：' + LclText(v.Summary));
