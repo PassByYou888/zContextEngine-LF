@@ -18,7 +18,7 @@ uses
   Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8, SynEdit, SynEditTypes, SynHighlighterPas,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
   zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.controls,
-  zcontext_editor.quickjump;
+  zcontext_editor.intellisense, zcontext_editor.quickjump;
 
 type
   TContextSel = class
@@ -4774,6 +4774,12 @@ var
   p2: TV2Project;
   n2: TV2Node;
   v: TContextValidation;
+  isx: TEditorIntelliSense;
+  decl: TEditorDeclaration;
+  sr: TEditorSymbolSearchResult;
+  sample: string;
+  i, hitLine: Integer;
+  hitFound: Boolean;
 begin
   FSmokeMode := True;
   res := TStringList.Create;
@@ -4834,6 +4840,87 @@ begin
             codeOrig.Free;
           end;
         end;
+      finally
+        dlg.Free;
+      end;
+
+      { Script IntelliSense declaration lookup / symbol search / UI jump smoke. }
+      sample :=
+        'unit ZCtxSmokeIS;' + #10 +
+        'interface' + #10 +
+        'uses System;' + #10 +
+        'type' + #10 +
+        '  TCounter = class' + #10 +
+        '  public' + #10 +
+        '    function Add(A, B: Integer): Integer;' + #10 +
+        '  end;' + #10 +
+        'var' + #10 +
+        '  GCount: Integer;' + #10 +
+        'implementation' + #10 +
+        'function TCounter.Add(A, B: Integer): Integer;' + #10 +
+        'begin' + #10 +
+        '  Result := A + B;' + #10 +
+        'end;' + #10 +
+        'procedure Demo;' + #10 +
+        'var' + #10 +
+        '  C: TCounter;' + #10 +
+        '  X: Integer;' + #10 +
+        'begin' + #10 +
+        '  X := C.Add(1, 2);' + #10 +
+        '  GCount := X;' + #10 +
+        'end;' + #10 +
+        'end.';
+      isx := TEditorIntelliSense.Create;
+      try
+        decl := isx.QueryDeclaration(sample, 21, 11);
+        if (not decl.Found) or (not decl.Jumpable) or
+           (Pos('TCounter.Add', decl.QualifiedName) = 0) or
+           ((decl.Line <> 7) and (decl.Line <> 12)) then
+          raise Exception.Create('intellisense declaration Add failed');
+        decl := isx.QueryDeclaration(sample, 22, 3);
+        if (not decl.Found) or (not decl.Jumpable) or (decl.Line <> 10) then
+          raise Exception.Create('intellisense declaration GCount failed');
+        decl := isx.QueryDeclaration(sample, 22, 13);
+        if (not decl.Found) or (not decl.Jumpable) or (decl.Line <> 19) then
+          raise Exception.Create('intellisense declaration local X failed');
+        sr := isx.QuerySymbols(sample, 'Add', 50);
+        try
+          hitFound := False;
+          for i := 0 to High(sr.Items) do
+            if (Pos('TCounter.Add', sr.Items[i].QualifiedName) > 0) and sr.Items[i].Jumpable then
+              hitFound := True;
+          if not hitFound then
+            raise Exception.Create('intellisense symbol search Add failed');
+        finally
+          sr.Free;
+        end;
+        sr := isx.QuerySymbols(sample, 'GCount', 50);
+        try
+          if (Length(sr.Items) = 0) or (sr.Items[0].Line <> 10) then
+            raise Exception.Create('intellisense symbol search GCount failed');
+        finally
+          sr.Free;
+        end;
+      finally
+        isx.Free;
+      end;
+
+      { Real dialog code path: bound SynEdit + F12/声明 button jump + Alt+Left back. }
+      dlg := TItemEditorDialog.Create(nil);
+      try
+        dlg.SetProjectContext(FProject);
+        dlg.BindNode(keepNode, 'smoke-nav');
+        dlg.EditorScript.Lines.Text := sample;
+        dlg.Show;
+        Application.ProcessMessages;
+        dlg.EditorScript.SetFocus;
+        dlg.EditorScript.CaretY := 21;
+        dlg.EditorScript.CaretX := 11;
+        dlg.BtnGoDeclClick(nil);
+        hitLine := dlg.EditorScript.CaretY;
+        if (hitLine <> 7) and (hitLine <> 12) then
+          raise Exception.CreateFmt('editor jump to declaration failed: line=%d', [hitLine]);
+        dlg.Hide;
       finally
         dlg.Free;
       end;

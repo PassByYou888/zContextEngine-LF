@@ -15,7 +15,8 @@ uses
   SynEdit, SynEditTypes, SynHighlighterPas, SynCompletion,
   Z.ContextEngine.V2, Z.ContextEditor.Core,
   zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.intellisense,
-  zcontext_editor.signhint, zcontext_editor.textdialog, zcontext_editor.nodepicker;
+  zcontext_editor.signhint, zcontext_editor.textdialog, zcontext_editor.nodepicker,
+  zcontext_editor.symbolsearch;
 
 type
   TItemEditorKind = (ikNode, ikTask, ikNumber, ikScriptUnit);
@@ -104,6 +105,8 @@ type
     PanelScriptStatus: TPanel;
     LblScriptStatus: TLabel;
     EditorScript: TSynEdit;
+    PanelHover: TPanel;
+    MemoHover: TMemo;
     TimerLint: TTimer;
     TimerCompletion: TTimer;
 
@@ -132,9 +135,18 @@ type
     procedure BtnExpandScriptClick(Sender: TObject);
     procedure BtnCompletionClick(Sender: TObject);
     procedure BtnCheckSyntaxClick(Sender: TObject);
+    procedure BtnGoDeclClick(Sender: TObject);
+    procedure BtnFindSymbolsClick(Sender: TObject);
     procedure TimerLintTimer(Sender: TObject);
     procedure TimerCompletionTimer(Sender: TObject);
+    procedure TimerHoverTimer(Sender: TObject);
     procedure EditorScriptKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure EditorScriptKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure EditorScriptMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure EditorScriptMouseMove(Sender: TObject; Shift: TShiftState;
+      X, Y: Integer);
+    procedure EditorScriptMouseLeave(Sender: TObject);
     procedure EditorScriptExit(Sender: TObject);
     procedure CompletionExecute(Sender: TObject);
     procedure CompletionBeforeExecute(ASender: TSynBaseCompletion;
@@ -170,6 +182,11 @@ type
     FCompletionDetails: TStringList;
     FLastSignature: TEditorSignature;
     FHasSignature: Boolean;
+    FHoverTimer: TTimer;
+    FHoverX: Integer;
+    FHoverY: Integer;
+    FBackHistory: array of TPoint;
+    FBackCount: Integer;
     function CandidateField(const ALine: string; AIndex: Integer): string;
     function CurrentScriptSource: string;
     procedure AddCompletionCandidate(const AName, ADetail: string);
@@ -186,6 +203,13 @@ type
     function ScriptContext: TEditorScriptContext;
     procedure UpdateScriptHeaderFields;
     procedure JumpToDiagnosticLine(ALine: Integer);
+    procedure JumpToLineCol(ALine, ACharCol: Integer);
+    procedure JumpToDeclarationAt(ALine, ACharCol: Integer; APushHistory: Boolean = True);
+    procedure PushBackHistory;
+    procedure BackToPrevious;
+    procedure HideHover;
+    procedure ShowHoverAtPoint(AX, AY: Integer);
+    procedure OpenSymbolSearch;
     procedure SetDarkTheme(AValue: Boolean);
     procedure ApplyModifiedStyle;
     procedure SetSyntaxStatus(const AText: string; AState: Integer);
@@ -348,7 +372,28 @@ begin
   TimerCompletion.Enabled := False;
   TimerCompletion.OnTimer := TimerCompletionTimer;
   EditorScript.OnKeyUp := EditorScriptKeyUp;
+  EditorScript.OnKeyDown := EditorScriptKeyDown;
+  EditorScript.OnMouseDown := EditorScriptMouseDown;
+  EditorScript.OnMouseMove := EditorScriptMouseMove;
+  EditorScript.OnMouseLeave := EditorScriptMouseLeave;
   EditorScript.OnExit := EditorScriptExit;
+  FHoverTimer := TTimer.Create(Self);
+  FHoverTimer.Enabled := False;
+  FHoverTimer.Interval := 350;
+  FHoverTimer.OnTimer := TimerHoverTimer;
+  FHoverX := 0;
+  FHoverY := 0;
+  FBackCount := 0;
+  if PanelHover <> nil then
+    PanelHover.Visible := False;
+  if MemoHover <> nil then
+  begin
+    MemoHover.Color := clWhite;
+    MemoHover.Font.Color := RGBColor(38, 38, 38);
+    MemoHover.Font.Name := 'Microsoft YaHei UI';
+    MemoHover.Font.Height := -13;
+    MemoHover.ParentFont := False;
+  end;
   ChkScriptActive.Visible := False;
   ChkScriptUsedSymbol.Visible := False;
   LblScriptSymbol.Visible := False;
@@ -372,6 +417,12 @@ procedure TItemEditorDialog.FormDestroy(Sender: TObject);
 begin
   if Assigned(FSignHint) then
     FSignHint.HideSignature;
+  if Assigned(FHoverTimer) then
+  begin
+    FHoverTimer.Enabled := False;
+    FHoverTimer.Free;
+    FHoverTimer := nil;
+  end;
   FCompletionDetails.Free;
   FIntelliSense.Free;
   ClearOriginEntries;
@@ -409,6 +460,27 @@ begin
   if (Key = VK_RETURN) and (ActiveControl is TEdit) then
   begin
     BtnOKClick(Sender);
+    Key := 0;
+    Exit;
+  end;
+  if (ActiveControl = EditorScript) and (Key = VK_F12) then
+  begin
+    HideHover;
+    JumpToDeclarationAt(EditorScript.CaretY, EditorScript.CaretX, True);
+    Key := 0;
+    Exit;
+  end;
+  if (ActiveControl = EditorScript) and (Key = Ord('F')) and
+     (ssCtrl in Shift) and (ssShift in Shift) then
+  begin
+    HideHover;
+    OpenSymbolSearch;
+    Key := 0;
+    Exit;
+  end;
+  if (ActiveControl = EditorScript) and (Key = VK_LEFT) and (ssAlt in Shift) then
+  begin
+    BackToPrevious;
     Key := 0;
     Exit;
   end;
@@ -728,6 +800,7 @@ end;
 procedure TItemEditorDialog.EditorScriptChange(Sender: TObject);
 begin
   if FLoading then Exit;
+  HideHover;
   SetModified(True);
   LblDialogStatus.Caption := '脚本已修改，尚未写入内存。';
   UpdateCallHint;
@@ -772,6 +845,213 @@ begin
   EditorScript.BlockEnd := p;
   EditorScript.SetFocus;
   EditorScript.MoveCaretToVisibleArea;
+end;
+
+procedure TItemEditorDialog.JumpToLineCol(ALine, ACharCol: Integer);
+var
+  lineLen: Integer;
+begin
+  if ALine < 1 then ALine := 1;
+  if ALine > EditorScript.Lines.Count then
+    ALine := EditorScript.Lines.Count;
+  if ALine < 1 then Exit;
+  lineLen := Length(UTF8String(EditorScript.Lines[ALine - 1]));
+  if ACharCol < 1 then ACharCol := 1;
+  if ACharCol > lineLen + 1 then ACharCol := lineLen + 1;
+  EditorScript.CaretX := ACharCol;
+  EditorScript.CaretY := ALine;
+  EditorScript.BlockBegin := Point(ACharCol, ALine);
+  EditorScript.BlockEnd := Point(ACharCol, ALine);
+  EditorScript.SetFocus;
+  EditorScript.MoveCaretToVisibleArea;
+end;
+
+procedure TItemEditorDialog.PushBackHistory;
+begin
+  if FBackCount >= Length(FBackHistory) then
+    SetLength(FBackHistory, Length(FBackHistory) + 16);
+  FBackHistory[FBackCount] := Point(EditorScript.CaretX, EditorScript.CaretY);
+  Inc(FBackCount);
+  if FBackCount > 64 then
+  begin
+    Move(FBackHistory[1], FBackHistory[0], (FBackCount - 1) * SizeOf(TPoint));
+    Dec(FBackCount);
+  end;
+end;
+
+procedure TItemEditorDialog.BackToPrevious;
+var
+  p: TPoint;
+begin
+  HideHover;
+  if FBackCount <= 0 then
+  begin
+    LblDialogStatus.Caption := '没有可返回的脚本位置。';
+    Exit;
+  end;
+  Dec(FBackCount);
+  p := FBackHistory[FBackCount];
+  JumpToLineCol(p.Y, p.X);
+  LblDialogStatus.Caption := Format('已返回上一个脚本位置（第 %d 行，第 %d 列）。', [p.Y, p.X]);
+end;
+
+procedure TItemEditorDialog.JumpToDeclarationAt(ALine, ACharCol: Integer;
+  APushHistory: Boolean);
+var
+  decl: TEditorDeclaration;
+begin
+  if FLoading or (Trim(EditorScript.Text) = '') then Exit;
+  decl := FIntelliSense.QueryDeclaration(CurrentScriptSource, ALine, ACharCol);
+  if (not decl.Found) or (Trim(decl.QualifiedName) = '') then
+  begin
+    if Trim(decl.Diagnostic) <> '' then
+      LblDialogStatus.Caption := '未找到声明：' + decl.Diagnostic
+    else
+      LblDialogStatus.Caption := '光标处没有可定位的声明。';
+    Exit;
+  end;
+  if decl.Jumpable then
+  begin
+    if APushHistory then PushBackHistory;
+    JumpToLineCol(decl.Line, decl.Column);
+    LblDialogStatus.Caption := Format('已跳转到声明 [%s] %s（第 %d 行，第 %d 列）',
+      [decl.KindName, decl.QualifiedName, decl.Line, decl.Column]);
+  end
+  else
+  begin
+    if Trim(decl.KindName) <> '' then
+      LblDialogStatus.Caption := Format('声明 [%s] %s 属于注入头部或宿主类，没有可跳转的脚本源码。',
+        [decl.KindName, decl.QualifiedName])
+    else
+      LblDialogStatus.Caption := '该声明来自注入头部或宿主类，没有可跳转的脚本源码。';
+  end;
+end;
+
+procedure TItemEditorDialog.HideHover;
+begin
+  if Assigned(FHoverTimer) then
+    FHoverTimer.Enabled := False;
+  if Assigned(PanelHover) and PanelHover.Visible then
+    PanelHover.Visible := False;
+end;
+
+procedure TItemEditorDialog.ShowHoverAtPoint(AX, AY: Integer);
+var
+  pt, sp: TPoint;
+  decl, p: TEditorDeclaration;
+  lines: TStringList;
+  flags, loc, footer, sig: string;
+  w, h, i, textW: Integer;
+  l: string;
+begin
+  if (PanelHover = nil) or (MemoHover = nil) or FLoading or EditorScript.ReadOnly then
+  begin
+    HideHover;
+    Exit;
+  end;
+  pt := EditorScript.PixelsToRowColumn(Point(AX, AY));
+  if (pt.Y < 1) or (pt.Y > EditorScript.Lines.Count) or (pt.X < 1) then
+  begin
+    HideHover;
+    Exit;
+  end;
+  decl := FIntelliSense.QueryDeclaration(CurrentScriptSource, pt.Y, pt.X);
+  if (not decl.Found) or (Trim(decl.QualifiedName) = '') then
+  begin
+    HideHover;
+    Exit;
+  end;
+  lines := TStringList.Create;
+  try
+    lines.Add(Format('[%s] %s', [decl.KindName, decl.QualifiedName]));
+    sig := Trim(decl.Signature);
+    if sig = '' then sig := Trim(decl.TypeName);
+    if sig = '' then sig := Trim(decl.Identifier);
+    if sig <> '' then lines.Add(sig);
+    loc := '';
+    if Trim(decl.UnitName) <> '' then loc := '单元 ' + decl.UnitName;
+    if decl.Jumpable then
+    begin
+      if loc <> '' then loc := loc + ' · ';
+      loc := loc + Format('第 %d 行 第 %d 列', [decl.Line, decl.Column]);
+    end
+    else if loc = '' then
+      loc := '注入头部 / 宿主类 / 引擎内置符号';
+    if loc <> '' then lines.Add(loc);
+    flags := '';
+    if decl.IsInherited then flags := flags + '继承成员  ';
+    if decl.IsStatic or decl.IsClassMember then flags := flags + '静态/类成员  ';
+    if decl.IsLocal then flags := flags + '局部声明  ';
+    if decl.IsOverload then flags := flags + '重载  ';
+    if Trim(flags) <> '' then lines.Add('属性：' + Trim(flags));
+    if decl.Jumpable then
+      footer := 'F12 / Ctrl+Click 跳转声明 · Alt+← 返回'
+    else
+      footer := '该符号无脚本源码位置';
+    if decl.MatchCount > 1 then
+      footer := footer + Format(' · 共 %d 处声明', [decl.MatchCount]);
+    lines.Add(footer);
+
+    MemoHover.Lines.BeginUpdate;
+    try
+      MemoHover.Lines.Assign(lines);
+    finally
+      MemoHover.Lines.EndUpdate;
+    end;
+
+    w := 480;
+    if w > PanelScript.ClientWidth - 12 then w := PanelScript.ClientWidth - 12;
+    if w < 220 then w := 220;
+    h := 22 + lines.Count * 19;
+    if h < 78 then h := 78;
+    if h > 190 then h := 190;
+    sp := PanelScript.ScreenToClient(EditorScript.ClientToScreen(Point(AX, AY)));
+    Inc(sp.X, 16);
+    Inc(sp.Y, 18);
+    if sp.X + w > PanelScript.ClientWidth - 6 then
+      sp.X := PanelScript.ClientWidth - w - 6;
+    if sp.X < 6 then sp.X := 6;
+    if sp.Y + h > PanelScript.ClientHeight - 6 then
+      sp.Y := sp.Y - h - 28;
+    if sp.Y < 6 then sp.Y := 6;
+    if sp.Y + h > PanelScript.ClientHeight - 6 then
+      sp.Y := PanelScript.ClientHeight - h - 6;
+    PanelHover.SetBounds(sp.X, sp.Y, w, h);
+    PanelHover.Visible := True;
+    PanelHover.BringToFront;
+  finally
+    lines.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.OpenSymbolSearch;
+var
+  initial: string;
+  selected: TEditorSymbolItem;
+begin
+  if FLoading then Exit;
+  HideSignatureHint;
+  HideHover;
+  initial := EditorWordAt(EditorScript.LineText, EditorScript.CaretX);
+  if not TEditorSymbolSearchDialog.Choose(Self, FIntelliSense,
+    CurrentScriptSource, initial, selected) then
+  begin
+    EditorScript.SetFocus;
+    Exit;
+  end;
+  if selected.Jumpable then
+  begin
+    PushBackHistory;
+    JumpToLineCol(selected.Line, selected.Column);
+    LblDialogStatus.Caption := Format('已跳转到符号 [%s] %s（第 %d 行，第 %d 列）',
+      [selected.KindName, selected.QualifiedName, selected.Line, selected.Column]);
+  end
+  else
+  begin
+    EditorScript.SetFocus;
+    LblDialogStatus.Caption := Format('符号 [%s] %s 属于宿主/内置符号，没有可跳转的脚本源码。',
+      [selected.KindName, selected.QualifiedName]);
+  end;
 end;
 
 function TItemEditorDialog.RunSyntaxCheck(AShowMessage: Boolean; AJumpToError: Boolean): Boolean;
@@ -1151,12 +1431,13 @@ begin
   else if FHasSignature and (Trim(FLastSignature.CallName) <> '') then
     LblScriptNote.Caption := '调用提示：' + FLastSignature.CallName + '(...)'
   else
-    LblScriptNote.Caption := '脚本提示：输入 . 触发成员补全，输入 ( 触发签名；F7 语法检查';
+    LblScriptNote.Caption := '脚本提示：. 成员补全 · ( 签名 · F12/Ctrl+Click 声明 · Ctrl+Shift+F 搜索 · Alt+← 返回 · F7 检查';
 end;
 
 procedure TItemEditorDialog.ShowScriptCompletion;
 begin
   if EditorScript.ReadOnly then Exit;
+  HideHover;
   HideSignatureHint;
   EditorScript.SetFocus;
   EditorScript.CommandProcessor(ecSynCompletionExecute, '', nil);
@@ -2374,6 +2655,70 @@ end;
 procedure TItemEditorDialog.BtnCheckSyntaxClick(Sender: TObject);
 begin
   CheckScriptSyntax(True);
+end;
+
+procedure TItemEditorDialog.BtnGoDeclClick(Sender: TObject);
+begin
+  HideHover;
+  JumpToDeclarationAt(EditorScript.CaretY, EditorScript.CaretX, True);
+end;
+
+procedure TItemEditorDialog.BtnFindSymbolsClick(Sender: TObject);
+begin
+  HideHover;
+  OpenSymbolSearch;
+end;
+
+procedure TItemEditorDialog.TimerHoverTimer(Sender: TObject);
+begin
+  FHoverTimer.Enabled := False;
+  if FLoading or EditorScript.ReadOnly then Exit;
+  if not EditorScript.Focused then Exit;
+  ShowHoverAtPoint(FHoverX, FHoverY);
+end;
+
+procedure TItemEditorDialog.EditorScriptKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if Key in [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_HOME, VK_END, VK_PRIOR,
+    VK_NEXT, VK_ESCAPE, VK_RETURN, VK_BACK, VK_DELETE] then
+    HideHover;
+end;
+
+procedure TItemEditorDialog.EditorScriptMouseDown(Sender: TObject;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  pt: TPoint;
+begin
+  HideHover;
+  if (Button = mbLeft) and (ssCtrl in Shift) then
+  begin
+    pt := EditorScript.PixelsToRowColumn(Point(X, Y));
+    if (pt.Y >= 1) and (pt.Y <= EditorScript.Lines.Count) then
+      JumpToDeclarationAt(pt.Y, pt.X, True);
+  end;
+end;
+
+procedure TItemEditorDialog.EditorScriptMouseMove(Sender: TObject;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  if FLoading or (ssCtrl in Shift) then
+  begin
+    HideHover;
+    Exit;
+  end;
+  FHoverX := X;
+  FHoverY := Y;
+  if FHoverTimer <> nil then
+  begin
+    FHoverTimer.Enabled := False;
+    FHoverTimer.Enabled := True;
+  end;
+end;
+
+procedure TItemEditorDialog.EditorScriptMouseLeave(Sender: TObject);
+begin
+  HideHover;
 end;
 
 initialization

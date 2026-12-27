@@ -52,6 +52,57 @@ type
     OverloadCount: Integer;
   end;
 
+  { 声明定位结果。Line/Column 已换算回编辑器原始脚本坐标；
+    Jumpable=False 表示声明来自注入头部或宿主类，仅可展示。 }
+  TEditorDeclaration = record
+    Found: Boolean;
+    Jumpable: Boolean;
+    Identifier: string;
+    QualifiedName: string;
+    KindName: string;
+    Signature: string;
+    TypeName: string;
+    ReturnType: string;
+    UnitName: string;
+    DeclaringType: string;
+    Diagnostic: string;
+    Line: Integer;
+    Column: Integer;
+    MatchCount: Integer;
+    IsLocal: Boolean;
+    IsInherited: Boolean;
+    IsStatic: Boolean;
+    IsClassMember: Boolean;
+    IsOverload: Boolean;
+  end;
+
+  TEditorSymbolItem = record
+    Name: string;
+    QualifiedName: string;
+    KindName: string;
+    Signature: string;
+    UnitName: string;
+    DeclaringType: string;
+    Line: Integer;
+    Column: Integer;
+    Jumpable: Boolean;
+    IsLocal: Boolean;
+    IsInherited: Boolean;
+    IsStatic: Boolean;
+    IsClassMember: Boolean;
+    IsOverload: Boolean;
+  end;
+
+  TEditorSymbolSearchResult = class
+  public
+    Query: string;
+    TotalMatches: Integer;
+    Truncated: Boolean;
+    Diagnostic: string;
+    Items: array of TEditorSymbolItem;
+    destructor Destroy; override;
+  end;
+
   TEditorIntelliSense = class
   private
     FEngine: TZPascalScriptEngine;
@@ -78,10 +129,15 @@ type
       AEditorLine, AEditorCharCol: Integer): TEditorCompletionResult;
     function QuerySignature(const ASrc: string;
       AEditorLine, AEditorCharCol: Integer; out AResult: TEditorSignature): Boolean;
+    function QueryDeclaration(const ASrc: string;
+      AEditorLine, AEditorCharCol: Integer): TEditorDeclaration;
+    function QuerySymbols(const ASrc, AQuery: string;
+      AMaxResults: Integer = 200): TEditorSymbolSearchResult;
   end;
 
 function EditorNormalizeLF(const S: string): string;
 function EditorLineHasMemberDot(const ALineText: string; ACharCol: Integer): Boolean;
+function EditorWordAt(const ALineText: string; ACharCol: Integer): string;
 
 implementation
 
@@ -148,6 +204,50 @@ begin
     Inc(chars);
   end;
   Result := i + 1; { 1-based byte column }
+end;
+
+function ByteColToCharCol(const ALine: string; AByteCol: Integer): Integer;
+var
+  i, chars, step, target: Integer;
+  b: Byte;
+begin
+  if AByteCol <= 1 then Exit(1);
+  target := AByteCol;
+  i := 0;
+  chars := 1;
+  while (i < Length(ALine)) and (i + 1 < target) do
+  begin
+    b := Ord(ALine[i + 1]);
+    if (b and $80) = 0 then step := 1
+    else if (b and $E0) = $C0 then step := 2
+    else if (b and $F0) = $E0 then step := 3
+    else if (b and $F8) = $F0 then step := 4
+    else step := 1;
+    Inc(i, step);
+    if i + 1 > target then Break;
+    Inc(chars);
+  end;
+  Result := chars;
+end;
+
+function EditorWordAt(const ALineText: string; ACharCol: Integer): string;
+var
+  s: string;
+  i, j, n: Integer;
+begin
+  Result := '';
+  s := ALineText;
+  n := Length(s);
+  if n = 0 then Exit;
+  if ACharCol < 1 then ACharCol := 1;
+  i := ACharCol;
+  if i > n then i := n;
+  if (i > 1) and (not IsWordChar(s[i])) and IsWordChar(s[i - 1]) then Dec(i);
+  if not IsWordChar(s[i]) then Exit;
+  j := i;
+  while (j > 1) and IsWordChar(s[j - 1]) do Dec(j);
+  while (i <= n) and IsWordChar(s[i]) do Inc(i);
+  Result := Copy(s, j, i - j);
 end;
 
 function EditorLineHasMemberDot(const ALineText: string; ACharCol: Integer): Boolean;
@@ -1020,6 +1120,184 @@ begin
     end;
   finally
     sh.Free;
+  end;
+end;
+
+destructor TEditorSymbolSearchResult.Destroy;
+begin
+  SetLength(Items, 0);
+  inherited Destroy;
+end;
+
+function TEditorIntelliSense.QueryDeclaration(const ASrc: string;
+  AEditorLine, AEditorCharCol: Integer): TEditorDeclaration;
+var
+  src, line, analysis, origText: string;
+  lineStart, dummy, caretByteCol, lineDelta, headerLine, aLine, aPos, origLine: Integer;
+  res: TZPSFindDeclarationResult;
+  sym: TZPSSymbolInfo;
+begin
+  FillChar(Result, SizeOf(Result), 0);
+  Result.Line := 0;
+  Result.Column := 0;
+  src := EditorNormalizeLF(ASrc);
+  line := GetSourceLine(src, AEditorLine, lineStart);
+  caretByteCol := CharColToByteCol(line, AEditorCharCol);
+  analysis := BuildAnalysisSource(src, lineDelta, headerLine);
+  aLine := AEditorLine + lineDelta;
+  aPos := PosAtLineColByte(analysis, aLine, caretByteCol);
+  EnsureEngine;
+  res := nil;
+  try
+    try
+      res := FEngine.FindDeclarationAtPos(analysis, aPos);
+    except
+      res := nil;
+    end;
+    if res = nil then
+    begin
+      Result.Diagnostic := '未找到声明。';
+      Exit;
+    end;
+    Result.Found := res.Found;
+    Result.Identifier := res.Identifier;
+    Result.QualifiedName := res.QualifiedName;
+    Result.Diagnostic := res.Diagnostic;
+    Result.MatchCount := res.Symbols.Count;
+    sym := res.Symbol;
+    if sym = nil then Exit;
+    if Result.Identifier = '' then Result.Identifier := sym.Name;
+    if Result.QualifiedName = '' then Result.QualifiedName := sym.QualifiedName;
+    if Result.QualifiedName = '' then Result.QualifiedName := sym.Name;
+    Result.KindName := sym.KindName;
+    Result.Signature := sym.Signature;
+    Result.TypeName := sym.TypeName;
+    Result.ReturnType := sym.ReturnType;
+    Result.UnitName := sym.UnitName;
+    Result.DeclaringType := sym.DeclaringType;
+    Result.IsLocal := sym.IsLocal;
+    Result.IsInherited := sym.IsInherited;
+    Result.IsStatic := sym.IsStatic;
+    Result.IsClassMember := sym.IsClassMember;
+    Result.IsOverload := sym.IsOverload;
+    origLine := sym.Line - lineDelta;
+    if (sym.Line > 0) and (sym.Line <> headerLine) and (origLine >= 1) then
+    begin
+      origText := GetSourceLine(src, origLine, dummy);
+      if Pos('_EdRecv', origText) = 0 then
+      begin
+        Result.Jumpable := True;
+        Result.Line := origLine;
+        Result.Column := ByteColToCharCol(origText, sym.Column);
+      end;
+    end;
+  finally
+    res.Free;
+  end;
+end;
+
+function TEditorIntelliSense.QuerySymbols(const ASrc, AQuery: string;
+  AMaxResults: Integer): TEditorSymbolSearchResult;
+var
+  src, analysis, origText: string;
+  lineDelta, headerLine, i, j, origLine, k, total: Integer;
+  res: TZPSSymbolSearchResult;
+  sym: TZPSSymbolInfo;
+  item, tmp: TEditorSymbolItem;
+  items: array of TEditorSymbolItem;
+begin
+  Result := TEditorSymbolSearchResult.Create;
+  Result.Query := Trim(AQuery);
+  if Result.Query = '' then
+  begin
+    Result.Diagnostic := '输入关键字搜索脚本和 uses 单元中的声明。';
+    Exit;
+  end;
+  if AMaxResults < 1 then AMaxResults := 200;
+  src := EditorNormalizeLF(ASrc);
+  analysis := BuildAnalysisSource(src, lineDelta, headerLine);
+  EnsureEngine;
+  res := nil;
+  try
+    try
+      res := FEngine.SearchSymbols(analysis, Result.Query, AMaxResults + 32);
+    except
+      res := nil;
+    end;
+    if res = nil then
+    begin
+      Result.Diagnostic := '符号搜索失败。';
+      Exit;
+    end;
+    Result.TotalMatches := res.TotalMatches;
+    Result.Truncated := res.Truncated;
+    Result.Diagnostic := res.Diagnostic;
+    SetLength(items, 0);
+    for i := 0 to res.Symbols.Count - 1 do
+    begin
+      sym := res.Symbols[i];
+      if sym = nil then Continue;
+      if (sym.Line > 0) and ((sym.Line = headerLine) or (sym.Line - lineDelta < 1)) then
+        Continue;
+      FillChar(item, SizeOf(item), 0);
+      item.Name := sym.Name;
+      item.QualifiedName := sym.QualifiedName;
+      if item.QualifiedName = '' then item.QualifiedName := sym.Name;
+      item.KindName := sym.KindName;
+      item.Signature := sym.Signature;
+      item.UnitName := sym.UnitName;
+      item.DeclaringType := sym.DeclaringType;
+      item.IsLocal := sym.IsLocal;
+      item.IsInherited := sym.IsInherited;
+      item.IsStatic := sym.IsStatic;
+      item.IsClassMember := sym.IsClassMember;
+      item.IsOverload := sym.IsOverload;
+      if sym.Line > 0 then
+      begin
+        origLine := sym.Line - lineDelta;
+        origText := GetSourceLine(src, origLine, k);
+        if Pos('_EdRecv', origText) = 0 then
+        begin
+          item.Jumpable := True;
+          item.Line := origLine;
+          item.Column := ByteColToCharCol(origText, sym.Column);
+        end;
+      end;
+      SetLength(items, Length(items) + 1);
+      items[High(items)] := item;
+    end;
+    { 源码内声明按行号排序；宿主/内置符号（无源码位置）排到最后。 }
+    for i := 1 to High(items) do
+    begin
+      tmp := items[i];
+      j := i - 1;
+      while j >= 0 do
+      begin
+        if items[j].Jumpable = tmp.Jumpable then
+        begin
+          if tmp.Jumpable then
+          begin
+            if (items[j].Line < tmp.Line) or
+               ((items[j].Line = tmp.Line) and (CompareText(items[j].Name, tmp.Name) <= 0)) then
+              Break;
+          end
+          else if CompareText(items[j].Name, tmp.Name) <= 0 then
+            Break;
+        end
+        else if items[j].Jumpable then
+          Break;
+        items[j + 1] := items[j];
+        Dec(j);
+      end;
+      items[j + 1] := tmp;
+    end;
+    total := Length(items);
+    if total > AMaxResults then total := AMaxResults;
+    SetLength(Result.Items, total);
+    for i := 0 to total - 1 do
+      Result.Items[i] := items[i];
+  finally
+    res.Free;
   end;
 end;
 

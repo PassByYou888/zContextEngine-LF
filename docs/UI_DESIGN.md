@@ -1,7 +1,7 @@
 ﻿# 运行器与编辑器 UI 设计说明
 
 日期：2026-12-27
-状态：M2-b 通用运行器 + M6 对话引擎编辑器（全汉化；回归 Windows 原生单主题；上下文预览上下双窗；非模态多窗口属性/脚本编辑；SynEdit 脚本编辑 + TSynCompletion 点号补全 + 光标下方调用签名浮窗 + 语法错误原始行定位；Lazarus/FPC LCL 标准控件，`.lfm + .pas` 成对文本设计）
+状态：M2-b 通用运行器 + M6 对话引擎编辑器（全汉化；回归 Windows 原生单主题；上下文预览上下双窗；非模态多窗口属性/脚本编辑；SynEdit 脚本编辑 + 官方 IntelliSense 成员补全/签名提示/声明跳转/悬停声明/符号搜索 + 语法错误原始行定位；Lazarus/FPC LCL 标准控件，`.lfm + .pas` 成对文本设计）
 
 ## 1. 运行器定位与窗体
 
@@ -104,6 +104,9 @@
 - 补全与签名统一接入官方 **ScriptEngine IntelliSense**（`dep/ScriptEngine/Z.PascalScript.IntelliSense.pas`，适配层 `apps/zcontext-editor/zcontext_editor.intellisense.pas`），不再维护手写静态成员表：
   - `TEditorIntelliSense.QueryMember` 调 `GetMemberCompletionAtPos`：自动把旧式脚本片段包装成临时单元（注入 `Game: TContextGameHost`、`Node/Task/NM` 等默认声明，支持 `Game.`、`Game.InterfaceEngine.`、`Game.Engine.`、`Game.NM_*`、`Node.` 等接收者），完整 unit 源码则用 `InsertDeclsIntoUnit` 在 `interface uses ...;` 后注入声明；SynEdit 的 UTF-8 字符列经 `CharColToByteCol` 转成引擎要求的字节列，最后清理 `A0/A1: ` 参数前缀。
   - `TEditorIntelliSense.QuerySignature` 调 `GetSignatureHelpAtPos`，返回标题、参数数组、当前参数索引、返回类型与重载计数；当前支持单行调用的 `(`、`,` 与方向键刷新。
+  - `TEditorIntelliSense.QueryDeclaration` 调最新 `FindDeclarationAtPos`，把结果中的声明行号和字节列换算回编辑器原始脚本坐标；来自注入头部（`Game/Node/Task/NM` 包装或宿主类）的声明仍可展示 `KindName / Signature / UnitName`，但 `Jumpable=False`，不会跳到伪造行。
+  - `TEditorIntelliSense.QuerySymbols` 调最新 `SearchSymbols`，覆盖当前脚本与 `uses` 单元中的过程/函数/变量/常量/类型/类与 record 成员，宿主/内置符号（无源码位置）排在后面且不可跳转；结果进入独立的符号搜索对话框。
+  - IDE 导航交互（借鉴 `ScriptCompiler` 模板做法，保留本编辑器既有布局）：脚本区工具条新增“声明”“搜索”两个按钮；`F12` / `Ctrl+Click` / “声明”按钮跳到光标处标识符的声明，`Alt+←` 返回上一个脚本位置（最多 64 条历史），跳转不改写节点数据与脚本语义。鼠标悬停约 350ms 后在编辑区上方显示 `PanelHover/MemoHover` 声明浮层（`[类型] 限定名`、签名、单元/行/列、继承/静态/局部/重载标记），移出或输入时隐藏；`Ctrl+Shift+F` / “搜索”按钮打开 `TEditorSymbolSearchDialog`（`zcontext_editor.symbolsearch.lfm + .pas`，默认以光标所在单词为初始关键字），结果表按“类型 / 符号 / 签名·来源 / 位置”列出，`↑↓` 选择、`Enter` / 双击跳转、`Esc` 关闭。
   - `TSynCompletion` 仍作为补全容器：白底无立体边框、`LinesInWindow=11`、宽 420、隐藏拖动条；`CompletionPaintItem` 自绘条目（深灰名称 + 右侧灰色详情，选中行淡蓝 `RGB(216,233,247)`，过长详情截断加省略号）；因 `TSynCompletion` 的绘制画布宽度包含右侧垂直滚动条，右侧预留 20px 边距，避免详情被滚动条压住或在边缘硬截断。
   - 触发链：`EditorScriptChange` / `KeyUp` 用 `EditorLineHasMemberDot` 判断成员点号后经 30ms 定时器调用 `ecSynCompletionExecute`；`Ctrl+空格` 可手动触发；`UpdateSignatureHint` 在文本变化与光标/括号/逗号相关按键后调用 `QuerySignature` 并驱动签名浮窗。
 - 调用提示：签名浮窗 `TSignHintForm`（标题“调用提示”，`FormStyle=fsStayOnTop`、`ShowInTaskBar=stNever`）已重写为 `TPaintBox` 自绘：白底、1px 灰边框、深灰标题与参数、当前参数淡蓝圆角底 + 深蓝加粗，支持重载 `1/N`，离屏位图精确计算宽度后按显示器工作区钳制位置（下方放不下时翻到光标上方），`Show` 后立即把焦点还给脚本编辑器，继续输入不丢光标。
@@ -117,7 +120,7 @@
 3. 快速跳转：在工程中按 `Ctrl+P` 或选择菜单 `视图 → 快速跳转...`，输入名称、路径、类型（如 `任务`、`数值`、`脚本库`、`资源`）或正文/脚本关键字，多词用空格分隔；`↑/↓` 选择结果，`Enter` 或双击跳转，`Esc` 取消。跳转自动切页并展开/选中目标（任务、数值、脚本库、资源同样适用）。
 4. 浏览与预览：在 `上下文 / 任务 / 数值` 页单击树节点或列表项，右侧预览即时刷新；上下文页上方显示字段列表、下方显示只读脚本（无脚本时标题标注“该节点无脚本内容”）。
 5. 打开编辑器窗口：双击节点/列表项，或选中后点页内 `属性` / `脚本` 按钮，或右键菜单；窗口非模态，可继续操作主窗或再双击另一节点打开第二个窗口并排参照。
-6. 编辑脚本：在脚本区直接输入；输入 `.` 或按 `Ctrl+空格` 弹出补全；输入 `(` 弹出光标下方的调用签名浮窗并在页脚同步显示；按 `F7` 或点 `语法检查`，有错时自动定位并选中出错行；`应用` / `确定` 写回。
+6. 编辑脚本：在脚本区直接输入；输入 `.` 或按 `Ctrl+空格` 弹出补全；输入 `(` 弹出光标下方的调用签名浮窗并在页脚同步显示；`Ctrl+Click` 或 `F12`（或点“声明”）跳转到光标处声明，`Alt+←` 返回；`Ctrl+Shift+F`（或点“搜索”）搜索当前脚本及其 `uses` 单元符号并跳转；鼠标悬停标识符查看声明提示；按 `F7` 或点 `语法检查`，有错时自动定位并选中出错行；`应用` / `确定` 写回。
 7. 顶部快捷条与输出面板：`新建 / 打开 / 保存 / 校验 / 运行 / 打包`；`运行` 调用同目录 `zcontext_runner.exe` 预览；`校验` 结果写入底部输出面板并同步状态栏与摘要，点击 `收起面板 / 展开面板` 或视图菜单可折叠/恢复输出区。
 
 ### 6.5 编辑器截图与复验
@@ -134,12 +137,15 @@
 ### 6.6 编辑器自动化 smoke 覆盖
 
 - 核心：`tests/editor_smoke/editor_smoke.exe demos/darkroom` → `PASS darkroom nodes=5 tasks=3 numbers=3 units=0 warn=0`、`RESULT: PASS samples=1 fails=0`。
-- GUI：`zcontext_editor.exe --smoke demos/darkroom --result=...` → `RESULT: PASS project=darkroom tree=5 summary=错误 0 项，提示 0 项`；smoke 内构造 `TItemEditorDialog` 并验证属性往返、脚本源码往返与语法检查。
+- GUI：`zcontext_editor.exe --smoke demos/darkroom --result=...` → `RESULT: PASS project=darkroom tree=5 summary=错误 0 项，提示 0 项`；smoke 内构造 `TItemEditorDialog` 并验证属性往返、脚本源码往返、语法检查，以及内嵌官方引擎的声明定位（类方法 / 全局变量 / begin-end 主块局部变量）、符号搜索（`Add` / `GCount`）和真实绑定对话框中的 `声明` 按钮跳转。
+- 回归（本轮内嵌引擎升级到最新 `Z.PascalScript.Engine/IntelliSense/PascalStruct/Parsing/Bytecode/SyntaxCheck/Syntax` 后）：`scenario_parity.exe samples/v2/scenario --steps=2000` 与旧 Delphi 轨迹比较 `rows old=2001 new=2001`、`PARITY_OK all rows and fields identical`；`script_smoke.exe samples/v2/wukong --run --play=25` 得 `scripts=225 compiled=225 errors=0 calls=503`，`--run --clicknm` 得 `calls=231`；`runner_smoke.exe samples/v2/wukong --steps=40` 得 `RESULT: PASS fails=0 calls=508`，`samples/v2/scenario --steps=40` 得 `RESULT: PASS fails=0 calls=1161`。
 - 提交前门禁：隐私检查脚本、Markdown 排版检查、`git diff --check`。
 
 ### 6.7 编辑器已知约束
 
-- 补全与签名均由官方最新 `Z.PascalScript.IntelliSense.pas` 提供，已随仓库 `dep/ScriptEngine/` 内嵌，不依赖外部路径；当前只做成员补全/签名提示，不提供跨文件语义重构与跳转定义。
+- 补全、签名、声明定位与符号搜索均由官方最新 `Z.PascalScript.IntelliSense.pas` 提供，已随仓库 `dep/ScriptEngine/` 内嵌（Engine / IntelliSense / PascalStruct / Parsing / Bytecode / SyntaxCheck / Syntax 与上游最新版同步，保留 zContext 自定义的非 ASCII 字面量解码与 Runtime host/错误位置兼容补丁），不依赖外部路径；不提供跨文件语义重构或重命名。
+- 声明跳转与符号搜索支持主脚本及 `uses` 单元中可解析的声明；没有加载 `OnGetFile` 文件回调的外部单元不会参与解析。注入头部的 `Game/Node/Task/NM` 包装声明只展示不跳转，宿主类成员显示在浮层中；符号搜索为大小写不敏感子串匹配，不是正则或模糊评分搜索。
+- 悬停声明与符号搜索是只读查询，不会修改脚本或工程数据；符号搜索弹窗为模态对话框，关闭后焦点回到脚本区并保留原编辑内容。
 - 快速跳转聚合的是当前已打开工程的内存对象；它做名称/路径/类型/符号/正文/脚本文本的包含匹配（空格分词 AND），不是全文正则/模糊评分搜索；未打开工程时按 `Ctrl+P` 只在状态栏提示“尚未打开工程，无法快速跳转”。资源条目缺失时仍可在结果中显示并标为「缺失」。
 - 签名提示当前按当前行扫描未闭合调用来定位，跨行函数调用尚未支持；宿主函数/成员签名来自引擎对注入单元的解析结果，非成员上下文仍保留一份关键字/类型/内置函数/工程符号的通用补全作为兜底。
 - 测试备注：`TSynCompletion` 弹出后若焦点被其他窗口抢走会自动关闭；后台自动化验证需在窗口保持前台的数百毫秒内轮询抓取弹窗。SynEdit 的 `OnChange` 由 WM_CHAR 触发，但 Backspace/方向键等编辑命令须发送 WM_KEYDOWN/KeyUp 或真实键盘事件，不能用 WM_CHAR `#8` 代替。

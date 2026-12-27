@@ -827,9 +827,9 @@ object ItemEditorDialog: TItemEditorDialog
         OnChange = ControlChanged
       end
       object LblScriptNote: TLabel
-        Left = 96
+        Left = 196
         Top = 39
-        Width = 640
+        Width = 540
         Height = 20
         Anchors = [akLeft, akTop, akRight]
         AutoSize = False
@@ -869,6 +869,36 @@ object ItemEditorDialog: TItemEditorDialog
         Spacing = 3
         TabOrder = 4
         OnClick = BtnCheckSyntaxClick
+      end
+      object BtnGoDecl: TBitBtn
+        Left = 88
+        Top = 34
+        Width = 46
+        Height = 28
+        Hint = '跳转到光标处标识符的声明 (F12 / Ctrl+Click)'
+        Caption = '声明'
+        Font.Height = -13
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 5
+        OnClick = BtnGoDeclClick
+      end
+      object BtnFindSymbols: TBitBtn
+        Left = 138
+        Top = 34
+        Width = 46
+        Height = 28
+        Hint = '搜索脚本符号并跳转 (Ctrl+Shift+F)'
+        Caption = '搜索'
+        Font.Height = -13
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 6
+        OnClick = BtnFindSymbolsClick
       end
     end
     object PanelScriptStatus: TPanel
@@ -1326,6 +1356,39 @@ object ItemEditorDialog: TItemEditorDialog
           Command = ecColSelEditorBottom
           ShortCut = 57379
         end>
+    end
+    object PanelHover: TPanel
+      Left = 12
+      Top = 12
+      Width = 480
+      Height = 116
+      BevelOuter = bvNone
+      BorderWidth = 1
+      BorderStyle = bsSingle
+      Color = clWhite
+      ParentBackground = False
+      ParentColor = False
+      ParentShowHint = False
+      ShowHint = False
+      TabOrder = 3
+      Visible = False
+      object MemoHover: TMemo
+        Left = 0
+        Top = 0
+        Width = 476
+        Height = 112
+        Align = alClient
+        BorderStyle = bsNone
+        Color = clWhite
+        Font.Height = -13
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ReadOnly = True
+        TabOrder = 0
+        WantReturns = False
+        WantTabs = False
+        WordWrap = True
+      end
     end
   end
   object TimerLint: TTimer
