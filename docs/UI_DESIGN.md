@@ -1,7 +1,7 @@
 ﻿# 运行器与编辑器 UI 设计说明
 
 日期：2026-12-27
-状态：M2-b 通用运行器 + M6 对话引擎编辑器（全汉化；回归 Windows 原生单主题；上下文预览上下双窗；非模态多窗口属性/脚本编辑；SynEdit 脚本编辑 + TSynCompletion 补全 + 语法错误行定位；Lazarus/FPC LCL 标准控件，`.lfm + .pas` 成对文本设计）
+状态：M2-b 通用运行器 + M6 对话引擎编辑器（全汉化；回归 Windows 原生单主题；上下文预览上下双窗；非模态多窗口属性/脚本编辑；SynEdit 脚本编辑 + TSynCompletion 点号补全 + 光标下方调用签名浮窗 + 语法错误原始行定位；Lazarus/FPC LCL 标准控件，`.lfm + .pas` 成对文本设计）
 
 ## 1. 运行器定位与窗体
 
@@ -92,9 +92,9 @@
 - 左侧属性区在原生 `TScrollBox` 内按对象类型动态显示字段，隐藏水平滚动条；字段使用原生 `TEdit` / `TCheckBox` / `TMemo`，保留全部旧字段（Root 入口、Interactive 的 OriginText / ActiveOriginTextIndex / VisibledTitle / PrintTriggerInfo、InteractiveSub 的 Detail / Jump / LinkTaskProgress / ActivePlanIndex / PlanJumpTable、PopupBack 的 Visible、Introduce 来源、任务 Flag / Name / StateInformation / 触发计数与状态、数值 SymbolName / Name / Origin / Current / Description 等）。
 - 右侧脚本区使用 Lazarus 官方 **SynEdit**（`required package SynEdit`）：`TSynEdit` + `TSynFreePascalSyn` 语法高亮、行号、当前行/括号高亮、自动缩进、Tab 转空格、Consolas 16px；`zcontext_editor.itemdialog.lfm` 与 `zcontext_editor.main.lfm` 的 `TSynEdit` 均完整保存 `Keystrokes = <...>` 默认快捷键表（回车换行、上下左右与 Ctrl/Shift 选词、Home/End/PageUp/PageDown、Backspace/Delete、Ctrl+C/V/X/A/Z/Y、撤销重做、缩进/反缩进、标记与折叠等），避免运行时丢失功能键。
 - 语法配色采用 Lazarus 内置 Delphi 方案（`ColorDelphi.xml` 的 Object Pascal 配置）：关键字与修饰符藏青加粗、注释绿色斜体、字符串与数字蓝色、编译指令青色、标识符与符号黑色、白底；由 `ConfigureDelphiPascalHighlighter` 统一配置编辑区与只读预览区的高亮器。
-- 补全使用官方 `TSynCompletion`：`Ctrl+空格` 或点击“代码补全”触发，输入 `.` 后 30ms 定时器自动触发；成员表覆盖 `game` / `game.engine` / `node` / `rootnode` / `task` / `currenttask` / `nm` / `numbermodule` 与工程内节点、数值、任务、脚本单元符号；弹窗坐标在 `OnBeforeExecute` 中按当前显示器工作区钳制，避免越界。
-- 调用提示：输入 `(` 后在脚本页脚显示内置函数/方法签名提示（如 `PostTextInfo(文本 : String)`、`Open()`、`Max(a, b)` 等），输入 `)` 恢复默认提示。
-- 语法检查：`F7` / “语法检查”按钮 / 修改后自动 lint 均调用 `CheckPascalScriptSource`；失败时从本地化报告解析“第 N 行”。手动 `F7` / 点击 `语法检查` 时由 `JumpToDiagnosticLine` 把光标移到该行、选中整行并滚动到可见区域，底部状态栏显示“已定位到第 N 行”；自动 lint 只刷新状态栏与错误行号，不抢光标和选区，避免输入过程中打断编辑；不再弹阻塞式错误框。脚本窗口打开时自动检查一次。
+- 补全使用官方 `TSynCompletion`：`Ctrl+空格` 或点击“代码补全”触发；`EditorScriptChange` 中检测到成员点号（`CaretAfterMemberDot`）即经 30ms 定时器调用 `ecSynCompletionExecute` 自动弹出，`EditorScriptKeyUp` 同时兼容物理主键盘和小键盘的点号键（`VK_OEM_PERIOD` / `VK_DECIMAL`），不再用字符 `Ord('.')` 误判虚拟键；成员表覆盖 `game` / `game.engine` / `node` / `rootnode` / `task` / `currenttask` / `nm` / `numbermodule`（含 `AsDouble/AsInteger/AsString/AsBool/AsObject/AsList` 与 `Current*` 访问器）以及工程内节点、数值、任务、脚本单元符号；弹窗坐标在 `OnBeforeExecute` 中按当前显示器工作区钳制，避免越界。
+- 调用提示：输入 `(` 后同时更新脚本页脚 `LblScriptNote` 并在光标下方弹出非激活式签名浮窗 `TSignHintForm`（`zcontext_editor.signhint.lfm + .pas`，标题“调用提示”，`FormStyle=fsStayOnTop`、`ShowInTaskBar=stNever`）；`SignatureAtCaret` 按括号深度识别当前正在输入的调用并跟踪嵌套参数，支持 `PostTextInfo(文本 : String)`、`Open()`、`Max(a, b)`、`NM/Task/Node` 等内置函数/方法签名，输入 `)` 或离开编辑区后自动隐藏。浮窗用 LCL `Show` 让子控件完整创建并绘制，随后立即把焦点还给脚本编辑器，弹出后继续打字不会丢失光标。
+- 语法检查：`F7` / “语法检查”按钮 / 修改后自动 lint 均调用 `CheckPascalScriptSource`；失败时从本地化报告解析“第 N 行”，旧脚本片段先经 `RewriteLegacyFragment` 加单元头、提取 var 区并把 `Game.NM_Fire` 等改写成 `HostGame().NM('NM_Fire')`，因此引擎报告的是改写后行号；`MapRewrittenLineToOriginal` 用规范化后的 LCS 行相似度加邻行上下文把错误行映射回编辑器原始行号，再把偏移应用到诊断报告与跳转行。手动 `F7` / 点击 `语法检查` 时由 `JumpToDiagnosticLine` 把光标移到该原始行、选中整行并滚动到可见区域，底部状态栏显示“已定位到第 N 行”；自动 lint 只刷新状态栏与错误行号，不抢光标和选区，避免输入过程中打断编辑；不再弹阻塞式错误框。脚本窗口打开时自动检查一次。
 - 回写：`应用` 只写回内存并保持窗口打开，`确定` 写回后关闭，`取消` 放弃；有未应用修改关闭窗口时确认。回写后主窗刷新树/列表与预览。
 
 ### 6.4 编辑器点击路径
@@ -102,15 +102,17 @@
 1. 启动：`bin\zcontext_editor.exe [工程目录]`；启动后可打开 `demos/darkroom/project.json`。
 2. 浏览与预览：在 `上下文 / 任务 / 数值` 页单击树节点或列表项，右侧预览即时刷新；上下文页上方显示字段列表、下方显示只读脚本。
 3. 打开编辑器窗口：双击节点/列表项，或选中后点页内 `编辑属性` / `编辑脚本` 图标按钮，或右键菜单；窗口非模态，可继续操作主窗或再双击另一节点打开第二个窗口并排参照。
-4. 编辑脚本：在脚本区直接输入；输入 `.` 或按 `Ctrl+空格` 弹出补全；输入 `(` 查看调用签名；按 `F7` 或点 `语法检查`，有错时自动定位并选中出错行；`应用` / `确定` 写回。
+4. 编辑脚本：在脚本区直接输入；输入 `.` 或按 `Ctrl+空格` 弹出补全；输入 `(` 弹出光标下方的调用签名浮窗并在页脚同步显示；按 `F7` 或点 `语法检查`，有错时自动定位并选中出错行；`应用` / `确定` 写回。
 5. 顶部快捷条：`新建 / 打开 / 保存 / 校验 / 运行 / 打包`；`运行` 调用同目录 `zcontext_runner.exe` 进行预览。
 
 ### 6.5 编辑器截图与复验
 
 - `docs/screenshots/editor_light.png`：Windows 原生单主题主窗口，载入 `demos/darkroom`；顶部原生菜单/快捷条、六页签、上下文树与右侧“上 ListView 字段 + 下 SynEdit 只读脚本”双窗预览、底部日志与状态栏。
 - `docs/screenshots/editor_dialog.png`：非模态节点属性/脚本编辑窗口：左侧原生属性控件、右侧 SynEdit 按 Delphi 配色显示的 PascalScript 脚本、`代码补全` / `语法检查` 工具栏按钮、中文状态与底部 `取消 / 应用 / 确定`。
-- `docs/screenshots/editor_completion.png`：`game.` 上下文的 `TSynCompletion` 成员候选弹窗，窗口位于光标下方屏幕工作区内，无越界或花屏。
-- 实机复核：`demo_darkroom` 下双击两个不同节点可同时打开两个非模态窗口（位置阶梯偏移）；语法错误注入后点“语法检查”，状态显示“已定位到第 21 行”且第 21 行被选中；`game.` 补全候选中显示 `InterfaceEngine / Engine / NM / Task / Node / Node_0..4 / NM_Fire / NM_Wood`。
+- `docs/screenshots/editor_completion.png`：`Game.` 上下文的 `TSynCompletion` 成员候选弹窗（`InterfaceEngine / Engine / NM / Task / Node / Node_0..4 / NM_Fire / NM_Wood`），窗口位于光标下方屏幕工作区内，无越界或花屏。
+- `docs/screenshots/editor_signature.png`：输入 `PostTextInfo(` 后弹出的 `TSignHintForm` 调用签名浮窗（显示 `PostTextInfo(文本 : String)`），非激活显示且不抢走编辑区焦点。
+- `docs/screenshots/editor_syntax_check.png`：在第 15 行注入语法错误后点击“语法检查”，状态显示“未通过 — 第 15 行，第 44 列：`"then" expected`”，并整行选中第 15 行、底部显示“已定位到第 15 行”。
+- 实机复核：`demo_darkroom` 下双击两个不同节点可同时打开两个非模态窗口（位置阶梯偏移）；第 6 行注入非法 token 时选中原始第 6 行，第 15 行注入语法错误时选中原始第 15 行（未再跳到改写后的第 11/19 行）；缺少分号时引擎报下一行 token 位置（如第 6 行 `begin xyz()` 缺 `;` 报原始第 7 行第 3 列），映射结果与编译器语义一致；`Game.` 后自动弹出补全并显示上述候选；`PostTextInfo(` 后顶层窗口出现标题“调用提示”的签名浮窗、`PrintWindow` 截图内容完整，输入 `)` 后浮窗消失；弹出后 GUI 线程焦点仍回到 SynEdit 编辑区。
 
 ### 6.6 编辑器自动化 smoke 覆盖
 
@@ -121,6 +123,6 @@
 ### 6.7 编辑器已知约束
 
 - 补全以内置宿主/工程符号表为主，不提供跨文件语义重构、跳转定义与实时类型推断。
-- 调用签名提示为内置函数/方法表，未收录的用户自定义脚本库函数仅显示 `名称(...) — 暂无内置参数签名`。
+- 调用签名提示为内置函数/方法表（同时显示在编辑器下方签名浮窗和页脚），未收录的用户自定义脚本库函数仅显示 `名称(...) — 暂无内置参数签名`。
 - `zcontext_editor.controls.pas` 中的旧自绘控件与 `zcontext_editor.pascaledit.pas` 旧自研编辑器暂保留在源目录以兼容历史引用，但主窗与编辑窗口已不再使用。
 - SynEdit 通过 Lazarus 自带 `SynEdit` 包链接（`zcontext_editor.lpi` 的 RequiredPackages），不向仓库复制第三方源码。

@@ -11,7 +11,7 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - [x] Script host with Z.PascalScript; all 808 sample scripts compile and run
 - [x] Headless session layer + LCL GUI runner (`apps/zcontext-runner`): scrollable choices, task details, restart, about dialog, save/load, light/dark themes and resize-safe layout
 - [x] Editor core + LCL GUI editor (`apps/zcontext-editor`): restored legacy-style six tabs, TreeView context tree with click preview, and non-modal multi-window property/script editors, plus log panel and File/Compile menus
-- [x] Editor M6: full Chinese UI, return to Windows-native single-theme controls (no custom skinning, light/dark toggle or owner-drawn menu; native menu + icon quick bar + tab action icons), context preview split into upper ListView fields and lower read-only SynEdit script, non-modal multi-window property/script editing; script pane uses the official Lazarus SynEdit + TSynCompletion with complete default Keystrokes stored in LFM (Enter, arrows, Home/End, Ctrl+C/V/X/A/Z, etc.) and the Delphi syntax palette (navy bold keywords, green italic comments, blue strings/numbers, teal directives), plus `.`/`Ctrl+Space` completion, `(` signature hints, `F7`/auto syntax checking and manual jump-and-select of the offending line
+- [x] Editor M6: full Chinese UI, return to Windows-native single-theme controls (no custom skinning, light/dark toggle or owner-drawn menu; native menu + icon quick bar + tab action icons), context preview split into upper ListView fields and lower read-only SynEdit script, non-modal multi-window property/script editing; script pane uses the official Lazarus SynEdit + TSynCompletion with complete default Keystrokes stored in LFM (Enter, arrows, Home/End, Ctrl+C/V/X/A/Z, etc.) and the Delphi syntax palette (navy bold keywords, green italic comments, blue strings/numbers, teal directives), plus `.`/`Ctrl+Space` auto completion, a floating signature hint below the caret on `(` plus footer hint, and `F7`/auto syntax checking that maps rewritten engine lines back to the original editor line for jump-and-select
 - [x] Headless CLI (`info` / `play` / `validate` / `pack` / `version`)
 - [x] stdio MCP server (`initialize` / `ping` / `tools/list` / `tools/call`, 12 `context_*` tools)
 - [x] Self-contained `dep/CoreLibrary` + `dep/ScriptEngine` closure; `.lpi` files use repo-relative paths
@@ -95,7 +95,7 @@ bin/zcontext_mcp.exe
 - **CLI**: `bin/zcontext_cli.exe info/play/validate/pack` with UTF-8 JSON and save/load.
 - **MCP**: `bin/zcontext_mcp.exe` over stdio with 12 `context_*` tools.
 - **LCL GUI runner**: `bin/zcontext_runner.exe`, light/dark themes, task details/restart/about, scrollable choices, resize-safe layout, `--smoke`.
-- **LCL GUI editor**: `bin/zcontext_editor.exe`, localized Chinese UI; return to Windows-native single-theme controls (native menu, 24x24 icon quick bar, tab action icons; no custom skin or light/dark toggle); legacy six tabs + TreeView context tree + click preview; context preview split into upper ListView fields and lower read-only SynEdit script; non-modal multi-window property/script editors (multiple nodes open at once for cross-reference); official Lazarus SynEdit + TSynCompletion with LFM-stored default Keystrokes, Delphi syntax palette, `.`/`Ctrl+Space` completion, `(` signature hints and `F7`/auto syntax check with offending-line jump/selection; `--smoke`.
+- **LCL GUI editor**: `bin/zcontext_editor.exe`, localized Chinese UI; return to Windows-native single-theme controls (native menu, 24x24 icon quick bar, tab action icons; no custom skin or light/dark toggle); legacy six tabs + TreeView context tree + click preview; context preview split into upper ListView fields and lower read-only SynEdit script; non-modal multi-window property/script editors (multiple nodes open at once for cross-reference); official Lazarus SynEdit + TSynCompletion with LFM-stored default Keystrokes, Delphi syntax palette, `.`/`Ctrl+Space` auto completion, floating signature hint below the caret on `(` (+ footer hint) and `F7`/auto syntax check with original-line mapping and offending-line jump/selection; `--smoke`.
 - **Darkroom demo**: `demos/darkroom/`, single-button loop with fire decay, resources, tasks and stranger/road events.
 
 LCL GUI runner in light theme: loads the `demos/darkroom` project and shows story text, choices, numbers, tasks and log.
@@ -117,6 +117,14 @@ Node property/script editor window (non-modal, multiple windows can stay open fo
 `game.` member completion popup (TSynCompletion, anchored near the caret and clamped to the current monitor work area).
 
 ![zcontext editor completion](docs/screenshots/editor_completion.png)
+
+Non-activating call-signature popup shown below the caret on `(` (`TSignHintForm`; the footer hint is kept in sync and focus stays in the script editor).
+
+![zcontext editor signature](docs/screenshots/editor_signature.png)
+
+Syntax error localization: the rewritten engine line is mapped back to the original editor line; the injected error on line 15 is selected with the correct line/column message.
+
+![zcontext editor syntax check](docs/screenshots/editor_syntax_check.png)
 
 ## About the author
 
