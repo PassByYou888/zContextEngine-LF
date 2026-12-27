@@ -8,6 +8,7 @@ object QuickJumpDialog: TQuickJumpDialog
   Constraints.MinHeight = 420
   Constraints.MinWidth = 640
   Font.Height = -16
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   ParentFont = False
   Position = poOwnerFormCenter
@@ -32,6 +33,7 @@ object QuickJumpDialog: TQuickJumpDialog
       Height = 22
       Caption = '跳转到'
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Font.Color = 3355443
@@ -43,6 +45,7 @@ object QuickJumpDialog: TQuickJumpDialog
       Height = 34
       Anchors = [akLeft, akTop, akRight]
       Font.Height = -18
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       TabOrder = 0
@@ -58,6 +61,7 @@ object QuickJumpDialog: TQuickJumpDialog
       AutoSize = False
       Caption = '输入名称、路径、类型、符号名或正文关键字；多个关键字用空格分隔'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Font.Color = 6579300
@@ -81,6 +85,7 @@ object QuickJumpDialog: TQuickJumpDialog
       AutoSize = False
       Caption = '输入关键字筛选对象'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Font.Color = 6579300
@@ -117,6 +122,7 @@ object QuickJumpDialog: TQuickJumpDialog
     BorderStyle = bsNone
     Color = clWhite
     Font.Height = -15
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentFont = False
     HideSelection = False

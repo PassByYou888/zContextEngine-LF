@@ -8,6 +8,7 @@ object SignHintForm: TSignHintForm
   ClientWidth = 320
   Color = clWhite
   Font.Height = -15
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   FormStyle = fsStayOnTop
   Position = poDesigned

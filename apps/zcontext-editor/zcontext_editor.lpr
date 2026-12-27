@@ -11,6 +11,7 @@ program zcontext_editor;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, SysUtils, Classes, zcontext_editor.main;
+{$R *.res}
 
 procedure DumpStartupError(E: Exception);
 var
@@ -53,7 +54,7 @@ begin
   except
   end;
   RequireDerivedFormResource := True;
-  Application.Scaled := False;
+  Application.Scaled := True;
   Application.Initialize;
   ErrHandler := TAppErrorHandler.Create;
   Application.OnException := ErrHandler.Handle;

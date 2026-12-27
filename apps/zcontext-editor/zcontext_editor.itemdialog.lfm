@@ -6,6 +6,7 @@ object ItemEditorDialog: TItemEditorDialog
   Caption = '节点属性编辑器'
   Color = clBtnFace
   Font.Height = -15
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   ParentFont = False
   Position = poDesigned
@@ -39,6 +40,7 @@ object ItemEditorDialog: TItemEditorDialog
       Height = 26
       Caption = '属性编辑器'
       Font.Height = -20
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Font.Style = [fsBold]
@@ -50,6 +52,7 @@ object ItemEditorDialog: TItemEditorDialog
       Height = 20
       Caption = ''
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
     end
@@ -62,6 +65,7 @@ object ItemEditorDialog: TItemEditorDialog
       Anchors = [akTop, akRight]
       Caption = ''
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
     end
@@ -74,6 +78,7 @@ object ItemEditorDialog: TItemEditorDialog
       Anchors = [akTop, akRight]
       Caption = '未修改'
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
     end
@@ -97,6 +102,7 @@ object ItemEditorDialog: TItemEditorDialog
       AutoSize = False
       Caption = ''
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
     end
@@ -159,6 +165,7 @@ object ItemEditorDialog: TItemEditorDialog
       Height = 20
       Caption = '属性设置'
       Font.Height = -16
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Font.Style = [fsBold]
@@ -179,6 +186,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '节点编号'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -197,6 +205,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '节点类型'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -216,6 +225,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '在结构树中默认展开此节点'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 2
@@ -228,6 +238,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '符号'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -246,6 +257,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '显示文本'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -264,6 +276,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '选项详情'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -282,6 +295,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '字段 1'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -300,6 +314,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '字段 2'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -318,6 +333,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '字段 3'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -336,6 +352,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '字段 4'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -354,6 +371,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '标题可见'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 10
@@ -366,6 +384,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '输出触发信息'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 11
@@ -378,6 +397,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '可见'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 12
@@ -390,6 +410,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '使用弹窗跳转'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 13
@@ -402,6 +423,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '使用计划跳转'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 14
@@ -414,6 +436,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '无可见时也能生效'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 15
@@ -426,6 +449,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '已提取任务'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 16
@@ -438,6 +462,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '静默任务'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 17
@@ -450,6 +475,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '任务已打开'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 18
@@ -462,6 +488,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '任务已完成'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 19
@@ -474,6 +501,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '启用计时'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 20
@@ -486,6 +514,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '主文本'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -505,6 +534,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '详细说明'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -533,6 +563,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '关联任务'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -552,6 +583,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '跳转节点'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -581,6 +613,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '正文表（OriginTextTable）'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -646,6 +679,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '当前正文索引'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -666,6 +700,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '计划跳转表'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -731,6 +766,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '当前计划索引'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -780,6 +816,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '脚本源码'
         Font.Height = -16
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Font.Style = [fsBold]
@@ -791,6 +828,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '启用脚本'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 0
@@ -803,6 +841,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 22
         Caption = '使用符号'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 1
@@ -815,6 +854,7 @@ object ItemEditorDialog: TItemEditorDialog
         Height = 20
         Caption = '符号名'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -835,6 +875,7 @@ object ItemEditorDialog: TItemEditorDialog
         AutoSize = False
         Caption = ''
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -878,6 +919,7 @@ object ItemEditorDialog: TItemEditorDialog
         Hint = '跳转到光标处标识符的声明 (F12 / Ctrl+Click)'
         Caption = '声明'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         ParentShowHint = False
@@ -893,6 +935,7 @@ object ItemEditorDialog: TItemEditorDialog
         Hint = '搜索脚本符号并跳转 (Ctrl+Shift+F)'
         Caption = '搜索'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         ParentShowHint = False
@@ -920,6 +963,7 @@ object ItemEditorDialog: TItemEditorDialog
         AutoSize = False
         Caption = '语法状态：尚未检查'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -931,6 +975,7 @@ object ItemEditorDialog: TItemEditorDialog
       Height = 524
       Align = alClient
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Consolas'
       ParentFont = False
       TabOrder = 2
@@ -1381,6 +1426,7 @@ object ItemEditorDialog: TItemEditorDialog
         BorderStyle = bsNone
         Color = clWhite
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         ReadOnly = True

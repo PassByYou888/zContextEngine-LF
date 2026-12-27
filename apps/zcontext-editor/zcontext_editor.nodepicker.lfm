@@ -8,6 +8,7 @@ object NodePickerDialog: TNodePickerDialog
   Constraints.MinHeight = 400
   Constraints.MinWidth = 480
   Font.Height = -15
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   ParentFont = False
   Position = poOwnerFormCenter
@@ -31,6 +32,7 @@ object NodePickerDialog: TNodePickerDialog
       Height = 24
       Caption = '选择上下文节点'
       Font.Height = -18
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       Font.Style = [fsBold]
       ParentFont = False
@@ -44,6 +46,7 @@ object NodePickerDialog: TNodePickerDialog
       AutoSize = False
       Caption = '选择跳转目标节点：'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
     end
@@ -54,6 +57,7 @@ object NodePickerDialog: TNodePickerDialog
       Height = 30
       Anchors = [akLeft, akTop, akRight]
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       TabOrder = 0
@@ -99,6 +103,7 @@ object NodePickerDialog: TNodePickerDialog
       AutoSize = False
       Caption = '共 0 个节点'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
     end

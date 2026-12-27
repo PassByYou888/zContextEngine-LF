@@ -8,6 +8,7 @@
     DoubleBuffered = True
     KeyPreview = True
     Font.Height = -16
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentFont = False
     Position = poScreenCenter
@@ -260,6 +261,7 @@
         Height = 24
         Caption = '文件'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 0
@@ -272,6 +274,7 @@
         Height = 24
         Caption = '脚本'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 0
@@ -284,6 +287,7 @@
         Height = 24
         Caption = '构建'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 0
@@ -296,6 +300,7 @@
         Height = 24
         Caption = '视图'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 0
@@ -308,6 +313,7 @@
         Height = 24
         Caption = '帮助'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 0
@@ -322,6 +328,7 @@
         Alignment = taRightJustify
         Caption = 'F5 校验   ·   F9 运行   ·   F6 编辑脚本   ·   Ctrl+Space 补全'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -348,6 +355,7 @@
         Height = 24
         Caption = 'Z Context Studio'
         Font.Height = -18
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Font.Style = [fsBold]
@@ -359,6 +367,7 @@
         Height = 18
         Caption = '对话引擎编辑器  ·  数据 + PascalScript'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Font.Color = 9408402
@@ -377,6 +386,7 @@
         Height = 24
         Caption = '未打开工程  ·  新建或打开对话工程开始编辑'
         Font.Height = -16
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -388,6 +398,7 @@
         Anchors = [akTop, akRight]
         Caption = '节点 0'
         Font.Height = -15
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -399,6 +410,7 @@
         Anchors = [akTop, akRight]
         Caption = '任务 0'
         Font.Height = -15
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -410,6 +422,7 @@
         Anchors = [akTop, akRight]
         Caption = '数值 0'
         Font.Height = -15
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -421,6 +434,7 @@
         Anchors = [akTop, akRight]
         Caption = '脚本 0'
         Font.Height = -15
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -432,6 +446,7 @@
         Anchors = [akTop, akRight]
         Caption = '资源 0'
         Font.Height = -15
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
       end
@@ -443,6 +458,7 @@
         Anchors = [akTop, akRight]
         Caption = '深色主题'
         Font.Height = -15
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         TabOrder = 0
@@ -465,6 +481,7 @@
           Hint = '新建工程'
           ShowHint = True
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
@@ -483,6 +500,7 @@
           Hint = '打开工程'
           ShowHint = True
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
@@ -501,6 +519,7 @@
           Hint = '保存工程'
           ShowHint = True
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
@@ -519,6 +538,7 @@
           Hint = '校验工程 (F5)'
           ShowHint = True
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
@@ -537,6 +557,7 @@
           Hint = '运行预览 (F9)'
           ShowHint = True
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
@@ -555,6 +576,7 @@
           Hint = '打包工程 (.ctxpkg)'
           ShowHint = True
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
@@ -571,6 +593,7 @@
           Height = 22
           Caption = '快捷操作  ·  双击树节点或列表项可打开属性 / 脚本弹窗  ·  F7 检测脚本语法  ·  Ctrl+空格 触发补全'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
         end
@@ -609,6 +632,7 @@
           Height = 22
           Caption = '输出'
           Font.Height = -15
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Font.Style = [fsBold]
@@ -620,6 +644,7 @@
           Height = 20
           Caption = '就绪'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           Font.Color = 9408402
@@ -632,6 +657,7 @@
           Anchors = [akTop, akRight]
           Caption = '清空'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 0
@@ -645,6 +671,7 @@
           Anchors = [akTop, akRight]
           Caption = '收起面板'
           Font.Height = -13
+          Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
           TabOrder = 1
@@ -658,6 +685,7 @@
         Height = 118
         Align = alClient
         Font.Height = -15
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Consolas'
         ParentFont = False
         ReadOnly = True
@@ -728,6 +756,7 @@
         GroupIndex = 1
         Down = True
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Layout = blGlyphTop
@@ -746,6 +775,7 @@
         Flat = True
         GroupIndex = 1
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Layout = blGlyphTop
@@ -764,6 +794,7 @@
         Flat = True
         GroupIndex = 1
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Layout = blGlyphTop
@@ -782,6 +813,7 @@
         Flat = True
         GroupIndex = 1
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Layout = blGlyphTop
@@ -800,6 +832,7 @@
         Flat = True
         GroupIndex = 1
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Layout = blGlyphTop
@@ -818,6 +851,7 @@
         Flat = True
         GroupIndex = 1
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         Layout = blGlyphTop
@@ -836,6 +870,7 @@
       Height = 559
       Align = alClient
       Font.Height = -16
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       TabOrder = 0
@@ -857,6 +892,7 @@
             Hint = '新建节点'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -874,6 +910,7 @@
             Hint = '编辑属性'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -891,6 +928,7 @@
             Hint = '上移'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -908,6 +946,7 @@
             Hint = '下移'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -925,6 +964,7 @@
             Hint = '删除节点'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -942,6 +982,7 @@
             Hint = '全部展开'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -959,6 +1000,7 @@
             Hint = '全部折叠'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -976,6 +1018,7 @@
             Hint = '编辑脚本 (F6)'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1008,6 +1051,7 @@
               Height = 22
               Caption = '上下文结构'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -1028,6 +1072,7 @@
             Anchors = [akLeft, akTop, akRight, akBottom]
             BorderStyle = bsNone
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             HideSelection = False
             Images = ImagesTree
@@ -1090,6 +1135,7 @@
                 Height = 26
                 Caption = '—'
                 Font.Height = -20
+                Font.Quality = fqCleartypeNatural
                 Font.Name = 'Microsoft YaHei UI'
                 ParentFont = False
                 Font.Style = [fsBold]
@@ -1104,6 +1150,7 @@
               Height = 26
               Caption = '上下文节点预览'
               Font.Height = -20
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -1115,6 +1162,7 @@
               Height = 20
               Caption = '未选中上下文节点'
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -1125,6 +1173,7 @@
               Height = 22
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -1138,6 +1187,7 @@
               Height = 20
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Anchors = [akLeft, akTop, akRight]
@@ -1161,6 +1211,7 @@
               Align = alTop
               Caption = '节点脚本（只读预览）'
               Font.Height = -14
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -1171,6 +1222,7 @@
               Height = 162
               Align = alClient
               Font.Height = -14
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Consolas'
               ParentFont = False
               ReadOnly = True
@@ -1613,6 +1665,7 @@
             Height = 211
             Align = alClient
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             ReadOnly = True
@@ -1650,6 +1703,7 @@
             Hint = '新建任务'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1667,6 +1721,7 @@
             Hint = '编辑属性'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1684,6 +1739,7 @@
             Hint = '上移'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1701,6 +1757,7 @@
             Hint = '下移'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1718,6 +1775,7 @@
             Hint = '删除任务'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1735,6 +1793,7 @@
             Hint = '编辑脚本 (F6)'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1767,6 +1826,7 @@
               Height = 22
               Caption = '任务树'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -1787,6 +1847,7 @@
             Anchors = [akLeft, akTop, akRight, akBottom]
             BorderStyle = bsNone
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             HideSelection = False
             Images = ImagesTree
@@ -1849,6 +1910,7 @@
                 Height = 26
                 Caption = '—'
                 Font.Height = -20
+                Font.Quality = fqCleartypeNatural
                 Font.Name = 'Microsoft YaHei UI'
                 ParentFont = False
                 Font.Style = [fsBold]
@@ -1863,6 +1925,7 @@
               Height = 26
               Caption = '任务预览'
               Font.Height = -20
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -1874,6 +1937,7 @@
               Height = 20
               Caption = '未选中任务'
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -1884,6 +1948,7 @@
               Height = 22
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -1897,6 +1962,7 @@
               Height = 20
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Anchors = [akLeft, akTop, akRight]
@@ -1909,6 +1975,7 @@
             Height = 406
             Align = alClient
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             ReadOnly = True
@@ -1934,6 +2001,7 @@
             Height = 22
             Caption = '筛选：'
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
           end
@@ -1944,6 +2012,7 @@
             Height = 28
             Text = ''
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1957,6 +2026,7 @@
             Hint = '新建数值'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1974,6 +2044,7 @@
             Hint = '编辑属性'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -1991,6 +2062,7 @@
             Hint = '删除数值'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2008,6 +2080,7 @@
             Hint = '上移'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2025,6 +2098,7 @@
             Hint = '下移'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2057,6 +2131,7 @@
               Height = 22
               Caption = '数值模块列表'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2084,6 +2159,7 @@
             Anchors = [akLeft, akTop, akRight, akBottom]
             BorderStyle = bsNone
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             HideSelection = False
@@ -2153,6 +2229,7 @@
                 Height = 26
                 Caption = '—'
                 Font.Height = -20
+                Font.Quality = fqCleartypeNatural
                 Font.Name = 'Microsoft YaHei UI'
                 ParentFont = False
                 Font.Style = [fsBold]
@@ -2167,6 +2244,7 @@
               Height = 26
               Caption = '数值模块预览'
               Font.Height = -20
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2178,6 +2256,7 @@
               Height = 20
               Caption = '未选中数值模块'
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2188,6 +2267,7 @@
               Height = 22
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2201,6 +2281,7 @@
               Height = 20
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Anchors = [akLeft, akTop, akRight]
@@ -2213,6 +2294,7 @@
             Height = 406
             Align = alClient
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             ReadOnly = True
@@ -2239,6 +2321,7 @@
             Hint = '新建脚本单元'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2256,6 +2339,7 @@
             Hint = '编辑属性'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2273,6 +2357,7 @@
             Hint = '删除脚本单元'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2290,6 +2375,7 @@
             Hint = '编辑脚本 (F6)'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2322,6 +2408,7 @@
               Height = 22
               Caption = '脚本库单元（Z.PascalScript）'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2349,6 +2436,7 @@
             Anchors = [akLeft, akTop, akRight, akBottom]
             BorderStyle = bsNone
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             HideSelection = False
@@ -2414,6 +2502,7 @@
                 Height = 26
                 Caption = '—'
                 Font.Height = -20
+                Font.Quality = fqCleartypeNatural
                 Font.Name = 'Microsoft YaHei UI'
                 ParentFont = False
                 Font.Style = [fsBold]
@@ -2428,6 +2517,7 @@
               Height = 26
               Caption = '脚本库单元预览'
               Font.Height = -20
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2439,6 +2529,7 @@
               Height = 20
               Caption = '未选中脚本库单元'
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2449,6 +2540,7 @@
               Height = 22
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2462,6 +2554,7 @@
               Height = 20
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Anchors = [akLeft, akTop, akRight]
@@ -2474,6 +2567,7 @@
             Height = 406
             Align = alClient
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Consolas'
             ParentFont = False
             ReadOnly = True
@@ -2500,6 +2594,7 @@
             Hint = '添加资源文件'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2517,6 +2612,7 @@
             Hint = '移除资源引用'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2534,6 +2630,7 @@
             Hint = '刷新资源列表'
             ShowHint = True
             Font.Height = -15
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             TabOrder = 0
@@ -2566,6 +2663,7 @@
               Height = 22
               Caption = '资源文件列表'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2593,6 +2691,7 @@
             Anchors = [akLeft, akTop, akRight, akBottom]
             BorderStyle = bsNone
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             HideSelection = False
@@ -2658,6 +2757,7 @@
                 Height = 26
                 Caption = '—'
                 Font.Height = -20
+                Font.Quality = fqCleartypeNatural
                 Font.Name = 'Microsoft YaHei UI'
                 ParentFont = False
                 Font.Style = [fsBold]
@@ -2672,6 +2772,7 @@
               Height = 26
               Caption = '资源文件预览'
               Font.Height = -20
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2683,6 +2784,7 @@
               Height = 20
               Caption = '未选中资源文件'
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2693,6 +2795,7 @@
               Height = 22
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2706,6 +2809,7 @@
               Height = 20
               Caption = ''
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Anchors = [akLeft, akTop, akRight]
@@ -2718,6 +2822,7 @@
             Height = 406
             Align = alClient
             Font.Height = -16
+            Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
             ParentFont = False
             ReadOnly = True
@@ -2753,6 +2858,7 @@
               Height = 26
               Caption = '基本信息'
               Font.Height = -20
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2764,6 +2870,7 @@
               Height = 22
               Caption = '工程标题'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2774,6 +2881,7 @@
               Height = 28
               Text = ''
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
@@ -2787,6 +2895,7 @@
               Height = 22
               Caption = '存档前缀'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2797,6 +2906,7 @@
               Height = 28
               Text = ''
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
@@ -2810,6 +2920,7 @@
               Height = 22
               Caption = '作者'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2820,6 +2931,7 @@
               Height = 28
               Text = ''
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
@@ -2833,6 +2945,7 @@
               Height = 22
               Caption = '网址'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2843,6 +2956,7 @@
               Height = 28
               Text = ''
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
@@ -2866,6 +2980,7 @@
               Height = 26
               Caption = '欢迎语与许可信息'
               Font.Height = -20
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               Font.Style = [fsBold]
@@ -2877,6 +2992,7 @@
               Height = 22
               Caption = '欢迎语（每行一条）'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2887,6 +3003,7 @@
               Height = 130
               Align = alNone
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               ReadOnly = False
@@ -2902,6 +3019,7 @@
               Height = 24
               Caption = '已启用许可/授权说明'
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
@@ -2914,6 +3032,7 @@
               Height = 22
               Caption = '许可标题'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2924,6 +3043,7 @@
               Height = 28
               Text = ''
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0
@@ -2937,6 +3057,7 @@
               Height = 22
               Caption = '许可正文（每行一条）'
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
             end
@@ -2947,6 +3068,7 @@
               Height = 122
               Align = alNone
               Font.Height = -16
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               ReadOnly = False
@@ -2964,6 +3086,7 @@
               Hint = '将模块信息写入工程'
               ShowHint = True
               Font.Height = -15
+              Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
               TabOrder = 0

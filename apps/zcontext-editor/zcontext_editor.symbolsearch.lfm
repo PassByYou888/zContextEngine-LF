@@ -8,6 +8,7 @@ object EditorSymbolSearchDialog: TEditorSymbolSearchDialog
   Constraints.MinHeight = 360
   Constraints.MinWidth = 620
   Font.Height = -16
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   ParentFont = False
   Position = poOwnerFormCenter
@@ -32,6 +33,7 @@ object EditorSymbolSearchDialog: TEditorSymbolSearchDialog
       Height = 22
       Caption = '声明符号'
       Font.Height = -15
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Font.Color = 3355443
@@ -43,6 +45,7 @@ object EditorSymbolSearchDialog: TEditorSymbolSearchDialog
       Height = 34
       Anchors = [akLeft, akTop, akRight]
       Font.Height = -18
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       TabOrder = 0
@@ -58,6 +61,7 @@ object EditorSymbolSearchDialog: TEditorSymbolSearchDialog
       AutoSize = False
       Caption = '搜索过程、函数、变量、常量、类型、类与 record 成员（大小写不敏感）'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Font.Color = 6579300
@@ -81,6 +85,7 @@ object EditorSymbolSearchDialog: TEditorSymbolSearchDialog
       AutoSize = False
       Caption = '输入符号关键字'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei UI'
       ParentFont = False
       Font.Color = 6579300
@@ -117,6 +122,7 @@ object EditorSymbolSearchDialog: TEditorSymbolSearchDialog
     BorderStyle = bsNone
     Color = clWhite
     Font.Height = -14
+    Font.Quality = fqCleartypeNatural
     Font.Name = 'Microsoft YaHei UI'
     ParentFont = False
     HideSelection = False

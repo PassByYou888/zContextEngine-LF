@@ -8,6 +8,7 @@ object TextEditDialog: TTextEditDialog
   Constraints.MinHeight = 260
   Constraints.MinWidth = 420
   Font.Height = -15
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   ParentFont = False
   Position = poOwnerFormCenter
