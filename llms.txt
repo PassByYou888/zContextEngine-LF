@@ -64,7 +64,7 @@ bin/zcontext_mcp.exe
 
 ## Demos / screenshots
 
-- CLI, MCP, LCL runner (`runner_light.png`, `runner_dark.png`), LCL editor (`editor_light.png`, `editor_dialog.png`, `editor_completion.png`), darkroom demo.
+- CLI, MCP, LCL runner (`runner_light.png`, `runner_dark.png`), LCL editor (`editor_compact.png`, `editor_task_workbench.png`, `quickjump.png`, `dialog_interactive_v3.png`, `completion_popup.png`, `signature_popup.png`), darkroom demo.
 - Screenshots live in `docs/screenshots/` and are embedded in `README.md` / `README_en.md`.
 
 ## Verification
