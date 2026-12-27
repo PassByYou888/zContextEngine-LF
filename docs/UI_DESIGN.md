@@ -89,7 +89,12 @@
 ### 6.3 属性/脚本编辑窗口与 SynEdit 脚本编辑器
 
 - `TItemEditorDialog`（`zcontext_editor.itemdialog.lfm + .pas`）为**非模态窗口**，支持节点、任务、数值模块、脚本库单元四类对象；主窗用 `FItemEditors` 管理打开的窗口，呈阶梯偏移，重复打开同一对象时只置前不新建；关闭时从列表移除，切换/新建工程或删除对象前会先关闭窗口（有未应用修改时询问是否放弃）。
-- 左侧属性区在原生 `TScrollBox` 内按对象类型动态显示字段，隐藏水平滚动条；字段使用原生 `TEdit` / `TCheckBox` / `TMemo`，保留全部旧字段（Root 入口、Interactive 的 OriginText / ActiveOriginTextIndex / VisibledTitle / PrintTriggerInfo、InteractiveSub 的 Detail / Jump / LinkTaskProgress / ActivePlanIndex / PlanJumpTable、PopupBack 的 Visible、Introduce 来源、任务 Flag / Name / StateInformation / 触发计数与状态、数值 SymbolName / Name / Origin / Current / Description 等）。
+- 左侧属性区在原生 `TScrollBox` 内按旧 Delphi 编辑器思路动态显示字段，隐藏水平滚动条；字段使用原生 `TComboBox` / `TEdit` / `TCheckBox` / `TMemo` / `TListView`，保留全部旧字段（Root 入口、Interactive 的 OriginText / ActiveOriginTextIndex / VisibledTitle / PrintTriggerInfo、InteractiveSub 的 Detail / Jump / LinkTaskProgress / ActivePlanIndex / PlanJumpTable、PopupBack 的 Visible、Introduce 来源、任务 Flag / Name / StateInformation / 触发计数与状态、数值 SymbolName / Name / Origin / Current / Description 等）。具体对应旧编辑器专用控件：
+  - **节点类型 / 任务类型**：使用 `CbClass`（`csDropDownList`）下拉框，不再用可编辑的 `TEdit`；节点可选 `Root / Container / Base / Interactive / InteractiveSub / InteractivePopupBack / Introduce`，任务可选 `!Base / ClockTimeBase`。切换类型时保留编号、文本、脚本内容并重新布局对应字段。
+  - **节点选择器**：Root 的入口节点、InteractiveSub 的默认跳转节点、Introduce 的引导目标不再让用户手填路径，均通过 `EdNodePath`（只读，显示“标题 [路径]”，悬停提示完整类型与路径）+ `选择…` 按钮打开 `TNodePickerDialog`（`zcontext_editor.nodepicker.lfm + .pas`，`TTreeView` 列出全工程节点，默认全部展开，支持双击、Enter 确认与 Esc 取消）。
+  - **Interactive 正文表（OriginTextTable）**：`ListViewContexts` 两列 `索引 / 正文首行`（`vsReport / ReadOnly / RowSelect / MultiSelect`），下方 `新增 / 删除 / 编辑` 按钮与红色 `当前正文索引`；新增默认带入当前 `OriginText` 内容，`TTextEditDialog`（`zcontext_editor.textdialog.lfm + .pas`）用于多行新增/编辑，双击列表行等同于编辑。
+  - **InteractiveSub 计划跳转（PlanJumpTable）**：`ListViewPlan` 两列 `计划跳转目标 / 索引`，带复选框标记当前活动计划；下方 `添加 / 删除 / 编辑` 按钮与红色 `当前计划索引`（`-1` 表示无活动计划）。添加/编辑/双击均打开节点选择器；删除后自动重排索引；勾选“使用计划跳转”且列表为空时自动以默认跳转节点创建第 0 条。
+  - **InteractiveSub 关联任务**：`CbLinkTask` 为 `csDropDownList`，第一项 `<无>` 写回 `-1`，其余项按任务树递归列出并写回任务 ID。
 - 右侧脚本区使用 Lazarus 官方 **SynEdit**（`required package SynEdit`）：`TSynEdit` + `TSynFreePascalSyn` 语法高亮、行号、当前行/括号高亮、自动缩进、Tab 转空格、Consolas 16px；`zcontext_editor.itemdialog.lfm` 与 `zcontext_editor.main.lfm` 的 `TSynEdit` 均完整保存 `Keystrokes = <...>` 默认快捷键表（回车换行、上下左右与 Ctrl/Shift 选词、Home/End/PageUp/PageDown、Backspace/Delete、Ctrl+C/V/X/A/Z/Y、撤销重做、缩进/反缩进、标记与折叠等），避免运行时丢失功能键。
 - 语法配色采用 Lazarus 内置 Delphi 方案（`ColorDelphi.xml` 的 Object Pascal 配置）：关键字与修饰符藏青加粗、注释绿色斜体、字符串与数字蓝色、编译指令青色、标识符与符号黑色、白底；由 `ConfigureDelphiPascalHighlighter` 统一配置编辑区与只读预览区的高亮器。
 - 补全使用官方 `TSynCompletion`：`Ctrl+空格` 或点击“代码补全”触发；`EditorScriptChange` 中检测到成员点号（`CaretAfterMemberDot`）即经 30ms 定时器调用 `ecSynCompletionExecute` 自动弹出，`EditorScriptKeyUp` 同时兼容物理主键盘和小键盘的点号键（`VK_OEM_PERIOD` / `VK_DECIMAL`），不再用字符 `Ord('.')` 误判虚拟键；成员表覆盖 `game` / `game.engine` / `node` / `rootnode` / `task` / `currenttask` / `nm` / `numbermodule`（含 `AsDouble/AsInteger/AsString/AsBool/AsObject/AsList` 与 `Current*` 访问器）以及工程内节点、数值、任务、脚本单元符号；弹窗坐标在 `OnBeforeExecute` 中按当前显示器工作区钳制，避免越界。
@@ -108,11 +113,12 @@
 ### 6.5 编辑器截图与复验
 
 - `docs/screenshots/editor_light.png`：Windows 原生单主题主窗口，载入 `demos/darkroom`；顶部原生菜单/快捷条、六页签、上下文树与右侧“上 ListView 字段 + 下 SynEdit 只读脚本”双窗预览、底部日志与状态栏。
-- `docs/screenshots/editor_dialog.png`：非模态节点属性/脚本编辑窗口：左侧原生属性控件、右侧 SynEdit 按 Delphi 配色显示的 PascalScript 脚本、`代码补全` / `语法检查` 工具栏按钮、中文状态与底部 `取消 / 应用 / 确定`。
+- `docs/screenshots/editor_dialog.png`：非模态 InteractiveSub 节点属性/脚本编辑窗口：左侧 `CbClass` 类型下拉、只读节点选择与 `选择…`、计划跳转 `ListView` 及其 `添加 / 删除 / 编辑`、红色 `当前计划索引`，右侧 SynEdit Delphi 配色脚本、`代码补全` / `语法检查`、中文状态与底部 `取消 / 应用 / 确定`。
+- `docs/screenshots/editor_dialog_interactive.png`：非模态 Interactive 节点编辑窗口：`OriginText` 多行正文、`OriginTextTable` 列表与 `新增 / 删除 / 编辑` 按钮、红色 `当前正文索引`。
 - `docs/screenshots/editor_completion.png`：`Game.` 上下文的 `TSynCompletion` 成员候选弹窗（`InterfaceEngine / Engine / NM / Task / Node / Node_0..4 / NM_Fire / NM_Wood`），窗口位于光标下方屏幕工作区内，无越界或花屏。
 - `docs/screenshots/editor_signature.png`：输入 `PostTextInfo(` 后弹出的 `TSignHintForm` 调用签名浮窗（显示 `PostTextInfo(文本 : String)`），非激活显示且不抢走编辑区焦点。
 - `docs/screenshots/editor_syntax_check.png`：在第 15 行注入语法错误后点击“语法检查”，状态显示“未通过 — 第 15 行，第 44 列：`"then" expected`”，并整行选中第 15 行、底部显示“已定位到第 15 行”。
-- 实机复核：`demo_darkroom` 下双击两个不同节点可同时打开两个非模态窗口（位置阶梯偏移）；第 6 行注入非法 token 时选中原始第 6 行，第 15 行注入语法错误时选中原始第 15 行（未再跳到改写后的第 11/19 行）；缺少分号时引擎报下一行 token 位置（如第 6 行 `begin xyz()` 缺 `;` 报原始第 7 行第 3 列），映射结果与编译器语义一致；`Game.` 后自动弹出补全并显示上述候选；`PostTextInfo(` 后顶层窗口出现标题“调用提示”的签名浮窗、`PrintWindow` 截图内容完整，输入 `)` 后浮窗消失；弹出后 GUI 线程焦点仍回到 SynEdit 编辑区。
+- 实机复核：`demo_darkroom` 下可同时打开 Root / Interactive / InteractiveSub 多个非模态窗口互相参照；节点类型为下拉框；Interactive 的 `OriginTextTable` 新增会打开多行文本对话框并把条目写入列表；InteractiveSub 点击 `添加` 弹出全展开节点树选择器，确认后计划跳转列表新增一行并标记“已修改·待应用”，点击 `应用` 后主窗标题出现 `*`；第 6 行注入非法 token 时选中原始第 6 行，第 15 行注入语法错误时选中原始第 15 行（未再跳到改写后的第 11/19 行）；缺少分号时引擎报下一行 token 位置（如第 6 行 `begin xyz()` 缺 `;` 报原始第 7 行第 3 列），映射结果与编译器语义一致；`Game.` 后自动弹出补全并显示上述候选；`PostTextInfo(` 后顶层窗口出现标题“调用提示”的签名浮窗、`PrintWindow` 截图内容完整，输入 `)` 后浮窗消失；弹出后 GUI 线程焦点仍回到 SynEdit 编辑区。
 
 ### 6.6 编辑器自动化 smoke 覆盖
 

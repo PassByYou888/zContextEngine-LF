@@ -146,7 +146,7 @@ bin/zcontext_editor.exe --smoke demos/darkroom --result=out/darkroom_editor.txt
 - **CLI 运行器**：`bin/zcontext_cli.exe info/validate/play/pack`，支持 v2 工程与 `.ctxpkg`，UTF-8 JSON 输出与存读档。
 - **MCP stdio 服务**：`bin/zcontext_mcp.exe`，12 个 `context_*` 工具，支持 `initialize` / `ping` / `tools/list` / `tools/call`。
 - **LCL GUI 运行器**：`bin/zcontext_runner.exe`，浅/深色主题，任务详情/重新开始/关于作品、选项滚动与缩放自适应，`--smoke` 自动验证；见下方实机截图。
-- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，全汉化；回归 Windows 原生单主题（原生控件 + 图标按钮），保留旧六页签/TreeView 上下文树/单击预览/双击或右键编辑体系；上下文页右侧为上 ListView 字段 + 下 SynEdit 只读脚本双窗预览；属性/脚本编辑为非模态多窗口，可同时打开多个节点互相参照；脚本区使用 Lazarus 官方 SynEdit + TSynCompletion（LFM 完整默认功能键表、Delphi 配色语法高亮、`.`/`Ctrl+空格` 自动补全、`(` 光标下方调用签名浮窗 + 页脚提示、`F7`/自动语法检测并把改写后错误行映射回原始行定位选中），`--smoke` 自动验证；见下方实机截图。
+- **LCL GUI 编辑器**：`bin/zcontext_editor.exe`，全汉化；回归 Windows 原生单主题（原生控件 + 图标按钮），保留旧六页签/TreeView 上下文树/单击预览/双击或右键编辑体系；上下文页右侧为上 ListView 字段 + 下 SynEdit 只读脚本双窗预览；属性/脚本编辑为非模态多窗口，可同时打开多个节点互相参照；属性区按旧 Delphi 编辑器形态提供节点/任务类型下拉框、`OriginTextTable` 正文列表（新增/删除/编辑/双击）、`PlanJumpTable` 计划跳转列表（添加/删除/编辑/双击、活动计划勾选）、关联任务下拉框与 Root/InteractiveSub/Introduce 节点树选择器；脚本区使用 Lazarus 官方 SynEdit + TSynCompletion（LFM 完整默认功能键表、Delphi 配色语法高亮、`.`/`Ctrl+空格` 自动补全、`(` 光标下方调用签名浮窗 + 页脚提示、`F7`/自动语法检测并把改写后错误行映射回原始行定位选中），`--smoke` 自动验证；见下方实机截图。
 - **小黑屋式演示工程**：`demos/darkroom/`，生火 → 添柴 / 收留陌生人 → 尘路探索，CLI / MCP / GUI 全入口验证。
 
 LCL GUI 运行器浅色主题：加载小黑屋式演示工程 `demos/darkroom` 并展示正文、选项、数值、任务与日志。
@@ -161,9 +161,13 @@ LCL GUI 编辑器（Windows 原生单主题）：原生菜单与图标快捷条�
 
 ![zcontext editor light](docs/screenshots/editor_light.png)
 
-节点属性/脚本编辑窗口（非模态，可多开互相参照）：左侧原生属性控件、右侧 SynEdit 按 Delphi 配色显示的 PascalScript、代码补全/语法检查按钮与中文状态栏。
+节点属性/脚本编辑窗口（非模态，可多开互相参照）：左侧原生属性控件（节点类型下拉、只读节点选择、计划跳转 ListView 与添加/删除/编辑、红色当前计划索引）、右侧 SynEdit 按 Delphi 配色显示的 PascalScript、代码补全/语法检查按钮与中文状态栏。
 
 ![zcontext editor dialog](docs/screenshots/editor_dialog.png)
+
+Interactive 节点属性窗口：`OriginText` 多行正文与 `OriginTextTable` 正文列表（新增/删除/编辑/双击）。
+
+![zcontext editor dialog interactive](docs/screenshots/editor_dialog_interactive.png)
 
 `game.` 补全弹窗（TSynCompletion，位于光标附近且钳制在当前显示器工作区内，无越界与花屏）。
 

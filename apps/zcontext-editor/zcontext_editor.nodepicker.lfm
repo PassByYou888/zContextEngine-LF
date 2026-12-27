@@ -1,0 +1,83 @@
+object NodePickerDialog: TNodePickerDialog
+  Left = 0
+  Top = 0
+  Caption = '选择节点'
+  ClientHeight = 520
+  ClientWidth = 620
+  Color = clBtnFace
+  Constraints.MinHeight = 360
+  Constraints.MinWidth = 440
+  Font.Height = -15
+  Font.Name = 'Microsoft YaHei UI'
+  ParentFont = False
+  Position = poOwnerFormCenter
+  OnCreate = FormCreate
+  OnKeyDown = FormKeyDown
+  object PanelTop: TPanel
+    Left = 0
+    Top = 0
+    Width = 620
+    Height = 42
+    Align = alTop
+    BevelOuter = bvNone
+    ParentColor = False
+    TabOrder = 0
+    object LblPrompt: TLabel
+      Left = 12
+      Top = 12
+      Width = 580
+      Height = 20
+      Anchors = [akLeft, akTop, akRight]
+      AutoSize = False
+      Caption = '选择跳转目标节点：'
+    end
+  end
+  object PanelBottom: TPanel
+    Left = 0
+    Top = 476
+    Width = 620
+    Height = 44
+    Align = alBottom
+    BevelOuter = bvNone
+    ParentColor = False
+    TabOrder = 2
+    object BtnOK: TButton
+      Left = 414
+      Top = 7
+      Width = 88
+      Height = 30
+      Anchors = [akTop, akRight]
+      Caption = '确定'
+      Default = True
+      TabOrder = 0
+      OnClick = BtnOKClick
+    end
+    object BtnCancel: TButton
+      Left = 510
+      Top = 7
+      Width = 88
+      Height = 30
+      Anchors = [akTop, akRight]
+      Caption = '取消'
+      Cancel = True
+      TabOrder = 1
+    end
+  end
+  object TreeNodes: TTreeView
+    Left = 0
+    Top = 42
+    Width = 620
+    Height = 434
+    Align = alClient
+    HideSelection = False
+    Indent = 20
+    ReadOnly = True
+    RowSelect = True
+    ShowButtons = True
+    ShowLines = True
+    ShowRoot = True
+    TabOrder = 1
+    OnDblClick = TreeNodesDblClick
+    OnSelectionChanged = TreeSelectionChanged
+  end
+end

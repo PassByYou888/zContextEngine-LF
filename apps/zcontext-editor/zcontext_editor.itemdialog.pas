@@ -11,10 +11,11 @@ interface
 
 uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ExtCtrls, LCLType, Menus, Buttons,
+  ExtCtrls, LCLType, Menus, Buttons, ComCtrls,
   SynEdit, SynEditTypes, SynHighlighterPas, SynCompletion,
   Z.ContextEngine.V2, Z.ContextEditor.Core,
-  zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.signhint;
+  zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.signhint,
+  zcontext_editor.textdialog, zcontext_editor.nodepicker;
 
 type
   TItemEditorKind = (ikNode, ikTask, ikNumber, ikScriptUnit);
@@ -39,6 +40,7 @@ type
     EdID: TEdit;
     LblClass: TLabel;
     EdClass: TEdit;
+    CbClass: TComboBox;
     ChkExpanded: TCheckBox;
     LblSymbol: TLabel;
     EdSymbol: TEdit;
@@ -46,6 +48,25 @@ type
     EdText: TEdit;
     LblDetail: TLabel;
     EdDetail: TEdit;
+    LblLinkTask: TLabel;
+    CbLinkTask: TComboBox;
+    LblNodePick: TLabel;
+    EdNodePath: TEdit;
+    BtnBrowseNode: TBitBtn;
+    LblOriginList: TLabel;
+    ListViewContexts: TListView;
+    BtnContextAdd: TBitBtn;
+    BtnContextDel: TBitBtn;
+    BtnContextProp: TBitBtn;
+    LblOriginIndex: TLabel;
+    EdOriginIndex: TEdit;
+    LblPlanList: TLabel;
+    ListViewPlan: TListView;
+    BtnPlanAdd: TBitBtn;
+    BtnPlanDel: TBitBtn;
+    BtnPlanProp: TBitBtn;
+    LblPlanIndex: TLabel;
+    EdPlanIndex: TEdit;
     LblF1: TLabel;
     EdF1: TEdit;
     LblF2: TLabel;
@@ -92,6 +113,17 @@ type
     procedure FormResize(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ControlChanged(Sender: TObject);
+    procedure ComboClassChange(Sender: TObject);
+    procedure ChkUsedPlanJumpChange(Sender: TObject);
+    procedure BtnBrowseNodeClick(Sender: TObject);
+    procedure BtnContextAddClick(Sender: TObject);
+    procedure BtnContextDelClick(Sender: TObject);
+    procedure BtnContextPropClick(Sender: TObject);
+    procedure ListViewContextsDblClick(Sender: TObject);
+    procedure BtnPlanAddClick(Sender: TObject);
+    procedure BtnPlanDelClick(Sender: TObject);
+    procedure BtnPlanPropClick(Sender: TObject);
+    procedure ListViewPlanDblClick(Sender: TObject);
     procedure EditorScriptChange(Sender: TObject);
     procedure BtnOKClick(Sender: TObject);
     procedure BtnApplyClick(Sender: TObject);
@@ -109,11 +141,17 @@ type
       var AnX, AnY: Integer; var AnResult: TOnBeforeExeucteFlags);
   private
     FKind: TItemEditorKind;
+    FProject: TV2Project;
     FNode: TV2Node;
     FTask: TV2Task;
     FNumber: TV2Number;
     FUnit: TV2ScriptUnit;
     FScript: TV2Script;
+    FClassOverride: string;
+    FSelectedPath: string;
+    FOriginEntries: TList;
+    FPlanPaths: TStringList;
+    FLinkTaskIDs: TList;
     FLoading: Boolean;
     FModified: Boolean;
     FOnChanged: TNotifyEvent;
@@ -147,6 +185,18 @@ type
     procedure ApplyModifiedStyle;
     procedure SetSyntaxStatus(const AText: string; AState: Integer);
     procedure UpdateKindVisuals;
+    function EffectiveItemClass: string;
+    function SelectedLinkTaskID: Integer;
+    function NodeTitle(const APath: string): string;
+    function NodeDisplayLabel(const APath: string): string;
+    procedure UpdateNodePathDisplay;
+    procedure SetupClassCombo(const AValues: array of string; const ACurrent: string);
+    procedure ClearOriginEntries;
+    procedure RebuildContextList;
+    procedure RebuildPlanList;
+    procedure UpdatePlanChecks;
+    procedure RebuildLinkTaskCombo;
+    procedure MarkPropertyChanged(const AMsg: string);
     procedure HideAllOptional;
     procedure LayoutProps;
     procedure SetRow(AIndex: Integer; const ALabel, AValue: string);
@@ -233,11 +283,17 @@ end;
 procedure TItemEditorDialog.FormCreate(Sender: TObject);
 begin
   FKind := ikNode;
+  FProject := nil;
   FNode := nil;
   FTask := nil;
   FNumber := nil;
   FUnit := nil;
   FScript := nil;
+  FClassOverride := '';
+  FSelectedPath := '';
+  FOriginEntries := TList.Create;
+  FPlanPaths := TStringList.Create;
+  FLinkTaskIDs := TList.Create;
   FLoading := False;
   FModified := False;
   FScriptExpanded := True;
@@ -283,6 +339,8 @@ begin
   LblScriptSymbol.Visible := False;
   EdScriptSymbol.Visible := False;
   BtnExpandScript.Visible := False;
+  if ListViewPlan <> nil then
+    ListViewPlan.Checkboxes := True;
   ApplyModifiedStyle;
   SetSyntaxStatus('语法状态：尚未检查', 0);
   LblDialogStatus.Caption := '修改后点击“应用”写入内存，点击“确定”应用并关闭；可同时打开多个窗口互相参照。';
@@ -292,6 +350,10 @@ procedure TItemEditorDialog.FormDestroy(Sender: TObject);
 begin
   if Assigned(FSignHint) then
     FSignHint.HideSignature;
+  ClearOriginEntries;
+  FOriginEntries.Free;
+  FPlanPaths.Free;
+  FLinkTaskIDs.Free;
   FProjectUnits.Free;
   FProjectSymbols.Free;
 end;
@@ -394,9 +456,238 @@ begin
   if FLoading then Exit;
   SetModified(True);
   LblDialogStatus.Caption := '属性已修改，尚未写入内存。';
+  if Sender = EdPlanIndex then
+    UpdatePlanChecks;
   if (Sender = ChkScriptActive) or (Sender = EdScriptSymbol) or
      (FScriptUnitMode and (Sender = EdText)) then
     ScheduleLint;
+end;
+
+procedure TItemEditorDialog.ComboClassChange(Sender: TObject);
+var
+  newCls, saveID, saveText, saveSym: string;
+  saveExpanded, saveScriptActive: Boolean;
+  saveLines: TStringList;
+begin
+  if FLoading then Exit;
+  if (CbClass = nil) or (CbClass.ItemIndex < 0) then Exit;
+  newCls := Trim(CbClass.Text);
+  if newCls = '' then Exit;
+  if SameText(newCls, EffectiveItemClass) then Exit;
+
+  saveID := EdID.Text;
+  saveText := EdText.Text;
+  saveExpanded := ChkExpanded.Checked;
+  saveScriptActive := ChkScriptActive.Checked;
+  saveSym := EdScriptSymbol.Text;
+  saveLines := TStringList.Create;
+  try
+    saveLines.Assign(EditorScript.Lines);
+    FClassOverride := newCls;
+    FLoading := True;
+    try
+      if FKind = ikNode then
+      begin
+        ConfigureNode;
+        LoadNodeValues;
+        EdID.Text := saveID;
+        EdText.Text := saveText;
+        ChkExpanded.Checked := saveExpanded;
+        LoadScriptFields;
+      end
+      else if FKind = ikTask then
+      begin
+        ConfigureTask;
+        LoadTaskValues;
+        LoadScriptFields;
+      end;
+      if FScript <> nil then
+      begin
+        ChkScriptActive.Checked := saveScriptActive;
+        EdScriptSymbol.Text := saveSym;
+        EditorScript.Lines.Assign(saveLines);
+      end;
+    finally
+      FLoading := False;
+    end;
+  finally
+    saveLines.Free;
+  end;
+  MarkPropertyChanged('类型已切换为 ' + newCls + '，点击“应用”写入模型。');
+end;
+
+procedure TItemEditorDialog.ChkUsedPlanJumpChange(Sender: TObject);
+begin
+  if FLoading then Exit;
+  ControlChanged(Sender);
+  if ChkUsedPlanJump.Checked and (FPlanPaths.Count = 0) then
+  begin
+    if Trim(FSelectedPath) <> '' then
+    begin
+      FPlanPaths.Add(FSelectedPath);
+      RebuildPlanList;
+      EdPlanIndex.Text := '0';
+      LblDialogStatus.Caption := '已使用默认跳转节点创建第 0 条计划跳转。';
+    end
+    else
+      LblDialogStatus.Caption := '计划跳转表为空：请先选择“默认跳转节点”，再点击“添加”。';
+  end;
+end;
+
+procedure TItemEditorDialog.BtnBrowseNodeClick(Sender: TObject);
+var
+  cls, prompt, p: string;
+begin
+  if FProject = nil then
+  begin
+    ShowMessage('当前没有工程上下文，无法选择节点。');
+    Exit;
+  end;
+  cls := EffectiveItemClass;
+  if SameText(cls, 'Root') then
+    prompt := '选择根节点的入口节点：'
+  else if SameText(cls, 'Introduce') then
+    prompt := '选择引导目标节点：'
+  else
+    prompt := '选择默认跳转节点：';
+  p := TNodePickerDialog.PickNode(FProject, FSelectedPath, prompt);
+  if p <> '' then
+  begin
+    FSelectedPath := p;
+    UpdateNodePathDisplay;
+    MarkPropertyChanged('已选择节点：' + p);
+  end;
+end;
+
+procedure TItemEditorDialog.BtnContextAddClick(Sender: TObject);
+var
+  entry: TStringList;
+begin
+  entry := TStringList.Create;
+  try
+    entry.Assign(MemoMain.Lines);
+    if not TTextEditDialog.EditText('新增正文条目',
+      '输入正文条目（OriginTextTable）内容，可多行：', entry) then
+      Exit;
+    FOriginEntries.Add(entry);
+    entry := nil;
+  finally
+    entry.Free;
+  end;
+  RebuildContextList;
+  MarkPropertyChanged('已新增正文表条目，点击“应用”写入模型。');
+end;
+
+procedure TItemEditorDialog.BtnContextDelClick(Sender: TObject);
+var
+  i: Integer;
+  deleted: Boolean;
+begin
+  if ListViewContexts.SelCount = 0 then Exit;
+  deleted := False;
+  for i := ListViewContexts.Items.Count - 1 downto 0 do
+    if ListViewContexts.Items[i].Selected then
+    begin
+      TStringList(FOriginEntries[i]).Free;
+      FOriginEntries.Delete(i);
+      deleted := True;
+    end;
+  if deleted then
+  begin
+    RebuildContextList;
+    MarkPropertyChanged('已删除正文表条目，点击“应用”写入模型。');
+  end;
+end;
+
+procedure TItemEditorDialog.BtnContextPropClick(Sender: TObject);
+var
+  idx: Integer;
+  entry: TStringList;
+begin
+  if ListViewContexts.SelCount <> 1 then Exit;
+  idx := ListViewContexts.Selected.Index;
+  if (idx < 0) or (idx >= FOriginEntries.Count) then Exit;
+  entry := TStringList(FOriginEntries[idx]);
+  if TTextEditDialog.EditText('编辑正文条目',
+    '修改正文条目（OriginTextTable）内容，可多行：', entry) then
+  begin
+    RebuildContextList;
+    ListViewContexts.ItemIndex := idx;
+    MarkPropertyChanged('已修改正文表条目，点击“应用”写入模型。');
+  end;
+end;
+
+procedure TItemEditorDialog.ListViewContextsDblClick(Sender: TObject);
+begin
+  BtnContextPropClick(Sender);
+end;
+
+procedure TItemEditorDialog.BtnPlanAddClick(Sender: TObject);
+var
+  p: string;
+begin
+  if FProject = nil then
+  begin
+    ShowMessage('当前没有工程上下文，无法选择计划跳转目标。');
+    Exit;
+  end;
+  p := TNodePickerDialog.PickNode(FProject, FSelectedPath,
+    '添加计划跳转目标节点：');
+  if p = '' then Exit;
+  FPlanPaths.Add(p);
+  RebuildPlanList;
+  if ListViewPlan.Items.Count > 0 then
+    ListViewPlan.ItemIndex := ListViewPlan.Items.Count - 1;
+  MarkPropertyChanged('已添加计划跳转目标，点击“应用”写入模型。');
+end;
+
+procedure TItemEditorDialog.BtnPlanDelClick(Sender: TObject);
+var
+  i: Integer;
+  deleted: Boolean;
+begin
+  if ListViewPlan.SelCount = 0 then Exit;
+  deleted := False;
+  for i := ListViewPlan.Items.Count - 1 downto 0 do
+    if ListViewPlan.Items[i].Selected then
+    begin
+      if (i >= 0) and (i < FPlanPaths.Count) then
+        FPlanPaths.Delete(i);
+      deleted := True;
+    end;
+  if deleted then
+  begin
+    RebuildPlanList;
+    MarkPropertyChanged('已删除计划跳转目标，点击“应用”写入模型。');
+  end;
+end;
+
+procedure TItemEditorDialog.BtnPlanPropClick(Sender: TObject);
+var
+  idx: Integer;
+  p: string;
+begin
+  if ListViewPlan.SelCount <> 1 then Exit;
+  idx := ListViewPlan.Selected.Index;
+  if (idx < 0) or (idx >= FPlanPaths.Count) then Exit;
+  if FProject = nil then
+  begin
+    ShowMessage('当前没有工程上下文，无法选择计划跳转目标。');
+    Exit;
+  end;
+  p := TNodePickerDialog.PickNode(FProject, FPlanPaths[idx],
+    '替换计划跳转目标节点：');
+  if p = '' then Exit;
+  FPlanPaths[idx] := p;
+  RebuildPlanList;
+  if idx < ListViewPlan.Items.Count then
+    ListViewPlan.ItemIndex := idx;
+  MarkPropertyChanged('已修改计划跳转目标，点击“应用”写入模型。');
+end;
+
+procedure TItemEditorDialog.ListViewPlanDblClick(Sender: TObject);
+begin
+  BtnPlanPropClick(Sender);
 end;
 
 procedure TItemEditorDialog.EditorScriptChange(Sender: TObject);
@@ -1035,11 +1326,30 @@ end;
 procedure TItemEditorDialog.HideAllOptional;
 begin
   LblID.Visible := False; EdID.Visible := False;
-  LblClass.Visible := False; EdClass.Visible := False;
+  LblClass.Visible := False; EdClass.Visible := False; CbClass.Visible := False;
   ChkExpanded.Visible := False;
   LblSymbol.Visible := False; EdSymbol.Visible := False;
   LblText.Visible := False; EdText.Visible := False;
   LblDetail.Visible := False; EdDetail.Visible := False;
+  if LblLinkTask <> nil then LblLinkTask.Visible := False;
+  if CbLinkTask <> nil then CbLinkTask.Visible := False;
+  if LblNodePick <> nil then LblNodePick.Visible := False;
+  if EdNodePath <> nil then EdNodePath.Visible := False;
+  if BtnBrowseNode <> nil then BtnBrowseNode.Visible := False;
+  if LblOriginList <> nil then LblOriginList.Visible := False;
+  if ListViewContexts <> nil then ListViewContexts.Visible := False;
+  if BtnContextAdd <> nil then BtnContextAdd.Visible := False;
+  if BtnContextDel <> nil then BtnContextDel.Visible := False;
+  if BtnContextProp <> nil then BtnContextProp.Visible := False;
+  if LblOriginIndex <> nil then LblOriginIndex.Visible := False;
+  if EdOriginIndex <> nil then EdOriginIndex.Visible := False;
+  if LblPlanList <> nil then LblPlanList.Visible := False;
+  if ListViewPlan <> nil then ListViewPlan.Visible := False;
+  if BtnPlanAdd <> nil then BtnPlanAdd.Visible := False;
+  if BtnPlanDel <> nil then BtnPlanDel.Visible := False;
+  if BtnPlanProp <> nil then BtnPlanProp.Visible := False;
+  if LblPlanIndex <> nil then LblPlanIndex.Visible := False;
+  if EdPlanIndex <> nil then EdPlanIndex.Visible := False;
   LblF1.Visible := False; EdF1.Visible := False;
   LblF2.Visible := False; EdF2.Visible := False;
   LblF3.Visible := False; EdF3.Visible := False;
@@ -1072,35 +1382,250 @@ begin
   end;
 end;
 
+procedure TItemEditorDialog.MarkPropertyChanged(const AMsg: string);
+begin
+  if FLoading then Exit;
+  SetModified(True);
+  if AMsg <> '' then
+    LblDialogStatus.Caption := AMsg;
+end;
+
+function TItemEditorDialog.EffectiveItemClass: string;
+begin
+  Result := Trim(FClassOverride);
+  if Result <> '' then Exit;
+  if (FKind = ikNode) and (FNode <> nil) then
+    Result := string(FNode.Cls)
+  else if (FKind = ikTask) and (FTask <> nil) then
+    Result := string(FTask.Cls);
+end;
+
+procedure TItemEditorDialog.SetupClassCombo(const AValues: array of string;
+  const ACurrent: string);
+var
+  i, idx: Integer;
+begin
+  if CbClass = nil then Exit;
+  CbClass.Items.BeginUpdate;
+  try
+    CbClass.Items.Clear;
+    for i := Low(AValues) to High(AValues) do
+      CbClass.Items.Add(AValues[i]);
+    if (Trim(ACurrent) <> '') and (CbClass.Items.IndexOf(ACurrent) < 0) then
+      CbClass.Items.Add(ACurrent);
+  finally
+    CbClass.Items.EndUpdate;
+  end;
+  idx := CbClass.Items.IndexOf(ACurrent);
+  if idx >= 0 then
+    CbClass.ItemIndex := idx
+  else
+  begin
+    CbClass.ItemIndex := -1;
+    CbClass.Text := ACurrent;
+  end;
+end;
+
+function TItemEditorDialog.NodeTitle(const APath: string): string;
+var
+  n: TV2Node;
+  t: string;
+  p: Integer;
+begin
+  if Trim(APath) = '' then Exit('（未选择）');
+  if FProject <> nil then
+  begin
+    n := FindNodeByPath(FProject, U8Text(APath));
+    if n <> nil then
+    begin
+      t := LclText(n.Text);
+      p := Pos(#10, t);
+      if p > 0 then t := Copy(t, 1, p - 1);
+      p := Pos(#13, t);
+      if p > 0 then t := Copy(t, 1, p - 1);
+      t := Trim(t);
+      if t = '' then t := '（无文本）';
+      Exit(t);
+    end;
+    Exit('（未找到）' + APath);
+  end;
+  Result := APath;
+end;
+
+function TItemEditorDialog.NodeDisplayLabel(const APath: string): string;
+var
+  n: TV2Node;
+begin
+  if Trim(APath) = '' then Exit('（未选择）');
+  if FProject = nil then Exit(APath);
+  n := FindNodeByPath(FProject, U8Text(APath));
+  if n = nil then Exit('（未找到）' + APath);
+  Result := NodeTitle(APath) + '  [' + string(n.Cls) + ' · ' + APath + ']';
+end;
+
+procedure TItemEditorDialog.UpdateNodePathDisplay;
+begin
+  if EdNodePath <> nil then
+  begin
+    if Trim(FSelectedPath) = '' then
+      EdNodePath.Text := '（未选择）'
+    else
+      EdNodePath.Text := NodeTitle(FSelectedPath) + '  [' + FSelectedPath + ']';
+    EdNodePath.Hint := NodeDisplayLabel(FSelectedPath);
+  end;
+  if EdSymbol <> nil then
+    EdSymbol.Text := FSelectedPath;
+end;
+
+procedure TItemEditorDialog.ClearOriginEntries;
+var
+  i: Integer;
+begin
+  if FOriginEntries = nil then Exit;
+  for i := 0 to FOriginEntries.Count - 1 do
+    TStringList(FOriginEntries[i]).Free;
+  FOriginEntries.Clear;
+end;
+
+procedure TItemEditorDialog.RebuildContextList;
+var
+  i: Integer;
+  entry: TStringList;
+  firstLine: string;
+begin
+  if (ListViewContexts = nil) or (FOriginEntries = nil) then Exit;
+  ListViewContexts.Items.BeginUpdate;
+  try
+    ListViewContexts.Items.Clear;
+    for i := 0 to FOriginEntries.Count - 1 do
+    begin
+      entry := TStringList(FOriginEntries[i]);
+      firstLine := '';
+      if entry.Count > 0 then
+        firstLine := entry[0];
+      with ListViewContexts.Items.Add do
+      begin
+        Caption := IntToStr(i);
+        SubItems.Add(firstLine);
+      end;
+    end;
+  finally
+    ListViewContexts.Items.EndUpdate;
+  end;
+end;
+
+procedure TItemEditorDialog.RebuildPlanList;
+var
+  i: Integer;
+begin
+  if (ListViewPlan = nil) or (FPlanPaths = nil) then Exit;
+  ListViewPlan.Items.BeginUpdate;
+  try
+    ListViewPlan.Items.Clear;
+    for i := 0 to FPlanPaths.Count - 1 do
+    begin
+      with ListViewPlan.Items.Add do
+      begin
+        Caption := NodeTitle(FPlanPaths[i]);
+        SubItems.Add(IntToStr(i));
+      end;
+    end;
+  finally
+    ListViewPlan.Items.EndUpdate;
+  end;
+  UpdatePlanChecks;
+end;
+
+procedure TItemEditorDialog.UpdatePlanChecks;
+var
+  i, activeIdx: Integer;
+begin
+  if (ListViewPlan = nil) or (EdPlanIndex = nil) then Exit;
+  activeIdx := StrToIntDef(Trim(EdPlanIndex.Text), -1);
+  for i := 0 to ListViewPlan.Items.Count - 1 do
+    ListViewPlan.Items[i].Checked := (i = activeIdx);
+end;
+
+procedure TItemEditorDialog.RebuildLinkTaskCombo;
+  procedure AddTasks(ATask: TV2Task);
+  var
+    k: Integer;
+    cap: string;
+    child: TV2Task;
+  begin
+    if ATask = nil then Exit;
+    if ATask <> FProject.TaskRoot then
+    begin
+      cap := LclText(ATask.Text);
+      if Pos(#10, cap) > 0 then cap := Copy(cap, 1, Pos(#10, cap) - 1);
+      if Pos(#13, cap) > 0 then cap := Copy(cap, 1, Pos(#13, cap) - 1);
+      cap := Trim(cap);
+      if cap = '' then cap := Trim(LclText(ATask.Name));
+      if cap = '' then cap := '任务 #' + IntToStr(ATask.ID);
+      CbLinkTask.Items.Add(cap);
+      FLinkTaskIDs.Add(Pointer(PtrInt(ATask.ID)));
+    end;
+    for k := 0 to ATask.Children.Count - 1 do
+    begin
+      child := TV2Task(ATask.Children[k]);
+      AddTasks(child);
+    end;
+  end;
+
+begin
+  if CbLinkTask = nil then Exit;
+  CbLinkTask.Items.BeginUpdate;
+  try
+    CbLinkTask.Items.Clear;
+    FLinkTaskIDs.Clear;
+    CbLinkTask.Items.Add('<无>');
+    FLinkTaskIDs.Add(nil);
+    if (FProject <> nil) and (FProject.TaskRoot <> nil) then
+      AddTasks(FProject.TaskRoot);
+    CbLinkTask.ItemIndex := 0;
+  finally
+    CbLinkTask.Items.EndUpdate;
+  end;
+end;
+
+function TItemEditorDialog.SelectedLinkTaskID: Integer;
+begin
+  Result := -1;
+  if (CbLinkTask = nil) or (FLinkTaskIDs = nil) then Exit;
+  if (CbLinkTask.ItemIndex > 0) and (CbLinkTask.ItemIndex < FLinkTaskIDs.Count) then
+    Result := PtrInt(FLinkTaskIDs[CbLinkTask.ItemIndex]);
+end;
+
 procedure TItemEditorDialog.LayoutProps;
 var
-  y, innerW: Integer;
+  y, innerW, x: Integer;
 
-  procedure PlacePair(ALabel: TControl; AEdit: TControl);
+  procedure PlacePair(ALabel: TLabel; AControl: TControl);
   begin
-    if not ALabel.Visible then Exit;
-    AEdit.Visible := True;
+    if (ALabel = nil) or (AControl = nil) or (not ALabel.Visible) then Exit;
+    AControl.Visible := True;
     ALabel.Left := 12;
     ALabel.Top := y + 3;
     ALabel.Width := 120;
-    AEdit.Left := 138;
-    AEdit.Top := y;
-    AEdit.Width := innerW - 138;
-    Inc(y, 34);
+    AControl.Left := 138;
+    AControl.Top := y;
+    AControl.Width := innerW - 138;
+    Inc(y, 32);
   end;
 
   procedure PlaceCheck(ACheck: TCheckBox);
   begin
-    if not ACheck.Visible then Exit;
+    if (ACheck = nil) or (not ACheck.Visible) then Exit;
     ACheck.Left := 12;
     ACheck.Top := y;
     ACheck.Width := innerW - 24;
-    Inc(y, 28);
+    Inc(y, 26);
   end;
 
   procedure PlaceMemo(ALabel: TLabel; AMemo: TMemo; AHeight: Integer);
   begin
-    if not ALabel.Visible then Exit;
+    if (ALabel = nil) or (AMemo = nil) or (not ALabel.Visible) then Exit;
+    AMemo.Visible := True;
     ALabel.Left := 12;
     ALabel.Top := y;
     ALabel.Width := innerW - 24;
@@ -1112,34 +1637,135 @@ var
     Inc(y, AHeight + 10);
   end;
 
+  procedure PlacePicker(ALabel: TLabel; AEdit: TEdit; AButton: TControl);
+  var
+    btnW, editW: Integer;
+  begin
+    if (ALabel = nil) or (AEdit = nil) or (AButton = nil) or (not ALabel.Visible) then Exit;
+    AEdit.Visible := True;
+    AButton.Visible := True;
+    btnW := 92;
+    ALabel.Left := 12;
+    ALabel.Top := y + 3;
+    ALabel.Width := 120;
+    editW := innerW - 138 - btnW - 8;
+    if editW < 80 then editW := 80;
+    AEdit.Left := 138;
+    AEdit.Top := y;
+    AEdit.Width := editW;
+    AButton.Left := 138 + editW + 6;
+    AButton.Top := y;
+    AButton.Width := btnW;
+    AButton.Height := 28;
+    Inc(y, 34);
+  end;
+
+  procedure PlaceSmallButton(AButton: TControl);
+  begin
+    if (AButton = nil) or (not AButton.Visible) then Exit;
+    AButton.Left := x;
+    AButton.Top := y;
+    AButton.Width := 88;
+    AButton.Height := 28;
+    Inc(x, 94);
+  end;
+
+  procedure PlaceListBlock(ALabel: TLabel; AListView: TListView;
+    ABtn1, ABtn2, ABtn3: TControl; AIndexLabel: TLabel; AIndexEdit: TEdit;
+    AFirstColumnNarrow: Boolean);
+  begin
+    if (ALabel = nil) or (AListView = nil) or (not ALabel.Visible) then Exit;
+    AListView.Visible := True;
+    ALabel.Left := 12;
+    ALabel.Top := y;
+    ALabel.Width := innerW - 24;
+    Inc(y, 22);
+    AListView.Left := 12;
+    AListView.Top := y;
+    AListView.Width := innerW - 20;
+    AListView.Height := 108;
+    if AListView.Columns.Count >= 2 then
+    begin
+      if AFirstColumnNarrow then
+      begin
+        AListView.Columns[0].Width := 58;
+        AListView.Columns[1].Width := AListView.Width - 66;
+      end
+      else
+      begin
+        AListView.Columns[1].Width := 58;
+        AListView.Columns[0].Width := AListView.Width - 66;
+      end;
+    end;
+    Inc(y, 114);
+    x := 12;
+    PlaceSmallButton(ABtn1);
+    PlaceSmallButton(ABtn2);
+    PlaceSmallButton(ABtn3);
+    if (ABtn1 <> nil) and ABtn1.Visible then
+      Inc(y, 32);
+    if (AIndexLabel <> nil) and AIndexLabel.Visible then
+      PlacePair(AIndexLabel, AIndexEdit);
+    Inc(y, 2);
+  end;
+
 begin
   if ScrollProps = nil then Exit;
   innerW := ScrollProps.Width - 20;
   if innerW < 380 then innerW := 380;
   y := 8;
-  PlacePair(LblID, EdID);
-  PlacePair(LblClass, EdClass);
-  PlaceCheck(ChkExpanded);
-  PlacePair(LblSymbol, EdSymbol);
-  PlacePair(LblText, EdText);
-  PlacePair(LblDetail, EdDetail);
-  PlacePair(LblF1, EdF1);
-  PlacePair(LblF2, EdF2);
-  PlacePair(LblF3, EdF3);
-  PlacePair(LblF4, EdF4);
-  PlaceCheck(ChkVisibledTitle);
-  PlaceCheck(ChkPrintTrigger);
-  PlaceCheck(ChkVisible);
-  PlaceCheck(ChkUsesPopupJump);
-  PlaceCheck(ChkUsedPlanJump);
-  PlaceCheck(ChkNoVisibleEffect);
-  PlaceCheck(ChkTaskExtracted);
-  PlaceCheck(ChkTaskSilence);
-  PlaceCheck(ChkTaskOpened);
-  PlaceCheck(ChkTaskFinished);
-  PlaceCheck(ChkTaskTimer);
-  PlaceMemo(LblMain, MemoMain, 100);
-  PlaceMemo(LblDetailMemo, MemoDetail, 76);
+  if FScriptUnitMode then
+  begin
+    ScrollProps.HorzScrollBar.Range := 400;
+    ScrollProps.VertScrollBar.Range := 80;
+    Exit;
+  end;
+  if FKind = ikNode then
+  begin
+    PlacePair(LblID, EdID);
+    PlacePair(LblClass, CbClass);
+    PlaceCheck(ChkExpanded);
+    PlacePair(LblText, EdText);
+    PlacePair(LblDetail, EdDetail);
+    PlacePair(LblLinkTask, CbLinkTask);
+    PlaceCheck(ChkVisibledTitle);
+    PlaceCheck(ChkPrintTrigger);
+    PlaceCheck(ChkVisible);
+    PlaceCheck(ChkUsesPopupJump);
+    PlaceCheck(ChkUsedPlanJump);
+    PlaceCheck(ChkNoVisibleEffect);
+    PlacePicker(LblNodePick, EdNodePath, BtnBrowseNode);
+    PlaceMemo(LblMain, MemoMain, 100);
+    PlaceListBlock(LblOriginList, ListViewContexts, BtnContextAdd,
+      BtnContextDel, BtnContextProp, LblOriginIndex, EdOriginIndex, True);
+    PlaceListBlock(LblPlanList, ListViewPlan, BtnPlanAdd,
+      BtnPlanDel, BtnPlanProp, LblPlanIndex, EdPlanIndex, False);
+  end
+  else
+  begin
+    PlacePair(LblID, EdID);
+    PlacePair(LblClass, CbClass);
+    PlacePair(LblSymbol, EdSymbol);
+    PlacePair(LblText, EdText);
+    PlacePair(LblDetail, EdDetail);
+    PlacePair(LblF1, EdF1);
+    PlacePair(LblF2, EdF2);
+    PlacePair(LblF3, EdF3);
+    PlacePair(LblF4, EdF4);
+    PlaceCheck(ChkVisibledTitle);
+    PlaceCheck(ChkPrintTrigger);
+    PlaceCheck(ChkVisible);
+    PlaceCheck(ChkUsesPopupJump);
+    PlaceCheck(ChkUsedPlanJump);
+    PlaceCheck(ChkNoVisibleEffect);
+    PlaceCheck(ChkTaskExtracted);
+    PlaceCheck(ChkTaskSilence);
+    PlaceCheck(ChkTaskOpened);
+    PlaceCheck(ChkTaskFinished);
+    PlaceCheck(ChkTaskTimer);
+    PlaceMemo(LblMain, MemoMain, 104);
+    PlaceMemo(LblDetailMemo, MemoDetail, 78);
+  end;
   ScrollProps.HorzScrollBar.Range := innerW;
   ScrollProps.VertScrollBar.Range := y + 8;
 end;
@@ -1155,7 +1781,7 @@ begin
   PanelProps.Visible := True;
   SplitterProps.Visible := True;
   PanelScript.Visible := True;
-  cls := string(FNode.Cls);
+  cls := EffectiveItemClass;
   LblDialogTitle.Caption := '节点属性编辑器';
   LblDialogSubtitle.Caption := '修改上下文文本、跳转关系与触发脚本；确定或应用后写入工程。';
   LblDialogMeta.Caption := '上下文节点 · ' + TypeClassLabel(cls);
@@ -1166,40 +1792,76 @@ begin
   ChkExpanded.Caption := '在结构树中默认展开此节点';
   ChkExpanded.Visible := True;
   LblID.Visible := True; EdID.Visible := True;
-  LblClass.Visible := True; EdClass.Visible := True;
+  LblClass.Visible := True;
+  SetupClassCombo(['Root', 'Container', 'Base', 'Interactive', 'InteractiveSub',
+    'InteractivePopupBack', 'Introduce'], cls);
+  CbClass.Visible := True;
+  EdClass.Visible := False;
+  EdClass.Text := cls;
   LblText.Visible := True; EdText.Visible := True;
   LblText.Caption := '显示文本';
 
+  ChkVisibledTitle.Caption := '可见标题';
+  ChkPrintTrigger.Caption := '输出触发信息';
+  ChkVisible.Caption := '在游戏中可见';
+  ChkUsesPopupJump.Caption := '使用弹窗跳转';
+  ChkUsedPlanJump.Caption := '使用计划跳转';
+  ChkNoVisibleEffect.Caption := '无可见时间也能触发效果';
+  LblDetail.Caption := '选项详情';
+  LblLinkTask.Caption := '关联任务';
+  LblNodePick.Caption := '跳转节点';
+  LblOriginList.Caption := '正文表（OriginTextTable）';
+  LblOriginIndex.Caption := '当前正文索引';
+  LblPlanList.Caption := '计划跳转表（PlanJumpTable）';
+  LblPlanIndex.Caption := '当前计划索引';
+
   if SameText(cls, 'Root') then
   begin
-    LblSymbol.Visible := True; EdSymbol.Visible := True;
-    LblSymbol.Caption := '入口路径';
-    EdSymbol.Hint := '根节点的默认入口路径';
+    LblText.Caption := '根节点文本';
+    LblNodePick.Visible := True;
+    LblNodePick.Caption := '入口节点';
+    EdNodePath.Visible := True;
+    BtnBrowseNode.Visible := True;
+    BtnBrowseNode.Caption := '选择…';
   end
   else if SameText(cls, 'Interactive') then
   begin
     LblText.Caption := '章节标题';
-    SetRow(1, '可见正文索引', '');
     ChkVisibledTitle.Visible := True;
     ChkPrintTrigger.Visible := True;
     LblMain.Visible := True;
-    LblMain.Caption := '交互正文（每行一条）';
+    LblMain.Caption := '章节正文（OriginText）';
     MemoMain.Visible := True;
+    LblOriginList.Visible := True;
+    ListViewContexts.Visible := True;
+    BtnContextAdd.Visible := True;
+    BtnContextDel.Visible := True;
+    BtnContextProp.Visible := True;
+    LblOriginIndex.Visible := True;
+    EdOriginIndex.Visible := True;
   end
   else if SameText(cls, 'InteractiveSub') then
   begin
+    LblText.Caption := '选项文本';
     LblDetail.Visible := True; EdDetail.Visible := True;
-    LblDetail.Caption := '选项详情';
-    SetRow(1, '跳转路径', '');
-    SetRow(2, '关联任务进度编号', '');
-    SetRow(3, '计划跳转索引', '');
+    LblLinkTask.Visible := True;
+    CbLinkTask.Visible := True;
     ChkVisible.Visible := True;
     ChkUsesPopupJump.Visible := True;
     ChkUsedPlanJump.Visible := True;
     ChkNoVisibleEffect.Visible := True;
-    LblMain.Visible := True;
-    LblMain.Caption := '计划跳转表（每行一条）';
-    MemoMain.Visible := True;
+    LblNodePick.Visible := True;
+    LblNodePick.Caption := '默认跳转节点';
+    EdNodePath.Visible := True;
+    BtnBrowseNode.Visible := True;
+    BtnBrowseNode.Caption := '选择…';
+    LblPlanList.Visible := True;
+    ListViewPlan.Visible := True;
+    BtnPlanAdd.Visible := True;
+    BtnPlanDel.Visible := True;
+    BtnPlanProp.Visible := True;
+    LblPlanIndex.Visible := True;
+    EdPlanIndex.Visible := True;
   end
   else if IsPopupBackClass(cls) then
   begin
@@ -1207,14 +1869,19 @@ begin
   end
   else if SameText(cls, 'Introduce') then
   begin
-    LblSymbol.Visible := True; EdSymbol.Visible := True;
-    LblSymbol.Caption := '引导目标路径';
-    EdSymbol.Hint := '引导节点跳转目标路径';
+    LblText.Caption := '引导节点文本';
+    LblNodePick.Visible := True;
+    LblNodePick.Caption := '引导目标节点';
+    EdNodePath.Visible := True;
+    BtnBrowseNode.Visible := True;
+    BtnBrowseNode.Caption := '选择…';
   end;
   LayoutProps;
 end;
 
 procedure TItemEditorDialog.ConfigureTask;
+var
+  cls: string;
 begin
   HideAllOptional;
   FScriptUnitMode := False;
@@ -1223,11 +1890,16 @@ begin
   PanelProps.Visible := True;
   SplitterProps.Visible := True;
   PanelScript.Visible := True;
+  cls := EffectiveItemClass;
   LblDialogTitle.Caption := '任务属性编辑器';
   LblDialogSubtitle.Caption := '修改任务名称、状态、计时参数与任务脚本。';
-  LblDialogMeta.Caption := '任务 · ' + string(FTask.Cls);
+  LblDialogMeta.Caption := '任务 · ' + cls;
   LblID.Visible := True; EdID.Visible := True; LblID.Caption := '任务编号';
-  LblClass.Visible := True; EdClass.Visible := True; LblClass.Caption := '任务类型';
+  LblClass.Visible := True; LblClass.Caption := '任务类型';
+  SetupClassCombo(['!Base', 'ClockTimeBase'], cls);
+  CbClass.Visible := True;
+  EdClass.Visible := False;
+  EdClass.Text := cls;
   LblSymbol.Visible := True; EdSymbol.Visible := True; LblSymbol.Caption := '标记';
   LblText.Visible := True; EdText.Visible := True; LblText.Caption := '任务名称';
   LblDetail.Visible := True; EdDetail.Visible := True; LblDetail.Caption := '状态信息';
@@ -1309,10 +1981,18 @@ end;
 procedure TItemEditorDialog.LoadNodeValues;
 var
   cls: string;
+  i, idx, taskIdx: Integer;
+  entry: TStringList;
 begin
-  cls := string(FNode.Cls);
+  cls := EffectiveItemClass;
   EdID.Text := IntToStr(FNode.ID);
-  EdClass.Text := LclText(FNode.Cls);
+  EdClass.Text := cls;
+  if CbClass <> nil then
+  begin
+    idx := CbClass.Items.IndexOf(cls);
+    if idx >= 0 then
+      CbClass.ItemIndex := idx;
+  end;
   ChkExpanded.Checked := FNode.Expanded;
   EdSymbol.Text := '';
   EdText.Text := LclText(FNode.Text);
@@ -1326,37 +2006,83 @@ begin
   ChkNoVisibleEffect.Checked := False;
   MemoMain.Lines.Clear;
   MemoDetail.Lines.Clear;
+  EdOriginIndex.Text := '-1';
+  EdPlanIndex.Text := '-1';
+  FSelectedPath := '';
+  ClearOriginEntries;
+  FPlanPaths.Clear;
+  if CbLinkTask <> nil then
+    RebuildLinkTaskCombo;
+
   if SameText(cls, 'Root') then
-    EdSymbol.Text := LclText(FNode.Entry)
+  begin
+    FSelectedPath := LclText(FNode.Entry);
+    UpdateNodePathDisplay;
+  end
   else if SameText(cls, 'Interactive') then
   begin
-    EdF1.Text := IntToStr(FNode.ActiveOriginTextIndex);
+    EdOriginIndex.Text := IntToStr(FNode.ActiveOriginTextIndex);
     ChkVisibledTitle.Checked := FNode.VisibledTitle;
     ChkPrintTrigger.Checked := FNode.PrintTriggerInfo;
     MemoMain.Lines.Assign(FNode.OriginText);
+    for i := 0 to FNode.OriginTextTable.Count - 1 do
+    begin
+      entry := TStringList.Create;
+      entry.Assign(TStrings(FNode.OriginTextTable[i]));
+      FOriginEntries.Add(entry);
+    end;
+    RebuildContextList;
   end
   else if SameText(cls, 'InteractiveSub') then
   begin
     EdDetail.Text := LclText(FNode.Detail);
-    EdF1.Text := LclText(FNode.Jump);
-    EdF2.Text := IntToStr(FNode.LinkTaskProgress);
-    EdF3.Text := IntToStr(FNode.ActivePlanIndex);
+    FSelectedPath := LclText(FNode.Jump);
+    UpdateNodePathDisplay;
+    taskIdx := 0;
+    if (CbLinkTask <> nil) and (FLinkTaskIDs <> nil) then
+    begin
+      for i := 1 to FLinkTaskIDs.Count - 1 do
+        if PtrInt(FLinkTaskIDs[i]) = FNode.LinkTaskProgress then
+        begin
+          taskIdx := i;
+          Break;
+        end;
+      if taskIdx < CbLinkTask.Items.Count then
+        CbLinkTask.ItemIndex := taskIdx;
+    end;
     ChkVisible.Checked := FNode.Visible;
     ChkUsesPopupJump.Checked := FNode.UsesPopupJump;
     ChkUsedPlanJump.Checked := FNode.UsedPlanJump;
     ChkNoVisibleEffect.Checked := FNode.NoVisibleTimeCanShowEffect;
-    MemoMain.Lines.Assign(FNode.PlanJumpTable);
+    FPlanPaths.Clear;
+    for i := 0 to FNode.PlanJumpTable.Count - 1 do
+      FPlanPaths.Add(LclText(FNode.PlanJumpTable[i]));
+    EdPlanIndex.Text := IntToStr(FNode.ActivePlanIndex);
+    RebuildPlanList;
   end
   else if IsPopupBackClass(cls) then
     ChkVisible.Checked := FNode.Visible
   else if SameText(cls, 'Introduce') then
-    EdSymbol.Text := LclText(FNode.IntroduceNode);
+  begin
+    FSelectedPath := LclText(FNode.IntroduceNode);
+    UpdateNodePathDisplay;
+  end;
 end;
 
 procedure TItemEditorDialog.LoadTaskValues;
+var
+  cls: string;
+  idx: Integer;
 begin
+  cls := EffectiveItemClass;
   EdID.Text := IntToStr(FTask.ID);
-  EdClass.Text := LclText(FTask.Cls);
+  EdClass.Text := cls;
+  if CbClass <> nil then
+  begin
+    idx := CbClass.Items.IndexOf(cls);
+    if idx >= 0 then
+      CbClass.ItemIndex := idx;
+  end;
   EdSymbol.Text := LclText(FTask.Flag);
   EdText.Text := LclText(FTask.Name);
   EdDetail.Text := LclText(FTask.StateInformation);
@@ -1388,10 +2114,13 @@ procedure TItemEditorDialog.BindNode(ANode: TV2Node; const ADesc: string);
 begin
   FKind := ikNode;
   FNode := ANode; FTask := nil; FNumber := nil; FUnit := nil; FScript := nil;
+  FClassOverride := '';
+  FSelectedPath := '';
   FLoading := True;
   TimerLint.Enabled := False;
   try
     if ANode = nil then Exit;
+    FClassOverride := string(ANode.Cls);
     FScript := ANode.Script;
     ConfigureNode;
     LoadNodeValues;
@@ -1409,10 +2138,13 @@ procedure TItemEditorDialog.BindTask(ATask: TV2Task; const ADesc: string);
 begin
   FKind := ikTask;
   FNode := nil; FTask := ATask; FNumber := nil; FUnit := nil; FScript := nil;
+  FClassOverride := '';
+  FSelectedPath := '';
   FLoading := True;
   TimerLint.Enabled := False;
   try
     if ATask = nil then Exit;
+    FClassOverride := string(ATask.Cls);
     FScript := ATask.Script;
     ConfigureTask;
     LoadTaskValues;
@@ -1507,6 +2239,9 @@ var
   end;
 
 begin
+  FProject := AProject;
+  FClassOverride := '';
+  FSelectedPath := '';
   FProjectSymbols.Clear;
   FProjectUnits.Clear;
   if AProject = nil then Exit;
@@ -1553,6 +2288,8 @@ function TItemEditorDialog.ApplyEdits: Boolean;
 var
   cls: string;
   d: Double;
+  i: Integer;
+  sl: TStringList;
 begin
   Result := False;
   try
@@ -1560,35 +2297,46 @@ begin
       ikNode:
         begin
           if FNode = nil then Exit(True);
-          cls := string(FNode.Cls);
+          cls := EffectiveItemClass;
+          if cls = '' then cls := string(FNode.Cls);
+          FNode.Cls := U8Text(cls);
           FNode.ID := StrToIntDef(Trim(EdID.Text), FNode.ID);
           FNode.Expanded := ChkExpanded.Checked;
           FNode.Text := U8Text(EdText.Text);
           if SameText(cls, 'Root') then
-            FNode.Entry := U8Text(EdSymbol.Text)
+            FNode.Entry := U8Text(FSelectedPath)
           else if SameText(cls, 'Interactive') then
           begin
-            FNode.ActiveOriginTextIndex := StrToIntDef(Trim(EdF1.Text), -1);
+            FNode.ActiveOriginTextIndex := StrToIntDef(Trim(EdOriginIndex.Text), -1);
             FNode.OriginText.Assign(MemoMain.Lines);
             FNode.VisibledTitle := ChkVisibledTitle.Checked;
             FNode.PrintTriggerInfo := ChkPrintTrigger.Checked;
+            FNode.ClearOriginTextTable;
+            for i := 0 to FOriginEntries.Count - 1 do
+            begin
+              sl := TStringList.Create;
+              sl.Assign(TStrings(FOriginEntries[i]));
+              FNode.OriginTextTable.Add(sl);
+            end;
           end
           else if SameText(cls, 'InteractiveSub') then
           begin
             FNode.Detail := U8Text(EdDetail.Text);
-            FNode.Jump := U8Text(EdF1.Text);
-            FNode.LinkTaskProgress := StrToIntDef(Trim(EdF2.Text), -1);
-            FNode.ActivePlanIndex := StrToIntDef(Trim(EdF3.Text), -1);
+            FNode.Jump := U8Text(FSelectedPath);
+            FNode.LinkTaskProgress := SelectedLinkTaskID;
+            FNode.ActivePlanIndex := StrToIntDef(Trim(EdPlanIndex.Text), -1);
             FNode.Visible := ChkVisible.Checked;
             FNode.UsesPopupJump := ChkUsesPopupJump.Checked;
             FNode.UsedPlanJump := ChkUsedPlanJump.Checked;
             FNode.NoVisibleTimeCanShowEffect := ChkNoVisibleEffect.Checked;
-            FNode.PlanJumpTable.Assign(MemoMain.Lines);
+            FNode.PlanJumpTable.Clear;
+            for i := 0 to FPlanPaths.Count - 1 do
+              FNode.PlanJumpTable.Add(U8Text(FPlanPaths[i]));
           end
           else if IsPopupBackClass(cls) then
             FNode.Visible := ChkVisible.Checked
           else if SameText(cls, 'Introduce') then
-            FNode.IntroduceNode := U8Text(EdSymbol.Text);
+            FNode.IntroduceNode := U8Text(FSelectedPath);
           if FScript <> nil then
           begin
             FScript.Active := ChkScriptActive.Checked;
@@ -1596,10 +2344,15 @@ begin
             FScript.UsedSymbolName := Trim(EdScriptSymbol.Text) <> '';
             FScript.Code.Assign(EditorScript.Lines);
           end;
+          LblDialogMeta.Caption := '上下文节点 · ' + TypeClassLabel(cls) + '；' + cls;
+          EdClass.Text := cls;
         end;
       ikTask:
         begin
           if FTask = nil then Exit(True);
+          cls := EffectiveItemClass;
+          if cls = '' then cls := string(FTask.Cls);
+          FTask.Cls := U8Text(cls);
           FTask.ID := StrToIntDef(Trim(EdID.Text), FTask.ID);
           FTask.Name := U8Text(EdText.Text);
           FTask.Flag := U8Text(EdSymbol.Text);
@@ -1614,6 +2367,8 @@ begin
           FTask.EnabledTimer := ChkTaskTimer.Checked;
           FTask.Text := U8Text(MemoMain.Text);
           FTask.Description.Assign(MemoDetail.Lines);
+          LblDialogMeta.Caption := '任务 · ' + cls;
+          EdClass.Text := cls;
           if FScript <> nil then
           begin
             FScript.Active := ChkScriptActive.Checked;

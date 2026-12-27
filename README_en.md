@@ -95,7 +95,7 @@ bin/zcontext_mcp.exe
 - **CLI**: `bin/zcontext_cli.exe info/play/validate/pack` with UTF-8 JSON and save/load.
 - **MCP**: `bin/zcontext_mcp.exe` over stdio with 12 `context_*` tools.
 - **LCL GUI runner**: `bin/zcontext_runner.exe`, light/dark themes, task details/restart/about, scrollable choices, resize-safe layout, `--smoke`.
-- **LCL GUI editor**: `bin/zcontext_editor.exe`, localized Chinese UI; return to Windows-native single-theme controls (native menu, 24x24 icon quick bar, tab action icons; no custom skin or light/dark toggle); legacy six tabs + TreeView context tree + click preview; context preview split into upper ListView fields and lower read-only SynEdit script; non-modal multi-window property/script editors (multiple nodes open at once for cross-reference); official Lazarus SynEdit + TSynCompletion with LFM-stored default Keystrokes, Delphi syntax palette, `.`/`Ctrl+Space` auto completion, floating signature hint below the caret on `(` (+ footer hint) and `F7`/auto syntax check with original-line mapping and offending-line jump/selection; `--smoke`.
+- **LCL GUI editor**: `bin/zcontext_editor.exe`, localized Chinese UI; return to Windows-native single-theme controls (native menu, 24x24 icon quick bar, tab action icons; no custom skin or light/dark toggle); legacy six tabs + TreeView context tree + click preview; context preview split into upper ListView fields and lower read-only SynEdit script; non-modal multi-window property/script editors (multiple nodes open at once for cross-reference) following the legacy Delphi editor controls (node/task type ComboBox, Interactive `OriginTextTable` ListView with add/delete/edit/double-click, InteractiveSub `PlanJumpTable` ListView with add/delete/edit/double-click/active-plan check, link-task ComboBox, and a tree node picker for Root/InteractiveSub/Introduce targets); official Lazarus SynEdit + TSynCompletion with LFM-stored default Keystrokes, Delphi syntax palette, `.`/`Ctrl+Space` auto completion, floating signature hint below the caret on `(` (+ footer hint) and `F7`/auto syntax check with original-line mapping and offending-line jump/selection; `--smoke`.
 - **Darkroom demo**: `demos/darkroom/`, single-button loop with fire decay, resources, tasks and stranger/road events.
 
 LCL GUI runner in light theme: loads the `demos/darkroom` project and shows story text, choices, numbers, tasks and log.
@@ -110,9 +110,13 @@ LCL GUI editor (Windows-native single theme): native menu and icon quick bar, si
 
 ![zcontext editor light](docs/screenshots/editor_light.png)
 
-Node property/script editor window (non-modal, multiple windows can stay open for cross-reference): native property controls on the left, syntax-highlighted SynEdit script on the right, completion/syntax-check buttons and Chinese status bar.
+Node property/script editor window (non-modal, multiple windows can stay open for cross-reference): native property controls on the left (type ComboBox, read-only node picker, plan-jump ListView with add/delete/edit and red active index), syntax-highlighted SynEdit script on the right, completion/syntax-check buttons and Chinese status bar.
 
 ![zcontext editor dialog](docs/screenshots/editor_dialog.png)
+
+Interactive node editor: `OriginText` multi-line memo and `OriginTextTable` ListView with add/delete/edit/double-click.
+
+![zcontext editor dialog interactive](docs/screenshots/editor_dialog_interactive.png)
 
 `game.` member completion popup (TSynCompletion, anchored near the caret and clamped to the current monitor work area).
 
