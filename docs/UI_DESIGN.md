@@ -90,10 +90,11 @@
 
 - `TItemEditorDialog`（`zcontext_editor.itemdialog.lfm + .pas`）为**非模态窗口**，支持节点、任务、数值模块、脚本库单元四类对象；主窗用 `FItemEditors` 管理打开的窗口，呈阶梯偏移，重复打开同一对象时只置前不新建；关闭时从列表移除，切换/新建工程或删除对象前会先关闭窗口（有未应用修改时询问是否放弃）。
 - 左侧属性区在原生 `TScrollBox` 内按对象类型动态显示字段，隐藏水平滚动条；字段使用原生 `TEdit` / `TCheckBox` / `TMemo`，保留全部旧字段（Root 入口、Interactive 的 OriginText / ActiveOriginTextIndex / VisibledTitle / PrintTriggerInfo、InteractiveSub 的 Detail / Jump / LinkTaskProgress / ActivePlanIndex / PlanJumpTable、PopupBack 的 Visible、Introduce 来源、任务 Flag / Name / StateInformation / 触发计数与状态、数值 SymbolName / Name / Origin / Current / Description 等）。
-- 右侧脚本区使用 Lazarus 官方 **SynEdit**（`required package SynEdit`）：`TSynEdit` + `TSynFreePascalSyn` 语法高亮、行号、当前行/括号高亮、自动缩进、Tab 转空格、Consolas 16px；
+- 右侧脚本区使用 Lazarus 官方 **SynEdit**（`required package SynEdit`）：`TSynEdit` + `TSynFreePascalSyn` 语法高亮、行号、当前行/括号高亮、自动缩进、Tab 转空格、Consolas 16px；`zcontext_editor.itemdialog.lfm` 与 `zcontext_editor.main.lfm` 的 `TSynEdit` 均完整保存 `Keystrokes = <...>` 默认快捷键表（回车换行、上下左右与 Ctrl/Shift 选词、Home/End/PageUp/PageDown、Backspace/Delete、Ctrl+C/V/X/A/Z/Y、撤销重做、缩进/反缩进、标记与折叠等），避免运行时丢失功能键。
+- 语法配色采用 Lazarus 内置 Delphi 方案（`ColorDelphi.xml` 的 Object Pascal 配置）：关键字与修饰符藏青加粗、注释绿色斜体、字符串与数字蓝色、编译指令青色、标识符与符号黑色、白底；由 `ConfigureDelphiPascalHighlighter` 统一配置编辑区与只读预览区的高亮器。
 - 补全使用官方 `TSynCompletion`：`Ctrl+空格` 或点击“代码补全”触发，输入 `.` 后 30ms 定时器自动触发；成员表覆盖 `game` / `game.engine` / `node` / `rootnode` / `task` / `currenttask` / `nm` / `numbermodule` 与工程内节点、数值、任务、脚本单元符号；弹窗坐标在 `OnBeforeExecute` 中按当前显示器工作区钳制，避免越界。
 - 调用提示：输入 `(` 后在脚本页脚显示内置函数/方法签名提示（如 `PostTextInfo(文本 : String)`、`Open()`、`Max(a, b)` 等），输入 `)` 恢复默认提示。
-- 语法检查：`F7` / “语法检查”按钮 / 修改后自动 lint 均调用 `CheckPascalScriptSource`；失败时从本地化报告解析“第 N 行”，`JumpToDiagnosticLine` 把光标移到该行、选中整行并滚动到可见区域，底部状态栏显示“未通过 — 第 N 行…”；不再弹阻塞式错误框。脚本窗口打开时自动检查一次。
+- 语法检查：`F7` / “语法检查”按钮 / 修改后自动 lint 均调用 `CheckPascalScriptSource`；失败时从本地化报告解析“第 N 行”。手动 `F7` / 点击 `语法检查` 时由 `JumpToDiagnosticLine` 把光标移到该行、选中整行并滚动到可见区域，底部状态栏显示“已定位到第 N 行”；自动 lint 只刷新状态栏与错误行号，不抢光标和选区，避免输入过程中打断编辑；不再弹阻塞式错误框。脚本窗口打开时自动检查一次。
 - 回写：`应用` 只写回内存并保持窗口打开，`确定` 写回后关闭，`取消` 放弃；有未应用修改关闭窗口时确认。回写后主窗刷新树/列表与预览。
 
 ### 6.4 编辑器点击路径
@@ -107,7 +108,7 @@
 ### 6.5 编辑器截图与复验
 
 - `docs/screenshots/editor_light.png`：Windows 原生单主题主窗口，载入 `demos/darkroom`；顶部原生菜单/快捷条、六页签、上下文树与右侧“上 ListView 字段 + 下 SynEdit 只读脚本”双窗预览、底部日志与状态栏。
-- `docs/screenshots/editor_dialog.png`：非模态节点属性/脚本编辑窗口：左侧原生属性控件、右侧 SynEdit 高亮脚本、`代码补全` / `语法检查` 工具栏按钮、中文状态与底部 `取消 / 应用 / 确定`。
+- `docs/screenshots/editor_dialog.png`：非模态节点属性/脚本编辑窗口：左侧原生属性控件、右侧 SynEdit 按 Delphi 配色显示的 PascalScript 脚本、`代码补全` / `语法检查` 工具栏按钮、中文状态与底部 `取消 / 应用 / 确定`。
 - `docs/screenshots/editor_completion.png`：`game.` 上下文的 `TSynCompletion` 成员候选弹窗，窗口位于光标下方屏幕工作区内，无越界或花屏。
 - 实机复核：`demo_darkroom` 下双击两个不同节点可同时打开两个非模态窗口（位置阶梯偏移）；语法错误注入后点“语法检查”，状态显示“已定位到第 21 行”且第 21 行被选中；`game.` 补全候选中显示 `InterfaceEngine / Engine / NM / Task / Node / Node_0..4 / NM_Fire / NM_Wood`。
 
