@@ -1,4 +1,4 @@
-﻿# zContextEngine-LF
+# zContextEngine-LF
 
 A Z-framework reimplementation of a text-adventure / dialogue engine: **reusable engine library + v2 data projects + headless runner + CLI + MCP server + LCL GUI runner and editor**.
 
@@ -6,11 +6,11 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 
 ## Standalone Windows build (Wuxia Jianghu)
 
-- Local v1.0.2 package folder: `dist/武侠江湖-独立运行包-v1.0.2/` with `武侠江湖-桌面版.exe`, `武侠江湖-Web服务.exe`, `使用说明.txt`, and `SHA256SUMS.txt`.
-- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.2> (`wuxia-jianghu-v1.0.2-win64.zip`).
+- Local v1.0.2 package folder: `dist/武侠江湖-独立运行包-v1.0.3/` with `武侠江湖-桌面版.exe`, `武侠江湖-Web服务.exe`, `使用说明.txt`, and `SHA256SUMS.txt`.
+- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.3> (`wuxia-jianghu-v1.0.3-win64.zip`).
 - Desktop build: double-click `武侠江湖-桌面版.exe` to start playing; no installer or command line is required. It uses a 1180x780 widescreen desktop layout (status sidebar, scene and task area, action column), with light/dark theme switching and multi-channel BGM + sound-effect mixing plus a one-click sound on/off toggle.
 - Mobile Web build: double-click `武侠江湖-Web服务.exe`; the console prints `Phone / LAN URL: http://<LAN-IP>:8090/`. Open that URL on a phone on the same Wi-Fi. If port 8090 is busy, the server automatically tries 8091, 8092, and so on.
-- v1.0.2 update: redesigned widescreen desktop UI, light/dark themes, BGM and sound-effect mixing, sound toggle, dynamic action-button heights and battle-overlay fix; since v1.0.1 both executables embed all 29 image/video/audio resource files and the Web server supports HTTP Range (206 Partial Content) so mobile browsers can load the finale PNG and play/seek MP4 videos.
+- v1.0.3 update: hard cap of 6 menu choices (5 recommended), clear question/answer/media per mini-game, per-question timeout defaults with notices, real-time turn battles with automatic default action and 42-second match cap, and 60-second chapter timeout; Wuxia Jianghu fully rebuilt on these rules; Web polling sped up to 450ms while overlays are open; both executables still embed all 29 media resources and the Web server supports HTTP Range.
 
 ## Status
 
@@ -26,7 +26,7 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - [x] A Dark Room style button-loop demo (`demos/darkroom`) verified across CLI, MCP, GUI runner and editor
 - [x] Script text pipeline fixing Chinese literals, `const` strings, host boundaries, click `OnJump`, and script error logging
 - [x] License and compliance files: `LICENSE` (MIT for original work), `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `README_en.md`, `llms.txt`
-- [x] Public GitHub repository and v1.0.2 Release published (including the Wuxia Jianghu standalone package with widescreen desktop UI, light/dark themes, BGM/SFX mixing, embedded media resources and Web Range playback)
+- [x] Public GitHub repository and v1.0.3 Release published (including the Wuxia Jianghu standalone package with widescreen desktop UI, light/dark themes, BGM/SFX mixing, embedded media resources and Web Range playback; v1.0.3 adds 5/6 option caps, default answers, real-time battles and 60-second chapter timeout)
 
 ## Repository layout
 

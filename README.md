@@ -6,11 +6,11 @@
 
 ## 《武侠江湖》独立运行包（Windows 64 位，免安装）
 
-- 本地 v1.0.2 交付目录：`dist/武侠江湖-独立运行包-v1.0.2/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
-- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.2>（附件 `wuxia-jianghu-v1.0.2-win64.zip`）。
+- 本地 v1.0.2 交付目录：`dist/武侠江湖-独立运行包-v1.0.3/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
+- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.3>（附件 `wuxia-jianghu-v1.0.3-win64.zip`）。
 - 桌面版：双击 `武侠江湖-桌面版.exe` 直接进入游戏，无需安装、无需命令行；采用 1180×780 宽屏桌面界面（左侧状态栏、中间场景与任务、右侧行动栏），右上角可在浅色/深色主题间切换，并支持 BGM 与音效多通道混音及“音效开/关”一键静音。
 - 手机 Web 版：双击 `武侠江湖-Web服务.exe`，控制台窗口会打印 `Phone / LAN URL: http://<本机局域网IP>:8090/`，手机连同一 Wi-Fi 直接打开即可；8090 被占用时自动顺延 8091、8092……；不需要命令行。
-- v1.0.2 更新：桌面版宽屏 UI 重做、浅色/深色双主题、BGM 与音效混音、音效开关、动态按钮高度与战斗弹层修复；v1.0.1 起两个 EXE 均已内嵌 29 个图片/视频/音频资源文件，Web 服务支持 HTTP Range（206 Partial Content），手机浏览器可正常加载终章 PNG、播放/拖动 MP4。
+- v1.0.3 更新：选择菜单硬上限 6 项（推荐 ≤5 项）、每道小游戏题目都有明确题干/答案/题目媒体、单题超时默认并提示、战斗改为实时回合制（超时自动默认动作、整场 42 秒收场）、战斗与小游戏章节 60 秒总时限自动退出；《武侠江湖》按新规则全流程重做；Web 端浮层轮询提速至 450ms；两个 EXE 仍内嵌 29 个图片/视频/音频资源，Web 服务支持 HTTP Range（206 Partial Content）。
 
 ## 现状（进行中）
 
@@ -36,8 +36,8 @@
 - [x] 富交互扩展：v2 节点多图/视频/`bgm`/`sound`/`menu`/`battle` 字段、项目 `audio`/`menus`/`battles` 配置、PascalScript `PostImage/PostVideo/PlaySound/PlayMusic/StopMusic/OpenMenu/CloseMenu/StartBattle`、独立战斗引擎（`duel` 回合对决 / `tactical` 见招拆招 / `quick` 快速推演）
 - [x] 运行端富交互：LCL 运行端与 Web 端（`apps/zcontext-web`，纯 Pascal HTTP + 手机端页面）均支持多图/视频/音频、屏幕弹出式子菜单、双方战斗面板与结算
 - [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
-- [x] 《武侠仿真 · 江湖行》模板库重做版（`games/wuxia-jianghu`）：20 个根场景、11 个子菜单、6 场固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板、7 个小游戏模板与 2 个即时响应模板均已闭环并可一键插入场景（入口/返回用下拉选择），全屏点选立即收起行动抽屉并显示“处理中…”，已通过 API 通关、模板闭环模拟点击及 390×844 手机视口 UI 全流程实机验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
-- [x] GitHub 公开仓库与 v1.0.2 Release 发布（含《武侠江湖》独立运行包；桌面版宽屏 UI、浅色/深色双主题、BGM 与音效多通道混音，内置完整图片/视频/音频资源与 Web Range 播放）
+- [x] 《武侠仿真 · 江湖行》v3 限时体验版（`games/wuxia-jianghu`）：20 个根节点（7 场景、6 战斗、7 小游戏）、30 个菜单（全部 ≤6 项、小游戏每题独立菜单）、6 场实时固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板、7 个小游戏模板与 2 个即时响应模板均已闭环并可一键插入场景；题目支持图片/声音、菜单默认值与单题超时、章节 60 秒总时限自动返回；已通过 CLI 校验、Web API 全小游戏模拟打通与超时/战斗实跑验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
+- [x] GitHub 公开仓库与 v1.0.3 Release 发布（含《武侠江湖》独立运行包；桌面版宽屏 UI、浅色/深色双主题、BGM 与音效多通道混音，内置完整图片/视频/音频资源与 Web Range 播放；v1.0.3 起引入 5/6 选项、题干默认值、实时战斗与 60 秒总时限）
 
 ## 目录
 
