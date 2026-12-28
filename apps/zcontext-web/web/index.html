@@ -653,6 +653,39 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
   touch-action: manipulation;
 }
 #fsActionsBtn:active { transform: translateX(-50%) scale(0.97); }
+.choice-btn:active, .menu-item:active, .battle-act:active, .status-row.action:active {
+  transform: scale(0.98);
+  filter: brightness(1.12);
+}
+.busy-pill {
+  position: absolute;
+  top: calc(52px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: rgba(24, 18, 12, 0.94);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.busy-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: var(--accent-strong);
+  animation: zctx-spin 0.7s linear infinite;
+}
+@keyframes zctx-spin { to { transform: rotate(360deg); } }
 .dock-backdrop {
   position: absolute;
   inset: 0;
@@ -846,6 +879,11 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     <button class="dock-collapse" id="dockCollapseBtn" type="button" aria-label="收起状态与行动">收起 ▾</button>
   </section>
 
+  <div id="busyPill" class="busy-pill hidden" role="status" aria-live="polite">
+    <span class="busy-spinner" aria-hidden="true"></span>
+    <span id="busyPillText">处理中…</span>
+  </div>
+
   <div id="menuMask" class="overlay hidden" aria-hidden="true">
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuHeading">
       <div class="sheet-handle"></div>
@@ -1013,6 +1051,8 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   const fsActionCount = document.getElementById('fsActionCount');
   const dockBackdrop = document.getElementById('dockBackdrop');
   const dockCollapseBtn = document.getElementById('dockCollapseBtn');
+  const busyPill = document.getElementById('busyPill');
+  const busyPillText = document.getElementById('busyPillText');
   const guideMask = document.getElementById('guideMask');
   const guideClose = document.getElementById('guideClose');
   const guideStart = document.getElementById('guideStart');
@@ -1031,7 +1071,8 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   let pollTimer = null;
   let toastTimer = null;
   let online = true;
-  let netChain = Promise.resolve();
+  let stateEpoch = 0;
+  let pollInFlight = false;
   let lastAudioSeq = 0;
   let audioUnlocked = false;
   let bgmFile = '';
@@ -1061,6 +1102,12 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2000);
+  }
+
+  function showBusy(on, text) {
+    if (!busyPill) return;
+    if (text && busyPillText) busyPillText.textContent = text;
+    busyPill.classList.toggle('hidden', !on);
   }
 
   function setDockOpen(open) {
@@ -1278,6 +1325,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       });
       subMenuItemList.appendChild(b);
     });
+    if (immersive) setDockOpen(false);
     subMenuMask.classList.remove('hidden');
     subMenuMask.setAttribute('aria-hidden', 'false');
   }
@@ -1396,64 +1444,84 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     return menuOpen || slotsOpen || guideOpen || !!(state && state.menu) || !!(state && state.battle);
   }
 
-  function net(task) {
-    const p = netChain.then(task, task);
-    netChain = p.catch(() => {});
-    return p;
-  }
-
-  function getState(paused) {
-    return net(async () => {
-      try {
-        const r = await fetch('/api/state' + (paused ? '?paused=1' : ''), { cache: 'no-store' });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const data = await r.json();
-        setOnline(true);
-        applyState(data);
-        return data;
-      } catch (e) {
-        setOnline(false);
-        return null;
-      }
+  async function fetchJsonWithTimeout(url, options, timeoutMs) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const opts = Object.assign({}, options || {});
+    if (ctl) opts.signal = ctl.signal;
+    let timer = null;
+    const timeoutPromise = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        if (ctl) { try { ctl.abort(); } catch (e) {} }
+        const err = new Error('timeout');
+        err.name = 'TimeoutError';
+        reject(err);
+      }, timeoutMs || 6000);
     });
+    try {
+      const r = await Promise.race([fetch(url, opts), timeoutPromise]);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
-  function postAction(path, payload) {
-    return net(async () => {
-      try {
-        const r = await fetch(path, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload || {}),
-          cache: 'no-store'
-        });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const data = await r.json();
-        setOnline(true);
-        applyState(data);
-        if (data && data.ok === false && data.error) showToast(data.error, 2600);
-        else if (data && data.message) showToast(data.message, 1900);
-        return data;
-      } catch (e) {
-        setOnline(false);
+  async function getState(paused) {
+    const epoch = stateEpoch;
+    try {
+      const data = await fetchJsonWithTimeout('/api/state' + (paused ? '?paused=1' : ''), { cache: 'no-store' }, 4000);
+      if (epoch !== stateEpoch) return data;
+      setOnline(true);
+      applyState(data);
+      return data;
+    } catch (e) {
+      if (epoch === stateEpoch) setOnline(false);
+      return null;
+    }
+  }
+
+  async function postAction(path, payload) {
+    try {
+      const data = await fetchJsonWithTimeout(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload || {}),
+        cache: 'no-store'
+      }, 7000);
+      setOnline(true);
+      applyState(data);
+      if (data && data.ok === false && data.error) showToast(data.error, 2600);
+      else if (data && data.message) showToast(data.message, 1900);
+      return data;
+    } catch (e) {
+      setOnline(false);
+      if (e && (e.name === 'TimeoutError' || e.name === 'AbortError'))
+        showToast('请求超时，已恢复操作，请再点一次', 2600);
+      else
         showToast('网络连接失败，请确认手机和电脑在同一网络', 2800);
-        return null;
-      }
-    });
+      return null;
+    }
   }
 
   async function runAction(path, payload) {
-    if (actionPending) return null;
+    if (actionPending) {
+      showToast('上一步还在处理中，请稍候…', 900);
+      return null;
+    }
     actionPending = true;
+    stateEpoch++;
     forceScroll = true;
+    // 固定生产约定：全屏沉浸模式下，点选任意行动后立即收起行动抽屉，先给出反馈，再等待结果。
+    if (immersive) setDockOpen(false);
     document.body.classList.add('busy');
+    showBusy(true, '处理中…');
     try {
       const res = await postAction(path, payload);
-      if (res && res.ok !== false && immersive) setDockOpen(false);
       return res;
     } finally {
       actionPending = false;
       document.body.classList.remove('busy');
+      showBusy(false);
     }
   }
 
@@ -1872,8 +1940,13 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   function schedulePoll() {
     clearTimeout(pollTimer);
     pollTimer = setTimeout(async function () {
-      if (!document.hidden) {
-        await getState(overlaysOpen());
+      if (!document.hidden && !actionPending && !pollInFlight) {
+        pollInFlight = true;
+        try {
+          await getState(overlaysOpen());
+        } finally {
+          pollInFlight = false;
+        }
       }
       schedulePoll();
     }, 1000);

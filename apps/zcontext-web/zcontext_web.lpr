@@ -843,7 +843,24 @@ end;
 procedure TWebHandler.OnRequest(Sender: TObject;
   var ARequest: TFPHTTPConnectionRequest;
   var AResponse: TFPHTTPConnectionResponse);
+var
+  rawPath, path, method: string;
+  q: Integer;
 begin
+  // 静态页面、图片/音频/视频资源与健康检查不占用会话锁：
+  // 手机端下载大图/视频或播放背景音乐时，点击动作仍能立即得到响应，不会被资源请求堵住。
+  rawPath := ARequest.URI;
+  q := Pos('?', rawPath);
+  if q > 0 then rawPath := Copy(rawPath, 1, q - 1);
+  path := LowerCase(rawPath);
+  if path = '' then path := '/';
+  method := UpperCase(ARequest.Method);
+  if (method = 'GET') and ((path = '/') or (path = '/index.html') or
+    (Copy(path, 1, 5) = '/res/') or (path = '/health') or (path = '/favicon.ico')) then
+  begin
+    HandleRequestLocked(Sender, ARequest, AResponse);
+    Exit;
+  end;
   FLock.Enter;
   try
     HandleRequestLocked(Sender, ARequest, AResponse);

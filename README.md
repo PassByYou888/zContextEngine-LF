@@ -1,4 +1,4 @@
-﻿# zContextEngine-LF
+# zContextEngine-LF
 
 面向文本冒险 / 对话类作品的 Zen Pascal 体系（Z 系）重构版：**通用引擎库 + 数据包 + 运行器 + 编辑器**。
 
@@ -28,7 +28,7 @@
 - [x] 富交互扩展：v2 节点多图/视频/`bgm`/`sound`/`menu`/`battle` 字段、项目 `audio`/`menus`/`battles` 配置、PascalScript `PostImage/PostVideo/PlaySound/PlayMusic/StopMusic/OpenMenu/CloseMenu/StartBattle`、独立战斗引擎（`duel` 回合对决 / `tactical` 见招拆招 / `quick` 快速推演）
 - [x] 运行端富交互：LCL 运行端与 Web 端（`apps/zcontext-web`，纯 Pascal HTTP + 手机端页面）均支持多图/视频/音频、屏幕弹出式子菜单、双方战斗面板与结算
 - [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
-- [x] 《武侠仿真 · 江湖行》模板库重做版（`games/wuxia-jianghu`）：20 个根场景、11 个子菜单、6 场固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板与 7 个小游戏模板全部接入主线，并已通过 API 通关与 390×844 手机视口 UI 全流程实机验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
+- [x] 《武侠仿真 · 江湖行》模板库重做版（`games/wuxia-jianghu`）：20 个根场景、11 个子菜单、6 场固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板、7 个小游戏模板与 2 个即时响应模板均已闭环并可一键插入场景（入口/返回用下拉选择），全屏点选立即收起行动抽屉并显示“处理中…”，已通过 API 通关、模板闭环模拟点击及 390×844 手机视口 UI 全流程实机验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
 - [ ] 远端仓库创建与推送（待确认仓库名与推送指令）
 
 ## 目录

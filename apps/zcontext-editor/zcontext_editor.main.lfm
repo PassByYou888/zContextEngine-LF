@@ -124,16 +124,20 @@
       object MenuTemplate: TMenuItem
         Caption = '模板'
         object MenuItemTemplateLib: TMenuItem
-          Caption = '打开模板库（战斗 / 小游戏）…'
+          Caption = '打开模板库（战斗 / 小游戏 / 即时响应）…'
           OnClick = MenuItemTemplateLibClick
         end
         object MenuItemTemplateBattle: TMenuItem
-          Caption = '打开模板库 · 战斗模板'
+          Caption = '打开模板库 · 战斗模板（闭环）'
           OnClick = MenuItemTemplateBattleClick
         end
         object MenuItemTemplateMini: TMenuItem
-          Caption = '打开模板库 · 小游戏模板'
+          Caption = '打开模板库 · 小游戏模板（闭环）'
           OnClick = MenuItemTemplateMiniClick
+        end
+        object MenuItemTemplateInteract: TMenuItem
+          Caption = '打开模板库 · 即时响应模板（全屏选完即退出）'
+          OnClick = MenuItemTemplateInteractClick
         end
       end
       object MenuHelp: TMenuItem
@@ -3073,8 +3077,8 @@
               Top = 262
               Width = 370
               Height = 34
-              Caption = '模板库（战斗 / 小游戏）…'
-              Hint = '插入内置小型互动模板：多个固定规则战斗模板与点数字、猜谜、对棋等小游戏模板'
+              Caption = '模板库（战斗 / 小游戏 / 即时响应）…'
+              Hint = '一键插入闭环模板：固定规则战斗、小游戏与即时响应子菜单，自动生成入口按钮和返回选项，无需手填路径'
               ShowHint = True
               Font.Height = -16
               Font.Quality = fqCleartypeNatural

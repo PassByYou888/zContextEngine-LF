@@ -272,6 +272,7 @@ type
     MenuItemTemplateLib: TMenuItem;
     MenuItemTemplateBattle: TMenuItem;
     MenuItemTemplateMini: TMenuItem;
+    MenuItemTemplateInteract: TMenuItem;
     SelectProjectDialog: TSelectDirectoryDialog;
     SavePackDialog: TSaveDialog;
     OpenResDialog: TOpenDialog;
@@ -315,6 +316,7 @@ type
     procedure MenuItemTemplateLibClick(Sender: TObject);
     procedure MenuItemTemplateBattleClick(Sender: TObject);
     procedure MenuItemTemplateMiniClick(Sender: TObject);
+    procedure MenuItemTemplateInteractClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -518,6 +520,7 @@ type
     procedure RunSmoke;
     procedure OpenTemplateLibrary(AKind: Integer);
     procedure HandleTemplateInsert(Sender: TObject; AKind, AIndex: Integer;
+      const AEntryScenePath, AReturnPath: string; AAddEntry: Boolean;
       out AMessage: string);
   public
     SmokeDir: string;
@@ -4611,7 +4614,64 @@ begin
   OpenTemplateLibrary(TemplateKindMiniGame);
 end;
 
+procedure TMainForm.MenuItemTemplateInteractClick(Sender: TObject);
+begin
+  OpenTemplateLibrary(TemplateKindInteraction);
+end;
+
+function ContextNodeFullPath(P: TV2Project; Target: TV2Node): string;
+var
+  found: string;
+
+  function Walk(N: TV2Node; const Prefix: string): Boolean;
+  var
+    i: Integer;
+    child: TV2Node;
+    cp: string;
+  begin
+    if N = Target then
+    begin
+      found := Prefix;
+      Exit(True);
+    end;
+    for i := 0 to N.Children.Count - 1 do
+    begin
+      child := TV2Node(N.Children[i]);
+      cp := Prefix + ':' + IntToStr(child.ID);
+      if Walk(child, cp) then Exit(True);
+    end;
+    Result := False;
+  end;
+
+begin
+  Result := '';
+  if (P = nil) or (P.Root = nil) or (Target = nil) then Exit;
+  found := '';
+  if Walk(P.Root, IntToStr(P.Root.ID)) then
+    Result := found;
+end;
+
+function TopScenePathOf(P: TV2Project; const APath: string): string;
+var
+  p2: Integer;
+begin
+  Result := APath;
+  if (P = nil) or (P.Root = nil) or (APath = '') then Exit;
+  if APath = IntToStr(P.Root.ID) then
+  begin
+    if P.Root.Children.Count > 0 then
+      Result := IntToStr(P.Root.ID) + ':' + IntToStr(TV2Node(P.Root.Children[0]).ID)
+    else
+      Result := '';
+    Exit;
+  end;
+  p2 := Pos(':', Copy(APath, 3, MaxInt));
+  if p2 > 0 then
+    Result := Copy(APath, 1, p2 + 1);
+end;
+
 procedure TMainForm.HandleTemplateInsert(Sender: TObject; AKind, AIndex: Integer;
+  const AEntryScenePath, AReturnPath: string; AAddEntry: Boolean;
   out AMessage: string);
 var
   node: TV2Node;
@@ -4626,9 +4686,11 @@ begin
     Exit;
   end;
   if AKind = TemplateKindBattle then
-    ok := InsertBattleTemplate(FProject, AIndex, node, info)
+    ok := InsertBattleTemplateEx(FProject, AIndex, AEntryScenePath, AReturnPath, '', AAddEntry, node, info)
+  else if AKind = TemplateKindMiniGame then
+    ok := InsertMiniGameTemplateEx(FProject, AIndex, AEntryScenePath, AReturnPath, '', AAddEntry, node, info)
   else
-    ok := InsertMiniGameTemplate(FProject, AIndex, node, info);
+    ok := InsertInteractionTemplateEx(FProject, AIndex, AEntryScenePath, AReturnPath, '', AAddEntry, node, info);
   if ok then
   begin
     FLastTemplateNode := node;
@@ -4643,12 +4705,18 @@ end;
 procedure TMainForm.OpenTemplateLibrary(AKind: Integer);
 var
   dlg: TGameTemplateDialog;
+  curPath: string;
 begin
   if (not FHasProject) or (FProject = nil) then
   begin
     ShowMessage('请先在“文件”菜单中新建或打开一个工程，再使用模板库。');
     Exit;
   end;
+  curPath := '';
+  if FContextNode <> nil then
+    curPath := TopScenePathOf(FProject, ContextNodeFullPath(FProject, FContextNode));
+  if curPath = '' then
+    curPath := TopScenePathOf(FProject, IntToStr(FProject.Root.ID));
   try
     try
       dlg := TGameTemplateDialog.Create(Self);
@@ -4661,6 +4729,7 @@ begin
       end;
     end;
     try
+      dlg.BindProject(FProject, curPath);
       dlg.OnInsertTemplate := HandleTemplateInsert;
       dlg.SelectKind(AKind);
       dlg.ShowModal;

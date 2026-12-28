@@ -16,12 +16,13 @@ unit zcontext_editor.gametemplates;
 interface
 
 uses
-  SysUtils, Classes, Variants,
+  SysUtils, Classes, Variants, StrUtils,
   Z.ContextEngine.V2, Z.ContextEditor.Core;
 
 const
   TemplateKindBattle = 0;
   TemplateKindMiniGame = 1;
+  TemplateKindInteraction = 2;
 
 type
   TBattleTemplateSpec = record
@@ -61,6 +62,13 @@ type
     Summary: string;
   end;
 
+  TInteractionTemplateSpec = record
+    Key: string;
+    Title: string;
+    Summary: string;
+    Intro: string;
+  end;
+
 function BattleTemplateCount: Integer;
 function BattleTemplateSpecAt(AIndex: Integer): TBattleTemplateSpec;
 function BattleTemplatePreview(AIndex: Integer): UTF8String;
@@ -69,9 +77,25 @@ function MiniGameTemplateCount: Integer;
 function MiniGameTemplateSpecAt(AIndex: Integer): TMiniGameTemplateSpec;
 function MiniGameTemplatePreview(AIndex: Integer): UTF8String;
 
+function InteractionTemplateCount: Integer;
+function InteractionTemplateSpecAt(AIndex: Integer): TInteractionTemplateSpec;
+function InteractionTemplatePreview(AIndex: Integer): UTF8String;
+
 function InsertBattleTemplate(AProject: TV2Project; AIndex: Integer;
   out ANewNode: TV2Node; out AInfo: string): Boolean;
 function InsertMiniGameTemplate(AProject: TV2Project; AIndex: Integer;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+
+{ 一键闭环插入：在入口场景自动添加“进入模板”的选项，在模板章节内自动添加
+  “结束并返回”的选项，跳转指向返回场景。路径格式为 0:场景ID[ :子节点ID ]。 }
+function InsertBattleTemplateEx(AProject: TV2Project; AIndex: Integer;
+  const AEntryScenePath, AReturnPath, AEntryText: string; AAddEntry: Boolean;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+function InsertMiniGameTemplateEx(AProject: TV2Project; AIndex: Integer;
+  const AEntryScenePath, AReturnPath, AEntryText: string; AAddEntry: Boolean;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+function InsertInteractionTemplateEx(AProject: TV2Project; AIndex: Integer;
+  const AEntryScenePath, AReturnPath, AEntryText: string; AAddEntry: Boolean;
   out ANewNode: TV2Node; out AInfo: string): Boolean;
 
 implementation
@@ -337,7 +361,8 @@ begin
       IntToStr(s.EnemySpeed) + ' / 暴 ' + IntToStr(s.EnemyCrit) + '）');
     sl.Add('回合上限：' + IntToStr(s.MaxRounds) + '；可撤退：' + BoolToStr(s.AllowFlee, '是', '否'));
     sl.Add('');
-    sl.Add('插入后会：① 注册战斗定义；② 在根节点下新增可运行的战斗章节（自动进入战斗，并带“再战一场”选项）。');
+    sl.Add('插入后会：① 注册战斗定义；② 在根节点下新增可运行的战斗章节（自动进入战斗，并带“再战一场”选项）；'
+      + '③ 在入口场景自动添加一个选项按钮，章节内附“收手离开 · 返回”选项，点击即可回到出发场景，形成可进可出的闭环。');
     Result := LinesToU8(sl);
   finally
     sl.Free;
@@ -413,7 +438,61 @@ begin
     sl.Add('');
     sl.Add('插入后会：① 注册子菜单 menu_mg_' + s.Key + '；② 在根节点下新增小游戏章节“小游戏 · ' +
       s.Title + '”（进入后自动弹出可点击子菜单）；' +
-      '③ 章节内附“重新打开小游戏”选项。可在任意剧情选项的跳转里指向该章节，把互动作为场景衬托。');
+      '③ 在入口场景自动添加一个选项按钮，章节内附“重新打开小游戏”和“结束小游戏 · 返回”选项，点击即可回到出发场景；' +
+      '④ 子菜单内置“重新开始 / 关闭菜单”，关闭后也可用返回选项离开，全程闭环。');
+    Result := LinesToU8(sl);
+  finally
+    sl.Free;
+  end;
+end;
+
+function InteractionTemplateCount: Integer;
+begin
+  Result := 2;
+end;
+
+function InteractionTemplateSpecAt(AIndex: Integer): TInteractionTemplateSpec;
+begin
+  Result.Key := '';
+  Result.Title := '';
+  Result.Summary := '';
+  Result.Intro := '';
+  case AIndex of
+    0:
+      begin
+        Result.Key := 'instant_inquire';
+        Result.Title := '即时响应 · 打听消息';
+        Result.Summary := '点场景里的入口按钮，立刻弹出子菜单；每问一句都即时给出回应并可继续问，点“告辞离开”收起菜单，点“结束互动 · 返回”回到出发场景。';
+        Result.Intro := '你走到对方面前，抱拳询问：“这位朋友，可否借一步说话？”';
+      end;
+    1:
+      begin
+        Result.Key := 'instant_event';
+        Result.Title := '即时响应 · 奇遇抉择';
+        Result.Summary := '点场景里的入口按钮，立刻弹出事件子菜单；三个抉择各有即时结果并可继续选择，也可告辞收起，结束后返回出发场景。';
+        Result.Intro := '前方人群围成一圈，似乎正有一桩奇遇等你拿主意。';
+      end;
+  end;
+end;
+
+function InteractionTemplatePreview(AIndex: Integer): UTF8String;
+var
+  s: TInteractionTemplateSpec;
+  sl: TStringList;
+begin
+  s := InteractionTemplateSpecAt(AIndex);
+  sl := TStringList.Create;
+  try
+    sl.Add('【' + s.Title + '】');
+    sl.Add(s.Summary);
+    sl.Add('');
+    sl.Add('固定生产约定（即时响应）：');
+    sl.Add('· 行动按钮只负责发出动作，界面必须立刻响应：全屏行动抽屉在点选瞬间收起并显示“处理中…”，服务端返回后直接弹出子菜单 / 新内容。');
+    sl.Add('· 子菜单点选一项后立刻收起上一级入口，回应写入对话流，并自动重新打开子菜单继续互动；点“告辞离开”或“关闭菜单”回到主画面。');
+    sl.Add('· 全屏选择器选中任意一项后必须立即退出，不再遮挡内容或要求二次关闭。');
+    sl.Add('');
+    sl.Add('插入后会：① 注册子菜单 tpl_interact_' + s.Key + '；② 在根节点下新增互动章节（进入后自动弹出子菜单）；'
+      + '③ 入口场景自动添加“' + s.Title + '”选项按钮，章节内附“结束互动 · 返回”回到出发场景。');
     Result := LinesToU8(sl);
   finally
     sl.Free;
@@ -493,10 +572,10 @@ begin
     P.Root.Entry := U8('0:' + IntToStr(id));
 end;
 
-function AddReplaySub(AProject: TV2Project; AParent: TV2Node; const AText, ADetail: string;
+function SubReplayScript: UTF8String; forward;
+
+function AddJumpSub(AProject: TV2Project; AParent: TV2Node; const AText, ADetail, AJump: string;
   const AScript: string): TV2Node;
-var
-  path: string;
 begin
   Result := AParent.AddChild('InteractiveSub', NextChildNodeID(AParent));
   Result.Text := U8(AText);
@@ -506,11 +585,43 @@ begin
   Result.ActiveOriginTextIndex := -1;
   Result.ActivePlanIndex := -1;
   Result.LinkTaskProgress := -1;
-  path := '0:' + IntToStr(AParent.ID);
-  Result.Jump := U8(path);
+  Result.Jump := U8(AJump);
   Result.Script.Active := True;
   Result.Script.Style := 'pascal';
   SetScriptCode(Result.Script, AScript);
+end;
+
+function AddReplaySub(AProject: TV2Project; AParent: TV2Node; const AText, ADetail: string;
+  const AScript: string): TV2Node;
+begin
+  Result := AddJumpSub(AProject, AParent, AText, ADetail, '0:' + IntToStr(AParent.ID), AScript);
+end;
+
+function ResolveExitPath(AProject: TV2Project; const AEntryScenePath, AReturnPath: string;
+  ANewNode: TV2Node): string;
+begin
+  if (AReturnPath <> '') and (FindNodeByPath(AProject, U8Text(AReturnPath)) <> nil) then
+    Result := AReturnPath
+  else if (AEntryScenePath <> '') and (FindNodeByPath(AProject, U8Text(AEntryScenePath)) <> nil) then
+    Result := AEntryScenePath
+  else if AProject.Root.Entry <> '' then
+    Result := string(AProject.Root.Entry)
+  else
+    Result := '0:' + IntToStr(ANewNode.ID);
+end;
+
+function AttachEntryChoice(AProject: TV2Project; const AEntryScenePath, AEntryText,
+  ADetail, ATargetPath: string): Boolean;
+var
+  entryNode: TV2Node;
+  sub: TV2Node;
+begin
+  Result := False;
+  if (AEntryScenePath = '') or (ATargetPath = '') then Exit;
+  entryNode := FindNodeByPath(AProject, U8Text(AEntryScenePath));
+  if entryNode = nil then Exit;
+  sub := AddJumpSub(AProject, entryNode, AEntryText, ADetail, ATargetPath, SubReplayScript);
+  Result := sub <> nil;
 end;
 
 function SubReplayScript: UTF8String;
@@ -612,12 +723,13 @@ begin
   end;
 end;
 
-function InsertBattleTemplate(AProject: TV2Project; AIndex: Integer;
+function InsertBattleTemplateEx(AProject: TV2Project; AIndex: Integer;
+  const AEntryScenePath, AReturnPath, AEntryText: string; AAddEntry: Boolean;
   out ANewNode: TV2Node; out AInfo: string): Boolean;
 var
   s: TBattleTemplateSpec;
   b: TV2BattleDef;
-  id, bid, path: string;
+  id, bid, path, exitPath, entryText: string;
 begin
   Result := False;
   ANewNode := nil;
@@ -675,8 +787,27 @@ begin
   path := '0:' + id;
   AddReplaySub(AProject, ANewNode, '再战一场', '按同一套固定规则重新开始本场战斗。', SubReplayScript);
 
-  AInfo := '已插入战斗模板“' + s.Title + '”：战斗定义 ' + bid + '，场景节点 ' + path + '。';
+  exitPath := ResolveExitPath(AProject, AEntryScenePath, AReturnPath, ANewNode);
+  AddJumpSub(AProject, ANewNode, '收手离开 · 返回', '结束本战斗章节，返回出发场景。',
+    exitPath, SubReplayScript);
+
+  if AAddEntry then
+  begin
+    entryText := AEntryText;
+    if entryText = '' then entryText := '挑战 · ' + s.Title;
+    AttachEntryChoice(AProject, AEntryScenePath, entryText, s.Summary, path);
+  end;
+
+  AInfo := '已插入战斗模板“' + s.Title + '”：战斗定义 ' + bid + '，场景节点 ' + path +
+    '；含“再战一场”“收手离开 · 返回”（→ ' + exitPath + '）' +
+    IfThen(AAddEntry and (AEntryScenePath <> ''), '，并在入口 ' + AEntryScenePath + ' 添加了入口按钮。', '。');
   Result := True;
+end;
+
+function InsertBattleTemplate(AProject: TV2Project; AIndex: Integer;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+begin
+  Result := InsertBattleTemplateEx(AProject, AIndex, '', '', '', False, ANewNode, AInfo);
 end;
 
 procedure AddMenuCallbackItem(AMenu: TV2MenuDef; const AText, ACallback, AValue,
@@ -1483,11 +1614,12 @@ begin
   end;
 end;
 
-function InsertMiniGameTemplate(AProject: TV2Project; AIndex: Integer;
+function InsertMiniGameTemplateEx(AProject: TV2Project; AIndex: Integer;
+  const AEntryScenePath, AReturnPath, AEntryText: string; AAddEntry: Boolean;
   out ANewNode: TV2Node; out AInfo: string): Boolean;
 var
   s: TMiniGameTemplateSpec;
-  mid, path: string;
+  mid, path, exitPath, entryText: string;
   menuTitle, menuSubtitle: string;
 begin
   Result := False;
@@ -1512,9 +1644,178 @@ begin
   SetScriptCode(ANewNode.Script, BuildMiniGameScript(AIndex, mid));
 
   AddReplaySub(AProject, ANewNode, '重新打开小游戏', '重新进入本小游戏章节并重置本局。', SubReplayScript);
+  exitPath := ResolveExitPath(AProject, AEntryScenePath, AReturnPath, ANewNode);
+  AddJumpSub(AProject, ANewNode, '结束小游戏 · 返回', '结束本小游戏章节，返回出发场景。',
+    exitPath, SubReplayScript);
+  if AAddEntry then
+  begin
+    entryText := AEntryText;
+    if entryText = '' then entryText := '小游戏 · ' + s.Title;
+    AttachEntryChoice(AProject, AEntryScenePath, entryText, s.Summary, '0:' + IntToStr(ANewNode.ID));
+  end;
 
   path := '0:' + IntToStr(ANewNode.ID);
-  AInfo := '已插入小游戏模板“' + s.Title + '”：子菜单 ' + mid + '，小游戏章节 ' + path + '。';
+  AInfo := '已插入小游戏模板“' + s.Title + '”：子菜单 ' + mid + '，小游戏章节 ' + path +
+    '；含“重新打开小游戏”“结束小游戏 · 返回”（→ ' + exitPath + '）' +
+    IfThen(AAddEntry and (AEntryScenePath <> ''), '，并在入口 ' + AEntryScenePath + ' 添加了入口按钮。', '。');
+  Result := True;
+end;
+
+function InsertMiniGameTemplate(AProject: TV2Project; AIndex: Integer;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+begin
+  Result := InsertMiniGameTemplateEx(AProject, AIndex, '', '', '', False, ANewNode, AInfo);
+end;
+
+procedure BuildInteractionMenu(AProject: TV2Project; const AMenuID: UTF8String;
+  AIndex: Integer; out ATitle, ASubtitle: string);
+var
+  m: TV2MenuDef;
+  it: TV2MenuItem;
+
+  procedure AddChoice(const AText, AValue, ADetail: string);
+  begin
+    AddMenuCallbackItem(m, AText, 'OnInteractAsk', AValue, ADetail);
+  end;
+
+begin
+  m := AProject.AddMenu(AMenuID);
+  if AIndex = 0 then
+  begin
+    ATitle := '即时响应 · 打听消息';
+    ASubtitle := '点一项询问，立刻得到回应；可继续询问，或告辞收起子菜单。';
+    AddChoice('打听山路小贼', 'a', '询问山路上的动静');
+    AddChoice('打听古井传闻', 'b', '询问附近古井的传闻');
+    AddChoice('打听本地说书', 'c', '听一段本地风物');
+  end
+  else
+  begin
+    ATitle := '即时响应 · 奇遇抉择';
+    ASubtitle := '三个抉择各有即时结果；可以再选，也可以告辞离开。';
+    AddChoice('上前相助', 'a', '出手帮助遇到麻烦的人');
+    AddChoice('静观其变', 'b', '先站在一旁看清楚局势');
+    AddChoice('上前询问', 'c', '向围观的人打听来龙去脉');
+  end;
+  m.Title := U8(ATitle);
+  m.Subtitle := U8(ASubtitle);
+  it := m.AddItem;
+  it.ID := U8('close');
+  it.Text := U8('告辞离开');
+  it.Detail := U8('收起子菜单，回到当前互动场景；之后可点“结束互动 · 返回”离开。');
+  it.Action := 'close';
+end;
+
+function BuildInteractionScript(AIndex: Integer; const AMenuID: string): UTF8String;
+var
+  sl, h, f: TStringList;
+
+  procedure Add(const S: string);
+  begin
+    sl.Add(S);
+  end;
+
+begin
+  sl := TStringList.Create;
+  h := ScriptHeader;
+  f := ScriptFooter;
+  try
+    sl.Assign(h);
+    Add('procedure OnInteractAsk(UserData : Variant);');
+    Add('var');
+    Add('  key : string;');
+    Add('begin');
+    Add('  key := NMVarToStr(UserData);');
+    if AIndex = 0 then
+    begin
+      Add('  if key = ''a'' then');
+      Add('  begin');
+      Add('    Game.InterfaceEngine.PostTextInfo(''【打听消息】对方压低声音：“山道近来有一伙小贼出没，专挑单身过路的客人下手，若要出城务必结伴而行。”'');');
+      Add('  end');
+      Add('  else if key = ''b'' then');
+      Add('  begin');
+      Add('    Game.InterfaceEngine.PostTextInfo(''【古井传闻】“往北走有口老井，夜里常泛幽光。村里人说井底藏着旧年的故事，胆大的才敢去看。”'');');
+      Add('  end');
+      Add('  else');
+      Add('  begin');
+      Add('    Game.InterfaceEngine.PostTextInfo(''【风物闲谈】“本地说书先生每晚都在客栈开讲，江湖轶事、奇闻怪谈，听一段也算没白来。”'');');
+      Add('  end;');
+    end
+    else
+    begin
+      Add('  if key = ''a'' then');
+      Add('  begin');
+      Add('    Game.InterfaceEngine.PostTextInfo(''【上前相助】你拨开人群伸手相助，对方连声道谢，围观的人也纷纷叫好。'');');
+      Add('  end');
+      Add('  else if key = ''b'' then');
+      Add('  begin');
+      Add('    Game.InterfaceEngine.PostTextInfo(''【静观其变】你按剑立在人群外，把局势看得更清楚了，心里已有计较。'');');
+      Add('  end');
+      Add('  else');
+      Add('  begin');
+      Add('    Game.InterfaceEngine.PostTextInfo(''【上前询问】围观的人七嘴八舌地讲起缘由，你很快听出了其中的关键。'');');
+      Add('  end;');
+    end;
+    Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    Add('end;');
+    Add('');
+    Add('procedure InHere;');
+    Add('begin');
+    Add('  Game.InterfaceEngine.PostTextInfo(''【即时响应模板】点下方入口按钮会立刻弹出子菜单。'');');
+    Add('  Game.InterfaceEngine.PostTextInfo(''子菜单里每选一项都会立刻给出回应；点“告辞离开”收起菜单，再点“结束互动 · 返回”回到出发场景。'');');
+    Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    Add('end;');
+    Add('');
+    sl.AddStrings(f);
+    Result := LinesToU8(sl);
+  finally
+    f.Free;
+    h.Free;
+    sl.Free;
+  end;
+end;
+
+function InsertInteractionTemplateEx(AProject: TV2Project; AIndex: Integer;
+  const AEntryScenePath, AReturnPath, AEntryText: string; AAddEntry: Boolean;
+  out ANewNode: TV2Node; out AInfo: string): Boolean;
+var
+  s: TInteractionTemplateSpec;
+  mid, path, exitPath, entryText, menuTitle, menuSubtitle: string;
+begin
+  Result := False;
+  ANewNode := nil;
+  AInfo := '';
+  if (AProject = nil) or (AIndex < 0) or (AIndex >= InteractionTemplateCount) then
+  begin
+    AInfo := '无效的交互模板序号。';
+    Exit;
+  end;
+  s := InteractionTemplateSpecAt(AIndex);
+  mid := UniqueId(AProject, 'tpl_interact_', s.Key, False);
+  BuildInteractionMenu(AProject, U8(mid), AIndex, menuTitle, menuSubtitle);
+
+  ANewNode := CreateSceneNode(AProject, U8('交互模板 · ' + s.Title));
+  ANewNode.OriginText.Add(U8('【交互模板】' + s.Title));
+  ANewNode.OriginText.Add(U8(s.Intro));
+  ANewNode.OriginText.Add(U8(s.Summary));
+  ANewNode.Menu := U8(mid);
+  ANewNode.Script.Active := True;
+  ANewNode.Script.Style := 'pascal';
+  SetScriptCode(ANewNode.Script, BuildInteractionScript(AIndex, mid));
+
+  path := '0:' + IntToStr(ANewNode.ID);
+  exitPath := ResolveExitPath(AProject, AEntryScenePath, AReturnPath, ANewNode);
+  AddJumpSub(AProject, ANewNode, '结束互动 · 返回', '结束本互动章节，返回出发场景。',
+    exitPath, SubReplayScript);
+  if AAddEntry then
+  begin
+    entryText := AEntryText;
+    if entryText = '' then entryText := s.Title;
+    AttachEntryChoice(AProject, AEntryScenePath, entryText, s.Summary, path);
+  end;
+
+  AInfo := '已插入交互模板“' + s.Title + '”：子菜单 ' + mid + '，互动章节 ' + path +
+    '；进入即弹出子菜单并即时回应，含“结束互动 · 返回”（→ ' + exitPath + '）' +
+    IfThen(AAddEntry and (AEntryScenePath <> ''), '，并在入口 ' + AEntryScenePath + ' 添加了入口按钮。', '。');
   Result := True;
 end;
 

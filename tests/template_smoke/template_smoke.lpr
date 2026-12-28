@@ -101,22 +101,84 @@ begin
   Result.Author := U8Text('zContext Studio');
 end;
 
+function NewHubProject(const ATitle: string): TV2Project;
+var
+  hub: TV2Node;
+begin
+  Result := NewBaseProject(ATitle);
+  hub := Result.Root.AddChild('Interactive', 1);
+  hub.Text := U8Text('测试大厅');
+  hub.OriginText.Add(U8Text('模板闭环测试入口场景。'));
+  hub.Expanded := True;
+  hub.VisibledTitle := True;
+  hub.Visible := True;
+  hub.ActiveOriginTextIndex := -1;
+  hub.ActivePlanIndex := -1;
+  hub.LinkTaskProgress := -1;
+  Result.Root.Entry := U8Text('0:1');
+end;
+
+function HubChoiceText(S: TContextRunnerSession): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 0 to S.ChoiceCount - 1 do
+    Result := Result + '[' + S.ChoiceText(i) + ']';
+end;
+
 procedure TestBattleTemplate(AIdx: Integer; const ASaveDir: string);
 var
   p: TV2Project;
   node: TV2Node;
+  chk: TV2Node;
   info, act, allText, dir: string;
   val: TContextValidation;
   s: TContextRunnerSession;
   guard, ci: Integer;
   outcomeSeen: Boolean;
   mode: string;
+
+  procedure FightToEnd;
+  begin
+    guard := 0;
+    while (s.Battle <> nil) and s.Battle.Active and (not s.Battle.Finished) and (guard < 80) do
+    begin
+      Inc(guard);
+      if mode = 'duel' then
+      begin
+        if s.Battle.Player.Qi >= 20 then act := 'skill' else act := 'attack';
+      end
+      else if mode = 'tactical' then
+        act := 'break'
+      else
+        act := 'bold';
+      if not s.BattleAction(act) then
+      begin
+        WriteLn('  action failed: ', act, ' err=', s.LastError);
+        if mode = 'duel' then
+          Check(s.BattleAction('attack'), 'duel fallback attack')
+        else if mode = 'tactical' then
+          Check(s.BattleAction('rest'), 'tactical fallback rest')
+        else
+          Check(s.BattleAction('steady'), 'quick fallback steady');
+      end;
+    end;
+    Check((s.Battle = nil) or s.Battle.Finished, 'battle did not finish');
+    if (s.Battle <> nil) then
+    begin
+      Check(s.Battle.Finished, 'battle finished flag false');
+      Check(s.BattleAction('close'), 'battle close failed: ' + s.LastError);
+    end;
+  end;
+
 begin
-  p := NewBaseProject('template-battle');
+  p := NewHubProject('template-battle');
   try
     node := nil;
     info := '';
-    Check(InsertBattleTemplate(p, AIdx, node, info), 'insert battle ' + IntToStr(AIdx) + ': ' + info);
+    Check(InsertBattleTemplateEx(p, AIdx, '0:1', '0:1', '', True, node, info),
+      'insert battle ' + IntToStr(AIdx) + ': ' + info);
     if node = nil then Exit;
     WriteLn('[Battle ', AIdx, '] ', info);
 
@@ -131,55 +193,35 @@ begin
 
     dir := IncludeTrailingPathDelimiter(ASaveDir) + 'battle_' + IntToStr(AIdx);
     if ASaveDir <> '' then
-    begin
-      Check(SaveGeneratedProject(p, dir), 'save project ' + dir);
-    end
+      Check(SaveGeneratedProject(p, dir), 'save project ' + dir)
     else
-    begin
       dir := IncludeTrailingPathDelimiter(GetTempDir) + 'zctx_tpl_battle_' + IntToStr(AIdx);
+    if ASaveDir = '' then
       Check(SaveGeneratedProject(p, dir), 'save temp project ' + dir);
-    end;
+
+    // 必须从入口场景开始，且入口按钮已自动生成
+    chk := FindNodeByPath(p, U8Text('0:1'));
+    Check(chk <> nil, 'hub scene missing');
+    Check((chk <> nil) and (chk.Children.Count >= 1), 'entry choice not added to hub');
+    chk := FindNodeByPath(p, U8Text('0:' + IntToStr(node.ID) + ':2'));
+    Check(chk <> nil, 'exit return choice missing in battle scene');
 
     s := TContextRunnerSession.Create;
     try
       Check(s.LoadProject(dir), 'load project: ' + s.LastError);
-      Check(s.Battle <> nil, 'battle not started automatically');
+      Check(s.Battle = nil, 'battle should wait for the hub entry choice');
+      ci := FindChoicePart(s, '挑战 ·');
+      Check(ci >= 0, 'hub entry choice missing: ' + HubChoiceText(s));
+      if ci < 0 then Exit;
+      Check(s.ClickChoice(ci), 'click entry choice failed: ' + s.LastError);
+      Check(s.Battle <> nil, 'battle not started from entry choice');
       if s.Battle = nil then Exit;
       mode := s.Battle.ModeKey;
       Check(s.Battle.Active, 'battle not active');
       Check(s.Project.FindBattle(U8Text('tpl_battle_' + BattleTemplateSpecAt(AIdx).Key)) <> nil,
         'battle def not registered');
 
-      guard := 0;
-      while (s.Battle <> nil) and s.Battle.Active and (not s.Battle.Finished) and (guard < 80) do
-      begin
-        Inc(guard);
-        if mode = 'duel' then
-        begin
-          if s.Battle.Player.Qi >= 20 then act := 'skill' else act := 'attack';
-        end
-        else if mode = 'tactical' then
-          act := 'break'
-        else
-          act := 'bold';
-        if not s.BattleAction(act) then
-        begin
-          WriteLn('  action failed: ', act, ' err=', s.LastError);
-          // 某些动作在特定条件下不可用，退回到基础动作
-          if mode = 'duel' then
-            Check(s.BattleAction('attack'), 'duel fallback attack')
-          else if mode = 'tactical' then
-            Check(s.BattleAction('rest'), 'tactical fallback rest')
-          else
-            Check(s.BattleAction('steady'), 'quick fallback steady');
-        end;
-      end;
-      Check((s.Battle = nil) or s.Battle.Finished, 'battle did not finish');
-      if (s.Battle <> nil) then
-      begin
-        Check(s.Battle.Finished, 'battle finished flag false');
-        Check(s.BattleAction('close'), 'battle close failed: ' + s.LastError);
-      end;
+      FightToEnd;
       allText := FeedAllText(s);
       outcomeSeen := (Pos(UTF8String('【战斗胜利】'), allText) > 0) or (Pos(UTF8String('【战斗落败】'), allText) > 0) or
         (Pos(UTF8String('【脱离战斗】'), allText) > 0);
@@ -197,7 +239,25 @@ begin
         if s.Battle <> nil then
         begin
           Check(s.Battle.Active, 'replayed battle not active');
-          Check((s.Battle.Round <= 1) and (s.Battle.Player.Hp = s.Battle.Player.MaxHp) and (s.Battle.Enemy.Hp = s.Battle.Enemy.MaxHp), 'replayed battle state not reset: round=' + IntToStr(s.Battle.Round) + ' hp=' + IntToStr(s.Battle.Player.Hp) + '/' + IntToStr(s.Battle.Enemy.Hp));
+          Check((s.Battle.Round <= 1) and (s.Battle.Player.Hp = s.Battle.Player.MaxHp) and (s.Battle.Enemy.Hp = s.Battle.Enemy.MaxHp),
+            'replayed battle state not reset: round=' + IntToStr(s.Battle.Round) + ' hp=' + IntToStr(s.Battle.Player.Hp) + '/' + IntToStr(s.Battle.Enemy.Hp));
+        end;
+        FightToEnd;
+      end;
+
+      // 闭环：点击“收手离开 · 返回”必须回到测试大厅，并可再次从入口进入
+      ci := FindChoicePart(s, '收手离开 · 返回');
+      Check(ci >= 0, 'battle exit return choice missing: ' + HubChoiceText(s));
+      if ci >= 0 then
+      begin
+        Check(s.ClickChoice(ci), 'battle exit jump failed: ' + s.LastError);
+        Check(s.Battle = nil, 'battle still active after exit');
+        Check(FindChoicePart(s, '挑战 ·') >= 0, 'did not return to hub after exit: ' + HubChoiceText(s));
+        ci := FindChoicePart(s, '挑战 ·');
+        if ci >= 0 then
+        begin
+          Check(s.ClickChoice(ci), 're-enter after exit failed: ' + s.LastError);
+          Check((s.Battle <> nil) and s.Battle.Active, 're-enter did not restart battle');
         end;
       end;
     finally
@@ -219,11 +279,12 @@ var
   ci, i: Integer;
   ok: Boolean;
 begin
-  p := NewBaseProject('template-minigame');
+  p := NewHubProject('template-minigame');
   try
     node := nil;
     info := '';
-    Check(InsertMiniGameTemplate(p, AIdx, node, info), 'insert minigame ' + IntToStr(AIdx) + ': ' + info);
+    Check(InsertMiniGameTemplateEx(p, AIdx, '0:1', '0:1', '', True, node, info),
+      'insert minigame ' + IntToStr(AIdx) + ': ' + info);
     if node = nil then Exit;
     key := MiniGameTemplateSpecAt(AIdx).Key;
     mid := 'menu_mg_' + key;
@@ -250,7 +311,12 @@ begin
     s := TContextRunnerSession.Create;
     try
       Check(s.LoadProject(dir), 'load project: ' + s.LastError);
-      Check(s.MenuActive, 'menu not opened automatically');
+      Check(not s.MenuActive, 'menu should wait for the hub entry choice');
+      ci := FindChoicePart(s, '小游戏 · ');
+      Check(ci >= 0, 'hub minigame entry choice missing: ' + HubChoiceText(s));
+      if ci < 0 then Exit;
+      Check(s.ClickChoice(ci), 'click minigame entry failed: ' + s.LastError);
+      Check(s.MenuActive, 'menu not opened after entry click');
       Check(s.MenuID = mid, 'menu id mismatch: ' + s.MenuID + ' vs ' + mid);
 
       // 重开回调
@@ -377,6 +443,137 @@ begin
       end;
       Check(s.LastError = '', 'LastError not empty: ' + s.LastError);
       Check(s.ExecutedCalls > 0, 'no script calls executed');
+
+      // 闭环：结束后从“结束小游戏 · 返回”回到测试大厅
+      ci := FindChoicePart(s, '结束小游戏 · 返回');
+      Check(ci >= 0, 'minigame exit return choice missing: ' + HubChoiceText(s));
+      if ci >= 0 then
+      begin
+        Check(s.ClickChoice(ci), 'minigame exit jump failed: ' + s.LastError);
+        Check(not s.MenuActive, 'menu still active after exit');
+        Check(FindChoicePart(s, '小游戏 · ') >= 0, 'did not return to hub after minigame exit: ' + HubChoiceText(s));
+        // 再进入一次，测试“关闭菜单 → 返回大厅”的主动退出路径
+        ci := FindChoicePart(s, '小游戏 · ');
+        if ci >= 0 then
+        begin
+          Check(s.ClickChoice(ci), 're-enter minigame failed: ' + s.LastError);
+          Check(s.MenuActive, 'menu not opened after re-enter');
+          i := MenuIndexOfID(s, 'close');
+          if i >= 0 then
+            Check(s.ClickMenu(i), 'close menu click failed: ' + s.LastError);
+          Check(not s.MenuActive, 'menu still active after close');
+          ci := FindChoicePart(s, '结束小游戏 · 返回');
+          Check(ci >= 0, 'exit choice missing after closing menu');
+          if ci >= 0 then
+          begin
+            Check(s.ClickChoice(ci), 'exit after close failed: ' + s.LastError);
+            Check(FindChoicePart(s, '小游戏 · ') >= 0, 'did not return to hub after manual close + exit');
+          end;
+        end;
+      end;
+    finally
+      s.Free;
+    end;
+  finally
+    p.Free;
+  end;
+end;
+
+procedure TestInteractionTemplate(AIdx: Integer; const ASaveDir: string);
+var
+  p: TV2Project;
+  node: TV2Node;
+  chk: TV2Node;
+  info, dir, allText, mid, key, probe: string;
+  val: TContextValidation;
+  s: TContextRunnerSession;
+  ci, mi: Integer;
+begin
+  p := NewHubProject('template-interaction');
+  try
+    node := nil;
+    info := '';
+    Check(InsertInteractionTemplateEx(p, AIdx, '0:1', '0:1', '', True, node, info),
+      'insert interaction ' + IntToStr(AIdx) + ': ' + info);
+    if node = nil then Exit;
+    key := InteractionTemplateSpecAt(AIdx).Key;
+    mid := 'tpl_interact_' + key;
+    WriteLn('[Interaction ', AIdx, '] ', key, ' — ', info);
+
+    val := ValidateProject(p, '');
+    try
+      Check(val.Ok, 'ValidateProject failed: ' + string(val.Summary));
+      if not val.Ok then
+        WriteLn('  validation: ', string(val.Summary));
+    finally
+      val.Free;
+    end;
+
+    dir := IncludeTrailingPathDelimiter(ASaveDir) + 'interaction_' + IntToStr(AIdx) + '_' + key;
+    if ASaveDir <> '' then
+      Check(SaveGeneratedProject(p, dir), 'save project ' + dir)
+    else
+    begin
+      dir := IncludeTrailingPathDelimiter(GetTempDir) + 'zctx_tpl_interact_' + IntToStr(AIdx);
+      Check(SaveGeneratedProject(p, dir), 'save temp project ' + dir);
+    end;
+
+    chk := FindNodeByPath(p, U8Text('0:1'));
+    Check(chk <> nil, 'hub scene missing');
+    Check((chk <> nil) and (chk.Children.Count >= 1), 'interaction entry choice not added to hub');
+    chk := FindNodeByPath(p, U8Text('0:' + IntToStr(node.ID) + ':1'));
+    Check(chk <> nil, 'interaction exit return choice missing');
+
+    s := TContextRunnerSession.Create;
+    try
+      Check(s.LoadProject(dir), 'load project: ' + s.LastError);
+      Check(not s.MenuActive, 'interaction menu should wait for hub entry choice');
+      ci := FindChoicePart(s, '即时响应 · ');
+      Check(ci >= 0, 'hub interaction entry missing: ' + HubChoiceText(s));
+      if ci < 0 then Exit;
+      // 点击入口后立即进入互动章节并自动弹出子菜单
+      Check(s.ClickChoice(ci), 'interaction entry click failed: ' + s.LastError);
+      Check(s.MenuActive, 'interaction menu not opened immediately after entry');
+      Check(s.MenuID = mid, 'menu id mismatch: ' + s.MenuID + ' vs ' + mid);
+
+      // 每个选项都即时回应并保持子菜单可继续选择
+      mi := MenuIndexOfID(s, 'a');
+      Check(mi >= 0, 'interaction choice a missing');
+      if mi >= 0 then
+      begin
+        Check(s.ClickMenu(mi), 'interaction choice a failed: ' + s.LastError);
+        Check(s.MenuActive, 'menu should reopen after instant response');
+        Check(s.MenuID = mid, 'menu id changed after instant response');
+      end;
+      allText := FeedAllText(s);
+      if AIdx = 0 then probe := '【打听消息】' else probe := '【上前相助】';
+      Check(Pos(UTF8String(probe), allText) > 0, 'instant response text missing: ' + probe);
+
+      mi := MenuIndexOfID(s, 'close');
+      Check(mi >= 0, 'close/leave item missing');
+      if mi >= 0 then
+      begin
+        Check(s.ClickMenu(mi), 'close interaction menu failed: ' + s.LastError);
+        Check(not s.MenuActive, 'interaction menu still active after leave');
+      end;
+
+      ci := FindChoicePart(s, '结束互动 · 返回');
+      Check(ci >= 0, 'interaction exit return choice missing: ' + HubChoiceText(s));
+      if ci >= 0 then
+      begin
+        Check(s.ClickChoice(ci), 'interaction exit jump failed: ' + s.LastError);
+        Check(not s.MenuActive, 'menu active after interaction exit');
+        Check(FindChoicePart(s, '即时响应 · ') >= 0, 'did not return to hub: ' + HubChoiceText(s));
+        // 再进入一次，验证可在同一入口反复打开
+        ci := FindChoicePart(s, '即时响应 · ');
+        if ci >= 0 then
+        begin
+          Check(s.ClickChoice(ci), 'interaction re-enter failed: ' + s.LastError);
+          Check(s.MenuActive and (s.MenuID = mid), 'interaction menu not reopened on re-enter');
+        end;
+      end;
+      Check(s.LastError = '', 'LastError not empty: ' + s.LastError);
+      Check(s.ExecutedCalls > 0, 'no script calls executed');
     finally
       s.Free;
     end;
@@ -432,6 +629,11 @@ begin
   for i := 0 to MiniGameTemplateCount - 1 do
   begin
     TestMiniGameTemplate(i, baseDir);
+    Inc(n);
+  end;
+  for i := 0 to InteractionTemplateCount - 1 do
+  begin
+    TestInteractionTemplate(i, baseDir);
     Inc(n);
   end;
   TestUniqueIDs;
