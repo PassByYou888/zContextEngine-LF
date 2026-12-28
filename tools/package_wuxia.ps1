@@ -12,12 +12,22 @@ $runner = Join-Path $RepoRoot 'bin\zcontext_runner.exe'
 $web = Join-Path $RepoRoot 'bin\zcontext_web.exe'
 $webIndex = Join-Path $RepoRoot 'apps\zcontext-web\web\index.html'
 $pkg = Join-Path $RepoRoot 'out\wuxia-jianghu.ctxpkg'
+$gameResources = Join-Path $gameDir 'resources'
 
 Write-Host '[1/4] 打包游戏工程为 .ctxpkg ...'
 Push-Location $RepoRoot
 & $cli pack $gameDir $pkg | Out-Null
 Pop-Location
 if (-not (Test-Path $pkg)) { throw 'ctxpkg build failed' }
+if (-not (Test-Path $gameResources)) { throw 'game resources not found' }
+
+$resourceFiles = @()
+Get-ChildItem -LiteralPath $gameResources -Recurse -File | Sort-Object FullName | ForEach-Object {
+  $relName = $_.FullName.Substring($gameDir.Length + 1).Replace('\', '/')
+  $resourceFiles += @{ Name = $relName; Path = $_.FullName }
+}
+if ($resourceFiles.Count -eq 0) { throw 'game resources are empty' }
+Write-Host ("  resources embedded: {0} files" -f $resourceFiles.Count)
 
 function Build-EmbeddedExe([string]$StubPath, [string]$OutPath, $Files) {
   $stub = [System.IO.File]::ReadAllBytes($StubPath)
@@ -47,23 +57,23 @@ function Build-EmbeddedExe([string]$StubPath, [string]$OutPath, $Files) {
 Write-Host '[2/4] 生成内置单文件载荷的 EXE ...'
 $deskOut = Join-Path $OutDir '武侠江湖-桌面版.exe'
 $webOut = Join-Path $OutDir '武侠江湖-Web服务.exe'
-Build-EmbeddedExe $runner $deskOut @(
+Build-EmbeddedExe $runner $deskOut (@(
   @{ Name = 'zcontext_runner.exe'; Path = $runner },
   @{ Name = 'wuxia.ctxpkg'; Path = $pkg }
-) | Out-Null
-Build-EmbeddedExe $web $webOut @(
+) + $resourceFiles) | Out-Null
+Build-EmbeddedExe $web $webOut (@(
   @{ Name = 'zcontext_web.exe'; Path = $web },
   @{ Name = 'wuxia.ctxpkg'; Path = $pkg },
   @{ Name = 'web/index.html'; Path = $webIndex }
-) | Out-Null
+) + $resourceFiles) | Out-Null
 
 $readmePath = Join-Path $OutDir '使用说明.txt'
 $readmeText = @'
 《武侠江湖 · 独立运行包》使用说明（Windows 64 位）
 
 一、目录里有什么
-- 武侠江湖-桌面版.exe：电脑上直接玩，双击即可。
-- 武侠江湖-Web服务.exe：在本机启动 Web 服务，手机连同一 Wi-Fi 后用浏览器玩。
+- 武侠江湖-桌面版.exe：电脑上直接玩，双击即可，已内置图片/视频/音频资源。
+- 武侠江湖-Web服务.exe：在本机启动 Web 服务，手机连同一 Wi-Fi 后用浏览器玩，已内置图片/视频/音频资源。
 - SHA256SUMS.txt：文件校验值。
 
 二、桌面版怎么玩
@@ -89,7 +99,7 @@ $readmeText = @'
 - 首次运行会在 %LOCALAPPDATA%\ZContextEngine\embedded\ 释放内嵌资源，属于正常现象。
 
 五、版本
-v1.0.0 · 2026-12-28
+v1.0.1 · 2026-12-28（修复独立包缺少图片/视频资源及 Web 视频拖动播放）
 '@
 [System.IO.File]::WriteAllText($readmePath, $readmeText, (New-Object System.Text.UTF8Encoding($true)))
 

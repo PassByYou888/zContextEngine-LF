@@ -645,11 +645,76 @@ begin
   else Result := 'application/octet-stream';
 end;
 
-procedure ServeResource(var AResponse: TFPHTTPConnectionResponse; const ARel: string);
+function ParseByteRange(const ARange: string; ASize: Int64;
+  out AStart, AEnd: Int64): Integer;
 var
-  resRoot, full, rel: string;
-  fs: TFileStream;
+  s, startStr, endStr: string;
   p: Integer;
+  n: Int64;
+begin
+  Result := 0;
+  AStart := 0;
+  AEnd := ASize - 1;
+  if ASize <= 0 then Exit;
+  s := Trim(ARange);
+  if Copy(LowerCase(s), 1, 6) <> 'bytes=' then Exit;
+  s := Trim(Copy(s, 7, MaxInt));
+  p := Pos(',', s);
+  if p > 0 then s := Trim(Copy(s, 1, p - 1));
+  p := Pos('-', s);
+  if p = 0 then
+  begin
+    Result := -1;
+    Exit;
+  end;
+  startStr := Trim(Copy(s, 1, p - 1));
+  endStr := Trim(Copy(s, p + 1, MaxInt));
+  if startStr = '' then
+  begin
+    if (endStr = '') or (not TryStrToInt64(endStr, n)) or (n <= 0) then
+    begin
+      Result := -1;
+      Exit;
+    end;
+    if n > ASize then n := ASize;
+    AStart := ASize - n;
+    AEnd := ASize - 1;
+  end
+  else
+  begin
+    if (not TryStrToInt64(startStr, AStart)) or (AStart < 0) then
+    begin
+      Result := -1;
+      Exit;
+    end;
+    if AStart >= ASize then
+    begin
+      Result := -1;
+      Exit;
+    end;
+    if endStr = '' then
+      AEnd := ASize - 1
+    else
+    begin
+      if (not TryStrToInt64(endStr, AEnd)) or (AEnd < AStart) then
+      begin
+        Result := -1;
+        Exit;
+      end;
+      if AEnd >= ASize then AEnd := ASize - 1;
+    end;
+  end;
+  Result := 1;
+end;
+
+procedure ServeResource(const ARequest: TFPHTTPConnectionRequest;
+  var AResponse: TFPHTTPConnectionResponse; const ARel: string; AIsHead: Boolean);
+var
+  resRoot, full, rel, rangeHeader: string;
+  fs: TFileStream;
+  ms: TMemoryStream;
+  p, rangeState: Integer;
+  fileSize, rangeStart, rangeEnd, rangeLen: Int64;
 begin
   rel := ARel;
   p := Pos('?', rel);
@@ -680,19 +745,65 @@ begin
     Exit;
   end;
   fs := nil;
+  ms := nil;
   try
     fs := TFileStream.Create(full, fmOpenRead or fmShareDenyWrite);
-    AResponse.Code := 200;
+    fileSize := fs.Size;
+    rangeHeader := Trim(ARequest.GetFieldByName('Range'));
+    rangeState := ParseByteRange(rangeHeader, fileSize, rangeStart, rangeEnd);
+    if (rangeHeader <> '') and (rangeState < 0) then
+    begin
+      fs.Free;
+      fs := nil;
+      AResponse.Code := 416;
+      AResponse.ContentType := 'text/plain; charset=utf-8';
+      AResponse.SetFieldByName('Accept-Ranges', 'bytes');
+      AResponse.SetFieldByName('Content-Range', 'bytes */' + IntToStr(fileSize));
+      AResponse.ContentLength := 0;
+      AResponse.Content := '';
+      Exit;
+    end;
+    AResponse.SetFieldByName('Accept-Ranges', 'bytes');
     AResponse.ContentType := MimeForFile(full);
     AResponse.CacheControl := 'public, max-age=3600';
-    AResponse.ContentLength := fs.Size;
-    AResponse.ContentStream := fs;
-    AResponse.FreeContentStream := True;
+    if rangeState = 1 then
+    begin
+      rangeLen := rangeEnd - rangeStart + 1;
+      AResponse.Code := 206;
+      AResponse.ContentRange := 'bytes ' + IntToStr(rangeStart) + '-' +
+        IntToStr(rangeEnd) + '/' + IntToStr(fileSize);
+      AResponse.ContentLength := rangeLen;
+      if not AIsHead then
+      begin
+        ms := TMemoryStream.Create;
+        fs.Position := rangeStart;
+        if rangeLen > 0 then
+          ms.CopyFrom(fs, rangeLen);
+        ms.Position := 0;
+        AResponse.ContentStream := ms;
+        AResponse.FreeContentStream := True;
+      end;
+      fs.Free;
+      fs := nil;
+    end
+    else
+    begin
+      AResponse.Code := 200;
+      AResponse.ContentLength := fileSize;
+      if not AIsHead then
+      begin
+        AResponse.ContentStream := fs;
+        AResponse.FreeContentStream := True;
+        fs := nil;
+      end;
+    end;
   except
     on E: Exception do
     begin
-      if AResponse.ContentStream = nil then fs.Free;
-      SendText(AResponse, 500, 'text/plain; charset=utf-8', 'resource error');
+      if fs <> nil then fs.Free;
+      if ms <> nil then ms.Free;
+      if AResponse.ContentStream = nil then
+        SendText(AResponse, 500, 'text/plain; charset=utf-8', 'resource error');
     end;
   end;
 end;
@@ -715,9 +826,9 @@ begin
     if path = '' then path := '/';
     method := UpperCase(ARequest.Method);
 
-    if (method = 'GET') and (Copy(path, 1, 5) = '/res/') then
+    if ((method = 'GET') or (method = 'HEAD')) and (Copy(path, 1, 5) = '/res/') then
     begin
-      ServeResource(AResponse, Copy(rawPath, 6, MaxInt));
+      ServeResource(ARequest, AResponse, Copy(rawPath, 6, MaxInt), method = 'HEAD');
       Exit;
     end;
 

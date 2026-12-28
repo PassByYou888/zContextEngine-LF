@@ -256,7 +256,7 @@ project.json
 ### 单文件 EXE（`tools/package_wuxia.ps1` + `src/runner/Z.ContextRunner.Embedded.pas`）
 
 - 采用“可执行文件尾部附加载荷”实现免安装单文件：EXE 末尾追加 `ZCTXPK01` 文件表与 24 字节 trailer（`payloadStart + payloadSize + ZCTXEMB1`），运行端启动时按载荷大小哈希提取到 `%LOCALAPPDATA%\ZContextEngine\embedded\<payloadSize hex>`；桌面运行器与 Web 服务共用该嵌入单元。
-- 生成两个交付物（输出到独立目录 `dist/武侠江湖-独立运行包/`）：`武侠江湖-桌面版.exe`（内嵌 `zcontext_runner.exe` + `wuxia.ctxpkg`，双击直接进入《武侠仿真 · 江湖行》）；`武侠江湖-Web服务.exe`（内嵌 `zcontext_web.exe` + `wuxia.ctxpkg` + `web/index.html`，启动后打印 `Phone / LAN URL` 与 `Local URL`，手机同网直接访问）。同目录自动生成 `使用说明.txt` 与 `SHA256SUMS.txt`。
+- 生成两个交付物（v1.0.1 输出到 `dist/武侠江湖-独立运行包-v1.0.1/`）：`武侠江湖-桌面版.exe`（内嵌 `zcontext_runner.exe` + `wuxia.ctxpkg` + 29 个 `resources/` 图片/视频/音频文件，双击直接进入《武侠仿真 · 江湖行》）；`武侠江湖-Web服务.exe`（内嵌 `zcontext_web.exe` + `wuxia.ctxpkg` + `web/index.html` + 29 个 `resources/` 文件，启动后打印 `Phone / LAN URL` 与 `Local URL`，手机同网直接访问；`/res/` 支持 HTTP Range / 206，MP4 可正常播放与拖动）。同目录自动生成 `使用说明.txt` 与 `SHA256SUMS.txt`。
 - Web 入口在默认端口 8090 被占用时自动尝试 8091、8092……（最多顺延 20 个端口），并按实际绑定端口打印访问地址；显式传入 `--port=` 时仍按指定端口报错。
 - Web 入口补充 `GetAdaptersInfo`（iphlpapi）获取局域网地址，并在 `TFPHTTPServer.Active := True` 之前输出并 Flush 访问地址，修复原先阻塞导致地址不输出的问题。
 - 实测：桌面版启动窗口标题 `Z Context 运行端 - 武侠仿真 · 江湖行` 并载入临安客栈；Web 版控制台输出 `http://<本机局域网IP>:8090/`，`/health` 返回 `{"ok":true,"app":"zcontext-web"}`，`/api/state` 返回武侠工程状态。
