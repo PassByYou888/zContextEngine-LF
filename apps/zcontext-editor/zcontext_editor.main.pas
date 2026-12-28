@@ -1,4 +1,4 @@
-﻿unit zcontext_editor.main;
+unit zcontext_editor.main;
 
 { zContextEngine v2 desktop editor (Lazarus/FPC LCL).
 
@@ -15,11 +15,13 @@ interface
 
 uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LCLIntf, MMSystem, LResources, LazUTF8, SynEdit, SynEditTypes, SynHighlighterPas,
+  Math, Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LCLIntf, MMSystem, ShellAPI,
+  fpjson, LResources, LazUTF8, SynEdit, SynEditTypes, SynHighlighterPas,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
   zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.controls,
   zcontext_editor.intellisense, zcontext_editor.quickjump, zcontext_editor.templates,
-  zcontext_editor.gametemplates, zcontext_editor.templatelib;
+  zcontext_editor.gametemplates, zcontext_editor.templatelib,
+  zcontext_editor.mediapreview;
 
 type
   TContextSel = class
@@ -30,6 +32,13 @@ type
   TTaskSel = class
   public
     Task: TV2Task;
+  end;
+
+  TExternalEditorEntry = record
+    Exts: string;      { normalized lowercase, separated by ';' }
+    Name: string;
+    Command: string;
+    Args: string;
   end;
 
   TMainForm = class(TForm)
@@ -246,10 +255,16 @@ type
     MemoResourcePreview: TMemo;
     PanelResourceMedia: TPanel;
     PanelResourcePlayBar: TPanel;
-    ImgResourcePreview: TImage;
+    PaintResourceMedia: TPaintBox;
     LblResourceMediaHint: TLabel;
     BtnResourcePlay: TButton;
     BtnResourceStop: TButton;
+    BtnResourceZoomOut: TButton;
+    BtnResourceZoomIn: TButton;
+    BtnResourceExternal: TButton;
+    TrackBarResourceSeek: TTrackBar;
+    LblResourceTime: TLabel;
+    TimerResourceMedia: TTimer;
     TabModule: TTabSheet;
     PanelModule: TPanel;
     PanelModuleLeft: TPanel;
@@ -413,6 +428,21 @@ type
     procedure BtnRefreshResourceClick(Sender: TObject);
     procedure BtnResourcePlayClick(Sender: TObject);
     procedure BtnResourceStopClick(Sender: TObject);
+    procedure BtnResourceZoomInClick(Sender: TObject);
+    procedure BtnResourceZoomOutClick(Sender: TObject);
+    procedure BtnResourceExternalClick(Sender: TObject);
+    procedure ResourceMediaPaint(Sender: TObject);
+    procedure ResourceMediaMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure ResourceMediaMouseMove(Sender: TObject; Shift: TShiftState;
+      X, Y: Integer);
+    procedure ResourceMediaMouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure ResourceMediaMouseWheel(Sender: TObject; Shift: TShiftState;
+      WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
+    procedure ResourceSeekChange(Sender: TObject);
+    procedure TimerResourceMediaTimer(Sender: TObject);
+    procedure ResourceListDblClick(Sender: TObject);
     procedure BtnCheckPageDataClick(Sender: TObject);
     procedure ResourceListSelectionChanged(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure ModuleChanged(Sender: TObject);
@@ -442,6 +472,20 @@ type
     FCodeIdx: Integer;
     FResName: UTF8String;
     FResPreviewPath: string;
+    FResMedia: TContextMediaPreview;
+    FResZoom: Double;
+    FResPanX: Integer;
+    FResPanY: Integer;
+    FResDragging: Boolean;
+    FResDragStartX: Integer;
+    FResDragStartY: Integer;
+    FResPanStartX: Integer;
+    FResPanStartY: Integer;
+    FResSeekUpdating: Boolean;
+    FResExternalIndex: Integer;
+    FResHintText: string;
+    FResHintColor: TColor;
+    FExternalEditors: array of TExternalEditorEntry;
     FContextSels: TList;
     FTaskSels: TList;
     FNumberView: TList;
@@ -459,6 +503,13 @@ type
     FProjectInfoCompact: string;
 
     procedure LayoutResponsive;
+    procedure LoadExternalEditors;
+    function FindExternalEditorIndex(const AName: string): Integer;
+    function LaunchExternalEditor(AIndex: Integer): Boolean;
+    procedure StopResourceMedia;
+    procedure LayoutResourcePlayBar;
+    procedure UpdateResourcePlayBar;
+    procedure FitResourceImage;
     procedure SetupWorkspaceChrome;
     procedure StyleActionButton(AButton: TBitBtn; const ACaption: string; AWidth: Integer);
     procedure PlaceActionButton(AButton: TBitBtn; var AX: Integer; AWidth: Integer);
@@ -724,6 +775,14 @@ begin
   FTaskSels := TList.Create;
   FNumberView := TList.Create;
   FItemEditors := TList.Create;
+  FResMedia := TContextMediaPreview.Create;
+  FResExternalIndex := -1;
+  FResZoom := 1.0;
+  FResPanX := 0;
+  FResPanY := 0;
+  FResDragging := False;
+  FResSeekUpdating := False;
+  if Assigned(TimerResourceMedia) then TimerResourceMedia.Enabled := False;
   FProject := nil;
   FProjectDir := '';
   FHasProject := False;
@@ -792,6 +851,7 @@ begin
   LayoutResponsive;
   RefreshTabButtons;
   UpdateFormCaption;
+  LoadExternalEditors;
   SetStatus('就绪');
 end;
 procedure TMainForm.StyleActionButton(AButton: TBitBtn; const ACaption: string; AWidth: Integer);
@@ -1107,6 +1167,12 @@ end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
 begin
+  if Assigned(TimerResourceMedia) then TimerResourceMedia.Enabled := False;
+  if FResMedia <> nil then
+  begin
+    FResMedia.Reset;
+    FreeAndNil(FResMedia);
+  end;
   CloseAllItemEditors;
   ClearContextSels;
   ClearTaskSels;
@@ -1127,6 +1193,8 @@ end;
 procedure TMainForm.FormResize(Sender: TObject);
 begin
   LayoutResponsive;
+  if Assigned(PanelResourcePlayBar) and PanelResourcePlayBar.Visible then
+    LayoutResourcePlayBar;
 end;
 
 function FitLabelText(ACanvas: TCanvas; const AText: string; AMaxWidth: Integer): string;
@@ -2408,6 +2476,364 @@ begin
   end;
 end;
 
+function FormatMediaTime(ASeconds: Double): string;
+var
+  total: Integer;
+  h, m, s: Integer;
+begin
+  if ASeconds < 0 then ASeconds := 0;
+  total := Round(ASeconds);
+  h := total div 3600;
+  m := (total mod 3600) div 60;
+  s := total mod 60;
+  if h > 0 then
+    Result := Format('%d:%.2d:%.2d', [h, m, s])
+  else
+    Result := Format('%.2d:%.2d', [m, s]);
+end;
+
+function NormalizeExtList(const AText: string): string;
+var
+  i: Integer;
+  tok, cur, done: string;
+
+  procedure Flush;
+  var
+    e: string;
+    rest: string;
+  begin
+    e := LowerCase(Trim(cur));
+    cur := '';
+    if e = '' then Exit;
+    while Pos(',', e) > 0 do
+    begin
+      rest := Copy(e, Pos(',', e) + 1, MaxInt);
+      e := Copy(e, 1, Pos(',', e) - 1);
+      if (e <> '') and (e[1] <> '.') then e := '.' + e;
+      if (done = '') then done := e else done := done + ';' + e;
+      e := rest;
+    end;
+    if e = '' then Exit;
+    if e[1] <> '.' then e := '.' + e;
+    if Pos(';' + e + ';', ';' + done + ';') > 0 then Exit;
+    if done = '' then done := e else done := done + ';' + e;
+  end;
+
+begin
+  done := '';
+  cur := '';
+  for i := 1 to Length(AText) do
+  begin
+    if AText[i] in [';', '|', ' ', #9, #13, #10] then
+      Flush
+    else
+      cur := cur + AText[i];
+  end;
+  Flush;
+  Result := done;
+end;
+
+function JsonText(obj: TJSONObject; const AKey, ADefault: string): string;
+var
+  d: TJSONData;
+begin
+  Result := ADefault;
+  if obj = nil then Exit;
+  d := obj.Find(AKey);
+  if d <> nil then
+    Result := d.AsString;
+end;
+
+function JsonExtText(obj: TJSONObject): string;
+var
+  d: TJSONData;
+  i: Integer;
+begin
+  Result := '';
+  if obj = nil then Exit;
+  d := obj.Find('ext');
+  if d = nil then
+    d := obj.Find('extensions');
+  if d = nil then Exit;
+  if d is TJSONArray then
+  begin
+    for i := 0 to TJSONArray(d).Count - 1 do
+    begin
+      if Result <> '' then Result := Result + ';';
+      Result := Result + TJSONArray(d).Items[i].AsString;
+    end;
+  end
+  else
+    Result := d.AsString;
+end;
+
+procedure TMainForm.LoadExternalEditors;
+var
+  data, ed: TJSONData;
+  item: TJSONObject;
+  arr: TJSONArray;
+  i: Integer;
+  exts, nm, cmd, args: string;
+
+  procedure AddConfigFile(const APath: string);
+  var
+    j: Integer;
+    fs: TFileStream;
+  begin
+    if not FileExists(APath) then Exit;
+    data := nil;
+    try
+      try
+        data := nil;
+        if not FileExists(APath) then Exit;
+        fs := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
+        try
+          data := GetJSON(fs);
+        finally
+          fs.Free;
+        end;
+        if (data = nil) or (not (data is TJSONObject)) then Exit;
+        ed := TJSONObject(data).Find('editors');
+        if not (ed is TJSONArray) then Exit;
+        arr := TJSONArray(ed);
+        for j := 0 to arr.Count - 1 do
+        begin
+          if not (arr.Items[j] is TJSONObject) then Continue;
+          item := TJSONObject(arr.Items[j]);
+          exts := NormalizeExtList(JsonExtText(item));
+          nm := Trim(JsonText(item, 'name', ''));
+          cmd := Trim(JsonText(item, 'command', ''));
+          args := JsonText(item, 'args', '');
+          if (exts = '') or (cmd = '') then Continue;
+          if nm = '' then nm := ExtractFileName(cmd);
+          SetLength(FExternalEditors, Length(FExternalEditors) + 1);
+          FExternalEditors[High(FExternalEditors)].Exts := exts;
+          FExternalEditors[High(FExternalEditors)].Name := nm;
+          FExternalEditors[High(FExternalEditors)].Command := cmd;
+          FExternalEditors[High(FExternalEditors)].Args := args;
+        end;
+      except
+        on E: Exception do
+          LogLine('外部编辑器配置解析失败：' + APath + ' — ' + E.Message);
+      end;
+    finally
+      data.Free;
+    end;
+  end;
+
+begin
+  SetLength(FExternalEditors, 0);
+  AddConfigFile(IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'editors.json');
+  if FHasProject and (FProjectDir <> '') then
+    AddConfigFile(ExcludeTrailingPathDelimiter(string(FProjectDir)) + PathDelim + 'editors.json');
+end;
+
+function TMainForm.FindExternalEditorIndex(const AName: string): Integer;
+var
+  i: Integer;
+  ext, list: string;
+begin
+  Result := -1;
+  ext := LowerCase(ExtractFileExt(AName));
+  if ext = '' then Exit;
+  for i := High(FExternalEditors) downto 0 do
+  begin
+    list := ';' + FExternalEditors[i].Exts + ';';
+    if Pos(';' + ext + ';', list) > 0 then
+      Exit(i);
+  end;
+end;
+
+function TMainForm.LaunchExternalEditor(AIndex: Integer): Boolean;
+var
+  args, cmd: string;
+  r: NativeUInt;
+begin
+  Result := False;
+  if (AIndex < 0) or (AIndex >= Length(FExternalEditors)) then Exit;
+  if (FResPreviewPath = '') or (not FileExists(FResPreviewPath)) then
+  begin
+    SetStatus('资源文件不存在，无法打开外部编辑器');
+    Exit;
+  end;
+  cmd := FExternalEditors[AIndex].Command;
+  args := FExternalEditors[AIndex].Args;
+  if Trim(args) = '' then args := '"{file}"';
+  args := StringReplace(args, '{file}', FResPreviewPath, [rfReplaceAll]);
+  args := StringReplace(args, '%1', FResPreviewPath, [rfReplaceAll]);
+  r := ShellExecuteW(0, 'open', PWideChar(WideString(cmd)),
+    PWideChar(WideString(args)), nil, SW_SHOWNORMAL);
+  Result := r > 32;
+  if Result then
+  begin
+    LblResourceStatus.Caption := '已用外部编辑器打开：' + FExternalEditors[AIndex].Name;
+    LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Success;
+    LogLine('外部编辑器：' + FExternalEditors[AIndex].Name + ' → ' + FResPreviewPath);
+  end
+  else
+  begin
+    LblResourceStatus.Caption := '无法启动外部编辑器：' + FExternalEditors[AIndex].Name;
+    LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
+  end;
+end;
+
+procedure TMainForm.StopResourceMedia;
+begin
+  if Assigned(TimerResourceMedia) then TimerResourceMedia.Enabled := False;
+  if FResMedia <> nil then FResMedia.Reset;
+  FResDragging := False;
+  FResZoom := 1.0;
+  FResPanX := 0;
+  FResPanY := 0;
+  FResSeekUpdating := True;
+  if Assigned(TrackBarResourceSeek) then TrackBarResourceSeek.Position := 0;
+  FResSeekUpdating := False;
+end;
+
+procedure TMainForm.LayoutResourcePlayBar;
+var
+  W, xStop, xTrack, xTime, trackW, extW: Integer;
+begin
+  if not Assigned(PanelResourcePlayBar) then Exit;
+  W := PanelResourcePlayBar.ClientWidth;
+  if W < 360 then W := 360;
+  extW := 132;
+  if W < 620 then extW := 104;
+  if Assigned(BtnResourceExternal) then
+  begin
+    BtnResourceExternal.Width := extW;
+    BtnResourceExternal.Left := W - extW - 12;
+    BtnResourceExternal.Top := 9;
+    BtnResourceExternal.Height := 36;
+  end;
+  if (FResMedia <> nil) and (FResMedia.Kind = cmkImage) then
+  begin
+    if Assigned(BtnResourceZoomOut) then begin BtnResourceZoomOut.Left := 12; BtnResourceZoomOut.Top := 9; BtnResourceZoomOut.Width := 44; BtnResourceZoomOut.Height := 36; end;
+    if Assigned(BtnResourcePlay) then begin BtnResourcePlay.Left := 62; BtnResourcePlay.Top := 9; BtnResourcePlay.Width := 104; BtnResourcePlay.Height := 36; end;
+    if Assigned(BtnResourceStop) then begin BtnResourceStop.Left := 172; BtnResourceStop.Top := 9; BtnResourceStop.Width := 64; BtnResourceStop.Height := 36; end;
+    if Assigned(BtnResourceZoomIn) then begin BtnResourceZoomIn.Left := 242; BtnResourceZoomIn.Top := 9; BtnResourceZoomIn.Width := 44; BtnResourceZoomIn.Height := 36; end;
+    if Assigned(LblResourceTime) then begin LblResourceTime.Left := 298; LblResourceTime.Top := 17; LblResourceTime.Width := 86; end;
+    Exit;
+  end;
+  if Assigned(BtnResourcePlay) then begin BtnResourcePlay.Left := 12; BtnResourcePlay.Top := 9; BtnResourcePlay.Width := 122; BtnResourcePlay.Height := 36; end;
+  if Assigned(BtnResourceStop) then begin BtnResourceStop.Left := 140; BtnResourceStop.Top := 9; BtnResourceStop.Width := 92; BtnResourceStop.Height := 36; end;
+  xStop := 140;
+  xTrack := 140 + 92 + 10;
+  xTime := BtnResourceExternal.Left - 8 - 118;
+  if Assigned(LblResourceTime) then
+  begin
+    LblResourceTime.Left := xTime;
+    LblResourceTime.Top := 17;
+    LblResourceTime.Width := 118;
+  end;
+  trackW := xTime - 10 - xTrack;
+  if trackW < 60 then trackW := 60;
+  if Assigned(TrackBarResourceSeek) then
+  begin
+    TrackBarResourceSeek.Left := xTrack;
+    TrackBarResourceSeek.Top := 10;
+    TrackBarResourceSeek.Width := trackW;
+    TrackBarResourceSeek.Height := 34;
+  end;
+end;
+
+procedure TMainForm.UpdateResourcePlayBar;
+var
+  playCaption: string;
+  dur, pos: Double;
+  frac, pct: Integer;
+  cw, ch: Integer;
+  fitScale: Double;
+begin
+  if (FResMedia = nil) or not Assigned(PanelResourcePlayBar) then Exit;
+  if FResMedia.Kind = cmkImage then
+  begin
+    if Assigned(BtnResourcePlay) then begin BtnResourcePlay.Visible := True; BtnResourcePlay.Enabled := True; BtnResourcePlay.Caption := '适应窗口'; end;
+    if Assigned(BtnResourceStop) then begin BtnResourceStop.Visible := True; BtnResourceStop.Caption := '1:1'; end;
+    if Assigned(BtnResourceZoomOut) then BtnResourceZoomOut.Visible := True;
+    if Assigned(BtnResourceZoomIn) then BtnResourceZoomIn.Visible := True;
+    if Assigned(TrackBarResourceSeek) then TrackBarResourceSeek.Visible := False;
+    if Assigned(LblResourceTime) then
+    begin
+      LblResourceTime.Visible := True;
+      cw := 1; ch := 1;
+      if Assigned(PaintResourceMedia) then
+      begin
+        cw := PaintResourceMedia.ClientWidth;
+        ch := PaintResourceMedia.ClientHeight;
+        if cw < 1 then cw := 1;
+        if ch < 1 then ch := 1;
+      end;
+      fitScale := 1.0;
+      if (FResMedia.Image.Width > 0) and (FResMedia.Image.Height > 0) then
+      begin
+        fitScale := cw / FResMedia.Image.Width;
+        if ch / FResMedia.Image.Height < fitScale then fitScale := ch / FResMedia.Image.Height;
+        pct := Round(fitScale * FResZoom * 100);
+        LblResourceTime.Caption := '缩放 ' + IntToStr(pct) + '%';
+      end
+      else
+        LblResourceTime.Caption := '';
+    end;
+    if Assigned(BtnResourceExternal) then
+      BtnResourceExternal.Caption := '外部打开';
+    Exit;
+  end;
+  if Assigned(BtnResourceZoomOut) then BtnResourceZoomOut.Visible := False;
+  if Assigned(BtnResourceZoomIn) then BtnResourceZoomIn.Visible := False;
+  if (FResMedia.Kind = cmkAudio) or (FResMedia.Kind = cmkVideo) then
+  begin
+    dur := FResMedia.DurationSeconds;
+    pos := FResMedia.PositionSeconds;
+    if pos < 0 then pos := 0;
+    if pos > dur then pos := dur;
+    if Assigned(BtnResourcePlay) then
+    begin
+      BtnResourcePlay.Visible := True;
+      BtnResourcePlay.Enabled := FResMedia.PlaybackAvailable;
+      if FResMedia.IsPlaying then
+        playCaption := '⏸ 暂停'
+      else if (dur > 0) and (pos >= dur - 0.05) then
+        playCaption := '▶ 重播'
+      else
+        playCaption := '▶ 播放';
+      BtnResourcePlay.Caption := playCaption;
+    end;
+    if Assigned(BtnResourceStop) then
+    begin
+      BtnResourceStop.Visible := True;
+      BtnResourceStop.Caption := '■ 停止';
+    end;
+    if Assigned(TrackBarResourceSeek) then
+    begin
+      TrackBarResourceSeek.Visible := True;
+      if dur > 0 then frac := Round(pos / dur * 1000) else frac := 0;
+      if frac < 0 then frac := 0;
+      if frac > 1000 then frac := 1000;
+      FResSeekUpdating := True;
+      TrackBarResourceSeek.Position := frac;
+      FResSeekUpdating := False;
+    end;
+    if Assigned(LblResourceTime) then
+    begin
+      LblResourceTime.Visible := True;
+      LblResourceTime.Caption := FormatMediaTime(pos) + ' / ' + FormatMediaTime(dur);
+    end;
+    if Assigned(BtnResourceExternal) then
+      BtnResourceExternal.Caption := '外部打开';
+  end;
+end;
+
+procedure TMainForm.FitResourceImage;
+begin
+  FResZoom := 1.0;
+  FResPanX := 0;
+  FResPanY := 0;
+  FResDragging := False;
+  if Assigned(PaintResourceMedia) then PaintResourceMedia.Invalidate;
+  UpdateResourcePlayBar;
+end;
+
 procedure TMainForm.UpdateResourcePreview;
 var
   sl: TStringList;
@@ -2418,37 +2844,94 @@ var
   n: Integer;
   P: TEditorPalette;
   hasFile: Boolean;
+  ext, errText, summary, hintText: string;
+  ok: Boolean;
+  idx: Integer;
+  clStage: TColor;
+
+  procedure PrepareMediaSurface;
+  begin
+    PanelResourceMedia.Visible := True;
+    PanelResourceMedia.Align := alClient;
+    PanelResourceMedia.Color := clStage;
+    PanelResourcePlayBar.Parent := PanelResourceMedia;
+    PanelResourcePlayBar.Align := alBottom;
+    PanelResourcePlayBar.Height := 54;
+    PanelResourcePlayBar.Visible := True;
+    PanelResourcePlayBar.Color := P.SurfaceAlt;
+    MemoResourcePreview.Visible := False;
+    MemoResourcePreview.Lines.Clear;
+  end;
+
+  procedure ShowMediaHint(const AText: string; AIsError: Boolean);
+  begin
+    PrepareMediaSurface;
+    PaintResourceMedia.Visible := False;
+    LblResourceMediaHint.Left := 0;
+    LblResourceMediaHint.Top := 0;
+    LblResourceMediaHint.Align := alClient;
+    LblResourceMediaHint.Visible := True;
+    LblResourceMediaHint.WordWrap := True;
+    LblResourceMediaHint.Font.Height := -15;
+    if AIsError then
+      LblResourceMediaHint.Font.Color := RGBColor(252, 165, 165)
+    else
+      LblResourceMediaHint.Font.Color := RGBColor(203, 213, 225);
+    LblResourceMediaHint.Caption := AText;
+    if Assigned(BtnResourcePlay) then BtnResourcePlay.Visible := False;
+    if Assigned(BtnResourceStop) then BtnResourceStop.Visible := False;
+    if Assigned(TrackBarResourceSeek) then TrackBarResourceSeek.Visible := False;
+    if Assigned(LblResourceTime) then LblResourceTime.Visible := False;
+    if Assigned(BtnResourceZoomOut) then BtnResourceZoomOut.Visible := False;
+    if Assigned(BtnResourceZoomIn) then BtnResourceZoomIn.Visible := False;
+    if Assigned(BtnResourceExternal) then
+    begin
+      BtnResourceExternal.Visible := True;
+      BtnResourceExternal.Left := PanelResourcePlayBar.ClientWidth - BtnResourceExternal.Width - 12;
+      BtnResourceExternal.Top := 9;
+    end;
+  end;
+
 begin
   if not Assigned(MemoResourcePreview) then Exit;
   P := MakeEditorPalette(FEditorDark);
-  sndPlaySoundW(nil, 0);
+  StopResourceMedia;
+  clStage := RGBColor(15, 23, 42);
   FResPreviewPath := '';
+  FResExternalIndex := -1;
   if Assigned(PanelResourceMedia) then PanelResourceMedia.Visible := False;
-  if Assigned(ImgResourcePreview) then
+  if Assigned(PaintResourceMedia) then
   begin
-    ImgResourcePreview.Visible := False;
-    ImgResourcePreview.Picture := nil;
+    PaintResourceMedia.Visible := False;
+    PaintResourceMedia.Tag := 0;
   end;
   if Assigned(LblResourceMediaHint) then LblResourceMediaHint.Visible := False;
   if Assigned(PanelResourcePlayBar) then PanelResourcePlayBar.Visible := False;
+  if Assigned(MemoResourcePreview) then
+  begin
+    MemoResourcePreview.Visible := True;
+    MemoResourcePreview.Lines.Clear;
+  end;
   if (not FHasProject) or (FProject = nil) or (FResName = '') then
   begin
-    MemoResourcePreview.Lines.Clear;
     PnlResourceBadge.Color := P.SurfaceAlt;
     LblResourceBadge.Caption := '—';
     LblResourceBadge.Font.Color := P.TextMuted;
     LblResourcePreview.Caption := '资源文件预览';
     LblResourceMeta.Caption := '未选中资源文件';
     LblResourceStatus.Caption := '';
-    LblResourceSummary.Caption := '在左侧列表中选择资源文件；缺失资源会以红色标记提醒。';
+    LblResourceSummary.Caption := '在左侧列表中选择资源：图片/音频/视频实时预览，文本直接查看内容，其他特殊数据可接入外部编辑器。';
     Exit;
   end;
   sl := TStringList.Create;
   try
     path := string(FProjectDir) + 'resources' + PathDelim + string(FResName);
     hasFile := FileExists(path);
+    ext := LowerCase(ExtractFileExt(string(FResName)));
     if hasFile then
     begin
+      FResPreviewPath := path;
+      FResExternalIndex := FindExternalEditorIndex(string(FResName));
       PnlResourceBadge.Color := RGBColor(14, 116, 144);
       LblResourceBadge.Caption := '资';
       LblResourceStatus.Caption := '资源存在';
@@ -2464,87 +2947,204 @@ begin
     LblResourceBadge.Font.Color := clWhite;
     LblResourcePreview.Caption := '资源文件预览';
     LblResourceMeta.Caption := 'resources/' + LclText(FResName);
-    LblResourceSummary.Caption := '资源文件：' + LclText(FResName) + '  ·  名称变更后请刷新或重新添加资源引用';
-    sl.Add('资源文件: ' + LclText(FResName));
-    sl.Add('相对路径: resources/' + LclText(FResName));
-    sl.Add('完整路径: ' + path);
+
     if not hasFile then
-      sl.Add('状态: 缺失')
-    else
     begin
+      MemoResourcePreview.Visible := True;
+      MemoResourcePreview.Lines.Clear;
+      MemoResourcePreview.Lines.Add('资源文件缺失：resources/' + LclText(FResName));
+      MemoResourcePreview.Lines.Add('');
+      MemoResourcePreview.Lines.Add('请确认文件位于工程的 resources 目录中，或通过“添加资源”重新引入。');
+      LblResourceSummary.Caption := '缺失资源 · 请检查 resources/' + LclText(FResName) + ' 是否存在';
+      Exit;
+    end;
+
+    try
       fs := TFileStream.Create(path, fmOpenRead or fmShareDenyWrite);
       try
         size := fs.Size;
-        sl.Add('状态: 存在');
-        sl.Add('大小: ' + IntToStr(size) + ' 字节');
-        if IsTextResourceName(string(FResName)) and (size > 0) then
-        begin
-          sl.Add('');
-          sl.Add('--- 文本预览 ---');
-          if size > 65536 then
-            n := 65536
-          else
-            n := Integer(size);
-          SetLength(buf, n);
-          fs.ReadBuffer(buf[1], n);
-          sl.Add(buf);
-        end;
       finally
         fs.Free;
       end;
+    except
+      size := 0;
     end;
-    MemoResourcePreview.Lines.Assign(sl);
-    if hasFile and Assigned(PanelResourceMedia) then
+
+    if IsImageResourceName(string(FResName)) then
     begin
-      FResPreviewPath := path;
-      if IsImageResourceName(string(FResName)) and Assigned(ImgResourcePreview) then
+      ok := FResMedia.OpenImage(path, errText);
+      if not ok then
       begin
-        PanelResourceMedia.Color := P.SurfaceAlt;
-        PanelResourceMedia.Height := 320;
-        PanelResourceMedia.Visible := True;
-        PanelResourcePlayBar.Visible := False;
-        LblResourceMediaHint.Visible := False;
-        ImgResourcePreview.Visible := True;
-        try
-          ImgResourcePreview.Picture.LoadFromFile(path);
-          LblResourceStatus.Caption := '图片预览';
-        except
-          on E: Exception do
+        LblResourceStatus.Caption := '图片无法解码';
+        LblResourceStatus.Font.Color := P.Danger;
+        LblResourceSummary.Caption := '图片资源 · ' + IntToStr(size) + ' 字节';
+        hintText := '图片无法预览' + LineEnding + errText + LineEnding + LineEnding +
+          '可点击右下角“外部打开”使用其他图片工具查看。';
+        ShowMediaHint(hintText, True);
+        Exit;
+      end;
+      PrepareMediaSurface;
+      PaintResourceMedia.Visible := True;
+      LblResourceMediaHint.Visible := False;
+      FResZoom := 1.0;
+      FResPanX := 0;
+      FResPanY := 0;
+      LblResourceStatus.Caption := '图片预览';
+      LblResourceStatus.Font.Color := P.Success;
+      LblResourceSummary.Caption := '图片资源 · ' + IntToStr(FResMedia.Image.Width) + '×' +
+        IntToStr(FResMedia.Image.Height) + ' · 滚轮缩放，按住拖动平移 · ' +
+        IntToStr(size) + ' 字节';
+      LayoutResourcePlayBar;
+      UpdateResourcePlayBar;
+      PaintResourceMedia.Invalidate;
+      LogLine('资源预览：图片 ' + LclText(FResName));
+      Exit;
+    end;
+
+    if IsAudioResourceName(string(FResName)) then
+    begin
+      ok := FResMedia.OpenAudio(path, errText);
+      if not ok then
+      begin
+        LblResourceStatus.Caption := '音频无法预览';
+        LblResourceStatus.Font.Color := P.Danger;
+        LblResourceSummary.Caption := '音频资源 · ' + IntToStr(size) + ' 字节';
+        hintText := '音频无法在当前内嵌播放器中解码（' + ext + '）' + LineEnding + errText +
+          LineEnding + LineEnding + '可点击右下角“外部打开”交给系统或已配置的音频工具。';
+        ShowMediaHint(hintText, True);
+        Exit;
+      end;
+      PrepareMediaSurface;
+      PaintResourceMedia.Visible := True;
+      LblResourceMediaHint.Visible := False;
+      TimerResourceMedia.Enabled := True;
+      if FResMedia.PlaybackAvailable then
+      begin
+        LblResourceStatus.Caption := '音频预览';
+        LblResourceStatus.Font.Color := P.Success;
+        summary := '音频资源 · ' + FormatMediaTime(FResMedia.DurationSeconds);
+        if FResMedia.WaveInfoText <> '' then
+          summary := summary + ' · ' + FResMedia.WaveInfoText;
+        summary := summary + ' · 点击播放试听，点击波形或拖动进度条定位';
+      end
+      else
+      begin
+        LblResourceStatus.Caption := '音频预览（无音频输出设备）';
+        LblResourceStatus.Font.Color := P.Warning;
+        summary := '音频资源 · ' + FormatMediaTime(FResMedia.DurationSeconds);
+        if FResMedia.WaveInfoText <> '' then
+          summary := summary + ' · ' + FResMedia.WaveInfoText;
+        summary := summary + ' · 当前环境无音频输出设备，仅预览波形；可点击“外部打开”用外部工具试听';
+      end;
+      LblResourceSummary.Caption := summary;
+      LayoutResourcePlayBar;
+      UpdateResourcePlayBar;
+      PaintResourceMedia.Invalidate;
+      LogLine('资源预览：音频 ' + LclText(FResName));
+      Exit;
+    end;
+
+    if IsVideoResourceName(string(FResName)) then
+    begin
+      ok := FResMedia.OpenVideo(path, errText);
+      if not ok then
+      begin
+        LblResourceStatus.Caption := '视频无法预览';
+        LblResourceStatus.Font.Color := P.Danger;
+        LblResourceSummary.Caption := '视频资源 · ' + IntToStr(size) + ' 字节';
+        hintText := '视频无法用 MediaKit 原生解码（' + ext + '）' + LineEnding + errText +
+          LineEnding + LineEnding + '当前内嵌播放器支持 MP4 / MKV（H.264 / H.265）。' +
+          LineEnding + '可点击右下角“外部打开”使用系统播放器或已配置的外部编辑器。';
+        ShowMediaHint(hintText, True);
+        Exit;
+      end;
+      PrepareMediaSurface;
+      PaintResourceMedia.Visible := True;
+      LblResourceMediaHint.Visible := False;
+      TimerResourceMedia.Enabled := True;
+      LblResourceStatus.Caption := '视频预览';
+      LblResourceStatus.Font.Color := P.Success;
+      LblResourceSummary.Caption := '视频资源 · ' + FResMedia.BackendLabel + ' · ' +
+        FormatMediaTime(FResMedia.DurationSeconds) + ' · 点击播放/暂停，拖动进度条定位';
+      LayoutResourcePlayBar;
+      UpdateResourcePlayBar;
+      PaintResourceMedia.Invalidate;
+      LogLine('资源预览：视频 ' + LclText(FResName));
+      Exit;
+    end;
+
+    if IsTextResourceName(string(FResName)) then
+    begin
+      MemoResourcePreview.Visible := True;
+      MemoResourcePreview.Lines.Clear;
+      try
+        if size > 262144 then
+          n := 262144
+        else
+          n := Integer(size);
+        if n > 0 then
+        begin
+          fs := TFileStream.Create(path, fmOpenRead or fmShareDenyWrite);
+          try
+            SetLength(buf, n);
+            fs.ReadBuffer(buf[1], n);
+          finally
+            fs.Free;
+          end;
+          sl.Text := buf;
+          MemoResourcePreview.Lines.Assign(sl);
+          if size > 262144 then
           begin
-            ImgResourcePreview.Visible := False;
-            LblResourceMediaHint.Visible := True;
-            LblResourceMediaHint.Font.Color := P.Danger;
-            LblResourceMediaHint.Caption := '图片无法解码：' + E.Message;
+            MemoResourcePreview.Lines.Add('');
+            MemoResourcePreview.Lines.Add('…… 文件较大，仅显示前 256 KB 内容 ……');
           end;
         end;
-      end
-      else if IsAudioResourceName(string(FResName)) then
-      begin
-        PanelResourceMedia.Color := P.SurfaceAlt;
-        PanelResourceMedia.Height := 112;
-        PanelResourceMedia.Visible := True;
-        ImgResourcePreview.Visible := False;
-        PanelResourcePlayBar.Visible := True;
-        BtnResourcePlay.Caption := '▶ 播放音频';
-        BtnResourceStop.Visible := True;
-        LblResourceMediaHint.Visible := True;
-        LblResourceMediaHint.Font.Color := P.TextMuted;
-        LblResourceMediaHint.Caption := '音频文件 · 点击“播放音频”试听（WAV 直接播放）';
-      end
-      else if IsVideoResourceName(string(FResName)) then
-      begin
-        PanelResourceMedia.Color := P.SurfaceAlt;
-        PanelResourceMedia.Height := 140;
-        PanelResourceMedia.Visible := True;
-        ImgResourcePreview.Visible := False;
-        PanelResourcePlayBar.Visible := True;
-        BtnResourcePlay.Caption := '▶ 播放视频';
-        BtnResourceStop.Visible := False;
-        LblResourceMediaHint.Visible := True;
-        LblResourceMediaHint.Font.Color := P.TextMuted;
-        LblResourceMediaHint.Caption := '视频文件 · 点击“播放视频”调用系统播放器预览';
+      except
+        on E: Exception do
+        begin
+          MemoResourcePreview.Lines.Clear;
+          MemoResourcePreview.Lines.Add('文本读取失败：' + E.Message);
+        end;
       end;
+      LblResourceStatus.Caption := '文本内容';
+      LblResourceStatus.Font.Color := P.Success;
+      LblResourceSummary.Caption := '文本资源 · 直接查看文件内容 · ' + IntToStr(size) + ' 字节';
+      Exit;
     end;
+
+    // Special / unknown data: use a user-configured external editor if present.
+    LblResourceStatus.Caption := '特殊数据';
+    if FResExternalIndex >= 0 then
+    begin
+      LblResourceStatus.Font.Color := P.Success;
+      LblResourceSummary.Caption := '特殊数据资源 · 已匹配外部编辑器：' +
+        FExternalEditors[FResExternalIndex].Name + ' · ' + IntToStr(size) + ' 字节';
+      hintText := '特殊数据文件（' + ext + '）' + LineEnding +
+        '已配置专用编辑器：' + FExternalEditors[FResExternalIndex].Name + LineEnding + LineEnding +
+        '点击右下角“用外部编辑器打开”，或双击左侧资源列表启动。';
+      ShowMediaHint(hintText, False);
+      if Assigned(BtnResourceExternal) then
+        BtnResourceExternal.Caption := '用外部编辑器打开';
+      PanelResourcePlayBar.Visible := True;
+      LayoutResourcePlayBar;
+    end
+    else
+    begin
+      LblResourceStatus.Font.Color := P.Warning;
+      LblResourceSummary.Caption := '特殊数据资源 · 尚未配置专用编辑器 · ' + IntToStr(size) + ' 字节';
+      hintText := '特殊数据文件（' + ext + '）' + LineEnding +
+        '当前没有内置查看器，也尚未配置专用外部编辑器。' + LineEnding + LineEnding +
+        '可在工程根目录或编辑器同目录创建 editors.json 注册：' + LineEnding +
+        '{ "editors": [ { "ext": "' + ext + '", "name": "我的编辑器", ' +
+        '"command": "Path\\Editor.exe", "args": "\"{file}\"" } ] }' + LineEnding +
+        '点击右下角“外部打开”也可尝试交给系统默认程序。';
+      ShowMediaHint(hintText, False);
+      if Assigned(BtnResourceExternal) then
+        BtnResourceExternal.Caption := '外部打开';
+      PanelResourcePlayBar.Visible := True;
+      LayoutResourcePlayBar;
+    end;
+    LogLine('资源预览：特殊数据 ' + LclText(FResName));
   finally
     sl.Free;
   end;
@@ -2552,49 +3152,68 @@ end;
 
 procedure TMainForm.BtnResourcePlayClick(Sender: TObject);
 var
-  ext: string;
+  errText: string;
 begin
-  if (FResPreviewPath = '') or (not FileExists(FResPreviewPath)) then
+  if FResMedia = nil then Exit;
+  if FResMedia.Kind = cmkImage then
   begin
-    LblResourceStatus.Caption := '资源文件不存在，无法预览';
-    LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
+    FitResourceImage;
     Exit;
   end;
-  ext := LowerCase(ExtractFileExt(FResPreviewPath));
-  if (ext = '.wav') then
+  if (FResMedia.Kind = cmkAudio) or (FResMedia.Kind = cmkVideo) then
   begin
-    if sndPlaySoundW(PWideChar(WideString(FResPreviewPath)),
-      SND_ASYNC or SND_FILENAME or SND_NODEFAULT) then
+    if FResMedia.IsPlaying then
     begin
-      LblResourceStatus.Caption := '正在播放音频…';
+      FResMedia.Pause;
+      LblResourceStatus.Caption := '已暂停';
+      LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).TextMuted;
+    end
+    else if FResMedia.Play(errText) then
+    begin
+      LblResourceStatus.Caption := '正在播放…';
       LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Success;
+      TimerResourceMedia.Enabled := True;
     end
     else
     begin
-      LblResourceStatus.Caption := '音频播放失败（请检查 WAV 文件）';
+      LblResourceStatus.Caption := '播放失败：' + errText;
       LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
     end;
-  end
-  else if IsVideoResourceName(FResPreviewPath) or IsAudioResourceName(FResPreviewPath) then
-  begin
-    if OpenDocument(FResPreviewPath) then
-    begin
-      LblResourceStatus.Caption := '已调用系统播放器打开';
-      LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Success;
-    end
-    else
-    begin
-      LblResourceStatus.Caption := '无法调用系统播放器';
-      LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
-    end;
-  end
-  else
-    LblResourceStatus.Caption := '该类型资源不支持播放预览';
+    UpdateResourcePlayBar;
+    PaintResourceMedia.Invalidate;
+    Exit;
+  end;
+  if FResPreviewPath <> '' then
+    BtnResourceExternalClick(Sender);
 end;
 
 procedure TMainForm.BtnResourceStopClick(Sender: TObject);
+var
+  cw, ch: Integer;
+  fitScale: Double;
 begin
-  sndPlaySoundW(nil, 0);
+  if FResMedia = nil then Exit;
+  if FResMedia.Kind = cmkImage then
+  begin
+    cw := PaintResourceMedia.ClientWidth;
+    ch := PaintResourceMedia.ClientHeight;
+    fitScale := 1.0;
+    if (FResMedia.Image.Width > 0) and (FResMedia.Image.Height > 0) and (cw > 0) and (ch > 0) then
+    begin
+      fitScale := cw / FResMedia.Image.Width;
+      if ch / FResMedia.Image.Height < fitScale then fitScale := ch / FResMedia.Image.Height;
+      if fitScale > 0 then
+        FResZoom := 1.0 / fitScale;
+    end;
+    FResPanX := 0;
+    FResPanY := 0;
+    if Assigned(PaintResourceMedia) then PaintResourceMedia.Invalidate;
+    UpdateResourcePlayBar;
+    Exit;
+  end;
+  FResMedia.Stop;
+  UpdateResourcePlayBar;
+  if Assigned(PaintResourceMedia) then PaintResourceMedia.Invalidate;
   if LblResourceStatus <> nil then
   begin
     LblResourceStatus.Caption := '已停止播放';
@@ -2602,6 +3221,365 @@ begin
   end;
 end;
 
+procedure TMainForm.BtnResourceZoomInClick(Sender: TObject);
+begin
+  if (FResMedia = nil) or (FResMedia.Kind <> cmkImage) then Exit;
+  FResZoom := FResZoom * 1.25;
+  if FResZoom > 16 then FResZoom := 16;
+  PaintResourceMedia.Invalidate;
+  UpdateResourcePlayBar;
+end;
+
+procedure TMainForm.BtnResourceZoomOutClick(Sender: TObject);
+begin
+  if (FResMedia = nil) or (FResMedia.Kind <> cmkImage) then Exit;
+  FResZoom := FResZoom / 1.25;
+  if FResZoom < 0.2 then FResZoom := 0.2;
+  if FResZoom < 1.0 then
+  begin
+    FResPanX := 0;
+    FResPanY := 0;
+  end;
+  PaintResourceMedia.Invalidate;
+  UpdateResourcePlayBar;
+end;
+
+procedure TMainForm.BtnResourceExternalClick(Sender: TObject);
+begin
+  if FResPreviewPath = '' then
+  begin
+    if LblResourceStatus <> nil then
+      LblResourceStatus.Caption := '没有可打开的资源文件';
+    Exit;
+  end;
+  if not FileExists(FResPreviewPath) then
+  begin
+    if LblResourceStatus <> nil then
+    begin
+      LblResourceStatus.Caption := '资源文件不存在';
+      LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
+    end;
+    Exit;
+  end;
+  if FResExternalIndex >= 0 then
+  begin
+    if LaunchExternalEditor(FResExternalIndex) then
+      UpdateResourcePlayBar;
+    Exit;
+  end;
+  if OpenDocument(FResPreviewPath) then
+  begin
+    LblResourceStatus.Caption := '已用系统默认程序打开';
+    LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Success;
+  end
+  else
+  begin
+    LblResourceStatus.Caption := '无法调用系统默认程序';
+    LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
+  end;
+end;
+
+procedure TMainForm.ResourceMediaPaint(Sender: TObject);
+var
+  C: TCanvas;
+  W, H, i, barCount, bw, gap, x, y, centerY, halfH, playedBars: Integer;
+  P: TEditorPalette;
+  fitScale, scale, frac: Double;
+  dw, dh, left, top: Integer;
+  r, dst: TRect;
+  peak, amp: Single;
+  s: string;
+begin
+  if (not Assigned(PaintResourceMedia)) or (FResMedia = nil) then Exit;
+  C := PaintResourceMedia.Canvas;
+  P := MakeEditorPalette(FEditorDark);
+  W := PaintResourceMedia.ClientWidth;
+  H := PaintResourceMedia.ClientHeight;
+  if (W <= 0) or (H <= 0) then Exit;
+
+  if FResMedia.Kind = cmkImage then
+  begin
+    C.Brush.Color := RGBColor(15, 23, 42);
+    C.FillRect(0, 0, W, H);
+    if (FResMedia.Image.Width <= 0) or (FResMedia.Image.Height <= 0) then Exit;
+    fitScale := W / FResMedia.Image.Width;
+    if H / FResMedia.Image.Height < fitScale then fitScale := H / FResMedia.Image.Height;
+    scale := fitScale * FResZoom;
+    dw := Max(1, Round(FResMedia.Image.Width * scale));
+    dh := Max(1, Round(FResMedia.Image.Height * scale));
+    left := (W - dw) div 2 + FResPanX;
+    top := (H - dh) div 2 + FResPanY;
+    if not FResDragging and (dw > W) then
+    begin
+      if left > 0 then left := 0;
+      if left + dw < W then left := W - dw;
+    end;
+    if not FResDragging and (dh > H) then
+    begin
+      if top > 0 then top := 0;
+      if top + dh < H then top := H - dh;
+    end;
+    r := Rect(left, top, left + dw, top + dh);
+    C.StretchDraw(r, FResMedia.Image.Graphic);
+    // 细边线让图片边界在深色舞台上更清晰。
+    C.Pen.Color := RGBColor(51, 65, 85);
+    C.Pen.Style := psSolid;
+    C.Brush.Style := bsClear;
+    C.Rectangle(r);
+    C.Brush.Style := bsSolid;
+    Exit;
+  end;
+
+  if FResMedia.Kind = cmkAudio then
+  begin
+    C.Brush.Color := RGBColor(15, 23, 42);
+    C.FillRect(0, 0, W, H);
+    // 顶部信息区
+    C.Brush.Style := bsSolid;
+    C.Brush.Color := RGBColor(30, 58, 95);
+    C.Pen.Style := psClear;
+    C.Ellipse(24, 22, 68, 66);
+    C.Pen.Style := psSolid;
+    C.Font.Color := RGBColor(125, 211, 252);
+    C.Font.Height := -28;
+    C.Font.Style := [fsBold];
+    C.TextOut(38, 27, '♪');
+    C.Font.Style := [];
+    C.Font.Height := -18;
+    C.Font.Color := RGBColor(241, 245, 249);
+    s := LclText(FResName);
+    if Length(s) > 46 then s := Copy(s, 1, 45) + '…';
+    C.TextOut(82, 24, s);
+    s := UpperCase(StringReplace(ExtractFileExt(string(FResName)), '.', '', [])) +
+      '  ·  ' + FormatMediaTime(FResMedia.DurationSeconds);
+    if FResMedia.WaveInfoText <> '' then
+      s := s + '  ·  ' + FResMedia.WaveInfoText;
+    C.Font.Height := -13;
+    C.Font.Color := RGBColor(148, 163, 184);
+    C.TextOut(83, 49, s);
+    if FResMedia.IsPlaying then
+    begin
+      C.Font.Color := RGBColor(52, 211, 153);
+      C.Font.Height := -13;
+      C.TextOut(Max(83, W - 120), 49, '● 播放中');
+    end
+    else if not FResMedia.PlaybackAvailable then
+    begin
+      C.Font.Color := RGBColor(251, 191, 36);
+      C.Font.Height := -13;
+      s := '无音频输出设备 · 仅波形预览';
+      C.TextOut(Max(83, W - C.TextWidth(s) - 24), 49, s);
+    end;
+
+    // 波形区
+    centerY := H div 2 + 22;
+    halfH := Max(28, Min(70, (H - 160) div 2));
+    if halfH < 24 then halfH := 24;
+    C.Pen.Style := psSolid;
+    C.Pen.Color := RGBColor(30, 41, 59);
+    C.Line(32, centerY, W - 32, centerY);
+    barCount := FResMedia.WavePeakCount;
+    if barCount <= 0 then barCount := 72;
+    frac := 0;
+    if FResMedia.DurationSeconds > 0 then
+      frac := FResMedia.PositionSeconds / FResMedia.DurationSeconds;
+    if frac < 0 then frac := 0;
+    if frac > 1 then frac := 1;
+    playedBars := Round(frac * barCount);
+    gap := 2;
+    bw := (W - 64) div barCount - gap;
+    if bw < 2 then
+    begin
+      gap := 1;
+      bw := (W - 64) div barCount - gap;
+      if bw < 1 then bw := 1;
+    end;
+    for i := 0 to barCount - 1 do
+    begin
+      if FResMedia.WavePeakCount > 0 then
+        peak := FResMedia.WavePeak(i)
+      else
+      begin
+        // 无 PCM 峰值的压缩音频：用稳定的等化器条带示意。
+        peak := 0.18 + 0.55 * Abs(Sin(i * 0.37 + 0.4)) * Abs(Cos(i * 0.11 + 0.2));
+      end;
+      if peak < 0.04 then peak := 0.04;
+      amp := peak * halfH;
+      x := 32 + i * (bw + gap);
+      if i < playedBars then
+        C.Brush.Color := RGBColor(56, 189, 248)
+      else
+        C.Brush.Color := RGBColor(71, 85, 105);
+      C.FillRect(x, centerY - Round(amp), x + bw, centerY + Round(amp));
+    end;
+    // 播放游标
+    x := 32 + Round(frac * (W - 64));
+    C.Pen.Color := RGBColor(248, 250, 252);
+    C.Pen.Width := 1;
+    C.Line(x, centerY - halfH - 8, x, centerY + halfH + 8);
+    C.Font.Color := RGBColor(148, 163, 184);
+    C.Font.Height := -12;
+    C.TextOut(32, H - 30, '点击波形或拖动下方进度条定位');
+    Exit;
+  end;
+
+  if FResMedia.Kind = cmkVideo then
+  begin
+    C.Brush.Color := clBlack;
+    C.FillRect(0, 0, W, H);
+    if FResMedia.FrameValid and (FResMedia.FrameBitmap.Width > 0) and
+       (FResMedia.FrameBitmap.Height > 0) then
+    begin
+      r := Rect(0, 0, W, H);
+      if Int64(W) * FResMedia.FrameBitmap.Height > Int64(H) * FResMedia.FrameBitmap.Width then
+      begin
+        dst.Left := (W - (H * FResMedia.FrameBitmap.Width div FResMedia.FrameBitmap.Height)) div 2;
+        dst.Top := 0;
+        dst.Right := dst.Left + (H * FResMedia.FrameBitmap.Width div FResMedia.FrameBitmap.Height);
+        dst.Bottom := H;
+      end
+      else
+      begin
+        dst.Left := 0;
+        dst.Top := (H - (W * FResMedia.FrameBitmap.Height div FResMedia.FrameBitmap.Width)) div 2;
+        dst.Right := W;
+        dst.Bottom := dst.Top + (W * FResMedia.FrameBitmap.Height div FResMedia.FrameBitmap.Width);
+      end;
+      C.StretchDraw(dst, FResMedia.FrameBitmap);
+    end
+    else
+    begin
+      C.Font.Color := RGBColor(148, 163, 184);
+      C.Font.Height := -16;
+      s := '点击“播放”开始 ' + FResMedia.BackendLabel + ' 预览';
+      C.TextOut((W - C.TextWidth(s)) div 2, H div 2 - 10, s);
+    end;
+    // 角落提示
+    C.Font.Color := RGBColor(148, 163, 184);
+    C.Font.Height := -12;
+    s := FResMedia.BackendLabel + '  ·  点击画面播放/暂停';
+    if C.TextWidth(s) < W - 24 then
+      C.TextOut(12, H - 24, s);
+    Exit;
+  end;
+end;
+
+procedure TMainForm.ResourceMediaMouseDown(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+var
+  frac: Double;
+begin
+  if (FResMedia = nil) or (Button <> mbLeft) then Exit;
+  if FResMedia.Kind = cmkImage then
+  begin
+    FResDragging := True;
+    FResDragStartX := X;
+    FResDragStartY := Y;
+    FResPanStartX := FResPanX;
+    FResPanStartY := FResPanY;
+  end
+  else if FResMedia.Kind = cmkVideo then
+  begin
+    BtnResourcePlayClick(nil);
+  end
+  else if FResMedia.Kind = cmkAudio then
+  begin
+    if PaintResourceMedia.ClientWidth > 64 then
+    begin
+      frac := (X - 32) / (PaintResourceMedia.ClientWidth - 64);
+      if frac < 0 then frac := 0;
+      if frac > 1 then frac := 1;
+      FResMedia.SeekFraction(frac);
+      UpdateResourcePlayBar;
+      PaintResourceMedia.Invalidate;
+    end;
+  end;
+end;
+
+procedure TMainForm.ResourceMediaMouseMove(Sender: TObject; Shift: TShiftState;
+  X, Y: Integer);
+begin
+  if (FResMedia = nil) or (FResMedia.Kind <> cmkImage) or (not FResDragging) then Exit;
+  FResPanX := FResPanStartX + (X - FResDragStartX);
+  FResPanY := FResPanStartY + (Y - FResDragStartY);
+  PaintResourceMedia.Invalidate;
+end;
+
+procedure TMainForm.ResourceMediaMouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  if Button = mbLeft then
+    FResDragging := False;
+end;
+
+procedure TMainForm.ResourceMediaMouseWheel(Sender: TObject; Shift: TShiftState;
+  WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
+begin
+  if (FResMedia = nil) or (FResMedia.Kind <> cmkImage) then Exit;
+  if WheelDelta > 0 then
+    FResZoom := FResZoom * 1.15
+  else
+    FResZoom := FResZoom / 1.15;
+  if FResZoom > 16 then FResZoom := 16;
+  if FResZoom < 0.2 then FResZoom := 0.2;
+  if FResZoom <= 1.0 then
+  begin
+    FResPanX := 0;
+    FResPanY := 0;
+  end;
+  PaintResourceMedia.Invalidate;
+  UpdateResourcePlayBar;
+  Handled := True;
+end;
+
+procedure TMainForm.ResourceSeekChange(Sender: TObject);
+begin
+  if FResSeekUpdating or (FResMedia = nil) or not Assigned(TrackBarResourceSeek) then Exit;
+  if (FResMedia.Kind <> cmkAudio) and (FResMedia.Kind <> cmkVideo) then Exit;
+  FResMedia.SeekFraction(TrackBarResourceSeek.Position / 1000.0);
+  UpdateResourcePlayBar;
+  if Assigned(PaintResourceMedia) then PaintResourceMedia.Invalidate;
+end;
+
+procedure TMainForm.TimerResourceMediaTimer(Sender: TObject);
+var
+  wasPlaying: Boolean;
+begin
+  if FResMedia = nil then
+  begin
+    if Assigned(TimerResourceMedia) then TimerResourceMedia.Enabled := False;
+    Exit;
+  end;
+  if (FResMedia.Kind <> cmkAudio) and (FResMedia.Kind <> cmkVideo) then Exit;
+  wasPlaying := FResMedia.IsPlaying;
+  FResMedia.Update;
+  if wasPlaying and (not FResMedia.IsPlaying) and Assigned(LblResourceStatus) and
+     (LblResourceStatus.Caption = '正在播放…') then
+  begin
+    LblResourceStatus.Caption := '播放结束';
+    LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).TextMuted;
+  end;
+  UpdateResourcePlayBar;
+  if Assigned(PaintResourceMedia) then PaintResourceMedia.Invalidate;
+end;
+
+procedure TMainForm.ResourceListDblClick(Sender: TObject);
+begin
+  if FResName = '' then Exit;
+  if FResExternalIndex >= 0 then
+  begin
+    LaunchExternalEditor(FResExternalIndex);
+    Exit;
+  end;
+  if (FResMedia <> nil) and ((FResMedia.Kind = cmkAudio) or (FResMedia.Kind = cmkVideo)) then
+  begin
+    BtnResourcePlayClick(nil);
+    Exit;
+  end;
+  if (FResMedia <> nil) and (FResMedia.Kind = cmkNone) and (FResPreviewPath <> '') and
+     FileExists(FResPreviewPath) then
+    BtnResourceExternalClick(nil);
+end;
 
 function TMainForm.ContextCaption(N: TV2Node): string;
 var
@@ -4435,6 +5413,7 @@ end;
 
 procedure TMainForm.BtnRefreshResourceClick(Sender: TObject);
 begin
+  LoadExternalEditors;
   RebuildResourceList;
   UpdateResourcePreview;
   SetStatus('资源列表已刷新');
@@ -5089,6 +6068,7 @@ begin
       FLoadingLists := False;
     end;
     LoadModuleInfo;
+    LoadExternalEditors;
     RebuildAll;
     SelectContextNode(FContextNode);
     RebuildTaskTree;

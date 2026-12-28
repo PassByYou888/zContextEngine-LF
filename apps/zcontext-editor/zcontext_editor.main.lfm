@@ -260,7 +260,12 @@
         OnClick = NewNodeClassClick
       end
     end
-    object TimerSmoke: TTimer
+    object TimerResourceMedia: TTimer
+    Interval = 50
+    OnTimer = TimerResourceMediaTimer
+    Left = 744
+    Top = 56
+  end  object TimerSmoke: TTimer
       Enabled = False
       Interval = 50
       OnTimer = TimerSmokeTimer
@@ -2795,7 +2800,7 @@
             SmallImages = ImagesTree
             TabOrder = 0
             ViewStyle = vsReport
-            OnDblClick = BtnRefreshResourceClick
+            OnDblClick = ResourceListDblClick
             OnSelectItem = ResourceListSelectionChanged
             Columns = <
               item
@@ -2913,57 +2918,104 @@
             Left = 0
             Top = 78
             Width = 886
-            Height = 300
+            Height = 406
             BevelOuter = bvNone
             Color = clBtnFace
-            Align = alTop
+            Align = alClient
             Visible = False
             object PanelResourcePlayBar: TPanel
               Left = 0
-              Top = 254
+              Top = 352
               Width = 886
-              Height = 46
+              Height = 54
               BevelOuter = bvNone
               Color = clBtnFace
               Align = alBottom
-              Visible = False
               object BtnResourcePlay: TButton
                 Left = 12
-                Top = 6
-                Width = 190
-                Height = 34
+                Top = 9
+                Width = 122
+                Height = 36
                 Caption = '▶ 播放'
                 OnClick = BtnResourcePlayClick
               end
               object BtnResourceStop: TButton
-                Left = 210
-                Top = 6
-                Width = 120
-                Height = 34
+                Left = 140
+                Top = 9
+                Width = 92
+                Height = 36
                 Caption = '■ 停止'
                 OnClick = BtnResourceStopClick
               end
+              object TrackBarResourceSeek: TTrackBar
+                Left = 242
+                Top = 10
+                Width = 360
+                Height = 34
+                Max = 1000
+                PageSize = 1
+                Position = 0
+                TickStyle = tsNone
+                OnChange = ResourceSeekChange
+              end
+              object LblResourceTime: TLabel
+                Left = 610
+                Top = 17
+                Width = 116
+                Height = 20
+                Caption = '00:00 / 00:00'
+              end
+              object BtnResourceZoomOut: TButton
+                Left = 12
+                Top = 9
+                Width = 44
+                Height = 36
+                Caption = '－'
+                Visible = False
+                OnClick = BtnResourceZoomOutClick
+              end
+              object BtnResourceZoomIn: TButton
+                Left = 60
+                Top = 9
+                Width = 44
+                Height = 36
+                Caption = '＋'
+                Visible = False
+                OnClick = BtnResourceZoomInClick
+              end
+              object BtnResourceExternal: TButton
+                Left = 742
+                Top = 9
+                Width = 132
+                Height = 36
+                Caption = '外部打开'
+                OnClick = BtnResourceExternalClick
+              end
             end
-            object ImgResourcePreview: TImage
+            object PaintResourceMedia: TPaintBox
+              Tag = 2
               Left = 0
               Top = 0
               Width = 886
-              Height = 254
+              Height = 352
               Align = alClient
-              Stretch = True
-              Proportional = True
-              Center = True
               Visible = False
+              OnMouseDown = ResourceMediaMouseDown
+              OnMouseMove = ResourceMediaMouseMove
+              OnMouseUp = ResourceMediaMouseUp
+              OnMouseWheel = ResourceMediaMouseWheel
+              OnPaint = ResourceMediaPaint
             end
             object LblResourceMediaHint: TLabel
               Left = 0
               Top = 0
               Width = 886
-              Height = 254
+              Height = 352
               Align = alClient
               Alignment = taCenter
               Layout = tlCenter
               WordWrap = True
+              Visible = False
               Caption = ''
             end
           end

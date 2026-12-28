@@ -7,3 +7,4 @@
 - `LGPL-3.0.txt` — GNU Lesser General Public License v3.0，适用于 `dep/CoreLibrary/Z.MD5.pas` 中 FastMD5 / MD5_Transform-x64 汇编来源（MPL-2.0 或 LGPL-3.0-or-later 双许可，本仓库按 LGPL-3.0-or-later 口径披露）。
 
 如后续新增第三方代码或资源，必须同时在 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/` 登记并保留原作者版权头。
+- `GPL-3.0.txt` — GNU General Public License v3.0，适用于 `dep/MediaKit/`（Z-MediaKit 依赖闭包，GPL-3.0-or-later）及其中的派生组件；链接该目录的二进制分发须遵守 GPL-3.0-or-later。

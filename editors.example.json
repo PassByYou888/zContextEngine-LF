@@ -1,0 +1,10 @@
+{
+  "editors": [
+    {
+      "ext": ".psd,.tga",
+      "name": "我的图片编辑器",
+      "command": "Tools\\PicEditor.exe",
+      "args": "\"{file}\""
+    }
+  ]
+}

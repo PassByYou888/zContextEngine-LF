@@ -40,6 +40,7 @@
 - [x] GitHub 公开仓库与 v1.0.3 Release 发布（含《武侠江湖》独立运行包；桌面版宽屏 UI、浅色/深色双主题、BGM 与音效多通道混音，内置完整图片/视频/音频资源与 Web Range 播放；v1.0.3 起引入 5/6 选项、题干默认值、实时战斗与 60 秒总时限）
 - [x] 点击历史（专家系统 / AI 上下文）：打开后自动记录按钮点击（choice/menu/battle/number/feed/opennumber）、超时自动默认（source=timeout）及点击前后场景 / 任务 / 菜单 / 战斗状态；导出 JSON schema `zcontext.clickhistory.v1`，开启时每次点击自动落盘到 `<存档目录>/<模块>/click_history.json`，关闭后保留记录仍可导出；编辑器“扩展配置 → 点击历史”可设作品默认开关（`meta.clickHistory`），LCL 运行端顶栏“历史”按钮与系统选单支持开关 / 导出 / 清空，Web 端顶部“史”按钮与系统选单入口支持开关 / 查看 / 导出 JSON / 复制 JSON / 清空
 - [x] UI 皮肤与 Canvas 节点按钮：`meta.appearance` 支持 5 个预设（墨夜 / 宣纸 / 青玉 / 朱砂 / 沧澜）+ 自定义色板、背景图与压暗、按钮缩放与最小触控高度；菜单/战斗局部 `accent` 与全局皮肤分层；双端支持按钮紧凑密度（>5 项收紧、>8 项再收紧且 ≥44px）、吸顶滚动提示、轻点/上下拖动分离与滚轮；按钮外观可由 PascalScript 通过 `SetButtonCanvas / SetChoiceCanvas / SetMenuCanvas / SetBattleCanvas` 以 Node/Canvas JSON 驱动（文字多行、图片、形状、角标、左右小按钮、横向滑动条），事件纳入点击历史 `kind=canvas`；《武侠江湖》默认采用「青玉」皮肤、背景图压暗与 94% 按钮缩放；Web 与桌面端均已实机点击/拖动闭环验证（详见 `docs/UI_SKIN_CANVAS.md`）
+- [x] 编辑器资源文件页实时预览：图片内嵌查看（滚轮缩放、按住拖动平移、适应窗口 / 1:1 / ± / 外部打开），音频内嵌播放器（播放/暂停/停止/进度条，无音频输出设备时降级真实 WAV 波形+时长并明示），视频内嵌 MediaKit 播放（原生解码失败自动回退 MediaKit FFmpeg 软解，播放/暂停/重播/停止/拖动定位/结束状态），文本直接显示内容，特殊数据支持 `editors.json` 注册外部专用编辑器并可在卡片与双击启动（详见 `docs/EDITOR_RESOURCE_PREVIEW.md`）
 
 ## 目录
 
@@ -54,7 +55,7 @@
 - `tools/ctxmig/`：命令行工具：`migrate`（旧工程→v2 工程）/ `pack`（v2 工程→`.ctxpkg`）/ `info` / `legacy-info`
 - `tools/zcontext-cli/`：通用命令行（`info` / `play` / `validate` / `pack` / `version`，UTF-8 JSON 输出，支持 `--steps` / `--choice` / `--save` / `--load`）
 - `tools/zcontext-mcp/`：stdio MCP 服务（JSON-RPC 2.0 单行消息；`context_info/play/validate/pack/open/scene/choose/number_click/tick/save/load/close`）
-- `dep/`：自包含 FPC 依赖闭包：`dep/CoreLibrary/`（40 个核心单元 + `.inc`，含 UTF-8 安全补丁 `Z.DFE.pas`）、`dep/ScriptEngine/`（12 个 `Z.PascalScript` 单元）、`dep/Z.Define.inc`；详见 `dep/README.md`
+- `dep/`：自包含 FPC 依赖闭包：`dep/CoreLibrary/`（40 个核心单元 + `.inc`，含 UTF-8 安全补丁 `Z.DFE.pas`）、`dep/ScriptEngine/`（12 个 `Z.PascalScript` 单元）、`dep/MediaKit/`（MediaKit 播放与 FFmpeg 绑定所需的 Z 系依赖闭包，GPL-3.0-or-later）、`dep/Z.Define.inc`；详见 `dep/README.md` 与 `dep/MediaKit/README.md`
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `demos/darkroom/`：小黑屋式按钮循环演示工程（v2 JSON，可直接被 CLI / MCP / 运行器 / 编辑器加载）
 - `games/a-dark-room/`：《小黑屋》完整可玩 v2 工程（26 个交互节点、7 个任务、28 个数值、9 个可点击回调；支持项目目录与 `.ctxpkg` 运行）
@@ -72,6 +73,8 @@
 - `docs/DESIGN.md`：重构设计说明、v2 数据格式与 M2 脚本/运行器、M3 编辑器、M4 CLI/MCP/自包含依赖设计
 - `docs/UI_DESIGN.md`：运行器与编辑器 UI 布局、点击路径、截图与 smoke 覆盖
 - `docs/UI_SKIN_CANVAS.md`：界面皮肤（5 预设 + 自定义）、背景图/压暗、紧凑按钮、轻点与拖动滚动、Canvas 节点按钮协议、脚本 API 与双端实测记录
+- `docs/EDITOR_RESOURCE_PREVIEW.md`：编辑器资源文件页图片/音频/视频/文本/特殊数据实时预览、`editors.json` 外部编辑器注册与运行时依赖说明
+- `editors.example.json`：特殊数据外部编辑器配置示例
 - `docs/RUNTIME_AND_DARKROOM.md`：手机式运行端结构/点击路径/与旧 Delphi 端对齐要点、`.ctxpkg` v2 trailer 格式、《小黑屋》玩法与验证矩阵
 - `docs/GAME_DESIGN_NOTES.md`：《小黑屋 / A Dark Room》按钮循环、资源与粘性机制研究，以及映射到 v2 引擎的改造建议
 - `docs/screenshots/`：运行器与编辑器真实窗口截图

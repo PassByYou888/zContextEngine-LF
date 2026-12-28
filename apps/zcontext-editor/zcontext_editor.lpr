@@ -17,6 +17,7 @@ procedure DumpStartupError(E: Exception);
 var
   sl: TStringList;
   fn: string;
+  ft: TextFile;
 begin
   fn := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'zcontext_editor_error.log';
   sl := TStringList.Create;
@@ -26,6 +27,13 @@ begin
     sl.SaveToFile(fn);
   finally
     sl.Free;
+  end;
+  try
+    AssignFile(ft, fn + '.bt');
+    Rewrite(ft);
+    DumpExceptionBackTrace(ft);
+    CloseFile(ft);
+  except
   end;
 end;
 

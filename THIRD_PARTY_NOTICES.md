@@ -52,6 +52,13 @@
   - `dep/ScriptEngine/Z.PascalScript.Syntax.pas`：新增 `DecodePascalTextLiteral`，将重写器输出的 `#<codepoint>` / `#$<hex>` 字符串字面量解码为系统 ANSI 字符串，修复中文 `const` 与运行时表达式。
   - `dep/ScriptEngine/Z.PascalScript.BuiltinHost.pas`：`TStringList.Add` 与 `TStringList.Text` 读写增加 `ScriptToHostText`/`HostToScriptText` 代码页边界转换（脚本 ANSI ↔ 宿主 UTF-8）。
 
+## 三之二、随仓依赖：`dep/MediaKit`
+
+- **范围**：`dep/MediaKit/`（507 个文件，约 41 MB）是 Z-MediaKit 的编译依赖闭包快照，供编辑器资源文件页内嵌播放视频/音频时使用的 `MediaKit.Player`、容器/编解码单元与 FFmpeg 9.0.2 Pascal 动态绑定源码。
+- **许可**：Z-MediaKit 主体按 **GPL-3.0-or-later** 发布（原作者老张 / PassByYou888）；其中还包含多个第三方派生组件：FFmpeg HEVC 派生绑定（LGPL-2.1-or-later）、Fev/Z-H264（GPL-3.0-or-later）、libopus 1.5.2 移植（BSD-3-Clause）、miniaudio 移植（Unlicense/MIT-0）、AGG 2.4、pascal_jls（MIT）、CharLS（BSD-3-Clause）、JsonDataObjects（MIT）等。逐文件归属见 `dep/MediaKit/README.md` 与上游 Z-MediaKit 仓库的 `THIRD_PARTY_NOTICES.md`；GPL 全文见 `LICENSES/GPL-3.0.txt`。
+- **分发义务**：凡链接 `dep/MediaKit/` 的编辑器二进制，属于 GPL-3.0-or-later 的衍生作品，分发时须随附完整对应源码或提供 GPL-3.0-or-later 要求的源码获取方式，并保留原作者版权与许可头；仅 `src/`、`apps/` 等原创部分继续按 MIT 提供，不改变 MediaKit 部分的 GPL 许可。
+- **FFmpeg 运行时**：仓库只包含 Pascal 动态绑定源码，不包含 FFmpeg 共享库或原生源码；FFmpeg 9.x 共享库为可选外部运行时（LGPL-2.1-or-later 许可），由 `MediaKitFFmpegFindDir` 在运行环境搜索，需另行从上游获取。
+
 ## 四、外部工具链（不随仓库分发）
 
 - 构建与运行依赖 Lazarus / Free Pascal 3.2.2 及 LCL（各自遵循其上游许可）；仓库不包含 Lazarus/FPC 编译器二进制。
