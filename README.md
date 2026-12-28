@@ -6,11 +6,11 @@
 
 ## 《武侠江湖》独立运行包（Windows 64 位，免安装）
 
-- 本地 v1.0.1 交付目录：`dist/武侠江湖-独立运行包-v1.0.1/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
-- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.1>（附件 `wuxia-jianghu-v1.0.1-win64.zip`）。
-- 桌面版：双击 `武侠江湖-桌面版.exe` 直接进入游戏，无需安装、无需命令行。
+- 本地 v1.0.2 交付目录：`dist/武侠江湖-独立运行包-v1.0.2/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
+- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.2>（附件 `wuxia-jianghu-v1.0.2-win64.zip`）。
+- 桌面版：双击 `武侠江湖-桌面版.exe` 直接进入游戏，无需安装、无需命令行；采用 1180×780 宽屏桌面界面（左侧状态栏、中间场景与任务、右侧行动栏），右上角可在浅色/深色主题间切换，并支持 BGM 与音效多通道混音及“音效开/关”一键静音。
 - 手机 Web 版：双击 `武侠江湖-Web服务.exe`，控制台窗口会打印 `Phone / LAN URL: http://<本机局域网IP>:8090/`，手机连同一 Wi-Fi 直接打开即可；8090 被占用时自动顺延 8091、8092……；不需要命令行。
-- v1.0.1 修复：两个 EXE 均已内嵌 29 个图片/视频/音频资源文件；Web 服务支持 HTTP Range（206 Partial Content），手机浏览器可正常加载终章 PNG、播放/拖动 MP4。
+- v1.0.2 更新：桌面版宽屏 UI 重做、浅色/深色双主题、BGM 与音效混音、音效开关、动态按钮高度与战斗弹层修复；v1.0.1 起两个 EXE 均已内嵌 29 个图片/视频/音频资源文件，Web 服务支持 HTTP Range（206 Partial Content），手机浏览器可正常加载终章 PNG、播放/拖动 MP4。
 
 ## 现状（进行中）
 
@@ -37,7 +37,7 @@
 - [x] 运行端富交互：LCL 运行端与 Web 端（`apps/zcontext-web`，纯 Pascal HTTP + 手机端页面）均支持多图/视频/音频、屏幕弹出式子菜单、双方战斗面板与结算
 - [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
 - [x] 《武侠仿真 · 江湖行》模板库重做版（`games/wuxia-jianghu`）：20 个根场景、11 个子菜单、6 场固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板、7 个小游戏模板与 2 个即时响应模板均已闭环并可一键插入场景（入口/返回用下拉选择），全屏点选立即收起行动抽屉并显示“处理中…”，已通过 API 通关、模板闭环模拟点击及 390×844 手机视口 UI 全流程实机验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
-- [x] GitHub 公开仓库与 v1.0.1 Release 发布（含《武侠江湖》独立运行包，内置完整图片/视频/音频资源与 Web Range 播放）
+- [x] GitHub 公开仓库与 v1.0.2 Release 发布（含《武侠江湖》独立运行包；桌面版宽屏 UI、浅色/深色双主题、BGM 与音效多通道混音，内置完整图片/视频/音频资源与 Web Range 播放）
 
 ## 目录
 

@@ -272,3 +272,27 @@ project.json
 
 - `tests/template_smoke/template_smoke.exe`：`RESULT: PASS templates=15 fails=0`。
 - 编辑器实机验证：模板库三页、节点属性通过/错误两种检查卡片、图片预览、音频播放与停止、视频调用系统播放器均截图确认。
+
+## 4.10 v1.0.2 桌面运行端宽屏 UI、双主题与多通道音频
+
+### 宽屏桌面布局
+
+- LCL 运行端 `apps/zcontext-runner/zcontext_runner.main.pas/.lfm` 由旧版 440px 手机式窄界面重构为 1180×780 宽屏桌面客户端：顶部品牌栏与系统按钮（主题切换、系统选单、音效开关），主体为左侧状态/数值/任务栏、中间场景图文与事件流、右侧行动栏；启动器页采用列表 + 右键打开工程目录/游戏包布局。
+- 自绘卡片按钮 `TFlatButton` 增加 `CaptionAreaHeight` 与动态高度计算：`RefreshChoices` / `RefreshBattle` 用 `WrapText` + `LineHeightFor` 按实际宽度估算标题/详情行数；LCL `TextRect` 标点避头尾会多占一行，因此详情达到 2 行及以上时额外预留一行高度，修复行动按钮与战斗按钮文字裁切。
+- `TFlatButton` 覆写 `WMLButtonUp`：LCL 原生 `TControl.WMLButtonUp` 先触发 `OnClick` 再执行 `DoMouseUp`，行动按钮点击时在 `OnClick` 内重建列表会释放当前按钮，导致 `DoMouseUp` 访问已释放对象触发 Access violation；改为先完成 `DoMouseUp` 并记录按下状态，最后才触发 `Click` 且不再访问 Self。
+- 启动器副标题不再从原始文本按字节截取，而是用 `FLauncherKinds` / `FLauncherTitles` 平行保存类型与标题，避免 UTF-8 中间点被截断产生乱码与多圆点。
+
+### 浅色/深色主题与原生滚动条
+
+- 在既有配色体系上提供浅色/深色两套主题，右上角一键切换；所有自绘卡片、按钮、输入区、启动器列表、系统选单、子菜单与战斗弹层统一使用主题色。
+- Windows 11 下 `TScrollBox` 原生滚动条在深色卡片上呈白色，新增 `ApplyNativeAppTheme`：动态加载 `uxtheme.dll` 的 `SetPreferredAppMode`（深色 2 / 浅色 3）并调用 `SetWindowTheme(..., 'DarkMode_Explorer' / '', nil)`，在 `ApplyTheme` 中对主窗体及各滚动容器应用；旧 Windows 取不到导出时静默跳过。
+
+### 多通道音频与音效开关
+
+- 新增 `src/runner/Z.Ui.Sound.pas` 多通道混音引擎：背景音乐（BGM）与动作/点击/战斗音效（SFX）分通道播放、独立音量与混音，支持点击“♪ 音效开/关”一键静音与恢复；资源仍来自游戏包内嵌的 29 个媒体文件。
+
+### 实机验收与打包
+
+- 最终 Debug/Release 均经真实窗口截图逐屏目检：启动器、深色游戏页、浅色游戏页、系统选单、子菜单、战斗弹层；修复了行动按钮裁切、战斗弹层崩溃、深色白色滚动条、启动器副标题乱码/多圆点、系统选单简介孤行标点。
+- `tools/package_wuxia.ps1` 输出 `dist/武侠江湖-独立运行包-v1.0.2/`，重新生成 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`；打包后的桌面版 EXE 实机启动直接进入游戏页，截图与 Release 版一致。
+- 新截图归档：`docs/screenshots/runner_desktop_launcher_dark.png`、`runner_desktop_game_dark.png`、`runner_desktop_game_light.png`、`runner_desktop_battle_dark.png`、`runner_desktop_menu_dark.png`。

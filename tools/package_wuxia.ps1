@@ -3,7 +3,7 @@
   [string]$OutDir = ''
 )
 $ErrorActionPreference = 'Stop'
-if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'dist\武侠江湖-独立运行包' }
+if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'dist\武侠江湖-独立运行包-v1.0.2' }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
 $gameDir = Join-Path $RepoRoot 'games\wuxia-jianghu'
@@ -79,7 +79,9 @@ $readmeText = @'
 二、桌面版怎么玩
 1. 双击“武侠江湖-桌面版.exe”。
 2. 会直接进入游戏，不需要安装，不需要命令行，也不需要手动解压资源。
-3. 关闭游戏窗口即退出。
+3. 桌面版采用 1180×780 宽屏界面：左侧状态栏、中间场景与任务、右侧行动栏；右上角可切换“浅色/深色”主题，也可开关音效。
+4. 背景音乐（BGM）与动作音效分开混音，可同时播放；点击“♪ 音效开/关”可一键静音或恢复。
+5. 关闭游戏窗口即退出。
 
 三、手机 Web 版怎么玩
 1. 先把手机和电脑连接到同一个局域网 / Wi-Fi。
@@ -99,7 +101,7 @@ $readmeText = @'
 - 首次运行会在 %LOCALAPPDATA%\ZContextEngine\embedded\ 释放内嵌资源，属于正常现象。
 
 五、版本
-v1.0.1 · 2026-12-28（修复独立包缺少图片/视频资源及 Web 视频拖动播放）
+v1.0.2 · 2026-12-28（桌面版宽屏 UI 重做：浅色/深色双主题、BGM 与音效混音、音效开关、动态按钮高度与战斗弹层修复）
 '@
 [System.IO.File]::WriteAllText($readmePath, $readmeText, (New-Object System.Text.UTF8Encoding($true)))
 
