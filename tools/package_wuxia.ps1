@@ -14,7 +14,7 @@ $webIndex = Join-Path $RepoRoot 'apps\zcontext-web\web\index.html'
 $pkg = Join-Path $RepoRoot 'out\wuxia-jianghu.ctxpkg'
 $gameResources = Join-Path $gameDir 'resources'
 
-Write-Host '[1/4] 打包游戏工程为 .ctxpkg ...'
+Write-Host '[1/5] 打包游戏工程为 .ctxpkg ...'
 Push-Location $RepoRoot
 & $cli pack $gameDir $pkg | Out-Null
 Pop-Location
@@ -54,7 +54,7 @@ function Build-EmbeddedExe([string]$StubPath, [string]$OutPath, $Files) {
   $bw.Dispose(); $ms.Dispose()
 }
 
-Write-Host '[2/4] 生成内置单文件载荷的 EXE ...'
+Write-Host '[2/5] 生成内置单文件载荷的 EXE ...'
 $deskOut = Join-Path $OutDir '武侠江湖-桌面版.exe'
 $webOut = Join-Path $OutDir '武侠江湖-Web服务.exe'
 Build-EmbeddedExe $runner $deskOut (@(
@@ -107,7 +107,7 @@ v1.0.3 · 2026-12-28（选择项上限 5/6、小游戏明确题干与题目媒�
 '@
 [System.IO.File]::WriteAllText($readmePath, $readmeText, (New-Object System.Text.UTF8Encoding($true)))
 
-Write-Host '[3/4] 写入使用说明与校验值 ...'
+Write-Host '[3/5] 写入使用说明与校验值 ...'
 $sumLines = @()
 Get-ChildItem $OutDir -Filter '武侠江湖-*.exe' | Sort-Object Name | ForEach-Object {
   $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -115,8 +115,19 @@ Get-ChildItem $OutDir -Filter '武侠江湖-*.exe' | Sort-Object Name | ForEach-
 }
 [System.IO.File]::WriteAllText((Join-Path $OutDir 'SHA256SUMS.txt'), ($sumLines -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($true)))
 
-Write-Host '[4/4] 完成：'
+Write-Host '[4/5] 完成：'
 Get-ChildItem $OutDir -Filter '武侠江湖-*.exe' | ForEach-Object {
   Write-Host ("  {0}  ({1:N1} MB)" -f $_.FullName, ($_.Length / 1MB))
 }
 Write-Host ("  使用说明: {0}" -f $readmePath)
+
+Write-Host '[5/5] 便携性回归：复制到独立中文/空格目录，模拟全新 LOCALAPPDATA 运行 ...'
+& (Join-Path $PSScriptRoot 'test_packaged_portability.ps1') `
+  -PackageDir $OutDir `
+  -DesktopExe $deskOut `
+  -WebExe $webOut `
+  -ResourceProbe @('img/inn.png', 'video/road_intro.mp4')
+if ($LASTEXITCODE -ne 0) {
+  throw '打包完成但便携性回归失败：复制后的桌面版/Web 服务版未能正常运行，禁止交付。'
+}
+Write-Host '[5/5] 便携性回归通过：桌面版与 Web 服务版复制到全新目录均可独立运行。'
