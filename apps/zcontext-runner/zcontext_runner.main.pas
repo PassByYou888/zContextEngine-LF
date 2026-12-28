@@ -137,6 +137,7 @@ type
     LblHeaderGame: TLabel;
     TaskPill: TCardPanel;
     LblCurrentTask: TLabel;
+    BtnHistory: TFlatButton;
     BtnSound: TFlatButton;
     BtnTheme: TFlatButton;
     BtnMenu: TFlatButton;
@@ -181,6 +182,8 @@ type
     BtnMenuLoad: TFlatButton;
     BtnMenuTasks: TFlatButton;
     BtnMenuClear: TFlatButton;
+    BtnMenuHistoryExport: TFlatButton;
+    BtnMenuHistoryClear: TFlatButton;
     BtnMenuQuit: TFlatButton;
     MenuFooter: TPanel;
     BtnMenuBack: TFlatButton;
@@ -198,6 +201,7 @@ type
     BtnSlotsBack: TFlatButton;
     DlgOpenProject: TSelectDirectoryDialog;
     DlgOpenPackage: TOpenDialog;
+    DlgSaveHistory: TSaveDialog;
     TimerPulse: TTimer;
     TimerSmoke: TTimer;
     procedure FormCreate(Sender: TObject);
@@ -212,6 +216,8 @@ type
     procedure BtnMenuClick(Sender: TObject);
     procedure BtnThemeClick(Sender: TObject);
     procedure BtnSoundClick(Sender: TObject);
+    procedure BtnHistoryClick(Sender: TObject);
+    procedure UpdateClickHistoryUi;
     procedure LblCurrentTaskClick(Sender: TObject);
     procedure BtnMenuBackClick(Sender: TObject);
     procedure BtnMenuRestartClick(Sender: TObject);
@@ -219,6 +225,8 @@ type
     procedure BtnMenuLoadClick(Sender: TObject);
     procedure BtnMenuTasksClick(Sender: TObject);
     procedure BtnMenuClearClick(Sender: TObject);
+    procedure BtnMenuHistoryExportClick(Sender: TObject);
+    procedure BtnMenuHistoryClearClick(Sender: TObject);
     procedure BtnMenuQuitClick(Sender: TObject);
     procedure BtnSlotsBackClick(Sender: TObject);
     procedure SlotBtnClick(Sender: TObject);
@@ -1468,6 +1476,7 @@ begin
   BtnMenuLoad.Enabled := FSession.CanSave;
   BtnMenuSave.Invalidate;
   BtnMenuLoad.Invalidate;
+  UpdateClickHistoryUi;
 end;
 
 procedure TMainForm.RefreshSlots;
@@ -1655,6 +1664,64 @@ begin
     RefreshSlots;
 end;
 
+procedure TMainForm.UpdateClickHistoryUi;
+var
+  n: Integer;
+  cap: string;
+begin
+  if BtnHistory <> nil then
+  begin
+    if FSession = nil then
+      cap := L('历史 关')
+    else if FSession.ClickHistoryEnabled then
+    begin
+      n := FSession.ClickHistoryCount;
+      if n > 0 then
+        cap := Format(L('历史 开·%d'), [n])
+      else
+        cap := L('历史 开');
+    end
+    else
+      cap := L('历史 关');
+    if BtnHistory.Caption <> cap then
+    begin
+      BtnHistory.Caption := cap;
+      BtnHistory.Hint := L('点击历史记录开关：开启后自动记录每次点击、默认选择与画面变化，可导出 JSON 给 AI');
+      BtnHistory.Invalidate;
+    end;
+  end;
+  if BtnMenuHistoryExport <> nil then
+  begin
+    if FSession <> nil then
+      n := FSession.ClickHistoryCount
+    else
+      n := 0;
+    BtnMenuHistoryExport.Enabled := n > 0;
+    BtnMenuHistoryExport.Caption := Format(L('导出点击历史 JSON…（%d 条）'), [n]);
+    BtnMenuHistoryExport.Invalidate;
+  end;
+  if BtnMenuHistoryClear <> nil then
+  begin
+    if FSession <> nil then
+      n := FSession.ClickHistoryCount
+    else
+      n := 0;
+    BtnMenuHistoryClear.Enabled := n > 0;
+    BtnMenuHistoryClear.Invalidate;
+  end;
+end;
+
+procedure TMainForm.BtnHistoryClick(Sender: TObject);
+begin
+  if FSession = nil then Exit;
+  FSession.SetClickHistoryEnabled(not FSession.ClickHistoryEnabled);
+  UpdateClickHistoryUi;
+  if FSession.ClickHistoryEnabled then
+    ShowMessage(L('点击历史已开启：之后每次点击按钮、默认选择与画面变化都会自动记录。'))
+  else
+    ShowMessage(L('点击历史已关闭：已记录内容仍然保留，可在菜单中导出或清空。'));
+end;
+
 procedure TMainForm.BtnSoundClick(Sender: TObject);
 begin
   FSoundEnabled := not FSoundEnabled;
@@ -1758,6 +1825,52 @@ begin
   ShowGamePage;
 end;
 
+procedure TMainForm.BtnMenuHistoryExportClick(Sender: TObject);
+var
+  name: string;
+begin
+  if FSession = nil then Exit;
+  if FSession.ClickHistoryCount <= 0 then
+  begin
+    ShowMessage(L('暂无点击历史。请先点击顶部的“历史”按钮开启记录，再点击游戏按钮。'));
+    Exit;
+  end;
+  name := FSession.Title;
+  name := StringReplace(name, '\', '_', [rfReplaceAll]);
+  name := StringReplace(name, '/', '_', [rfReplaceAll]);
+  name := StringReplace(name, ':', '_', [rfReplaceAll]);
+  name := StringReplace(name, '*', '_', [rfReplaceAll]);
+  name := StringReplace(name, '?', '_', [rfReplaceAll]);
+  name := StringReplace(name, '"', '_', [rfReplaceAll]);
+  name := StringReplace(name, '<', '_', [rfReplaceAll]);
+  name := StringReplace(name, '>', '_', [rfReplaceAll]);
+  name := StringReplace(name, '|', '_', [rfReplaceAll]);
+  if Trim(name) = '' then name := 'game';
+  if DirectoryExists(FSession.ProjectDir) then
+    DlgSaveHistory.InitialDir := FSession.ProjectDir;
+  DlgSaveHistory.FileName := '点击历史_' + name + '.json';
+  if not DlgSaveHistory.Execute then Exit;
+  if FSession.SaveClickHistory(DlgSaveHistory.FileName) then
+    ShowMessage(Format(L('点击历史已导出：%s'), [DlgSaveHistory.FileName]))
+  else
+    MessageDlg(L('导出点击历史失败') + LineEnding + FSession.LastError, mtError, [mbOK], 0);
+end;
+
+procedure TMainForm.BtnMenuHistoryClearClick(Sender: TObject);
+begin
+  if FSession = nil then Exit;
+  if FSession.ClickHistoryCount <= 0 then
+  begin
+    ShowMessage(L('当前没有已记录的点击历史。'));
+    Exit;
+  end;
+  if MessageDlg(L('确定清空已记录的全部点击历史吗？此操作不可恢复。'),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+  FSession.ClearClickHistory;
+  UpdateClickHistoryUi;
+  ShowMessage(L('点击历史已清空。'));
+end;
+
 procedure TMainForm.BtnMenuQuitClick(Sender: TObject);
 begin
   if MessageDlg(L('确定要退出当前游戏并返回启动页吗？未保存的进度会丢失。'),
@@ -1840,6 +1953,7 @@ procedure TMainForm.RefreshHeader;
 var
   s: string;
 begin
+  UpdateClickHistoryUi;
   if (FSession = nil) or (FSession.Engine = nil) then
   begin
     LblCurrentTask.Caption := L('暂无任务');

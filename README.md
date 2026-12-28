@@ -35,9 +35,10 @@
 - [x] 授权合规与发布文档：`LICENSE`（MIT 原创 + 归属说明）、`THIRD_PARTY_NOTICES.md`、`LICENSES/`、`README_en.md`、`llms.txt`
 - [x] 富交互扩展：v2 节点多图/视频/`bgm`/`sound`/`menu`/`battle` 字段、项目 `audio`/`menus`/`battles` 配置、PascalScript `PostImage/PostVideo/PlaySound/PlayMusic/StopMusic/OpenMenu/CloseMenu/StartBattle`、独立战斗引擎（`duel` 回合对决 / `tactical` 见招拆招 / `quick` 快速推演）
 - [x] 运行端富交互：LCL 运行端与 Web 端（`apps/zcontext-web`，纯 Pascal HTTP + 手机端页面）均支持多图/视频/音频、屏幕弹出式子菜单、双方战斗面板与结算
-- [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
+- [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗 / 点击历史）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
 - [x] 《武侠仿真 · 江湖行》v3 限时体验版（`games/wuxia-jianghu`）：20 个根节点（7 场景、6 战斗、7 小游戏）、30 个菜单（全部 ≤6 项、小游戏每题独立菜单）、6 场实时固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板、7 个小游戏模板与 2 个即时响应模板均已闭环并可一键插入场景；题目支持图片/声音、菜单默认值与单题超时、章节 60 秒总时限自动返回；已通过 CLI 校验、Web API 全小游戏模拟打通与超时/战斗实跑验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
 - [x] GitHub 公开仓库与 v1.0.3 Release 发布（含《武侠江湖》独立运行包；桌面版宽屏 UI、浅色/深色双主题、BGM 与音效多通道混音，内置完整图片/视频/音频资源与 Web Range 播放；v1.0.3 起引入 5/6 选项、题干默认值、实时战斗与 60 秒总时限）
+- [x] 点击历史（专家系统 / AI 上下文）：打开后自动记录按钮点击（choice/menu/battle/number/feed/opennumber）、超时自动默认（source=timeout）及点击前后场景 / 任务 / 菜单 / 战斗状态；导出 JSON schema `zcontext.clickhistory.v1`，开启时每次点击自动落盘到 `<存档目录>/<模块>/click_history.json`，关闭后保留记录仍可导出；编辑器“扩展配置 → 点击历史”可设作品默认开关（`meta.clickHistory`），LCL 运行端顶栏“历史”按钮与系统选单支持开关 / 导出 / 清空，Web 端顶部“史”按钮与系统选单入口支持开关 / 查看 / 导出 JSON / 复制 JSON / 清空
 
 ## 目录
 

@@ -60,6 +60,27 @@ type
     ChangeTimePostInfo: Boolean;
   end;
 
+  TContextClickEvent = class
+  public
+    Seq: Integer;
+    Time: string;
+    ElapsedMs: Int64;
+    Kind: string;
+    Source: string;
+    Index: Integer;
+    TargetID: string;
+    LabelText: string;
+    Detail: string;
+    SceneBefore: string;
+    TaskBefore: string;
+    MenuBefore: string;
+    BattleBefore: string;
+    Ok: Boolean;
+    SceneAfter: string;
+    MenuAfter: string;
+    BattleAfter: string;
+  end;
+
   TContextRunnerSession = class
   private
     FSourceName: string;
@@ -105,6 +126,15 @@ type
     FSceneTimeoutRemaining: Double;
     FAutoNotice: string;
     FAutoNoticeSeq: Integer;
+    FClickHistoryEnabled: Boolean;
+    FClickEvents: TList;
+    FClickHistoryStart: TDateTime;
+    FNextClickSource: string;
+    function BeginClickEvent(const AKind, ATargetID, ALabel, ADetail: string;
+      AIndex: Integer): TContextClickEvent;
+    procedure FinishClickEvent(AEvent: TContextClickEvent; AOk: Boolean);
+    function ClickEventToJson(AEvent: TContextClickEvent): string;
+    procedure AutoSaveClickHistory;
     procedure SetAutoNotice(const AText: string);
     procedure TickTimers(ADt: Double);
     function PickBattleDefaultAction: string;
@@ -186,6 +216,16 @@ type
     function LoadSlot(N: Integer): Boolean;
     function SlotExists(N: Integer): Boolean;
     function SlotInfo(N: Integer): string;
+
+    { Click history for expert-system traces / AI context export }
+    procedure SetClickHistoryEnabled(AEnabled: Boolean);
+    procedure ClearClickHistory;
+    function ClickHistoryCount: Integer;
+    function ClickHistoryEventJson(AIndex: Integer): string;
+    function ExportClickHistoryJson: string;
+    function SaveClickHistory(const AFile: string): Boolean;
+    function ClickHistoryAutoFile: string;
+    property ClickHistoryEnabled: Boolean read FClickHistoryEnabled;
 
     { Rich interaction extensions }
     function FindV2NodeByEnginePath(const APath: string): TV2Node;
@@ -446,6 +486,10 @@ begin
   FSceneTimeoutRemaining := 0;
   FAutoNotice := '';
   FAutoNoticeSeq := 0;
+  FClickHistoryEnabled := False;
+  FClickEvents := TList.Create;
+  FClickHistoryStart := Now;
+  FNextClickSource := '';
   FProjectDir := '';
   FLastSceneIndex := -1;
   FFeelEnvir := [cfePrimaryState, cfgInteractiveButton, cfgNumberState, cfgSystemMenu];
@@ -454,6 +498,8 @@ end;
 destructor TContextRunnerSession.Destroy;
 begin
   ClearLoaded;
+  ClearClickHistory;
+  FClickEvents.Free;
   FFeed.Free;
   FOpenNumbers.Free;
   DisposeObject(FNumbers);
@@ -534,6 +580,10 @@ begin
   FSceneTimerNode := nil;
   FSceneTimeoutSeconds := 0;
   FSceneTimeoutRemaining := 0;
+  FNextClickSource := '';
+  FClickHistoryEnabled := False;
+  if FClickEvents <> nil then
+    ClearClickHistory;
 end;
 
 procedure TContextRunnerSession.AttachEvents;
@@ -1553,6 +1603,8 @@ var
   act, procName, cbid: string;
   v, ud: Variant;
   ran: Boolean;
+  ev: TContextClickEvent;
+  menuKey, itemKey, itemText, itemDetail: string;
 begin
   Result := False;
   if not MenuActive then Exit;
@@ -1560,6 +1612,11 @@ begin
   if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
   it := TV2MenuItem(m.Items[AIndex]);
   if it.Disabled then Exit;
+  menuKey := RawToStr(m.ID);
+  itemKey := RawToStr(it.ID);
+  itemText := RawToStr(it.Text);
+  itemDetail := RawToStr(it.Detail);
+  ev := BeginClickEvent('menu', menuKey + '/' + itemKey, itemText, itemDetail, AIndex);
   ClickDefaultSound;
   if it.Sound <> '' then
     CueSound(RawToStr(it.Sound));
@@ -1629,6 +1686,7 @@ begin
       AppendLog(RawToStr(UTF8String('子菜单处理失败: ') + U8FromStr(E.Message)));
     end;
   end;
+  FinishClickEvent(ev, Result);
 end;
 
 function TContextRunnerSession.StartBattleByID(const ABattleID: string): Boolean;
@@ -1716,16 +1774,25 @@ end;
 function TContextRunnerSession.BattleAction(const AActionID: string): Boolean;
 var
   act, cue: string;
+  ev: TContextClickEvent;
+  battleID, battleTitle, actText, actDetail: string;
 begin
   Result := False;
   if FBattle = nil then Exit;
   act := LowerCase(Trim(AActionID));
   if act = '' then Exit;
+  battleID := FBattle.ID;
+  battleTitle := FBattle.Title;
+  actText := FindActionText(act);
+  if actText = '' then actText := act;
+  actDetail := battleTitle + U8Lit(' · 第 ') + IntToStr(FBattle.Round) + U8Lit(' 回合');
+  ev := BeginClickEvent('battle', battleID + '/' + act, actText, actDetail, -1);
   ClickDefaultSound;
   try
     if not FBattle.DoAction(act) then
     begin
       FLastError := RawToStr(UTF8String('战斗动作无效: ') + U8FromStr(act));
+      FinishClickEvent(ev, False);
       Exit;
     end;
     FLastError := '';
@@ -1773,6 +1840,7 @@ begin
       AppendLog(RawToStr(UTF8String('战斗处理失败: ') + U8FromStr(E.Message)));
     end;
   end;
+  FinishClickEvent(ev, Result);
 end;
 
 procedure TContextRunnerSession.NotifyBattleFinished;
@@ -2040,6 +2108,9 @@ begin
     FProject := TV2Project.Create;
     stage := 'load json';
     FProject.LoadJsonFile(UTF8String(projFile));
+    FClickHistoryEnabled := FProject.ClickHistoryEnabled;
+    FClickHistoryStart := Now;
+    ClearClickHistory;
     stage := 'pack';
     FPackage := TMS64.Create;
     FProject.Pack(UTF8String(dir + 'resources'), FPackage);
@@ -2119,6 +2190,9 @@ begin
     begin
       FProject := TV2Project.Create;
       FProject.LoadJsonFrom(jsonBytes);
+      FClickHistoryEnabled := FProject.ClickHistoryEnabled;
+      FClickHistoryStart := Now;
+      ClearClickHistory;
     end;
     FEngine := TContextInterfaceDataEngine.Create(FPackage);
     FFeelEnvir := [cfePrimaryState, cfgInteractiveButton, cfgNumberState, cfgSystemMenu];
@@ -2215,6 +2289,8 @@ var
   i, idx, defIdx: Integer;
   it: TV2MenuItem;
   defAct, defText, msg: string;
+  ev: TContextClickEvent;
+  timerID, jumpID, battleID, battleTitle: string;
 begin
   if ADt <= 0 then Exit;
 
@@ -2229,6 +2305,18 @@ begin
         msg := RawToStr(FSceneTimerNode.TimeoutText)
       else
         msg := U8Lit('【限时结束】模板时间已到，已自动退出。');
+      if FSceneTimerNode <> nil then
+      begin
+        timerID := IntToStr(FSceneTimerNode.ID);
+        jumpID := FSceneTimerNode.TimeoutJump;
+      end
+      else
+      begin
+        timerID := '';
+        jumpID := '';
+      end;
+      FNextClickSource := 'timeout';
+      ev := BeginClickEvent('scene_timeout', timerID, msg, jumpID, -1);
       AppendLog(msg);
       AddTextFeed(msg, cfsSystem);
       SetAutoNotice(msg);
@@ -2246,6 +2334,7 @@ begin
       FSceneTimerNode := nil;
       FLastSceneNode := nil;
       FLastSceneIndex := -1;
+      FinishClickEvent(ev, True);
       Inc(FVersion);
       Exit;
     end;
@@ -2288,7 +2377,9 @@ begin
           AddTextFeed(msg, cfsSystem);
           SetAutoNotice(msg);
           FMenuElapsed := 0;
+          FNextClickSource := 'timeout';
           ClickMenu(defIdx);
+          FNextClickSource := '';
           Exit;
         end;
       end;
@@ -2302,6 +2393,10 @@ begin
     if (FBattleTotalSeconds > 0) and (FBattleTotalElapsed >= FBattleTotalSeconds) then
     begin
       msg := U8Lit('【限时结束】战斗已到总时限，自动收场并返回场景。');
+      battleID := FBattle.ID;
+      battleTitle := FBattle.Title;
+      FNextClickSource := 'timeout';
+      ev := BeginClickEvent('battle_timeout', battleID, msg, battleTitle, -1);
       FBattle.ForceTimeoutFinish;
       AppendLog(msg);
       AddTextFeed(msg, cfsSystem);
@@ -2322,6 +2417,7 @@ begin
         FExecutedCalls := FRuntime.ExecutedCalls;
       SyncScriptErrors;
       Refresh;
+      FinishClickEvent(ev, True);
       Exit;
     end;
     if FBattleTurnSeconds > 0 then
@@ -2340,7 +2436,9 @@ begin
           AddTextFeed(msg, cfsSystem);
           SetAutoNotice(msg);
           FBattleTurnElapsed := 0;
+          FNextClickSource := 'timeout';
           BattleAction(defAct);
+          FNextClickSource := '';
           Exit;
         end;
       end;
@@ -2383,6 +2481,8 @@ function TContextRunnerSession.ClickChoice(AIndex: Integer): Boolean;
 var
   n: TContextEngineNodeBase;
   v2sub: TV2Node;
+  ev: TContextClickEvent;
+  labelText, detailText, targetID: string;
 begin
   Result := False;
   if (FEngine = nil) or (AIndex < 0) or (AIndex >= FEngine.InteractiveSubList.Count) then
@@ -2390,6 +2490,10 @@ begin
   n := TContextEngineNodeBase(FEngine.InteractiveSubList[AIndex]);
   if n = nil then Exit;
   v2sub := V2NodeOfObject(n);
+  labelText := ChoiceText(AIndex);
+  detailText := ChoiceDetail(AIndex);
+  if v2sub <> nil then targetID := IntToStr(v2sub.ID) else targetID := '';
+  ev := BeginClickEvent('choice', targetID, labelText, detailText, AIndex);
   try
     ClickDefaultSound;
     if (v2sub <> nil) and (v2sub.Sound <> '') then
@@ -2411,18 +2515,23 @@ begin
       AppendLog(RawToStr(UTF8String('点击失败: ') + U8FromStr(E.Message)));
     end;
   end;
+  FinishClickEvent(ev, Result);
 end;
 
 function TContextRunnerSession.NumberClick(AIndex: Integer): Boolean;
 var
   n: TNumberModule;
-  detail, groupName, caption: string;
+  detail, groupName, caption, labelText: string;
+  ev: TContextClickEvent;
 begin
   Result := False;
   if (AIndex < 0) or (AIndex >= FNumbers.Count) then
     Exit;
   n := TNumberModule(FNumbers[AIndex]);
   if n = nil then Exit;
+  labelText := NumberText(AIndex);
+  ev := BeginClickEvent('number', RunnerSysToUtf8(n.SymbolName), labelText,
+    RunnerSysToUtf8(n.Description), AIndex);
   try
     if not n.DoClick then
     begin
@@ -2452,17 +2561,21 @@ begin
       AppendLog(RawToStr(UTF8String('数值操作失败: ') + U8FromStr(E.Message)));
     end;
   end;
+  FinishClickEvent(ev, Result);
 end;
 
 function TContextRunnerSession.ClickOpenNumber(AIndex: Integer): Boolean;
 var
   rec: TOpenNumberState;
   detail: string;
+  ev: TContextClickEvent;
 begin
   Result := False;
   if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Exit;
   rec := TOpenNumberState(FOpenNumbers[AIndex]);
   if (rec = nil) or (rec.Number = nil) then Exit;
+  ev := BeginClickEvent('opennumber', rec.GroupName + '.' + rec.Caption,
+    rec.Caption + ' = ' + rec.LastValue, rec.GroupName, AIndex);
   try
     if not rec.Number.DoClick then
     begin
@@ -2491,6 +2604,7 @@ begin
       AppendLog(RawToStr(UTF8String('数值操作失败: ') + U8FromStr(E.Message)));
     end;
   end;
+  FinishClickEvent(ev, Result);
 end;
 
 function TContextRunnerSession.ClickFeed(AIndex: Integer): Boolean;
@@ -2501,6 +2615,8 @@ var
   ud: Variant;
   v: Variant;
   ran: Boolean;
+  ev: TContextClickEvent;
+  evLabel, evDetail: string;
 begin
   Result := False;
   if (AIndex < 0) or (AIndex >= FFeed.Count) then Exit;
@@ -2509,6 +2625,10 @@ begin
   target := it.Target;
   procName := it.CallbackName;
   ud := it.UserData;
+  evLabel := it.ClickText;
+  if Trim(evLabel) = '' then evLabel := it.Text;
+  evDetail := it.Text;
+  ev := BeginClickEvent('feed', procName, evLabel, evDetail, AIndex);
   // Dynamic click labels/images disappear when one of them is clicked.
   RemoveFeedKind(cfkHighlight, True);
   RemoveFeedKind(cfkImage, True);
@@ -2540,6 +2660,7 @@ begin
       AppendLog(RawToStr(UTF8String('交互失败: ') + U8FromStr(E.Message)));
     end;
   end;
+  FinishClickEvent(ev, Result);
 end;
 
 function TContextRunnerSession.ToggleCurrentTaskCard: Boolean;
@@ -2644,6 +2765,246 @@ begin
       FLastError := E.Message;
       AppendLog(RawToStr(UTF8String('读档失败: ') + U8FromStr(E.Message)));
     end;
+  end;
+end;
+
+procedure AppendRaw(var S: string; const Part: string);
+var
+  n, m: Integer;
+begin
+  m := Length(Part);
+  if m <= 0 then Exit;
+  n := Length(S);
+  SetLength(S, n + m);
+  Move(Part[1], S[n + 1], m);
+end;
+
+procedure AppendRawChar(var S: string; C: AnsiChar);
+var
+  n: Integer;
+begin
+  n := Length(S);
+  SetLength(S, n + 1);
+  S[n + 1] := C;
+end;
+
+function JsonQuoteRaw(const S: string): string;
+var
+  i: Integer;
+  c: Byte;
+begin
+  Result := '';
+  AppendRawChar(Result, '"');
+  for i := 1 to Length(S) do
+  begin
+    c := Ord(S[i]);
+    case S[i] of
+      '"': AppendRaw(Result, '\"');
+      '\': AppendRaw(Result, '\\');
+      #8: AppendRaw(Result, '\b');
+      #9: AppendRaw(Result, '\t');
+      #10: AppendRaw(Result, '\n');
+      #12: AppendRaw(Result, '\f');
+      #13: AppendRaw(Result, '\r');
+    else
+      if c < 32 then
+      begin
+        AppendRaw(Result, '\u00');
+        AppendRaw(Result, IntToHex(c, 2));
+      end
+      else
+        AppendRawChar(Result, S[i]);
+    end;
+  end;
+  AppendRawChar(Result, '"');
+end;
+
+function TContextRunnerSession.BeginClickEvent(const AKind, ATargetID, ALabel,
+  ADetail: string; AIndex: Integer): TContextClickEvent;
+begin
+  Result := nil;
+  if not FClickHistoryEnabled then
+  begin
+    FNextClickSource := '';
+    Exit;
+  end;
+  Result := TContextClickEvent.Create;
+  Result.Seq := FClickEvents.Count + 1;
+  Result.Time := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now);
+  Result.ElapsedMs := Trunc((Now - FClickHistoryStart) * 86400000.0);
+  Result.Kind := AKind;
+  Result.Source := FNextClickSource;
+  if Result.Source = '' then
+    Result.Source := 'user';
+  FNextClickSource := '';
+  Result.Index := AIndex;
+  Result.TargetID := ATargetID;
+  Result.LabelText := ALabel;
+  Result.Detail := ADetail;
+  Result.SceneBefore := FSceneText;
+  Result.TaskBefore := CurrentTaskText;
+  if MenuActive then
+    Result.MenuBefore := MenuID;
+  if (FBattle <> nil) and FBattle.Active and (not FBattle.Finished) then
+    Result.BattleBefore := FBattle.ID;
+  FClickEvents.Add(Result);
+end;
+
+procedure TContextRunnerSession.FinishClickEvent(AEvent: TContextClickEvent;
+  AOk: Boolean);
+begin
+  if AEvent = nil then
+    Exit;
+  AEvent.Ok := AOk;
+  AEvent.SceneAfter := FSceneText;
+  if MenuActive then
+    AEvent.MenuAfter := MenuID;
+  if (FBattle <> nil) and FBattle.Active and (not FBattle.Finished) then
+    AEvent.BattleAfter := FBattle.ID;
+  AutoSaveClickHistory;
+end;
+
+function TContextRunnerSession.ClickEventToJson(AEvent: TContextClickEvent): string;
+begin
+  Result := '';
+  AppendRaw(Result, '{"seq":');
+  AppendRaw(Result, IntToStr(AEvent.Seq));
+  AppendRaw(Result, ',"time":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.Time));
+  AppendRaw(Result, ',"elapsedMs":');
+  AppendRaw(Result, IntToStr(AEvent.ElapsedMs));
+  AppendRaw(Result, ',"kind":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.Kind));
+  AppendRaw(Result, ',"source":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.Source));
+  AppendRaw(Result, ',"index":');
+  AppendRaw(Result, IntToStr(AEvent.Index));
+  AppendRaw(Result, ',"id":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.TargetID));
+  AppendRaw(Result, ',"label":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.LabelText));
+  AppendRaw(Result, ',"detail":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.Detail));
+  AppendRaw(Result, ',"sceneBefore":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.SceneBefore));
+  AppendRaw(Result, ',"taskBefore":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.TaskBefore));
+  AppendRaw(Result, ',"menuBefore":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.MenuBefore));
+  AppendRaw(Result, ',"battleBefore":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.BattleBefore));
+  AppendRaw(Result, ',"ok":');
+  AppendRaw(Result, LowerCase(BoolToStr(AEvent.Ok, True)));
+  AppendRaw(Result, ',"sceneAfter":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.SceneAfter));
+  AppendRaw(Result, ',"menuAfter":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.MenuAfter));
+  AppendRaw(Result, ',"battleAfter":');
+  AppendRaw(Result, JsonQuoteRaw(AEvent.BattleAfter));
+  AppendRaw(Result, '}');
+end;
+
+procedure TContextRunnerSession.ClearClickHistory;
+var
+  i: Integer;
+begin
+  if FClickEvents = nil then Exit;
+  for i := 0 to FClickEvents.Count - 1 do
+    TContextClickEvent(FClickEvents[i]).Free;
+  FClickEvents.Clear;
+end;
+
+procedure TContextRunnerSession.SetClickHistoryEnabled(AEnabled: Boolean);
+begin
+  if FClickHistoryEnabled = AEnabled then Exit;
+  FClickHistoryEnabled := AEnabled;
+  FNextClickSource := '';
+  if AEnabled then
+  begin
+    ClearClickHistory;
+    FClickHistoryStart := Now;
+  end;
+end;
+
+function TContextRunnerSession.ClickHistoryCount: Integer;
+begin
+  if FClickEvents = nil then Result := 0
+  else Result := FClickEvents.Count;
+end;
+
+function TContextRunnerSession.ClickHistoryEventJson(AIndex: Integer): string;
+begin
+  if (FClickEvents = nil) or (AIndex < 0) or (AIndex >= FClickEvents.Count) then
+    Exit('{}');
+  Result := ClickEventToJson(TContextClickEvent(FClickEvents[AIndex]));
+end;
+
+function TContextRunnerSession.ClickHistoryAutoFile: string;
+begin
+  if FModuleKey = '' then Exit('');
+  Result := IncludeTrailingPathDelimiter(SlotDir) + 'click_history.json';
+end;
+
+function TContextRunnerSession.ExportClickHistoryJson: string;
+var
+  i: Integer;
+begin
+  Result := '';
+  AppendRaw(Result, '{"schema":"zcontext.clickhistory.v1","title":');
+  AppendRaw(Result, JsonQuoteRaw(GetTitle));
+  AppendRaw(Result, ',"exportedAt":');
+  AppendRaw(Result, JsonQuoteRaw(FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now)));
+  AppendRaw(Result, ',"enabled":');
+  AppendRaw(Result, LowerCase(BoolToStr(FClickHistoryEnabled, True)));
+  AppendRaw(Result, ',"count":');
+  AppendRaw(Result, IntToStr(ClickHistoryCount));
+  AppendRaw(Result, ',"events":[');
+  for i := 0 to FClickEvents.Count - 1 do
+  begin
+    if i > 0 then
+      AppendRaw(Result, ',');
+    AppendRaw(Result, ClickEventToJson(TContextClickEvent(FClickEvents[i])));
+  end;
+  AppendRaw(Result, ']}');
+end;
+
+function TContextRunnerSession.SaveClickHistory(const AFile: string): Boolean;
+const
+  UTF8_BOM: array[0..2] of Byte = ($EF, $BB, $BF);
+var
+  fs: TFileStream;
+  data: string;
+begin
+  Result := False;
+  if Trim(AFile) = '' then Exit;
+  try
+    data := ExportClickHistoryJson;
+    fs := TFileStream.Create(AFile, fmCreate);
+    try
+      fs.WriteBuffer(UTF8_BOM[0], SizeOf(UTF8_BOM));
+      if Length(data) > 0 then
+        fs.WriteBuffer(data[1], Length(data));
+    finally
+      fs.Free;
+    end;
+    Result := True;
+  except
+    Result := False;
+  end;
+end;
+
+procedure TContextRunnerSession.AutoSaveClickHistory;
+var
+  p: string;
+begin
+  if not FClickHistoryEnabled then Exit;
+  p := ClickHistoryAutoFile;
+  if p = '' then Exit;
+  try
+    ForceDirectories(ExtractFileDir(p));
+    SaveClickHistory(p);
+  except
+    { best-effort persistence; export still works from memory }
   end;
 end;
 

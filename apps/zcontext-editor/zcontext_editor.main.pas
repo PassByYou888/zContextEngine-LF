@@ -4749,7 +4749,7 @@ begin
       UpdateFormCaption;
       UpdateProjectVisuals;
       LoadModuleInfo;
-      LogLine('工程扩展配置已应用（音频/子菜单/战斗；尚未保存到磁盘）。');
+      LogLine('工程扩展配置已应用（音频/子菜单/战斗/点击历史；尚未保存到磁盘）。');
       SetStatus('工程扩展配置已应用');
     end;
   finally

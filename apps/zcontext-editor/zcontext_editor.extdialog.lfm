@@ -3,7 +3,7 @@ object ProjectExtDialog: TProjectExtDialog
   Top = 180
   Width = 860
   Height = 640
-  Caption = '工程扩展配置（音频 / 子菜单 / 战斗）'
+  Caption = '工程扩展配置（音频 / 子菜单 / 战斗 / 点击历史）'
   ClientHeight = 600
   ClientWidth = 844
   Font.Height = -15
@@ -118,6 +118,25 @@ object ProjectExtDialog: TProjectExtDialog
         ScrollBars = ssBoth
         TabOrder = 0
         WordWrap = False
+      end
+    end
+    object TabHistory: TTabSheet
+      Caption = '点击历史'
+      object LblHistoryHint: TLabel
+        Left = 18
+        Top = 18
+        Width = 804
+        Height = 96
+        Caption = '点击历史用于专家系统 / AI 上下文：开启后，运行端（桌面版与 Web 版）会自动记录每一次按钮点击、默认选项、当前场景、任务和点击后的界面变化，并可导出 JSON（zcontext.clickhistory.v1）。运行端内也可随时单独打开 / 关闭、查看、清空与导出；这里设置的是作品默认是否开启。'
+        WordWrap = True
+      end
+      object ChkClickHistory: TCheckBox
+        Left = 18
+        Top = 132
+        Width = 500
+        Height = 28
+        Caption = '默认开启点击历史记录（分发 / 打包后运行端也默认打开）'
+        TabOrder = 0
       end
     end
   end

@@ -227,6 +227,7 @@ type
     StateFilePrefix: UTF8String;
     Author: UTF8String;
     Web: UTF8String;
+    ClickHistoryEnabled: Boolean;
     Welcome: TStringList;
     LicenseActivated: Boolean;
     LicenseTitle: UTF8String;
@@ -1363,6 +1364,7 @@ begin
   StateFilePrefix := '';
   Author := '';
   Web := '';
+  ClickHistoryEnabled := False;
   Welcome := TStringList.Create;
   LicenseActivated := False;
   LicenseTitle := '';
@@ -1443,6 +1445,7 @@ begin
     meta.Add('stateFilePrefix', TJSONString.Create(StateFilePrefix));
     meta.Add('author', TJSONString.Create(Author));
     meta.Add('web', TJSONString.Create(Web));
+    meta.Add('clickHistory', ClickHistoryEnabled);
     meta.Add('welcome', StringsToJsonArray(Welcome));
     rootObj.Add('meta', meta);
 
@@ -1561,6 +1564,7 @@ begin
     StateFilePrefix := JsonStr(meta, 'stateFilePrefix', '');
     Author := JsonStr(meta, 'author', '');
     Web := JsonStr(meta, 'web', '');
+    ClickHistoryEnabled := JsonBool(meta, 'clickHistory', False);
     Welcome.Clear;
     JsonArrToStrings(JsonArr(meta, 'welcome'), Welcome);
 

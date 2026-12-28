@@ -3120,8 +3120,8 @@
               Top = 220
               Width = 370
               Height = 34
-              Caption = '扩展配置（音频 / 子菜单 / 战斗）…'
-              Hint = '编辑默认背景音乐、音效别名表、子菜单与战斗定义'
+              Caption = '扩展配置（音频 / 子菜单 / 战斗 / 点击历史）…'
+              Hint = '编辑默认背景音乐、音效别名表、子菜单、战斗定义与点击历史开关'
               ShowHint = True
               Font.Height = -16
               Font.Quality = fqCleartypeNatural

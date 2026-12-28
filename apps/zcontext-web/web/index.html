@@ -864,6 +864,42 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   touch-action: manipulation;
 }
 .ending-btn:active { transform: scale(0.98); }
+.history-info {
+  margin: 2px 0 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.history-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.history-actions .menu-item { min-height: 44px; font-size: 14.5px; padding: 7px 8px; }
+.history-hint { margin: 0 2px 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.history-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.history-empty {
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.history-item {
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.history-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.history-tag { font-size: 12px; font-weight: 800; color: var(--accent-strong); background: var(--accent-soft); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.history-time { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.history-label { font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.4; word-break: break-word; }
+.history-sub { margin-top: 4px; font-size: 12.5px; color: var(--muted); line-height: 1.45; word-break: break-word; }
 </style>
 </head>
 <body>
@@ -872,6 +908,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     <button class="pill-btn" id="menuBtn" type="button" aria-label="打开系统选单">☰ 菜单</button>
     <div class="task-banner" id="topTask">正在载入…</div>
     <button class="pill-btn icon-only" id="soundBtn" type="button" aria-label="静音或开启声音">🔊</button>
+    <button class="pill-btn icon-only" id="historyBtn" type="button" aria-label="打开点击历史记录" title="点击历史记录">史</button>
     <button class="pill-btn icon-only" id="fsBtn" type="button" aria-label="进入全屏沉浸阅读" title="全屏沉浸阅读">⛶</button>
     <button class="pill-btn icon-only" id="themeBtn" type="button" aria-label="切换浅色或深色主题">☀</button>
   </header>
@@ -918,6 +955,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
           <button class="menu-item" id="btnClear" type="button">清空屏幕</button>
           <button class="menu-item full" id="btnTheme2" type="button">切换浅色 / 深色</button>
           <button class="menu-item full" id="btnFullscreen" type="button">进入全屏沉浸阅读</button>
+          <button class="menu-item full" id="btnHistory2" type="button">点击历史记录</button>
         </div>
       </div>
     </section>
@@ -963,6 +1001,28 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       </div>
       <div class="battle-countdown hidden" id="battleCountdown"></div>
       <div class="battle-body" id="battleBody"></div>
+    </section>
+  </div>
+
+  <div id="historyMask" class="overlay top hidden" aria-hidden="true">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="historyHeading">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="historyHeading">点击历史记录</h2>
+        <button class="close-btn" id="historyClose" type="button" aria-label="关闭点击历史">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="history-info" id="historyInfo">点击历史：加载中…</div>
+        <div class="history-actions">
+          <button class="menu-item primary" id="historyToggle" type="button">开启点击历史记录</button>
+          <button class="menu-item" id="historyClear" type="button">清空记录</button>
+          <button class="menu-item" id="historyExport" type="button">导出 JSON</button>
+          <button class="menu-item" id="historyCopy" type="button">复制 JSON</button>
+        </div>
+        <div class="history-hint" id="historyHint">开启后，每次点击按钮、默认选项与点击后的画面变化都会记录；可用于专家系统或发送给 AI 作为上下文。关闭后保留记录，仍可导出。</div>
+        <div class="history-list" id="historyList"></div>
+        <button class="menu-item full" id="historyBack" type="button">返回游戏</button>
+      </div>
     </section>
   </div>
 
@@ -1041,6 +1101,17 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   const btnLoad = document.getElementById('btnLoad');
   const btnClear = document.getElementById('btnClear');
   const btnTheme2 = document.getElementById('btnTheme2');
+  const btnHistory2 = document.getElementById('btnHistory2');
+  const historyBtn = document.getElementById('historyBtn');
+  const historyMask = document.getElementById('historyMask');
+  const historyClose = document.getElementById('historyClose');
+  const historyBack = document.getElementById('historyBack');
+  const historyInfo = document.getElementById('historyInfo');
+  const historyToggle = document.getElementById('historyToggle');
+  const historyClear = document.getElementById('historyClear');
+  const historyExport = document.getElementById('historyExport');
+  const historyCopy = document.getElementById('historyCopy');
+  const historyList = document.getElementById('historyList');
   const slotsHeading = document.getElementById('slotsHeading');
   const slotsHint = document.getElementById('slotsHint');
   const slotList = document.getElementById('slotList');
@@ -1080,6 +1151,11 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   let state = null;
   let menuOpen = false;
   let slotsOpen = false;
+  let historyOpen = false;
+  let historyBusy = false;
+  let historyLoading = false;
+  let historyData = null;
+  let lastHistoryCount = -1;
   let slotsMode = 'save';
   let actionPending = false;
   let forceScroll = false;
@@ -1509,7 +1585,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   }
 
   function overlaysOpen() {
-    return menuOpen || slotsOpen || guideOpen || !!(state && state.menu) || !!(state && state.battle);
+    return menuOpen || slotsOpen || guideOpen || historyOpen || !!(state && state.menu) || !!(state && state.battle);
   }
 
   async function fetchJsonWithTimeout(url, options, timeoutMs) {
@@ -1872,6 +1948,10 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
 
   function renderMenuInfo() {
     if (!state) return;
+    if (btnHistory2) {
+      btnHistory2.textContent = '点击历史记录（' + (state.historyEnabled ? '开' : '关') +
+        ' · ' + (state.historyCount || 0) + ' 条）';
+    }
     menuTitle.textContent = state.title || '未命名工程';
     menuAuthor.textContent = state.author ? ('作者：' + state.author) : '';
     menuAuthor.classList.toggle('hidden', !state.author);
@@ -1897,6 +1977,161 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     menuOpen = false;
     menuMask.classList.add('hidden');
     menuMask.setAttribute('aria-hidden', 'true');
+  }
+
+  function previewText(s, limit) {
+    const t = normalizeText(s || '').replace(/\s+/g, ' ').trim();
+    const n = limit || 56;
+    return t.length > n ? t.slice(0, n) + '…' : t;
+  }
+
+  function renderHistory() {
+    if (!historyInfo) return;
+    const enabled = !!(state && state.historyEnabled);
+    const count = (state && typeof state.historyCount === 'number')
+      ? state.historyCount
+      : ((historyData && historyData.count) || 0);
+    historyInfo.textContent = '点击历史：' + (enabled ? '已开启' : '已关闭') +
+      ' · 已记录 ' + count + ' 条' +
+      (historyData && historyData.exportedAt ? (' · 更新于 ' + historyData.exportedAt.replace('T', ' ')) : '');
+    historyToggle.textContent = enabled ? '关闭点击历史记录' : '开启点击历史记录';
+    historyToggle.classList.toggle('primary', !enabled);
+    historyClear.disabled = count <= 0;
+    const events = (historyData && Array.isArray(historyData.events)) ? historyData.events : [];
+    historyList.innerHTML = '';
+    if (!events.length) {
+      historyList.appendChild(el('div', 'history-empty',
+        enabled ? '已开启，暂无记录。点击任意按钮后会自动记录在这里。'
+                : '暂无记录。点击上方“开启点击历史记录”，之后每次点击按钮都会自动记录。'));
+      return;
+    }
+    events.slice(-100).reverse().forEach(function (ev) {
+      const item = el('div', 'history-item');
+      const head = el('div', 'history-item-head');
+      const kindLabel = ev.source === 'timeout' ? '自动' : '点击';
+      head.appendChild(el('span', 'history-tag', kindLabel + ' · ' + (ev.kind || '') +
+        (ev.ok === false ? ' · 未执行' : '')));
+      head.appendChild(el('span', 'history-time', ev.time || ''));
+      item.appendChild(head);
+      item.appendChild(el('div', 'history-label', (ev.label || '（无标签）') +
+        (ev.id ? '  [' + ev.id + ']' : '')));
+      const bits = [];
+      if (ev.sceneBefore) bits.push('前：' + previewText(ev.sceneBefore));
+      if (ev.sceneAfter && ev.sceneAfter !== ev.sceneBefore) bits.push('后：' + previewText(ev.sceneAfter));
+      if (ev.menuAfter) bits.push('菜单：' + ev.menuAfter);
+      if (ev.battleAfter) bits.push('战斗：' + ev.battleAfter);
+      if (ev.taskBefore) bits.push('任务：' + previewText(ev.taskBefore, 36));
+      if (bits.length) item.appendChild(el('div', 'history-sub', bits.join(' ｜ ')));
+      historyList.appendChild(item);
+    });
+  }
+
+  async function refreshHistory() {
+    if (historyLoading) return;
+    historyLoading = true;
+    try {
+      const d = await fetchJsonWithTimeout('/api/history', { cache: 'no-store' }, 5000);
+      historyData = d;
+      lastHistoryCount = (state && typeof state.historyCount === 'number') ? state.historyCount : -1;
+      renderHistory();
+    } catch (e) {
+      historyInfo.textContent = '点击历史：读取失败，请确认与电脑连接正常。';
+    } finally {
+      historyLoading = false;
+    }
+  }
+
+  function openHistory() {
+    closeMenu();
+    menuOpen = false;
+    historyOpen = true;
+    historyMask.classList.remove('hidden');
+    historyMask.setAttribute('aria-hidden', 'false');
+    renderHistory();
+    refreshHistory();
+  }
+
+  function closeHistory() {
+    historyOpen = false;
+    historyMask.classList.add('hidden');
+    historyMask.setAttribute('aria-hidden', 'true');
+  }
+
+  async function toggleClickHistory() {
+    if (historyBusy) return;
+    historyBusy = true;
+    const enable = !(state && state.historyEnabled);
+    await postAction('/api/history', { action: enable ? 'on' : 'off' });
+    historyBusy = false;
+    historyData = null;
+    await refreshHistory();
+  }
+
+  async function clearClickHistory() {
+    if (historyBusy) return;
+    if (!window.confirm('确定清空已记录的点击历史吗？')) return;
+    historyBusy = true;
+    await postAction('/api/history', { action: 'clear' });
+    historyBusy = false;
+    historyData = null;
+    await refreshHistory();
+  }
+
+  async function getFreshHistoryData() {
+    try {
+      const d = await fetchJsonWithTimeout('/api/history', { cache: 'no-store' }, 5000);
+      historyData = d;
+      renderHistory();
+      return d;
+    } catch (e) {
+      showToast('读取点击历史失败，请稍后再试', 2200);
+      return null;
+    }
+  }
+
+  async function exportClickHistory() {
+    const d = await getFreshHistoryData();
+    if (!d) return;
+    const text = JSON.stringify(d, null, 2);
+    const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeTitle = String(d.title || 'game').replace(/[\\/:*?"<>|]/g, '_');
+    const dnow = new Date();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const stamp = dnow.getFullYear() + '-' + pad2(dnow.getMonth() + 1) + '-' + pad2(dnow.getDate()) + 'T' + pad2(dnow.getHours()) + '-' + pad2(dnow.getMinutes()) + '-' + pad2(dnow.getSeconds());
+    a.href = url;
+    a.download = safeTitle + '_点击历史_' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    showToast('点击历史 JSON 已导出', 1800);
+  }
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  async function copyClickHistory() {
+    const d = await getFreshHistoryData();
+    if (!d) return;
+    const text = JSON.stringify(d, null, 2);
+    let ok = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { ok = false; }
+    }
+    if (!ok) ok = fallbackCopyText(text);
+    showToast(ok ? '点击历史 JSON 已复制' : '复制失败，请使用“导出 JSON”', 2200);
   }
 
   function renderSlots() {
@@ -2004,6 +2239,15 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
 
     if (menuOpen) renderMenuInfo();
     if (slotsOpen) renderSlots();
+    if (historyOpen) {
+      const hc = (typeof data.historyCount === 'number') ? data.historyCount : 0;
+      if (hc !== lastHistoryCount) {
+        lastHistoryCount = hc;
+        refreshHistory();
+      } else {
+        renderHistory();
+      }
+    }
     processAudio(data.audio);
     renderSubMenu(data.menu || null);
     renderBattle(data.battle || null);
@@ -2016,7 +2260,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       if (!document.hidden && !actionPending && !pollInFlight) {
         pollInFlight = true;
         try {
-          await getState(menuOpen || slotsOpen || guideOpen);
+          await getState(menuOpen || slotsOpen || guideOpen || historyOpen);
         } finally {
           pollInFlight = false;
         }
@@ -2092,13 +2336,22 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   btnLoad.addEventListener('click', function () { openSlots('load'); });
   btnTheme2.addEventListener('click', toggleTheme);
   themeBtn.addEventListener('click', toggleTheme);
+  historyBtn.addEventListener('click', openHistory);
+  btnHistory2.addEventListener('click', openHistory);
+  historyClose.addEventListener('click', closeHistory);
+  historyBack.addEventListener('click', closeHistory);
+  historyMask.addEventListener('click', function (e) { if (e.target === historyMask) closeHistory(); });
+  historyToggle.addEventListener('click', toggleClickHistory);
+  historyClear.addEventListener('click', clearClickHistory);
+  historyExport.addEventListener('click', exportClickHistory);
+  historyCopy.addEventListener('click', copyClickHistory);
 
   document.getElementById('slotsClose').addEventListener('click', function () { closeSlots(true); });
   document.getElementById('slotsBack').addEventListener('click', function () { closeSlots(true); });
   slotsMask.addEventListener('click', function (e) { if (e.target === slotsMask) closeSlots(true); });
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) getState(menuOpen || slotsOpen || guideOpen);
+    if (!document.hidden) getState(menuOpen || slotsOpen || guideOpen || historyOpen);
   });
 
   let savedTheme = 'dark';

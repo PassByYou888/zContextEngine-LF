@@ -28,6 +28,9 @@ type
     TabBattles: TTabSheet;
     LblBattlesHint: TLabel;
     MemoBattles: TMemo;
+    TabHistory: TTabSheet;
+    LblHistoryHint: TLabel;
+    ChkClickHistory: TCheckBox;
     PanelFooter: TPanel;
     LblStatus: TLabel;
     BtnValidate: TBitBtn;
@@ -72,6 +75,11 @@ begin
   end;
   MemoMenus.Text := LclText(UTF8String(ProjectExtrasToJsonText(AProject, 'menus')));
   MemoBattles.Text := LclText(UTF8String(ProjectExtrasToJsonText(AProject, 'battles')));
+  ChkClickHistory.Checked := AProject.ClickHistoryEnabled;
+  LblHistoryHint.Caption :=
+    '点击历史用于专家系统 / AI 上下文：开启后，运行端（桌面版与 Web 版）会自动记录每一次按钮点击、默认选项、当前场景、任务和点击后的界面变化，并可导出 JSON（zcontext.clickhistory.v1）。' +
+    LineEnding +
+    '运行端内也可随时单独打开 / 关闭、查看、清空与导出；这里设置的是作品默认是否开启。自动备份写入运行端存档目录的 click_history.json。';
   Pages.ActivePage := TabAudio;
   LblAudioHint.Caption := '音频：默认背景音乐 bgm、按钮点击音效 click、音效库 sounds（每行 key=resources 内文件名）。';
   LblMenusHint.Caption :=
@@ -139,6 +147,8 @@ begin
     Pages.ActivePage := TabMenus
   else if Section = 'battles' then
     Pages.ActivePage := TabBattles
+  else if Section = 'history' then
+    Pages.ActivePage := TabHistory
   else
     Pages.ActivePage := TabAudio;
 end;
@@ -227,6 +237,8 @@ begin
     ApplyProjectExtrasFromJsonText(FProject, 'battles', U8Text(MemoBattles.Text), err);
     if err <> '' then begin applied := False; FocusSection('battles'); end;
   end;
+  if applied then
+    FProject.ClickHistoryEnabled := ChkClickHistory.Checked;
   if not applied then
   begin
     LblStatus.Caption := '应用失败：' + err;

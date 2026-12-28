@@ -441,6 +441,8 @@ begin
   Result.Add('sceneTimeoutText', S8(FSession.SceneTimeoutText));
   Result.Add('autoNotice', S8(FSession.AutoNotice));
   Result.Add('autoNoticeSeq', FSession.AutoNoticeSeq);
+  Result.Add('historyEnabled', FSession.ClickHistoryEnabled);
+  Result.Add('historyCount', FSession.ClickHistoryCount);
 
   arr := TJSONArray.Create;
   for i := 0 to FSession.ChoiceCount - 1 do
@@ -876,6 +878,52 @@ begin
       else
         FLastTickTime := Now;
       SendJson(AResponse, StateJson);
+      Exit;
+    end;
+
+    if (method = 'GET') and (path = '/api/history') then
+    begin
+      if FSession = nil then
+        SendText(AResponse, 200, 'application/json; charset=utf-8',
+          '{"schema":"zcontext.clickhistory.v1","count":0,"events":[]}')
+      else
+        SendText(AResponse, 200, 'application/json; charset=utf-8',
+          string(FSession.ExportClickHistoryJson));
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/history') then
+    begin
+      body := ParseBodyObj(ARequest);
+      try
+        kind := LowerCase(BodyStr(body, 'action', ''));
+        if FSession <> nil then
+        begin
+          if (kind = 'on') or (kind = 'enable') then
+          begin
+            FSession.SetClickHistoryEnabled(True);
+            msg := U8('点击历史已开启，将自动记录后续点击');
+          end
+          else if (kind = 'off') or (kind = 'disable') then
+          begin
+            FSession.SetClickHistoryEnabled(False);
+            msg := U8('点击历史已关闭（已记录内容仍可导出）');
+          end
+          else if kind = 'clear' then
+          begin
+            FSession.ClearClickHistory;
+            msg := U8('点击历史已清空');
+          end
+          else
+            msg := U8('未知点击历史操作');
+        end
+        else
+          msg := U8('会话未加载');
+        Inc(FRevision);
+        SendJson(AResponse, MessageJson(msg));
+      finally
+        body.Free;
+      end;
       Exit;
     end;
 
