@@ -722,8 +722,8 @@ begin
   if p > 0 then Result := Copy(Result, 1, p - 1);
   p := Pos(#10, Result);
   if p > 0 then Result := Copy(Result, 1, p - 1);
-  if Length(Result) > 80 then
-    Result := Copy(Result, 1, 80) + '…';
+  if UTF8Length(Result) > 80 then
+    Result := UTF8Copy(Result, 1, 80) + '…';
 end;
 
 function IsTextResourceName(const Name: string): Boolean;
@@ -3346,7 +3346,7 @@ begin
     C.Font.Height := -18;
     C.Font.Color := RGBColor(241, 245, 249);
     s := LclText(FResName);
-    if Length(s) > 46 then s := Copy(s, 1, 45) + '…';
+    if UTF8Length(s) > 46 then s := UTF8Copy(s, 1, 45) + '…';
     C.TextOut(82, 24, s);
     s := UpperCase(StringReplace(ExtractFileExt(string(FResName)), '.', '', [])) +
       '  ·  ' + FormatMediaTime(FResMedia.DurationSeconds);
@@ -3597,8 +3597,8 @@ begin
         t := LclText(target.Text)
       else
         t := LclText(N.Jump);
-      if Length(t) > 30 then
-        t := Copy(t, 1, 30) + '…';
+      if UTF8Length(t) > 30 then
+        t := UTF8Copy(t, 1, 30) + '…';
       if N.UsesPopupJump then
         Result := Result + ' <popup jump ' + t + '>'
       else if N.UsedPlanJump then
@@ -3614,8 +3614,8 @@ begin
       t := LclText(target.Text)
     else
       t := LclText(N.IntroduceNode);
-    if Length(t) > 30 then
-      t := Copy(t, 1, 30) + '…';
+    if UTF8Length(t) > 30 then
+      t := UTF8Copy(t, 1, 30) + '…';
     Result := Result + '  -= Introduce ' + t + ' =-';
   end;
 end;
@@ -5473,8 +5473,8 @@ var
     begin
       report := StringReplace(StringReplace(report, #13#10, '；', [rfReplaceAll]),
         #10, '；', [rfReplaceAll]);
-      if Length(report) > 180 then
-        report := Copy(report, 1, 179) + '…';
+      if UTF8Length(report) > 180 then
+        report := UTF8Copy(report, 1, 179) + '…';
       AddIssue('[错误] ' + ALabel + '脚本语法检查未通过：' + report, True);
     end;
   end;

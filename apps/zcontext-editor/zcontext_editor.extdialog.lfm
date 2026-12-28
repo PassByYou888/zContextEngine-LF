@@ -340,6 +340,27 @@ object ProjectExtDialog: TProjectExtDialog
         )
         TabOrder = 16
       end
+      object LblSkinTaskSide: TLabel
+        Left = 412
+        Top = 374
+        Width = 180
+        Height = 22
+        Caption = '任务切换按钮位置（左/右）'
+      end
+      object ComboSkinTaskSide: TComboBox
+        Left = 600
+        Top = 370
+        Width = 110
+        Height = 26
+        Style = csDropDownList
+        ItemHeight = 18
+        ItemIndex = 1
+        Items.Strings = (
+          '左侧'
+          '右侧'
+        )
+        TabOrder = 17
+      end
       object LblSkinPreview: TLabel
         Left = 18
         Top = 414

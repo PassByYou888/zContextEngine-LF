@@ -206,6 +206,7 @@ type
     ScrollChoice: TScrollBox;
     FeedPanel: TPanel;
     ScrollFeed: TScrollBox;
+    BtnTaskSide: TFlatButton;
     SubMenuOverlay: TPanel;
     SubMenuCard: TCardPanel;
     SubMenuHeader: TCardPanel;
@@ -261,6 +262,7 @@ type
     ToastTimer: TTimer;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure LayoutGamePage;
     procedure FormResize(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure BtnLauncherPlayClick(Sender: TObject);
@@ -279,6 +281,7 @@ type
     procedure BtnMenuSaveClick(Sender: TObject);
     procedure BtnMenuLoadClick(Sender: TObject);
     procedure BtnMenuTasksClick(Sender: TObject);
+    procedure BtnTaskSideClick(Sender: TObject);
     procedure BtnMenuClearClick(Sender: TObject);
     procedure BtnMenuHistoryExportClick(Sender: TObject);
     procedure BtnMenuHistoryClearClick(Sender: TObject);
@@ -311,6 +314,8 @@ type
     FLastHeaderSig: string;
     FLastFeedVersion: Integer;
     FLastFeedWidth: Integer;
+    FLastTasksFeedSig: string;
+    FTasksView: Boolean;
     FSlotModeSave: Boolean;
     FInMenu: Boolean;
     FInSlots: Boolean;
@@ -370,6 +375,7 @@ type
     procedure RefreshMenuInfo;
     procedure RefreshSlots;
     procedure RefreshUI(AForceFeed: Boolean = False);
+    function BuildTaskListRow(ATaskIndex, ATop, AWidth: Integer): Integer;
     procedure RefreshHeader;
     procedure RefreshState;
     procedure RefreshChoices;
@@ -1530,22 +1536,24 @@ begin
   end
   else if FMode = 'toggle' then
   begin
-    Txt(Rect(10, 4, W - 130, H - 4), FName, fgc, 14, False, taLeftJustify);
-    if FClickable then
-      Txt(Rect(W - 136, 4, W - 64, H - 4), FValue, FTheme.Muted, 12, False, taRightJustify);
-    if FIsOn then
-      Txt(Rect(W - 104, 4, W - 62, H - 4), FOnText, fgc, 13, True, taRightJustify)
-    else
-      Txt(Rect(W - 104, 4, W - 62, H - 4), FOffText, fgc, 13, True, taRightJustify);
-    x := W - 58;
-    y := (H - 26) div 2;
+    { 纵向：上面名称，下面横向加宽的开关按钮，适配窄状态栏。 }
+    Txt(Rect(6, 3, W - 6, 24), FName, fgc, 13, True, taCenter);
+    bar := Rect(8, H - 32, W - 8, H - 8);
+    if bar.Right - bar.Left < 34 then bar.Right := bar.Left + 34;
     Canvas.Pen.Style := psClear;
+    Canvas.Brush.Style := bsSolid;
     Canvas.Brush.Color := FTheme.Border;
     if FIsOn then Canvas.Brush.Color := FTheme.Accent;
-    Canvas.RoundRect(x, y, x + 46, y + 26, 24, 24);
+    Canvas.RoundRect(bar.Left, bar.Top, bar.Right, bar.Bottom, 12, 12);
     Canvas.Brush.Color := clWhite;
-    if FIsOn then kn := x + 23 else kn := x + 4;
-    Canvas.Ellipse(kn, y + 4, kn + 18, y + 22);
+    if FIsOn then kn := bar.Right - 23 else kn := bar.Left + 3;
+    Canvas.Ellipse(kn, bar.Top + 3, kn + 18, bar.Bottom - 3);
+    if FIsOn then
+      Txt(Rect(bar.Left + 4, bar.Top, bar.Right - 24, bar.Bottom), FOnText,
+        FTheme.PrimaryText, 11, True, taLeftJustify)
+    else
+      Txt(Rect(bar.Left + 24, bar.Top, bar.Right - 4, bar.Bottom), FOffText,
+        FTheme.Muted, 11, True, taRightJustify);
   end
   else if FMode = 'image' then
   begin
@@ -2297,18 +2305,10 @@ begin
   ToastTimer.Enabled := False;
   ToastTimer.OnTimer := ToastTimerTimer;
   LoadRecent;
-  { 全局背景图绘制挂到各页面底层容器 }
+  { 背景图只用于启动页的底层容器；游戏页保持纯色干净背景，避免背景图层从文字和面板背后透出。 }
   BgPanel.OnPaint := PaintSkinPanel;
   PageLauncher.OnPaint := PaintSkinPanel;
   LauncherBody.OnPaint := PaintSkinPanel;
-  PageGame.OnPaint := PaintSkinPanel;
-  GameBody.OnPaint := PaintSkinPanel;
-  LeftDock.OnPaint := PaintSkinPanel;
-  RightDock.OnPaint := PaintSkinPanel;
-  PageMenu.OnPaint := PaintSkinPanel;
-  MenuBody.OnPaint := PaintSkinPanel;
-  PageSlots.OnPaint := PaintSkinPanel;
-  SlotsBody.OnPaint := PaintSkinPanel;
   ApplyTheme;
   ShowLauncherPage;
   BuildLauncherList;
@@ -2329,11 +2329,130 @@ begin
   FreeAndNil(FSmokeOutput);
 end;
 
+procedure TMainForm.LayoutGamePage;
+var
+  w, h, bandH, dockH, feedH: Integer;
+begin
+  if (PageGame = nil) or (GameBody = nil) or (LeftDock = nil) or
+     (RightDock = nil) or (FeedPanel = nil) then Exit;
+  w := GameBody.ClientWidth;
+  h := GameBody.ClientHeight;
+  if (w < 360) or (h < 300) then Exit;
+
+  { 桌面端：长竖屏 / 平板竖屏专用布局（与手机 Web 竖长结构一致，不再使用横屏三栏）。 }
+  bandH := 164;
+  if h < 760 then bandH := 140;
+  dockH := EnsureRange(h div 3, 250, 360);
+
+  { 顶部栏：适配竖长窄窗，右侧按钮从右边界倒排，避免旧宽屏锚点压缩重叠。 }
+  if GameHeader <> nil then
+  begin
+    if LblHeaderBrand <> nil then
+      LblHeaderBrand.Visible := w >= 980;
+    if BtnMenu <> nil then
+    begin
+      BtnMenu.Anchors := [];
+      BtnMenu.SetBounds(w - 16 - 70, 16, 70, 36);
+    end;
+    if BtnTheme <> nil then
+    begin
+      BtnTheme.Anchors := [];
+      BtnTheme.SetBounds(w - 16 - 70 - 8 - 116, 16, 116, 36);
+    end;
+    if BtnSound <> nil then
+    begin
+      BtnSound.Anchors := [];
+      BtnSound.SetBounds(BtnTheme.Left - 8 - 92, 16, 92, 36);
+    end;
+    if BtnHistory <> nil then
+    begin
+      BtnHistory.Anchors := [];
+      BtnHistory.SetBounds(BtnSound.Left - 8 - 84, 16, 84, 36);
+    end;
+    if LblHeaderGame <> nil then
+    begin
+      LblHeaderGame.Anchors := [akLeft, akTop];
+      if w >= 980 then
+        LblHeaderGame.SetBounds(178, 17, 184, 32)
+      else
+        LblHeaderGame.SetBounds(20, 17, 190, 32);
+    end;
+    if (TaskPill <> nil) and (LblHeaderGame <> nil) and (BtnHistory <> nil) then
+    begin
+      TaskPill.Anchors := [];
+      TaskPill.SetBounds(LblHeaderGame.Left + LblHeaderGame.Width + 8, 14,
+        Max(70, BtnHistory.Left - 12 - (LblHeaderGame.Left + LblHeaderGame.Width + 8)), 40);
+    end;
+  end;
+
+  LeftDock.Align := alNone;
+  LeftDock.SetBounds(0, 0, w, bandH);
+  FeedPanel.Align := alNone;
+  FeedPanel.SetBounds(0, bandH, w, Max(140, h - bandH - dockH));
+  feedH := FeedPanel.Height;
+  RightDock.Align := alNone;
+  RightDock.SetBounds(0, h - dockH, w, dockH);
+
+  if StatePanel <> nil then
+  begin
+    StatePanel.Anchors := [akLeft, akTop, akRight, akBottom];
+    StatePanel.SetBounds(14, 8, Max(240, w - 28), bandH - 16);
+  end;
+  if LblStateTitle <> nil then
+    LblStateTitle.SetBounds(20, 10, 70, 26);
+  if LblStateSub <> nil then
+  begin
+    LblStateSub.Caption := L('角色当前数值');
+    LblStateSub.SetBounds(88, 14, Max(120, w - 120), 20);
+  end;
+  if ScrollState <> nil then
+  begin
+    ScrollState.Anchors := [akLeft, akTop, akRight, akBottom];
+    ScrollState.SetBounds(12, 40, Max(100, w - 40), Max(48, bandH - 52));
+    ScrollState.VertScrollBar.Visible := False;
+  end;
+
+  if ChoicePanel <> nil then
+    ChoicePanel.SetBounds(8, 6, Max(240, w - 16), Max(180, dockH - 12));
+  if LblChoiceTitle <> nil then
+    LblChoiceTitle.SetBounds(20, 12, 200, 28);
+  if LblChoiceSub <> nil then
+    LblChoiceSub.SetBounds(20, 42, Max(100, w - 70), 20);
+  if ScrollChoice <> nil then
+  begin
+    ScrollChoice.Anchors := [akLeft, akTop, akRight, akBottom];
+    ScrollChoice.SetBounds(12, 68, Max(100, w - 40), Max(80, dockH - 82));
+    ScrollChoice.HorzScrollBar.Visible := False;
+  end;
+  if ScrollFeed <> nil then
+  begin
+    ScrollFeed.Anchors := [akLeft, akTop, akRight, akBottom];
+    ScrollFeed.SetBounds(14, 10, Max(100, w - 70), Max(80, feedH - 20));
+    ScrollFeed.HorzScrollBar.Visible := False;
+  end;
+  if BtnTaskSide <> nil then
+  begin
+    BtnTaskSide.AutoSize := False;
+    BtnTaskSide.SetBounds(w - 54, bandH + (feedH div 2) - 40, 44, 80);
+    if FTasksView then
+      BtnTaskSide.Caption := '返回'
+    else
+      BtnTaskSide.Caption := '任务';
+    BtnTaskSide.Visible := True;
+    BtnTaskSide.BringToFront;
+  end;
+  if (LeftDock <> nil) then LeftDock.Invalidate;
+  if (RightDock <> nil) then RightDock.Invalidate;
+end;
+
 procedure TMainForm.FormResize(Sender: TObject);
 begin
   if (FSession = nil) or (not PageGame.Visible) then Exit;
+  LayoutGamePage;
   if SubMenuOverlay.Visible then LayoutOverlay(SubMenuCard, SubMenuOverlay, FSession.MenuDisplayMode = 'full', 780, 350);
   if BattleOverlay.Visible then LayoutOverlay(BattleCard, BattleOverlay, True, 900, 370);
+  RefreshState;
+  RefreshChoices;
   RefreshFeed(False);
 end;
 
@@ -2372,8 +2491,17 @@ begin
     begin
       p := Trim(sl[i]);
       if p = '' then Continue;
+      p := StringReplace(p, '/', PathDelim, [rfReplaceAll]);
+      if (not (DirectoryExists(p) or FileExists(p))) and
+         (not ((Length(p) >= 2) and (p[2] = ':'))) then
+      begin
+        if DirectoryExists(IncludeTrailingPathDelimiter(RepoRoot) + p) then
+          p := IncludeTrailingPathDelimiter(RepoRoot) + p
+        else if FileExists(IncludeTrailingPathDelimiter(RepoRoot) + p) then
+          p := IncludeTrailingPathDelimiter(RepoRoot) + p;
+      end;
       if DirectoryExists(p) or FileExists(p) then
-        FRecentPaths.Add(p);
+        FRecentPaths.Add(ExpandFileName(p));
       if FRecentPaths.Count >= 8 then Break;
     end;
   finally
@@ -2399,14 +2527,25 @@ end;
 
 procedure TMainForm.AddRecent(const APath: string);
 var
-  p: string;
+  p, t: string;
   idx: Integer;
 begin
   p := ExcludeTrailingPathDelimiter(Trim(APath));
   if p = '' then Exit;
-  idx := FRecentPaths.IndexOf(p);
-  if idx >= 0 then
-    FRecentPaths.Delete(idx);
+  p := ExpandFileName(p);
+  t := '';
+  if DirectoryExists(p) then t := ReadProjectTitle(p)
+  else if FileExists(p) then t := StringReplace(ExtractFileName(p), ExtractFileExt(p), '', []);
+  idx := FRecentPaths.Count - 1;
+  while idx >= 0 do
+  begin
+    if SameText(ExpandFileName(FRecentPaths[idx]), p) then
+      FRecentPaths.Delete(idx)
+    else if (Trim(t) <> '') and DirectoryExists(FRecentPaths[idx]) and
+            (SameText(ReadProjectTitle(FRecentPaths[idx]), t)) then
+      FRecentPaths.Delete(idx);
+    Dec(idx);
+  end;
   FRecentPaths.Insert(0, p);
   while FRecentPaths.Count > 8 do
     FRecentPaths.Delete(FRecentPaths.Count - 1);
@@ -2480,6 +2619,7 @@ var
     else
       Exit;
     if FLauncherPaths.IndexOf(key) >= 0 then Exit;
+    if (Trim(t) <> '') and (FLauncherTitles.IndexOf(t) >= 0) then Exit;
     FLauncherPaths.Add(key);
     FLauncherTitles.Add(t);
     FLauncherKinds.Add(kind);
@@ -2529,6 +2669,13 @@ end;
 
 procedure TMainForm.ShowLauncherPage;
 begin
+  if not FSmokeMode then
+  begin
+    Constraints.MinWidth := 1180;
+    Constraints.MinHeight := 740;
+    ClientWidth := 1280;
+    ClientHeight := 820;
+  end;
   PageLauncher.Visible := True;
   PageGame.Visible := False;
   PageMenu.Visible := False;
@@ -2542,11 +2689,29 @@ end;
 
 procedure TMainForm.ShowGamePage;
 begin
+  if not FSmokeMode then
+  begin
+    { 平板竖屏 / 长屏尺寸：桌面运行端与手机 Web 保持同一竖长结构。 }
+    Constraints.MinWidth := 720;
+    Constraints.MinHeight := 760;
+    ClientWidth := 820;
+    ClientHeight := 980;
+    { 尺寸变化后重新在屏幕工作区内居中，避免高窗口底部超出任务栏。 }
+    Left := Screen.WorkAreaRect.Left +
+      (Screen.WorkAreaRect.Right - Screen.WorkAreaRect.Left - Width) div 2;
+    Top := Screen.WorkAreaRect.Top +
+      (Screen.WorkAreaRect.Bottom - Screen.WorkAreaRect.Top - Height) div 2;
+    if Left < Screen.WorkAreaRect.Left then Left := Screen.WorkAreaRect.Left;
+    if Top < Screen.WorkAreaRect.Top then Top := Screen.WorkAreaRect.Top;
+  end;
+  FTasksView := False;
+  if BtnTaskSide <> nil then BtnTaskSide.Caption := '任务';
   PageLauncher.Visible := False;
   PageMenu.Visible := False;
   PageSlots.Visible := False;
   PageGame.Visible := True;
   PageGame.BringToFront;
+  LayoutGamePage;
   FInMenu := False;
   FInSlots := False;
   if FSession <> nil then
@@ -2697,10 +2862,18 @@ var
 begin
   if (FSession = nil) or (Trim(APath) = '') then Exit;
   src := APath;
-  if not FSession.LoadPath(src) then
-  begin
-    MessageDlg(L('无法载入作品') + LineEnding + FSession.LastError, mtError, [mbOK], 0);
-    Exit;
+  try
+    if not FSession.LoadPath(src) then
+    begin
+      MessageDlg(L('无法载入作品') + LineEnding + FSession.LastError, mtError, [mbOK], 0);
+      Exit;
+    end;
+  except
+    on E: Exception do
+    begin
+      MessageDlg(L('无法载入作品') + LineEnding + E.Message, mtError, [mbOK], 0);
+      Exit;
+    end;
   end;
   if FSession.SourceName <> '' then
     AddRecent(FSession.SourceName)
@@ -3013,6 +3186,15 @@ begin
   ShowGamePage;
 end;
 
+procedure TMainForm.BtnTaskSideClick(Sender: TObject);
+begin
+  if FSession = nil then Exit;
+  FTasksView := not FTasksView;
+  FLastFeedVersion := -1;
+  LayoutGamePage;
+  RefreshFeed(True);
+end;
+
 procedure TMainForm.BtnMenuClearClick(Sender: TObject);
 begin
   if (FSession = nil) or (FSession.Engine = nil) then Exit;
@@ -3180,10 +3362,10 @@ end;
 procedure TMainForm.RefreshState;
 var
   sig, group, name, val, lastGroup, mode: string;
-  i, y, w, rowH: Integer;
+  i, x, tileW, tileH: Integer;
   tile: TNumberTile;
   lblName: TLabel;
-  f, fBold: TFont;
+  fBold: TFont;
   clickable: Boolean;
   ratio: Double;
   isOn: Boolean;
@@ -3195,7 +3377,7 @@ begin
     Exit;
   end;
 
-  sig := '';
+  sig := IntToStr(ScrollState.ClientWidth) + #1 + IntToStr(ScrollState.ClientHeight) + #1;
   for i := 0 to FSession.OpenNumberCount - 1 do
     sig := sig + FSession.OpenNumberGroup(i) + #1 + FSession.OpenNumberName(i) + #1 +
       FSession.OpenNumberValue(i) + #1 + FSession.OpenNumberDisplay(i) + #1 +
@@ -3208,20 +3390,20 @@ begin
   FLastStateSig := sig;
 
   ClearChildren(ScrollState);
-  w := ScrollState.ClientWidth - 20;
-  if w < 72 then w := 72;
-  y := 4;
+  x := 4;
+  tileH := 66;
   lastGroup := '';
   for i := 0 to FSession.OpenNumberCount - 1 do
   begin
     group := FSession.OpenNumberGroup(i);
     if (i = 0) or (group <> lastGroup) then
     begin
-      fBold := MakeFont(12, True, False, False, FTheme.Accent);
+      if i > 0 then Inc(x, 10);
+      fBold := MakeFont(11, True, False, False, FTheme.Accent);
       try
-        lblName := MakeWrappedLabel(ScrollState, 6, y, w, group, fBold, FTheme.Accent);
+        lblName := MakeWrappedLabel(ScrollState, x, 0, 160, group, fBold, FTheme.Accent);
         lblName.Tag := -1;
-        Inc(y, lblName.Height + 2);
+        lblName.Transparent := True;
       finally
         fBold.Free;
       end;
@@ -3234,16 +3416,16 @@ begin
     mode := FSession.OpenNumberDisplay(i);
     ratio := FSession.OpenNumberRatio(i);
     isOn := FSession.OpenNumberIsOn(i);
-    if mode = 'progress' then rowH := 52
-    else if mode = 'pie' then rowH := 66
-    else if mode = 'toggle' then rowH := 42
-    else if mode = 'image' then rowH := 58
-    else rowH := 32;
+    if mode = 'progress' then tileW := 204
+    else if mode = 'pie' then tileW := 196
+    else if mode = 'toggle' then tileW := 204
+    else if mode = 'image' then tileW := 214
+    else tileW := 156;
 
     tile := TNumberTile.Create(ScrollState);
     tile.Parent := ScrollState;
-    tile.Anchors := [akLeft, akTop, akRight];
-    tile.SetBounds(0, y, w, rowH);
+    tile.Anchors := [];
+    tile.SetBounds(x, 22, tileW, tileH);
     tile.Tag := i;
     if FSession <> nil then tile.ImageRoot := FSession.ProjectDir;
     tile.Configure(FTheme, mode, name, val, ratio, isOn,
@@ -3252,22 +3434,26 @@ begin
       FSession.OpenNumberDesc(i), clickable);
     if clickable then
       tile.OnClick := StateNumberClick;
-    Inc(y, rowH + 3);
+    Inc(x, tileW + 8);
   end;
   if FSession.OpenNumberCount = 0 then
   begin
-    f := MakeFont(12, False, False, False, FTheme.Muted);
+    fBold := MakeFont(11, False, False, False, FTheme.Muted);
     try
-      lblName := MakeWrappedLabel(ScrollState, 8, 8, w, L('暂时没有显示中的状态数值'), f, FTheme.Muted);
+      lblName := MakeWrappedLabel(ScrollState, 8, 18, Max(120, ScrollState.ClientWidth - 16),
+        L('暂时没有显示中的状态数值'), fBold, FTheme.Muted);
       lblName.Tag := -1;
-      Inc(y, lblName.Height + 8);
+      lblName.Transparent := True;
     finally
-      f.Free;
+      fBold.Free;
     end;
   end;
-  ScrollState.VertScrollBar.Range := y + 8;
-  ScrollState.HorzScrollBar.Visible := False;
-  ScrollState.VertScrollBar.Visible := (y + 8) > ScrollState.ClientHeight;
+  ScrollState.HorzScrollBar.Range := x + 8;
+  ScrollState.HorzScrollBar.Page := Max(20, ScrollState.ClientWidth);
+  ScrollState.HorzScrollBar.Position := 0;
+  ScrollState.HorzScrollBar.Visible := (x + 8) > ScrollState.ClientWidth;
+  ScrollState.VertScrollBar.Range := tileH + 32;
+  ScrollState.VertScrollBar.Visible := False;
 end;
 
 procedure TMainForm.RefreshChoices;
@@ -3279,7 +3465,6 @@ var
   b: TFlatButton;
   lbl: TLabel;
   f, df: TFont;
-  rowBtns: array[0..2] of TFlatButton;
   rowXs: array[0..2] of Integer;
   rowWs: array[0..2] of Integer;
 begin
@@ -3290,7 +3475,8 @@ begin
     Exit;
   end;
   cols := 1;
-  if FAppearance <> nil then cols := EnsureRange(FAppearance.ChoiceColumns, 1, 3);
+  cols := EnsureRange(FSession.ChoiceColumns, 1, 3);
+  if (cols <= 0) and (FAppearance <> nil) then cols := EnsureRange(FAppearance.ChoiceColumns, 1, 3);
   sig := IntToStr(ScrollChoice.ClientWidth) + #1 + IntToStr(cols) + #1;
   for i := 0 to FSession.ChoiceCount - 1 do
     sig := sig + FSession.ChoiceText(i) + #1 + FSession.ChoiceDetail(i) + #1 +
@@ -3412,11 +3598,9 @@ begin
       b.SetBounds(rowXs[col], y, rowWs[col], h);
       b.OnClick := ChoiceBtnClick;
       b.DragScrollBox := ScrollChoice;
-      rowBtns[col] := b;
       if h > rowH then rowH := h;
     end;
-    for col := 0 to rowCountInRow - 1 do
-      rowBtns[col].SetBounds(rowXs[col], y, rowWs[col], rowH);
+    { 每个按钮保留按自身文字计算的高度，不做矩阵等高拉伸；下一行从本行最高按钮之后开始。 }
     Inc(y, rowH + Max(6, Round(8 * scale)));
     Inc(i, rowCountInRow);
   end;
@@ -3441,6 +3625,78 @@ begin
     ScrollChoice.VertScrollBar.Position := 0;
 end;
 
+function TMainForm.BuildTaskListRow(ATaskIndex, ATop, AWidth: Integer): Integer;
+const
+  Pad = 14;
+var
+  txt, body: string;
+  prog, innerW, y, h, barW, lineH: Integer;
+  f, f2: TFont;
+  p: TCardPanel;
+  lbl: TLabel;
+  barBg, barFill: TPanel;
+begin
+  Result := 0;
+  if (FSession = nil) or (ATaskIndex < 0) or (ATaskIndex >= FSession.TaskCount) then Exit;
+  if not FSession.TaskStarted(ATaskIndex) then Exit;
+  txt := FSession.TaskText(ATaskIndex);
+  body := FSession.TaskDetail(ATaskIndex);
+  prog := 0;
+  if Pos('已完成', txt) > 0 then prog := 100
+  else if Pos('进行中', txt) > 0 then prog := 50;
+  innerW := AWidth - Pad * 2;
+  if innerW < 80 then innerW := 80;
+  f2 := MakeFont(14, True, False, False, FTheme.Accent);
+  f := MakeFont(12, False, False, False, FTheme.Muted);
+  try
+    WrapText(txt, f2, innerW, y);
+    h := Pad + y * LineHeightFor(f2) + 2 + 8 + 12 + 8;
+    if Trim(body) <> '' then
+    begin
+      WrapText(body, f, innerW, y);
+      h := h + y * LineHeightFor(f) + 2;
+    end;
+    h := h + Pad;
+    if h < 76 then h := 76;
+    p := TCardPanel.Create(ScrollFeed);
+    p.Parent := ScrollFeed;
+    p.BevelOuter := bvNone;
+    p.ParentBackground := False;
+    p.Color := FTheme.TaskBg;
+    p.Anchors := [akLeft, akTop, akRight];
+    p.CornerRadius := 14;
+    p.StrokeColor := FTheme.Border;
+    p.SetBounds(8, ATop, AWidth, h);
+    lbl := MakeWrappedLabel(p, Pad, Pad - 2, innerW, txt, f2, FTheme.Accent);
+    lbl.Tag := -1;
+    y := Pad + lbl.Height + 8;
+    barW := innerW - 4;
+    if barW < 40 then barW := 40;
+    barBg := TPanel.Create(p);
+    barBg.Parent := p;
+    barBg.BevelOuter := bvNone;
+    barBg.ParentBackground := False;
+    barBg.Color := FTheme.Border;
+    barBg.SetBounds(Pad, y, barW, 10);
+    barFill := TPanel.Create(p);
+    barFill.Parent := p;
+    barFill.BevelOuter := bvNone;
+    barFill.ParentBackground := False;
+    barFill.Color := FTheme.Accent;
+    barFill.SetBounds(Pad, y, (barW * prog) div 100, 10);
+    Inc(y, 18);
+    if Trim(body) <> '' then
+    begin
+      lbl := MakeWrappedLabel(p, Pad, y, innerW, body, f, FTheme.Muted);
+      lbl.Tag := -1;
+    end;
+    Result := h + 12;
+  finally
+    f.Free;
+    f2.Free;
+  end;
+end;
+
 function TMainForm.BuildFeedRow(AIndex, ATop, AWidth: Integer): Integer;
 const
   Pad = 12;
@@ -3455,6 +3711,7 @@ var
   kind: TContextFeedKind;
   style: TContextFeedStyle;
   y, innerW, h, prog, barW, imgW, imgH, imgX: Integer;
+  textLeft, textW: Integer;
   clickable, isImageClick: Boolean;
 
   procedure StylePanel(APanel: TCardPanel; AColor: TColor);
@@ -3685,6 +3942,77 @@ begin
     Exit;
   end;
 
+  if kind = cfkRich then
+  begin
+    title := Trim(it.TopText);
+    body := Trim(it.BottomText);
+    img := nil;
+    imgW := 0;
+    imgH := 0;
+    full := ResourceFullPath(it.ImageFile);
+    if (Trim(it.ImageFile) <> '') and (full <> '') and FileExists(full) then
+    begin
+      try
+        img := TImage.Create(ScrollFeed);
+        img.Parent := ScrollFeed;
+        img.Picture.LoadFromFile(full);
+        img.Stretch := True;
+        img.Proportional := True;
+        img.AutoSize := False;
+        imgW := 64;
+        imgH := 64;
+      except
+        FreeAndNil(img);
+        imgW := 0;
+        imgH := 0;
+      end;
+    end;
+    textLeft := Pad;
+    textW := innerW;
+    if img <> nil then
+    begin
+      textLeft := Pad + imgW + 10;
+      textW := innerW - imgW - 10;
+      if textW < 60 then textW := 60;
+    end;
+    p := TCardPanel.Create(ScrollFeed);
+    p.Parent := ScrollFeed;
+    StylePanel(p, FTheme.Card);
+    p.SetBounds(8, ATop, AWidth, 10);
+    y := Pad;
+    if title <> '' then
+    begin
+      f2 := MakeFont(14, True, False, False, FTheme.Accent);
+      try
+        lbl := MakeWrappedLabel(p, textLeft, y, textW, title, f2, FTheme.Accent);
+        lbl.Tag := -1;
+        Inc(y, lbl.Height + 4);
+      finally
+        f2.Free;
+      end;
+    end;
+    if body <> '' then
+    begin
+      f := MakeFont(12, False, False, False, FTheme.Muted);
+      try
+        lbl2 := MakeWrappedLabel(p, textLeft, y, textW, body, f, FTheme.Muted);
+        lbl2.Tag := -1;
+        Inc(y, lbl2.Height + 2);
+      finally
+        f.Free;
+      end;
+    end;
+    if y < Pad + imgH then y := Pad + imgH;
+    if img <> nil then
+    begin
+      img.Parent := p;
+      img.SetBounds(Pad, Pad, imgW, imgH);
+    end;
+    p.Height := y + Pad;
+    Result := p.Height + 14;
+    Exit;
+  end;
+
   if kind = cfkImage then
   begin
     isImageClick := it.HasClick;
@@ -3762,7 +4090,7 @@ begin
     end;
     p.Height := y + Pad;
     if isImageClick then MakeClickable(p);
-    Result := p.Height + 8;
+    Result := p.Height + 16;
     Exit;
   end;
 
@@ -3821,7 +4149,7 @@ begin
     p.ShowHint := True;
     p.Hint := L('点击用系统播放器播放视频');
     p.OnClick := VideoCardClick;
-    Result := p.Height + 10;
+    Result := p.Height + 16;
     Exit;
   end;
 
@@ -3883,27 +4211,61 @@ procedure TMainForm.RefreshFeed(AForce: Boolean);
 var
   i, y, w, rowH: Integer;
   keepVersion: Integer;
+  tasksSig: string;
+  startedTasks: Integer;
 begin
   if (FSession = nil) or (ScrollFeed = nil) then Exit;
   w := ScrollFeed.ClientWidth - 20;
   if w < 120 then w := 120;
-  if (not AForce) and (FLastFeedVersion = FSession.FeedVersion) and
+  if FTasksView then
+  begin
+    tasksSig := '';
+    for i := 0 to FSession.TaskCount - 1 do
+      if FSession.TaskStarted(i) then
+        tasksSig := tasksSig + FSession.TaskText(i) + '|' + FSession.TaskDetail(i) + #10;
+    if (not AForce) and (tasksSig = FLastTasksFeedSig) and (FLastFeedWidth = w) then Exit;
+    FLastTasksFeedSig := tasksSig;
+  end
+  else
+    FLastTasksFeedSig := '';
+  if (not AForce) and (not FTasksView) and (FLastFeedVersion = FSession.FeedVersion) and
      (FLastFeedWidth = w) then Exit;
 
   keepVersion := FSession.FeedVersion;
   ClearChildren(ScrollFeed);
   ScrollFeed.VertScrollBar.Position := 0;
   y := 8;
-  for i := 0 to FSession.FeedCount - 1 do
+  if FTasksView then
   begin
-    rowH := BuildFeedRow(i, y, w);
-    if rowH > 0 then
-      Inc(y, rowH);
+    startedTasks := 0;
+    for i := 0 to FSession.TaskCount - 1 do
+    begin
+      if not FSession.TaskStarted(i) then Continue;
+      rowH := BuildTaskListRow(i, y, w);
+      if rowH > 0 then
+      begin
+        Inc(y, rowH);
+        Inc(startedTasks);
+      end;
+    end;
+    if startedTasks = 0 then
+    begin
+      y := 80;
+    end;
+  end
+  else
+  begin
+    for i := 0 to FSession.FeedCount - 1 do
+    begin
+      rowH := BuildFeedRow(i, y, w);
+      if rowH > 0 then
+        Inc(y, rowH);
+    end;
   end;
   if y < 24 then y := 24;
   ScrollFeed.VertScrollBar.Range := y + 12;
   ScrollFeed.HorzScrollBar.Visible := False;
-  if (y + 12) > ScrollFeed.ClientHeight then
+  if (not FTasksView) and ((y + 12) > ScrollFeed.ClientHeight) then
   begin
     ScrollFeed.VertScrollBar.Visible := True;
     ScrollFeed.VertScrollBar.Position := (y + 12) - ScrollFeed.ClientHeight;
@@ -3911,7 +4273,7 @@ begin
   else
   begin
     ScrollFeed.VertScrollBar.Position := 0;
-    ScrollFeed.VertScrollBar.Visible := False;
+    ScrollFeed.VertScrollBar.Visible := (y + 12) > ScrollFeed.ClientHeight;
   end;
   FLastFeedVersion := keepVersion;
   FLastFeedWidth := w;

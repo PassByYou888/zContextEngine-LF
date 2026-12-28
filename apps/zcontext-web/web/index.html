@@ -142,12 +142,46 @@ button { font-family: inherit; }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.feed-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  overflow: hidden;
+}
+.task-side-btn {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  transform: translateY(-50%);
+  z-index: 8;
+  width: 42px;
+  height: 66px;
+  padding: 4px 0;
+  border-radius: 12px;
+  border: 1px solid var(--button-border);
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  color: var(--accent-strong);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.task-side-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.feed-wrap.side-left .task-side-btn { right: auto; left: 3px; }
+.feed-wrap.side-left .feed { padding: 10px 10px 14px 48px; }
+body.template-open .task-side-btn { display: none; }
 .feed {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px 10px 14px;
+  padding: 10px 48px 14px 10px;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
@@ -183,21 +217,24 @@ button { font-family: inherit; }
 }
 .scene-body { font-size: 16px; line-height: 1.6; color: var(--text); opacity: 0.94; }
 .header-line {
-  padding: 3px 4px;
+  padding: 6px 9px;
   color: var(--accent-strong);
   font-size: 17px;
   font-weight: 800;
-  background: transparent;
-  border: none;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 11px;
 }
 .footer-line {
-  padding: 3px 6px;
+  padding: 6px 9px;
   color: var(--muted);
   font-size: 15px;
   font-style: italic;
   text-align: center;
-  background: transparent;
-  border: none;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 11px;
 }
 .system-card {
   padding: 10px 12px;
@@ -216,9 +253,10 @@ button { font-family: inherit; }
   font-size: 15px;
 }
 .text-card {
-  padding: 2px 5px;
-  background: transparent;
-  border: none;
+  padding: 9px 11px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 11px;
   color: var(--text);
   font-size: 16px;
 }
@@ -272,6 +310,32 @@ button { font-family: inherit; }
   padding: 26px 12px;
   line-height: 1.6;
 }
+.rich-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 11px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 13px;
+  white-space: normal;
+}
+.rich-card.top-only { display: block; }
+.rich-icon {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+}
+.rich-content { flex: 1 1 auto; min-width: 0; }
+.rich-top { color: var(--accent-strong); font-weight: 800; font-size: 16px; line-height: 1.45; white-space: pre-wrap; }
+.rich-bottom { color: var(--muted); font-size: 14px; line-height: 1.5; margin-top: 4px; white-space: pre-wrap; }
+.task-page-head { color: var(--accent-strong); font-weight: 800; font-size: 17px; padding: 2px 4px 8px; }
 .dock {
   flex: 0 0 auto;
   display: flex;
@@ -537,6 +601,8 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 .media-frame, .video-frame { margin-top: 8px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #000; }
+.feed-item.image-card { margin-bottom: 16px; padding: 13px 12px 14px; }
+.feed-item.image-card + .feed-item.image-card { margin-top: 4px; }
 .feed-img { display: block; width: 100%; height: auto; max-height: 300px; object-fit: contain; cursor: zoom-in; }
 .feed-video { display: block; width: 100%; max-height: 300px; background: #000; }
 .video-title { color: var(--accent-strong); font-weight: 800; font-size: 15px; margin-bottom: 2px; }
@@ -705,56 +771,46 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
   background: rgba(0, 0, 0, 0.46);
 }
 .dock-collapse {
-  display: none;
-  position: absolute;
-  top: 7px;
-  right: 9px;
-  z-index: 5;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card-2);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-body.immersive { padding: 0; }
-body.immersive .topbar { display: none; }
-body.immersive #phone {
-  max-width: 820px;
-  height: 100vh;
-  height: 100dvh;
-  max-height: none;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-body.immersive .feed {
-  padding-top: calc(44px + env(safe-area-inset-top));
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
-}
-body.immersive .dock { display: none; }
-body.immersive.dock-open .dock {
   display: flex;
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-height: 62vh;
-  max-height: 62dvh;
-  min-height: 0;
-  z-index: 45;
-  border-radius: 20px 20px 0 0;
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -16px 56px rgba(0, 0, 0, 0.55);
-  overflow: hidden;
+  top: -20px;
+  right: 10px;
+  z-index: 8;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 8px 8px 0 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  align-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-body.immersive.dock-open .status-pane,
-body.immersive.dock-open .actions-pane { padding-top: 40px; }
-body.immersive.dock-open .dock-collapse { display: block; }
-body.immersive.dock-open #fsActionsBtn { display: none !important; }
+.dock { position: relative; }
+body.dock-collapsed .status-pane,
+body.dock-collapsed .actions-pane { display: none; }
+body.dock-collapsed .dock {
+  min-height: 0;
+  height: 38px;
+  max-height: 38px;
+  align-items: center;
+  justify-content: center;
+}
+body.dock-collapsed .dock-collapse {
+  position: static;
+  width: min(240px, 86%);
+  height: 28px;
+  border-radius: 999px;
+  border-bottom: 1px solid var(--border);
+  justify-content: center;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--card-2);
+}
+#immersiveBar, #fsActionsBtn { display: none !important; }
 
 /* ---------- guidance, choice details, media hints, ending card ---------- */
 .choice-btn {
@@ -929,11 +985,13 @@ body {
   gap: var(--choice-gap);
   display: grid;
   grid-template-columns: repeat(var(--choice-cols, 1), minmax(0, 1fr));
+  grid-auto-rows: auto;
   align-content: start;
-  align-items: stretch;
+  /* 每个按钮按自身内容自动计算高度；同一行不拉伸成等高的矩阵单元。 */
+  align-items: start;
 }
 .actions-pane > .empty-col, .actions-pane > .scroll-hint { grid-column: 1 / -1; }
-.actions-pane .choice-btn { min-width: 0; width: 100%; }
+.actions-pane .choice-btn { min-width: 0; width: 100%; height: auto; }
 .actions-pane.multi .choice-btn { padding: 8px 8px; min-height: 50px; }
 .actions-pane.multi .choice-main { font-size: 15px; line-height: 1.28; }
 .actions-pane.multi .choice-sub { font-size: 11.5px; line-height: 1.25; }
@@ -1146,11 +1204,14 @@ body.template-open .dock { visibility: hidden; }
 .status-row.action .status-pie::after { background: var(--card); }
 .status-pie-val { position: relative; z-index: 1; font-size: 11px; font-weight: 800; color: var(--text); max-width: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status-pie-info { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; }
-.status-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
-.status-switch { width: 46px; height: 25px; border-radius: 99px; background: var(--border); position: relative; flex: 0 0 46px; transition: background 0.2s ease; }
-.status-switch.on { background: var(--accent); }
-.status-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; transition: transform 0.2s ease; box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
-.status-switch.on::after { transform: translateX(21px); }
+.status-toggle-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+.status-row.mode-toggle .status-name { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.status-row.mode-toggle .status-switch { width: 100%; height: 30px; border-radius: 99px; background: var(--border); position: relative; flex: 0 0 30px; transition: background 0.2s ease; display: block; cursor: pointer; }
+.status-row.mode-toggle .status-switch.on { background: var(--accent); }
+.status-row.mode-toggle .status-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left 0.2s ease; box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
+.status-row.mode-toggle .status-switch.on::after { left: calc(100% - 27px); }
+.status-switch-label { position: absolute; top: 0; line-height: 30px; font-size: 12px; font-weight: 800; color: var(--muted); left: 32px; }
+.status-switch.on .status-switch-label { left: auto; right: 32px; color: var(--primary-text); }
 .status-img-row { display: flex; align-items: center; gap: 6px; width: 100%; }
 .status-img { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; border: 1px solid var(--border); background: var(--card-2); flex: 0 0 42px; }
 .status-img-fallback { font-size: 12px; color: var(--muted); }
@@ -1217,15 +1278,18 @@ body.template-fullscreen .feed { pointer-events: none; }
     <div class="task-banner" id="topTask">正在载入…</div>
     <button class="pill-btn icon-only" id="soundBtn" type="button" aria-label="静音或开启声音">🔊</button>
     <button class="pill-btn icon-only" id="historyBtn" type="button" aria-label="打开点击历史记录" title="点击历史记录">史</button>
-    <button class="pill-btn icon-only" id="fsBtn" type="button" aria-label="进入全屏沉浸阅读" title="全屏沉浸阅读">⛶</button>
+    <button class="pill-btn icon-only" id="fsBtn" type="button" aria-label="进入全屏" title="进入全屏">⛶</button>
     <button class="pill-btn icon-only" id="themeBtn" type="button" aria-label="切换浅色或深色主题">☀</button>
   </header>
 
   <div id="offline" class="hidden">与电脑的连接已断开，正在重试…</div>
 
-  <main class="feed" id="feed" aria-live="polite">
-    <div class="empty-feed">正在载入游戏…</div>
-  </main>
+  <div class="feed-wrap" id="feedWrap">
+    <main class="feed" id="feed" aria-live="polite">
+      <div class="empty-feed">正在载入游戏…</div>
+    </main>
+    <button class="task-side-btn" id="taskSideBtn" type="button" aria-label="切换到任务页" title="查看任务">☰<br>任务</button>
+  </div>
 
   <div id="dockBackdrop" class="dock-backdrop hidden"></div>
   <section class="dock" aria-label="状态与行动">
@@ -1264,7 +1328,7 @@ body.template-fullscreen .feed { pointer-events: none; }
           <button class="menu-item full" id="btnSkin2" type="button">切换界面皮肤</button>
           <div class="skin-swatches" id="skinSwatches" aria-label="界面皮肤"></div>
           <button class="menu-item full" id="btnTheme2" type="button">切换浅色 / 深色</button>
-          <button class="menu-item full" id="btnFullscreen" type="button">进入全屏沉浸阅读</button>
+          <button class="menu-item full" id="btnFullscreen" type="button">进入全屏</button>
           <button class="menu-item full" id="btnHistory2" type="button">点击历史记录</button>
         </div>
       </div>
@@ -1369,7 +1433,7 @@ body.template-fullscreen .feed { pointer-events: none; }
             <div class="guide-text">顶部是当前任务；左下角是气血、内力、银两、声望。点「☰ 菜单」可看玩法帮助、展开任务、保存/读取进度、重新开始和切换全屏。</div>
           </div>
         </div>
-        <div class="guide-tip">全屏模式会隐藏顶部和底部栏：用底部「行动」按钮展开选项，用顶部悬浮条打开菜单、声音、帮助或退出全屏。</div>
+        <div class="guide-tip">全屏只让浏览器窗口进入全屏，不会改变布局或收起底部栏；底部栏右上角的「收起 / 展开」可随时折叠或恢复状态与行动区。</div>
         <button class="menu-item primary full" id="guideStart" type="button">开始闯江湖</button>
       </div>
     </section>
@@ -1396,6 +1460,7 @@ body.template-fullscreen .feed { pointer-events: none; }
   'use strict';
 
   const feedEl = document.getElementById('feed');
+  const feedWrap = document.getElementById('feedWrap');
   const statusPane = document.getElementById('statusPane');
   const actionsPane = document.getElementById('actionsPane');
   const topTaskEl = document.getElementById('topTask');
@@ -1410,6 +1475,7 @@ body.template-fullscreen .feed { pointer-events: none; }
   const menuSummary = document.getElementById('menuSummary');
   const btnRestart = document.getElementById('btnRestart');
   const btnTasks = document.getElementById('btnTasks');
+  const taskSideBtn = document.getElementById('taskSideBtn');
   const btnSave = document.getElementById('btnSave');
   const btnLoad = document.getElementById('btnLoad');
   const btnClear = document.getElementById('btnClear');
@@ -1480,6 +1546,8 @@ body.template-fullscreen .feed { pointer-events: none; }
   let forceScroll = false;
   let feedSig = '';
   let choicesSig = '';
+  let taskViewActive = false;
+  let tasksViewSig = '';
   let statusSig = '';
   let pollTimer = null;
   let toastTimer = null;
@@ -1496,8 +1564,7 @@ body.template-fullscreen .feed { pointer-events: none; }
   let battleSig = '';
   let lastAutoNoticeSeq = 0;
   let lastFullscreenNoticeSeq = 0;
-  let immersive = false;
-  try { immersive = localStorage.getItem('zctx_immersive') === '1'; } catch (e) {}
+  let dockCollapsed = false;
   let nativeFsActive = false;
   let guideOpen = false;
   let audioTipShown = false;
@@ -1576,6 +1643,7 @@ body.template-fullscreen .feed { pointer-events: none; }
     if (forceServer || serverChanged) runtimeSkin = null;
     lastServerSkinSig = sig;
     currentAppearance = norm;
+    if (feedWrap) feedWrap.classList.toggle('side-left', !!(app && app.taskPanelSide === 'left'));
     const skinId = resolvedSkinId();
     const pal = runtimeSkin && SKIN_PRESETS[runtimeSkin] ? Object.assign({}, norm.palette, SKIN_PRESETS[runtimeSkin]) : norm.palette;
     const st = document.documentElement.style;
@@ -1676,7 +1744,8 @@ body.template-fullscreen .feed { pointer-events: none; }
     st.setProperty('--choice-main-size', Math.max(14, +(17 * scale).toFixed(1)) + 'px');
     st.setProperty('--choice-sub-size', Math.max(11.5, +(12.5 * Math.max(scale, 0.85)).toFixed(1)) + 'px');
     st.setProperty('--choice-gap', Math.max(6, Math.round(8 * scale)) + 'px');
-    const cols = Math.max(1, Math.min(3, Math.round(Number(app.choiceColumns) || 1)));
+    const sceneCols = Math.max(0, Math.min(3, Math.round(Number((state && state.choiceColumns) || 0))));
+    const cols = sceneCols > 0 ? sceneCols : Math.max(1, Math.min(3, Math.round(Number(app.choiceColumns) || 1)));
     const useCols = cols > 1 && n > 1 ? cols : 1;
     st.setProperty('--choice-cols', String(useCols));
     actionsPane.classList.toggle('multi', useCols > 1);
@@ -2028,26 +2097,34 @@ body.template-fullscreen .feed { pointer-events: none; }
     busyPill.classList.toggle('hidden', !on);
   }
 
-  function setDockOpen(open) {
-    const on = !!open && immersive;
-    document.body.classList.toggle('dock-open', on);
-    dockBackdrop.classList.toggle('hidden', !on);
+  function setDockCollapsed(collapsed) {
+    dockCollapsed = !!collapsed;
+    document.body.classList.toggle('dock-collapsed', dockCollapsed);
+    if (dockCollapseBtn) {
+      dockCollapseBtn.textContent = dockCollapsed ? '展开状态与行动 ▴' : '收起 ▾';
+      dockCollapseBtn.setAttribute('aria-label', dockCollapsed ? '展开状态与行动' : '收起状态与行动');
+    }
   }
 
-  function syncImmersiveUi() {
-    document.body.classList.toggle('immersive', immersive);
-    immersiveBar.classList.toggle('hidden', !immersive);
-    if (!immersive) setDockOpen(false);
-    const n = (state && state.choices) ? state.choices.length : 0;
-    fsActionsBtn.classList.toggle('hidden', !immersive || n <= 0);
-    fsActionCount.textContent = n > 0 ? ('(' + n + ')') : '';
-    btnFullscreen.textContent = immersive ? '退出全屏沉浸阅读' : '进入全屏沉浸阅读';
+  function isNativeFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function updateFullscreenUi() {
+    const on = isNativeFullscreen();
+    const label = on ? '退出全屏' : '进入全屏';
+    if (fsBtn) {
+      fsBtn.title = label;
+      fsBtn.setAttribute('aria-label', label);
+      fsBtn.textContent = on ? '⛶' : '⛶';
+    }
+    if (btnFullscreen) btnFullscreen.textContent = label;
   }
 
   function requestNativeFullscreen() {
     const root = document.documentElement;
     const req = root.requestFullscreen || root.webkitRequestFullscreen;
-    if (!req) return;
+    if (!req) { showToast('当前浏览器不支持窗口全屏', 1600); return; }
     try {
       const ret = req.call(root);
       if (ret && typeof ret.catch === 'function') ret.catch(function () {});
@@ -2063,37 +2140,13 @@ body.template-fullscreen .feed { pointer-events: none; }
     } catch (e) {}
   }
 
-  function setImmersiveMode(on, withNative) {
-    const next = !!on;
-    if (next === immersive) {
-      if (next && withNative) requestNativeFullscreen();
-      syncImmersiveUi();
-      return;
-    }
-    immersive = next;
-    try { localStorage.setItem('zctx_immersive', immersive ? '1' : '0'); } catch (e) {}
-    if (immersive) {
-      setDockOpen(false);
-      syncImmersiveUi();
-      requestAnimationFrame(function () { if (feedEl) feedEl.scrollTop = feedEl.scrollHeight; });
-      if (withNative) requestNativeFullscreen();
-    } else {
-      exitNativeFullscreen();
-      nativeFsActive = false;
-      setDockOpen(false);
-      syncImmersiveUi();
-    }
+  function toggleNativeFullscreen() {
+    if (isNativeFullscreen()) exitNativeFullscreen();
+    else requestNativeFullscreen();
   }
 
   function onFullscreenChange() {
-    const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    if (active) { nativeFsActive = true; return; }
-    if (nativeFsActive && immersive) {
-      nativeFsActive = false;
-      setImmersiveMode(false, false);
-    } else {
-      nativeFsActive = false;
-    }
+    updateFullscreenUi();
   }
   document.addEventListener('fullscreenchange', onFullscreenChange);
   document.addEventListener('webkitfullscreenchange', onFullscreenChange);
@@ -2342,7 +2395,6 @@ body.template-fullscreen .feed { pointer-events: none; }
       }
       subMenuItemList.appendChild(b);
     });
-    if (immersive) setDockOpen(false);
     subMenuMask.classList.remove('hidden');
     subMenuMask.setAttribute('aria-hidden', 'false');
   }
@@ -2565,8 +2617,6 @@ body.template-fullscreen .feed { pointer-events: none; }
     actionPending = true;
     stateEpoch++;
     forceScroll = true;
-    // 固定生产约定：全屏沉浸模式下，点选任意行动后立即收起行动抽屉，先给出反馈，再等待结果。
-    if (immersive) setDockOpen(false);
     document.body.classList.add('busy');
     showBusy(true, '处理中…');
     try {
@@ -2627,6 +2677,27 @@ body.template-fullscreen .feed { pointer-events: none; }
       }
       card.appendChild(line);
       if (clickable) makeButtonLike(card, function (e) { e.stopPropagation(); onFeedClick(item); });
+      return card;
+    }
+
+    if (kind === 'rich') {
+      const topText = normalizeText(item.top || item.title || '').trim();
+      const bottomText = normalizeText(item.bottom || item.body || '').trim();
+      const hasIcon = !!item.image;
+      const card = el('div', 'rich-card' + (hasIcon ? '' : ' top-only'));
+      if (hasIcon) {
+        const img = el('img', 'rich-icon');
+        img.src = resUrl(item.image);
+        img.alt = topText || '图标';
+        img.loading = 'lazy';
+        card.appendChild(img);
+      }
+      const content = el('div', 'rich-content');
+      if (topText) content.appendChild(el('div', 'rich-top', topText));
+      if (bottomText) content.appendChild(el('div', 'rich-bottom', bottomText));
+      if (!topText && !bottomText && item.image) content.appendChild(el('div', 'rich-bottom', item.image));
+      card.appendChild(content);
+      if (clickableByCallback) makeButtonLike(card, function (e) { e.stopPropagation(); onFeedClick(item); });
       return card;
     }
 
@@ -2792,6 +2863,53 @@ body.template-fullscreen .feed { pointer-events: none; }
     }
   }
 
+  function renderTaskPage(tasks) {
+    feedEl.innerHTML = '';
+    const list = tasks || [];
+    feedEl.appendChild(el('div', 'task-page-head', '任务列表（' + list.length + '）'));
+    if (!list.length) {
+      feedEl.appendChild(el('div', 'empty-feed', '当前没有可显示的任务。'));
+      return;
+    }
+    list.forEach(function (t) {
+      const card = el('div', 'task-card');
+      const raw = normalizeText(t.text || '任务');
+      card.appendChild(el('div', 'task-title', raw));
+      let prog = 0;
+      if (raw.indexOf('已完成') >= 0) prog = 100;
+      else if (raw.indexOf('进行中') >= 0) prog = 50;
+      const bar = el('div', 'task-bar');
+      const fill = el('div', 'task-fill');
+      fill.style.width = prog + '%';
+      bar.appendChild(fill);
+      card.appendChild(bar);
+      const detail = normalizeText(t.detail || '').trim();
+      if (detail) card.appendChild(el('div', 'task-body', detail));
+      feedEl.appendChild(card);
+    });
+    feedEl.scrollTop = 0;
+  }
+
+  function syncTaskView() {
+    if (!feedEl) return;
+    if (taskViewActive) {
+      const tasks = (state && state.tasks) ? state.tasks : [];
+      tasksViewSig = JSON.stringify(tasks);
+      renderTaskPage(tasks);
+    } else {
+      const feed = (state && state.feed) ? state.feed : [];
+      const ending = isEndingState(state);
+      feedSig = JSON.stringify(feed) + (ending ? '|ending' : '');
+      renderFeed(feed, ending);
+    }
+    if (taskSideBtn) {
+      taskSideBtn.classList.toggle('active', taskViewActive);
+      taskSideBtn.innerHTML = taskViewActive ? '↩<br>返回' : '☰<br>任务';
+      taskSideBtn.title = taskViewActive ? '返回主信息流' : '查看任务';
+      taskSideBtn.setAttribute('aria-label', taskViewActive ? '返回主信息流' : '切换到任务页');
+    }
+  }
+
   function renderChoices(choices) {
     actionsPane.innerHTML = '';
     applyChoiceDensity(choices ? choices.length : 0);
@@ -2897,14 +3015,11 @@ body.template-fullscreen .feed { pointer-events: none; }
         } else if (mode === 'toggle') {
           const tr = el('div', 'status-toggle-row');
           tr.appendChild(el('span', 'status-name', n.name || ''));
-          const right = el('span', 'status-toggle-right');
-          right.style.display = 'inline-flex';
-          right.style.alignItems = 'center';
-          right.style.gap = '6px';
-          right.appendChild(el('span', 'status-value', isOn ? (n.onText || '开') : (n.offText || '关')));
           const sw = el('span', 'status-switch' + (isOn ? ' on' : ''));
-          right.appendChild(sw);
-          tr.appendChild(right);
+          sw.setAttribute('role', 'switch');
+          sw.setAttribute('aria-checked', isOn ? 'true' : 'false');
+          sw.appendChild(el('span', 'status-switch-label', isOn ? (n.onText || '开') : (n.offText || '关')));
+          tr.appendChild(sw);
           row.appendChild(tr);
         } else if (mode === 'image') {
           const ir = el('div', 'status-img-row');
@@ -3248,8 +3363,15 @@ body.template-fullscreen .feed { pointer-events: none; }
 
     const feed = data.feed || [];
     const ending = isEndingState(data);
+    const tasks = data.tasks || [];
+    const newTasksSig = JSON.stringify(tasks);
     const newFeedSig = JSON.stringify(feed) + (ending ? '|ending' : '');
-    if (newFeedSig !== feedSig) {
+    if (taskViewActive) {
+      if (newTasksSig !== tasksViewSig) {
+        tasksViewSig = newTasksSig;
+        renderTaskPage(tasks);
+      }
+    } else if (newFeedSig !== feedSig) {
       feedSig = newFeedSig;
       renderFeed(feed, ending);
     }
@@ -3288,7 +3410,7 @@ body.template-fullscreen .feed { pointer-events: none; }
     renderSubMenu(data.menu || null);
     renderBattle(data.battle || null);
     syncFullscreenBodyClass(data);
-    syncImmersiveUi();
+    updateFullscreenUi();
   }
 
   function schedulePoll() {
@@ -3327,7 +3449,7 @@ body.template-fullscreen .feed { pointer-events: none; }
   guideStart.addEventListener('click', closeGuide);
   guideMask.addEventListener('click', function (e) { if (e.target === guideMask) closeGuide(); });
   btnHelp.addEventListener('click', function () { closeMenu(); openGuide(); });
-  fsHelpBtn.addEventListener('click', function () { setDockOpen(false); openGuide(); });
+  fsHelpBtn.addEventListener('click', function () { openGuide(); });
   updateSoundBtn();
   subMenuMask.addEventListener('click', function (e) { if (e.target === subMenuMask) runAction('/api/menu', { action: 'close' }); });
   document.getElementById('subMenuClose').addEventListener('click', function () {
@@ -3350,14 +3472,14 @@ body.template-fullscreen .feed { pointer-events: none; }
   });
 
   menuBtn.addEventListener('click', openMenu);
-  fsBtn.addEventListener('click', function () { setImmersiveMode(!immersive, true); });
-  btnFullscreen.addEventListener('click', function () { closeMenu(); setImmersiveMode(!immersive, true); });
-  fsExitBtn.addEventListener('click', function () { setImmersiveMode(false, true); });
-  fsMenuBtn.addEventListener('click', function () { setDockOpen(false); openMenu(); });
+  fsBtn.addEventListener('click', function () { toggleNativeFullscreen(); });
+  btnFullscreen.addEventListener('click', function () { closeMenu(); toggleNativeFullscreen(); });
+  fsExitBtn.addEventListener('click', function () { exitNativeFullscreen(); });
+  fsMenuBtn.addEventListener('click', function () { openMenu(); });
   fsThemeBtn.addEventListener('click', toggleTheme);
-  fsActionsBtn.addEventListener('click', function () { setDockOpen(true); });
-  dockBackdrop.addEventListener('click', function () { setDockOpen(false); });
-  dockCollapseBtn.addEventListener('click', function () { setDockOpen(false); });
+  fsActionsBtn.addEventListener('click', function () {});
+  dockBackdrop.addEventListener('click', function () { setDockCollapsed(true); });
+  dockCollapseBtn.addEventListener('click', function () { setDockCollapsed(!dockCollapsed); });
   document.getElementById('menuClose').addEventListener('click', closeMenu);
   document.getElementById('btnResume').addEventListener('click', closeMenu);
   menuMask.addEventListener('click', function (e) { if (e.target === menuMask) closeMenu(); });
@@ -3376,6 +3498,11 @@ body.template-fullscreen .feed { pointer-events: none; }
   btnTasks.addEventListener('click', function () {
     closeMenu();
     runAction('/api/showtasks', {});
+  });
+  if (taskSideBtn) taskSideBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    taskViewActive = !taskViewActive;
+    syncTaskView();
   });
   btnSave.addEventListener('click', function () { openSlots('save'); });
   btnLoad.addEventListener('click', function () { openSlots('load'); });
@@ -3416,7 +3543,8 @@ body.template-fullscreen .feed { pointer-events: none; }
   let savedTheme = 'dark';
   try { savedTheme = localStorage.getItem('zctx_theme') || 'dark'; } catch (e) {}
   applyTheme(savedTheme);
-  syncImmersiveUi();
+  updateFullscreenUi();
+  setDockCollapsed(false);
 
   getState(false).then(function (data) {
     if (data) maybeAutoShowGuide();

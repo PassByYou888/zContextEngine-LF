@@ -29,7 +29,7 @@
       "backgroundDim": 28,
       "buttonScale": 94,
       "minButtonHeight": 46,
-      "choiceColumns": 2
+      "choiceColumns": 1
     }
   },
   "license": {
@@ -326,7 +326,17 @@
         ],
         "bgm": "audio/theme.wav",
         "sound": "coin",
-        "menu": "menu_inn"
+        "menu": "menu_inn",
+        "originTextStyles": [
+          "highlight",
+          "muted",
+          "normal"
+        ],
+        "originTextIcons": [
+          "img/inn.png",
+          "",
+          ""
+        ]
       },
       {
         "id": 2,

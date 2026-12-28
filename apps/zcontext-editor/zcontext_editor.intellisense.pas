@@ -252,12 +252,14 @@ end;
 
 function EditorLineHasMemberDot(const ALineText: string; ACharCol: Integer): Boolean;
 var
-  p, byteCol: Integer;
+  byteCol: Integer;
 begin
+  { 只有光标紧跟在成员点号后才自动弹出成员补全。
+    选中补全项后文本变成 Node.Member，虽然行内仍有点号，但光标不在点号后；
+    若此时再次触发补全，会在下一次输入“.”时造成补全状态重入/报错。 }
   byteCol := CharColToByteCol(ALineText, ACharCol);
-  p := byteCol - 1;
-  while (p >= 1) and IsIdentByte(ALineText[p]) do Dec(p);
-  Result := (p >= 1) and (ALineText[p] = '.');
+  Result := (byteCol >= 2) and (byteCol - 1 <= Length(ALineText)) and
+    (ALineText[byteCol - 1] = '.');
 end;
 
 function GetSourceLine(const S: string; ALine: Integer; out AStart: Integer): string;

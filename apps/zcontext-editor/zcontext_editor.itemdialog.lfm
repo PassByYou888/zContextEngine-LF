@@ -192,6 +192,58 @@ object ItemEditorDialog: TItemEditorDialog
       Anchors = [akLeft, akTop, akRight, akBottom]
       BorderStyle = bsNone
       TabOrder = 0
+      object LblRowButtons: TLabel
+        Left = 12
+        Top = 8
+        Width = 120
+        Height = 20
+        Caption = '按钮布局模式'
+      end
+      object CbRowButtons: TComboBox
+        Left = 138
+        Top = 5
+        Width = 260
+        Height = 26
+        Style = csDropDownList
+        OnChange = RowModeChange
+      end
+      object LblRowTabs: TLabel
+        Left = 12
+        Top = 40
+        Width = 380
+        Height = 20
+        Caption = '当前行按钮属性页（点击切换，每个按钮有独立属性与脚本）'
+      end
+      object BtnSlot1: TBitBtn
+        Left = 12
+        Top = 64
+        Width = 120
+        Height = 30
+        Caption = '按钮 1'
+        TabOrder = 1
+        Tag = 0
+        OnClick = SlotTabClick
+      end
+      object BtnSlot2: TBitBtn
+        Left = 138
+        Top = 64
+        Width = 120
+        Height = 30
+        Caption = '按钮 2'
+        TabOrder = 2
+        Tag = 1
+        OnClick = SlotTabClick
+      end
+      object BtnSlot3: TBitBtn
+        Left = 264
+        Top = 64
+        Width = 120
+        Height = 30
+        Caption = '按钮 3'
+        TabOrder = 3
+        Tag = 2
+        OnClick = SlotTabClick
+      end
       object LblID: TLabel
         Left = 18
         Top = 16
@@ -871,6 +923,98 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 31
         OnChange = ControlChanged
       end
+      object LblRichHint: TLabel
+        Left = 18
+        Top = 350
+        Width = 390
+        Height = 34
+        Caption = '信息流富卡片配置'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        WordWrap = True
+      end
+      object LblRichLine: TLabel
+        Left = 18
+        Top = 392
+        Width = 110
+        Height = 20
+        Caption = '配置正文行'
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object CbRichLine: TComboBox
+        Left = 138
+        Top = 389
+        Width = 270
+        Height = 26
+        Style = csDropDownList
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        TabOrder = 51
+        OnChange = CbRichLineChange
+      end
+      object LblRichStyle: TLabel
+        Left = 18
+        Top = 424
+        Width = 110
+        Height = 20
+        Caption = '卡片样式'
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object CbRichStyle: TComboBox
+        Left = 138
+        Top = 421
+        Width = 270
+        Height = 26
+        Style = csDropDownList
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        TabOrder = 52
+        OnChange = CbRichStyleChange
+      end
+      object LblRichIcon: TLabel
+        Left = 18
+        Top = 456
+        Width = 110
+        Height = 20
+        Caption = '卡片图标（可选）'
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+      end
+      object EdRichIcon: TEdit
+        Left = 138
+        Top = 453
+        Width = 170
+        Height = 26
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        TabOrder = 53
+        OnChange = EdRichIconChange
+      end
+      object BtnPickRichIcon: TBitBtn
+        Left = 314
+        Top = 452
+        Width = 92
+        Height = 28
+        Caption = '选择图标…'
+        TabOrder = 54
+        OnClick = BtnPickRichIconClick
+      end
       object LblPlanList: TLabel
         Left = 18
         Top = 376
@@ -978,19 +1122,29 @@ object ItemEditorDialog: TItemEditorDialog
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
+        ReadOnly = True
         ScrollBars = ssVertical
         TabOrder = 37
         WordWrap = False
         OnChange = ControlChanged
       end
       object BtnPickImages: TBitBtn
-        Left = 300
+        Left = 206
         Top = 620
-        Width = 100
+        Width = 84
         Height = 28
-        Caption = '选择图片…'
+        Caption = '添加图片…'
         TabOrder = 38
         OnClick = BtnPickImagesClick
+      end
+      object BtnDelImage: TBitBtn
+        Left = 300
+        Top = 620
+        Width = 84
+        Height = 28
+        Caption = '删除选中'
+        TabOrder = 40
+        OnClick = BtnDelImageClick
       end
       object LblVideos: TLabel
         Left = 18
@@ -1012,19 +1166,29 @@ object ItemEditorDialog: TItemEditorDialog
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
+        ReadOnly = True
         ScrollBars = ssVertical
         TabOrder = 37
         WordWrap = False
         OnChange = ControlChanged
       end
       object BtnPickVideos: TBitBtn
-        Left = 300
+        Left = 206
         Top = 620
-        Width = 100
+        Width = 84
         Height = 28
-        Caption = '选择视频…'
+        Caption = '添加视频…'
         TabOrder = 39
         OnClick = BtnPickVideosClick
+      end
+      object BtnDelVideo: TBitBtn
+        Left = 300
+        Top = 620
+        Width = 84
+        Height = 28
+        Caption = '删除选中'
+        TabOrder = 41
+        OnClick = BtnDelVideoClick
       end
       object LblNodeBgm: TLabel
         Left = 18
@@ -1180,15 +1344,8 @@ object ItemEditorDialog: TItemEditorDialog
       end
     end
   end
-  object SplitterProps: TSplitter
-    Left = 430
-    Top = 64
-    Width = 6
-    Height = 612
-    ResizeStyle = rsUpdate
-  end
   object PanelScript: TPanel
-    Left = 436
+    Left = 430
     Top = 64
     Width = 744
     Height = 612

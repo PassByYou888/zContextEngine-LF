@@ -30,7 +30,7 @@ const
   ContextRunnerSlotCount = 4;
 
 type
-  TContextFeedKind = (cfkText, cfkHighlight, cfkImage, cfkTask, cfkVideo);
+  TContextFeedKind = (cfkText, cfkHighlight, cfkImage, cfkTask, cfkVideo, cfkRich);
   TContextFeedStyle = (cfsNormal, cfsScene, cfsHeader, cfsFooter, cfsSystem, cfsNumberInfo);
 
   TContextFeedItem = class
@@ -309,6 +309,7 @@ type
     property MenuIsActive: Boolean read MenuActive;
 
     function ChoiceCount: Integer;
+    function ChoiceColumns: Integer;
     function ChoiceText(AIndex: Integer): string;
     function ChoiceDetail(AIndex: Integer): string;
     function ChoiceVisible(AIndex: Integer): Boolean;
@@ -331,6 +332,7 @@ type
     function OpenNumberOnText(AIndex: Integer): string;
     function OpenNumberOffText(AIndex: Integer): string;
     function TaskCount: Integer;
+    function TaskStarted(AIndex: Integer): Boolean;
     function TaskText(AIndex: Integer): string;
     function TaskDetail(AIndex: Integer): string;
     function FeedCount: Integer;
@@ -769,6 +771,7 @@ begin
     cfkHighlight: PruneFeedKind(cfkHighlight, 60);
     cfkImage: PruneFeedKind(cfkImage, 40);
     cfkVideo: PruneFeedKind(cfkVideo, 12);
+    cfkRich: PruneFeedKind(cfkRich, 60);
     cfkTask: PruneFeedKind(cfkTask, 30);
   end;
   Inc(FFeedVersion);
@@ -2052,6 +2055,36 @@ var
   node: TContextEngineInteractiveNode;
   idx: Integer;
   text, title: string;
+  v2n: TV2Node;
+  hasRich: Boolean;
+  lines, styles, icons: TStringList;
+  i: Integer;
+  st, nextSt, ic, nextIc: string;
+
+  function StyleAt(AIdx: Integer): string;
+  begin
+    if (AIdx >= 0) and (AIdx < styles.Count) then Result := LowerCase(Trim(styles[AIdx]))
+    else Result := '';
+  end;
+
+  function IconAt(AIdx: Integer): string;
+  begin
+    if (AIdx >= 0) and (AIdx < icons.Count) then Result := Trim(icons[AIdx])
+    else Result := '';
+  end;
+
+  procedure AddRichCard(const ATop, ABottom, AIcon: string);
+  var
+    it: TContextFeedItem;
+  begin
+    if (Trim(ATop) = '') and (Trim(ABottom) = '') and (Trim(AIcon) = '') then Exit;
+    it := AddFeedRaw(cfkRich, cfsNormal, ATop, False, nil, Null);
+    if it = nil then Exit;
+    it.TopText := ATop;
+    it.BottomText := ABottom;
+    it.ImageFile := AIcon;
+    if Trim(AIcon) <> '' then it.LeftText := 'left' else it.LeftText := 'top';
+  end;
 begin
   if FEngine <> nil then
     FSceneText := RunnerSysToUtf8(FEngine.InteractiveText)
@@ -2086,17 +2119,98 @@ begin
       end;
     end;
     text := RunnerSysToUtf8(FEngine.InteractiveText);
-    if Trim(text) <> '' then
-    begin
-      if node.VisibledTitleText then
+    v2n := V2NodeOfObject(node);
+    hasRich := False;
+    styles := TStringList.Create;
+    icons := TStringList.Create;
+    try
+      if v2n <> nil then
       begin
-        title := Trim(RunnerSysToUtf8(node.Text));
-        if title <> '' then
-          text := title + #13#10 + text;
+        styles.Assign(v2n.OriginTextStyles);
+        icons.Assign(v2n.OriginTextIcons);
+        for i := 0 to styles.Count - 1 do
+          if Trim(styles[i]) <> '' then hasRich := True;
+        for i := 0 to icons.Count - 1 do
+          if Trim(icons[i]) <> '' then hasRich := True;
       end;
-      AddTextFeed(text, cfsScene);
+
+      if Trim(text) <> '' then
+      begin
+        if node.VisibledTitleText then
+        begin
+          title := Trim(RunnerSysToUtf8(node.Text));
+          if title <> '' then
+            AddTextFeed(title, cfsHeader);
+        end;
+        if hasRich then
+        begin
+          lines := TStringList.Create;
+          try
+            lines.Text := text;
+            i := 0;
+            while i < lines.Count do
+            begin
+              if Trim(lines[i]) = '' then
+              begin
+                Inc(i);
+                Continue;
+              end;
+              st := StyleAt(i);
+              ic := IconAt(i);
+              nextSt := '';
+              nextIc := '';
+              if i + 1 < lines.Count then
+              begin
+                nextSt := StyleAt(i + 1);
+                nextIc := IconAt(i + 1);
+              end;
+              if (st = 'highlight') and (nextSt = 'muted') and (Trim(lines[i + 1]) <> '') then
+              begin
+                if ic = '' then ic := nextIc;
+                AddRichCard(lines[i], lines[i + 1], ic);
+                Inc(i, 2);
+              end
+              else if (st = 'highlight') then
+              begin
+                AddRichCard(lines[i], '', ic);
+                Inc(i);
+              end
+              else if (st = 'muted') then
+              begin
+                AddRichCard('', lines[i], ic);
+                Inc(i);
+              end
+              else if (ic <> '') then
+              begin
+                AddRichCard(lines[i], '', ic);
+                Inc(i);
+              end
+              else
+              begin
+                AddTextFeed(lines[i], cfsNormal);
+                Inc(i);
+              end;
+            end;
+          finally
+            lines.Free;
+          end;
+        end
+        else if Trim(text) <> '' then
+        begin
+          if node.VisibledTitleText then
+          begin
+            title := Trim(RunnerSysToUtf8(node.Text));
+            if title <> '' then
+              text := title + #13#10 + text;
+          end;
+          AddTextFeed(text, cfsScene);
+        end;
+      end;
+    finally
+      styles.Free;
+      icons.Free;
     end;
-    EmitNodeAttachments(V2NodeOfObject(node), True);
+    EmitNodeAttachments(v2n, True);
   end;
 end;
 
@@ -3385,6 +3499,27 @@ begin
     Result := FEngine.InteractiveSubList.Count;
 end;
 
+function TContextRunnerSession.ChoiceColumns: Integer;
+var
+  n: TV2Node;
+begin
+  Result := 1;
+  if FProject = nil then Exit;
+  if (FEngine <> nil) and (FEngine.Interactive <> nil) then
+  begin
+    n := FindV2NodeByEnginePath(RunnerSysToUtf8(TContextEngineNodeBase(FEngine.Interactive).Path));
+    if (n <> nil) and (n.ChoiceColumns >= 1) and (n.ChoiceColumns <= 3) then
+      Exit(n.ChoiceColumns);
+  end;
+  Result := 1;
+  if FProject.Appearance <> nil then
+  begin
+    Result := FProject.Appearance.ChoiceColumns;
+    if Result < 1 then Result := 1;
+    if Result > 3 then Result := 3;
+  end;
+end;
+
 function TContextRunnerSession.ChoiceText(AIndex: Integer): string;
 var
   n: TContextEngineNodeBase;
@@ -3554,6 +3689,16 @@ begin
   Result := FTasks.Count;
 end;
 
+function TContextRunnerSession.TaskStarted(AIndex: Integer): Boolean;
+var
+  t: TTaskBase;
+begin
+  Result := False;
+  if (AIndex < 0) or (AIndex >= FTasks.Count) then Exit;
+  t := TTaskBase(FTasks[AIndex]);
+  Result := (t <> nil) and (t.IsOpened or t.IsFinished);
+end;
+
 function TContextRunnerSession.TaskText(AIndex: Integer): string;
 var
   t: TTaskBase;
@@ -3639,6 +3784,7 @@ begin
     cfkImage: Result := 'image';
     cfkTask: Result := 'task';
     cfkVideo: Result := 'video';
+    cfkRich: Result := 'rich';
   end;
 end;
 
@@ -3654,6 +3800,7 @@ begin
     cfkHighlight: Result := it.LeftText + it.ClickText + it.RightText;
     cfkImage: Result := it.TopText;
     cfkVideo: Result := it.TopText;
+    cfkRich: Result := it.TopText;
     cfkTask:
       begin
         if it.Task = nil then Exit;
@@ -3683,6 +3830,8 @@ begin
   else if it.Kind = cfkImage then
     Result := it.BottomText
   else if it.Kind = cfkVideo then
+    Result := it.BottomText
+  else if it.Kind = cfkRich then
     Result := it.BottomText;
 end;
 

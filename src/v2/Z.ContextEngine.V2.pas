@@ -1,4 +1,4 @@
-﻿unit Z.ContextEngine.V2;
+unit Z.ContextEngine.V2;
 
 { zContextEngine v2 data model (JSON project format), package packer and
   script/resource helpers.
@@ -66,6 +66,8 @@ type
     PrintTriggerInfo: Boolean;
     ActiveOriginTextIndex: Integer;
     OriginTextTable: TList; // of TStringList
+    OriginTextStyles: TStringList; // per OriginText line: normal|highlight|muted
+    OriginTextIcons: TStringList;  // per OriginText line: optional icon image
     { InteractiveSub / InteractivePopupBack }
     UsesPopupJump: Boolean;
     Jump: UTF8String;
@@ -74,6 +76,7 @@ type
     UsedPlanJump: Boolean;
     PlanJumpTable: TStringList;
     ActivePlanIndex: Integer;
+    ChoiceColumns: Integer;    // Interactive: per-chapter buttons per row (0 inherit appearance)
     NoVisibleTimeCanShowEffect: Boolean;
     LinkTaskProgress: Integer;
     { Introduce }
@@ -249,6 +252,7 @@ type
     ButtonScale: Integer;
     MinButtonHeight: Integer;
     ChoiceColumns: Integer;     // main-screen action buttons per row: 1 | 2 | 3
+    TaskPanelSide: UTF8String;  // task toggle side: left | right
     constructor Create;
     procedure ResetPreset(const AName: UTF8String);
     procedure Assign(Source: TV2Appearance);
@@ -579,6 +583,8 @@ begin
   PrintTriggerInfo := False;
   ActiveOriginTextIndex := -1;
   OriginTextTable := TList.Create;
+  OriginTextStyles := TStringList.Create;
+  OriginTextIcons := TStringList.Create;
   UsesPopupJump := False;
   Jump := '';
   Visible := True;
@@ -586,6 +592,7 @@ begin
   UsedPlanJump := False;
   PlanJumpTable := TStringList.Create;
   ActivePlanIndex := -1;
+  ChoiceColumns := 0;
   NoVisibleTimeCanShowEffect := False;
   LinkTaskProgress := -1;
   IntroduceNode := '';
@@ -607,6 +614,8 @@ begin
   ClearOriginTextTable;
   OriginTextTable.Free;
   OriginText.Free;
+  OriginTextStyles.Free;
+  OriginTextIcons.Free;
   PlanJumpTable.Free;
   Images.Free;
   Videos.Free;
@@ -656,10 +665,15 @@ begin
     O.Add('originText', StringsToJsonArray(N.OriginText));
     O.Add('printTriggerInfo', N.PrintTriggerInfo);
     O.Add('activeOriginTextIndex', N.ActiveOriginTextIndex);
+    if N.ChoiceColumns > 0 then O.Add('choiceColumns', N.ChoiceColumns);
     arr := TJSONArray.Create;
     for i := 0 to N.OriginTextTable.Count - 1 do
       arr.Add(StringsToJsonArray(TStrings(N.OriginTextTable[i])));
     O.Add('originTextTable', arr);
+    if N.OriginTextStyles.Count > 0 then
+      O.Add('originTextStyles', StringsToJsonArray(N.OriginTextStyles));
+    if N.OriginTextIcons.Count > 0 then
+      O.Add('originTextIcons', StringsToJsonArray(N.OriginTextIcons));
   end
   else if SameText(N.Cls, 'InteractiveSub') then
   begin
@@ -737,6 +751,11 @@ begin
     JsonArrToStrings(JsonArr(O, 'originText'), N.OriginText);
     N.PrintTriggerInfo := JsonBool(O, 'printTriggerInfo', False);
     N.ActiveOriginTextIndex := Integer(JsonInt(O, 'activeOriginTextIndex', -1));
+    N.ChoiceColumns := EnsureRange(Integer(JsonInt(O, 'choiceColumns', 0)), 0, 3);
+    N.OriginTextStyles.Clear;
+    JsonArrToStrings(JsonArr(O, 'originTextStyles'), N.OriginTextStyles);
+    N.OriginTextIcons.Clear;
+    JsonArrToStrings(JsonArr(O, 'originTextIcons'), N.OriginTextIcons);
     N.ClearOriginTextTable;
     arr := JsonArr(O, 'originTextTable');
     if arr <> nil then
@@ -1391,6 +1410,7 @@ begin
   ButtonScale := 100;
   MinButtonHeight := 48;
   ChoiceColumns := 1;
+  TaskPanelSide := 'right';
 end;
 
 procedure TV2Appearance.Assign(Source: TV2Appearance);
@@ -1412,6 +1432,7 @@ begin
   ButtonScale := Source.ButtonScale;
   MinButtonHeight := Source.MinButtonHeight;
   ChoiceColumns := Source.ChoiceColumns;
+  TaskPanelSide := Source.TaskPanelSide;
 end;
 
 function TV2Appearance.IsDefault: Boolean;
@@ -1421,7 +1442,8 @@ begin
     (BackgroundDim = 0) and (ButtonScale = 100) and (MinButtonHeight = 48) and (ChoiceColumns = 1) and
     (LowerCase(Trim(string(Bg))) = '#080706') and
     (LowerCase(Trim(string(Card))) = '#1e1a15') and
-    (LowerCase(Trim(string(Accent))) = '#f59e0b');
+    (LowerCase(Trim(string(Accent))) = '#f59e0b') and
+    (LowerCase(Trim(string(TaskPanelSide))) = 'right');
 end;
 
 procedure AppearanceToJsonObject(A: TV2Appearance; O: TJSONObject);
@@ -1448,6 +1470,10 @@ begin
   O.Add('buttonScale', A.ButtonScale);
   O.Add('minButtonHeight', A.MinButtonHeight);
   O.Add('choiceColumns', A.ChoiceColumns);
+  if Trim(string(A.TaskPanelSide)) = 'left' then
+    O.Add('taskPanelSide', TJSONString.Create('left'))
+  else
+    O.Add('taskPanelSide', TJSONString.Create('right'));
 end;
 
 function AppearanceToJson(A: TV2Appearance): TJSONObject;
@@ -1489,6 +1515,10 @@ begin
   A.ButtonScale := EnsureRange(Integer(JsonInt(O, 'buttonScale', 100)), 70, 100);
   A.MinButtonHeight := EnsureRange(Integer(JsonInt(O, 'minButtonHeight', 48)), 44, 72);
   A.ChoiceColumns := EnsureRange(Integer(JsonInt(O, 'choiceColumns', 1)), 1, 3);
+  if SameText(Trim(string(JsonStr(O, 'taskPanelSide', 'right'))), 'left') then
+    A.TaskPanelSide := 'left'
+  else
+    A.TaskPanelSide := 'right';
 end;
 
 procedure MenuItemToJson(It: TV2MenuItem; O: TJSONObject);

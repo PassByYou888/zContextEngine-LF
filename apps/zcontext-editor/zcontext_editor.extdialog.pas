@@ -37,6 +37,7 @@ type
     EdSkinMinHeight: TEdit;
     LblSkinChoiceCols: TLabel;
     ComboSkinChoiceCols: TComboBox;
+    ComboSkinTaskSide: TComboBox;
     LblSkinBg: TLabel;
     EdSkinBg: TEdit;
     LblSkinSurface: TLabel;
@@ -176,6 +177,10 @@ begin
     if idx < 1 then idx := 1;
     if idx > 3 then idx := 3;
     ComboSkinChoiceCols.ItemIndex := idx - 1;
+    if SameText(Trim(string(AApp.TaskPanelSide)), 'left') then
+      ComboSkinTaskSide.ItemIndex := 0
+    else
+      ComboSkinTaskSide.ItemIndex := 1;
   finally
     FBindingSkin := False;
   end;
@@ -432,6 +437,10 @@ begin
     obj.Add('buttonScale', StrToIntDef(Trim(EdSkinBtnScale.Text), 100));
     obj.Add('minButtonHeight', StrToIntDef(Trim(EdSkinMinHeight.Text), 48));
     obj.Add('choiceColumns', ComboSkinChoiceCols.ItemIndex + 1);
+    if (ComboSkinTaskSide <> nil) and (ComboSkinTaskSide.ItemIndex = 0) then
+      obj.Add('taskPanelSide', TJSONString.Create('left'))
+    else
+      obj.Add('taskPanelSide', TJSONString.Create('right'));
     Result := obj.FormatJSON(DefaultFormat, 2);
   finally
     obj.Free;

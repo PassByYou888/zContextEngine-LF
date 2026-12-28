@@ -443,6 +443,7 @@ begin
     Result.Add('buttonScale', 100);
     Result.Add('minButtonHeight', 48);
     Result.Add('choiceColumns', 1);
+    Result.Add('taskPanelSide', TJSONString.Create('right'));
     Exit;
   end;
   a := FSession.Project.Appearance;
@@ -464,6 +465,10 @@ begin
   Result.Add('buttonScale', a.ButtonScale);
   Result.Add('minButtonHeight', a.MinButtonHeight);
   Result.Add('choiceColumns', a.ChoiceColumns);
+  if Trim(string(a.TaskPanelSide)) = 'left' then
+    Result.Add('taskPanelSide', TJSONString.Create('left'))
+  else
+    Result.Add('taskPanelSide', TJSONString.Create('right'));
 end;
 
 function BuildBattleObj(E: TCombatEngine): TJSONObject;
@@ -659,6 +664,7 @@ begin
     arr.Add(o);
   end;
   Result.Add('choices', arr);
+  Result.Add('choiceColumns', FSession.ChoiceColumns);
   Result.Add('appearance', BuildAppearanceObj);
 
   arr := TJSONArray.Create;
@@ -688,6 +694,7 @@ begin
   arr := TJSONArray.Create;
   for i := 0 to FSession.TaskCount - 1 do
   begin
+    if not FSession.TaskStarted(i) then Continue;
     o := TJSONObject.Create;
     o.Add('text', S8(FSession.TaskText(i)));
     o.Add('detail', S8(FSession.TaskDetail(i)));

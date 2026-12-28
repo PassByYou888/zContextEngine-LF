@@ -11,7 +11,7 @@ interface
 
 uses
   SysUtils, Classes, Variants, Types, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ExtCtrls, LCLType, Menus, Buttons, ComCtrls,
+  ExtCtrls, LCLType, LCLIntf, Menus, Buttons, ComCtrls, LazUTF8,
   SynEdit, SynEditTypes, SynHighlighterPas, SynCompletion,
   Z.ContextEngine.V2, Z.ContextEditor.Core,
   zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.intellisense,
@@ -20,6 +20,19 @@ uses
 
 type
   TItemEditorKind = (ikNode, ikTask, ikNumber, ikScriptUnit);
+
+  { 单行多按钮编辑：切换按钮标签页或取消时用于恢复节点原始内容。 }
+  TRowSlotSnapshot = class
+  public
+    Text, Detail, Jump, Bgm, Sound, Menu, Battle: UTF8String;
+    Visible, UsesPopupJump, UsedPlanJump, NoVisibleTimeCanShowEffect: Boolean;
+    LinkTaskProgress, ActivePlanIndex: Integer;
+    Images, Videos, PlanJumpTable, ScriptCode: TStringList;
+    ScriptActive, ScriptUsedSymbolName: Boolean;
+    ScriptSymbolName: UTF8String;
+    constructor Create;
+    destructor Destroy; override;
+  end;
 
   TItemEditorDialog = class(TForm)
     ImagesDialog: TImageList;
@@ -50,6 +63,12 @@ type
     EdText: TEdit;
     LblDetail: TLabel;
     EdDetail: TEdit;
+    LblRowButtons: TLabel;
+    CbRowButtons: TComboBox;
+    LblRowTabs: TLabel;
+    BtnSlot1: TBitBtn;
+    BtnSlot2: TBitBtn;
+    BtnSlot3: TBitBtn;
     LblLinkTask: TLabel;
     CbLinkTask: TComboBox;
     LblNodePick: TLabel;
@@ -62,6 +81,14 @@ type
     BtnContextProp: TBitBtn;
     LblOriginIndex: TLabel;
     EdOriginIndex: TEdit;
+    LblRichHint: TLabel;
+    LblRichLine: TLabel;
+    CbRichLine: TComboBox;
+    LblRichStyle: TLabel;
+    CbRichStyle: TComboBox;
+    LblRichIcon: TLabel;
+    EdRichIcon: TEdit;
+    BtnPickRichIcon: TBitBtn;
     LblPlanList: TLabel;
     ListViewPlan: TListView;
     BtnPlanAdd: TBitBtn;
@@ -110,9 +137,11 @@ type
     LblImages: TLabel;
     MemoImages: TMemo;
     BtnPickImages: TBitBtn;
+    BtnDelImage: TBitBtn;
     LblVideos: TLabel;
     MemoVideos: TMemo;
     BtnPickVideos: TBitBtn;
+    BtnDelVideo: TBitBtn;
     LblNodeBgm: TLabel;
     EdNodeBgm: TEdit;
     BtnPickBgm: TBitBtn;
@@ -127,7 +156,6 @@ type
     CbNodeBattle: TComboBox;
     LblNodeBattleTip: TLabel;
     LblTaskHelp: TLabel;
-    SplitterProps: TSplitter;
     PanelScript: TPanel;
     PanelScriptHeader: TPanel;
     LblScriptTitle: TLabel;
@@ -188,13 +216,21 @@ type
     procedure BtnGoDeclClick(Sender: TObject);
     procedure BtnFindSymbolsClick(Sender: TObject);
     procedure BtnPickImagesClick(Sender: TObject);
+    procedure BtnDelImageClick(Sender: TObject);
     procedure BtnPickVideosClick(Sender: TObject);
+    procedure BtnDelVideoClick(Sender: TObject);
+    procedure CbRichLineChange(Sender: TObject);
+    procedure CbRichStyleChange(Sender: TObject);
+    procedure EdRichIconChange(Sender: TObject);
+    procedure BtnPickRichIconClick(Sender: TObject);
     procedure BtnPickBgmClick(Sender: TObject);
     procedure BtnPickSoundClick(Sender: TObject);
     procedure BtnNumberImageOnClick(Sender: TObject);
     procedure BtnNumberImageOffClick(Sender: TObject);
     procedure BtnScriptTemplateClick(Sender: TObject);
     procedure BtnRefLibraryClick(Sender: TObject);
+    procedure RowModeChange(Sender: TObject);
+    procedure SlotTabClick(Sender: TObject);
     procedure RefLibraryUnitClick(Sender: TObject);
     procedure TimerLintTimer(Sender: TObject);
     procedure TimerCompletionTimer(Sender: TObject);
@@ -244,6 +280,10 @@ type
     FSignHint: TSignHintForm;
     FIntelliSense: TEditorIntelliSense;
     FCompletionDetails: TStringList;
+    FInCompletion: Boolean;
+    FRichStyles: TStringList;
+    FRichIcons: TStringList;
+    FRichLoading: Boolean;
     FLastSignature: TEditorSignature;
     FHasSignature: Boolean;
     FHoverTimer: TTimer;
@@ -251,6 +291,13 @@ type
     FHoverY: Integer;
     FBackHistory: array of TPoint;
     FBackCount: Integer;
+    FRowParent: TV2Node;
+    FRowSlots: TList;
+    FRowSnapshots: TList;
+    FRowIndex: Integer;
+    FRowMode: Integer;
+    FRowOrigMode: Integer;
+    FRowLoading: Boolean;
     function CandidateField(const ALine: string; AIndex: Integer): string;
     function CurrentScriptSource: string;
     procedure AddCompletionCandidate(const AName, ADetail: string);
@@ -283,6 +330,10 @@ type
     function NodeTitle(const APath: string): string;
     function NodeDisplayLabel(const APath: string): string;
     procedure UpdateNodePathDisplay;
+    procedure EnsureRichRows;
+    procedure LoadRichRow(AIndex: Integer);
+    procedure CommitRichRow(AIndex: Integer);
+    procedure RebuildRichLineCombo;
     procedure SetupClassCombo(const AValues: array of string; const ACurrent: string);
     procedure ClearOriginEntries;
     procedure RebuildContextList;
@@ -290,6 +341,17 @@ type
     procedure UpdatePlanChecks;
     procedure RebuildLinkTaskCombo;
     procedure MarkPropertyChanged(const AMsg: string);
+    procedure ResetRowEditor;
+    procedure InitRowEditor;
+    procedure UpdateSlotTabs;
+    procedure SaveCurrentSlotToNode;
+    procedure LoadSlotNode(AIndex: Integer);
+    function FindParentNode(ANode: TV2Node): TV2Node;
+    procedure CollectRowSlots(AParent: TV2Node; AList: TList);
+    procedure RebuildRowSlots(AParent: TV2Node; ACurrent: TV2Node; ACols: Integer);
+    function CaptureSnapshot(ANode: TV2Node): TRowSlotSnapshot;
+    procedure RestoreSnapshot(ANode: TV2Node; ASnap: TRowSlotSnapshot);
+    procedure RestoreRowOnCancel;
     procedure HideAllOptional;
     procedure LayoutProps;
     procedure ScrollPropsMouseWheel(Sender: TObject; Shift: TShiftState;
@@ -338,6 +400,27 @@ function VariantFromDialogText(const s: string; const Old: Variant): Variant;
 implementation
 
 {$R *.lfm}
+
+constructor TRowSlotSnapshot.Create;
+begin
+  inherited Create;
+  Images := TStringList.Create;
+  Videos := TStringList.Create;
+  PlanJumpTable := TStringList.Create;
+  ScriptCode := TStringList.Create;
+  LinkTaskProgress := -1;
+  ActivePlanIndex := -1;
+  Visible := True;
+end;
+
+destructor TRowSlotSnapshot.Destroy;
+begin
+  Images.Free;
+  Videos.Free;
+  PlanJumpTable.Free;
+  ScriptCode.Free;
+  inherited Destroy;
+end;
 
 function VariantFromDialogText(const s: string; const Old: Variant): Variant;
 var
@@ -470,6 +553,16 @@ begin
   FCompletion := TSynCompletion.Create(Self);
   FIntelliSense := TEditorIntelliSense.Create;
   FCompletionDetails := TStringList.Create;
+  FRichStyles := TStringList.Create;
+  FRichIcons := TStringList.Create;
+  if CbRichStyle <> nil then
+  begin
+    CbRichStyle.Items.Clear;
+    CbRichStyle.Items.Add('正常');
+    CbRichStyle.Items.Add('高亮');
+    CbRichStyle.Items.Add('低亮');
+    CbRichStyle.ItemIndex := 0;
+  end;
   FCompletionDetails.CaseSensitive := False;
   FHasSignature := False;
   FCompletion.Editor := EditorScript;
@@ -479,7 +572,7 @@ begin
   FCompletion.LinesInWindow := 11;
   FCompletion.Width := 420;
   FCompletion.ShowSizeDrag := False;
-  FCompletion.AutoUseSingleIdent := True;
+  FCompletion.AutoUseSingleIdent := False;
   FCompletion.ShortCut := ShortCut(VK_SPACE, [ssCtrl]);
   try
     FCompletion.TheForm.Color := clWhite;
@@ -503,6 +596,13 @@ begin
   FHoverX := 0;
   FHoverY := 0;
   FBackCount := 0;
+  FRowParent := nil;
+  FRowSlots := TList.Create;
+  FRowSnapshots := TList.Create;
+  FRowIndex := 0;
+  FRowMode := 0;
+  FRowOrigMode := 0;
+  FRowLoading := False;
   if PanelHover <> nil then
     PanelHover.Visible := False;
   if MemoHover <> nil then
@@ -546,6 +646,8 @@ begin
     FHoverTimer := nil;
   end;
   FCompletionDetails.Free;
+  FRichStyles.Free;
+  FRichIcons.Free;
   FIntelliSense.Free;
   ClearOriginEntries;
   FOriginEntries.Free;
@@ -555,6 +657,9 @@ begin
   FProjectSymbols.Free;
   FNodeMenuIDs.Free;
   FNodeBattleIDs.Free;
+  ResetRowEditor;
+  FRowSlots.Free;
+  FRowSnapshots.Free;
 end;
 
 procedure TItemEditorDialog.FormShow(Sender: TObject);
@@ -940,7 +1045,8 @@ begin
   LblDialogStatus.Caption := '脚本已修改，尚未写入内存。';
   UpdateCallHint;
   UpdateSignatureHint;
-  if EditorLineHasMemberDot(EditorScript.LineText, EditorScript.CaretX) then
+  if (not FInCompletion) and (not FCompletion.IsActive) and
+     EditorLineHasMemberDot(EditorScript.LineText, EditorScript.CaretX) then
     ScheduleCompletion;
   ScheduleLint;
 end;
@@ -1230,8 +1336,8 @@ begin
   begin
     firstPart := StringReplace(report, #13#10, '；', [rfReplaceAll]);
     firstPart := StringReplace(firstPart, #10, '；', [rfReplaceAll]);
-    if Length(firstPart) > 140 then
-      firstPart := Copy(firstPart, 1, 139) + '…';
+    if UTF8Length(firstPart) > 140 then
+      firstPart := UTF8Copy(firstPart, 1, 139) + '…';
     SetSyntaxStatus('语法状态：未通过 — ' + firstPart, 2);
     errLine := FirstDiagnosticLine(report);
     if errLine > 0 then
@@ -1297,8 +1403,8 @@ begin
     if SameText(FCompletion.ItemList[i], AName) then Exit;
   FCompletion.ItemList.Add(AName);
   detail := ADetail;
-  if Length(detail) > 280 then
-    detail := Copy(detail, 1, 279) + '…';
+  if UTF8Length(detail) > 280 then
+    detail := UTF8Copy(detail, 1, 279) + '…';
   FCompletionDetails.Values[AName] := detail;
 end;
 
@@ -1373,22 +1479,38 @@ var
   i: Integer;
 begin
   if Sender <> FCompletion then Exit;
-  FCompletionDetails.Clear;
-  FCompletion.ItemList.Clear;
-  src := CurrentScriptSource;
-  res := FIntelliSense.QueryMember(src, EditorScript.LineText,
-    EditorScript.CaretY, EditorScript.CaretX);
+  if FInCompletion then Exit;
+  FInCompletion := True;
   try
-    if res.ReceiverExpr <> '' then
-    begin
-      for i := 0 to High(res.Items) do
-        AddCompletionCandidate(res.Items[i].Name, res.Items[i].Detail);
+    try
+      FCompletionDetails.Clear;
+      FCompletion.ItemList.Clear;
+      src := CurrentScriptSource;
+      res := FIntelliSense.QueryMember(src, EditorScript.LineText,
+        EditorScript.CaretY, EditorScript.CaretX);
+      try
+        if res.ReceiverExpr <> '' then
+        begin
+          for i := 0 to High(res.Items) do
+            AddCompletionCandidate(res.Items[i].Name, res.Items[i].Detail);
+        end;
+      finally
+        res.Free;
+      end;
+      if FCompletion.ItemList.Count = 0 then
+        CollectGeneralCompletion;
+    except
+      on E: Exception do
+      begin
+        FCompletion.ItemList.Clear;
+        FCompletionDetails.Clear;
+        CollectGeneralCompletion;
+        LblDialogStatus.Caption := '补全提示已降级为通用列表：' + E.Message;
+      end;
     end;
   finally
-    res.Free;
+    FInCompletion := False;
   end;
-  if FCompletion.ItemList.Count = 0 then
-    CollectGeneralCompletion;
 end;
 
 procedure TItemEditorDialog.CompletionBeforeExecute(ASender: TSynBaseCompletion;
@@ -1461,12 +1583,12 @@ begin
     begin
       { 截断到可用宽度，保证只显示在一行内，避免越界覆盖。 }
       maxW := 0;
-      while (maxW < Length(detail)) and
-        (ACanvas.TextWidth(Copy(detail, 1, maxW + 1)) <= avail - 14) do
+      while (maxW < UTF8Length(detail)) and
+        (ACanvas.TextWidth(UTF8Copy(detail, 1, maxW + 1)) <= avail - 14) do
         Inc(maxW);
       if maxW > 1 then
       begin
-        detail := Copy(detail, 1, maxW) + '…';
+        detail := UTF8Copy(detail, 1, maxW) + '…';
         detailW := ACanvas.TextWidth(detail);
         ACanvas.TextOut(right - 6 - detailW, ty, detail);
       end;
@@ -1502,8 +1624,11 @@ end;
 procedure TItemEditorDialog.TimerCompletionTimer(Sender: TObject);
 begin
   TimerCompletion.Enabled := False;
-  if FLoading or EditorScript.ReadOnly then Exit;
+  if FLoading or EditorScript.ReadOnly or FInCompletion then Exit;
   if not EditorScript.Focused then Exit;
+  { 上一次补全弹窗仍处于激活状态时，让 SynCompletion 自己处理筛选；
+    不能再嵌套调用 Execute，否则在下一次输入“.”时会出现补全状态错乱/报错。 }
+  if FCompletion.IsActive then Exit;
   if EditorLineHasMemberDot(EditorScript.LineText, EditorScript.CaretX) then
     ShowScriptCompletion;
 end;
@@ -1571,17 +1696,35 @@ end;
 
 procedure TItemEditorDialog.ShowScriptCompletion;
 begin
-  if EditorScript.ReadOnly then Exit;
+  if EditorScript.ReadOnly or FInCompletion then Exit;
   HideHover;
   HideSignatureHint;
   EditorScript.SetFocus;
-  EditorScript.CommandProcessor(ecSynCompletionExecute, '', nil);
+  if FCompletion.IsActive then FCompletion.Deactivate;
+  try
+    EditorScript.CommandProcessor(ecSynCompletionExecute, '', nil);
+  except
+    on E: Exception do
+    begin
+      try
+        if FCompletion.IsActive then FCompletion.Deactivate;
+      except
+      end;
+      LblDialogStatus.Caption := '补全提示执行失败，已安全取消：' + E.Message;
+    end;
+  end;
 end;
 
 { ============================ props layout ============================ }
 
 procedure TItemEditorDialog.HideAllOptional;
 begin
+  if LblRowButtons <> nil then LblRowButtons.Visible := False;
+  if CbRowButtons <> nil then CbRowButtons.Visible := False;
+  if LblRowTabs <> nil then LblRowTabs.Visible := False;
+  if BtnSlot1 <> nil then BtnSlot1.Visible := False;
+  if BtnSlot2 <> nil then BtnSlot2.Visible := False;
+  if BtnSlot3 <> nil then BtnSlot3.Visible := False;
   LblID.Visible := False; EdID.Visible := False;
   LblClass.Visible := False; EdClass.Visible := False; CbClass.Visible := False;
   ChkExpanded.Visible := False;
@@ -1600,6 +1743,14 @@ begin
   if BtnContextProp <> nil then BtnContextProp.Visible := False;
   if LblOriginIndex <> nil then LblOriginIndex.Visible := False;
   if EdOriginIndex <> nil then EdOriginIndex.Visible := False;
+  if LblRichHint <> nil then LblRichHint.Visible := False;
+  if LblRichLine <> nil then LblRichLine.Visible := False;
+  if CbRichLine <> nil then CbRichLine.Visible := False;
+  if LblRichStyle <> nil then LblRichStyle.Visible := False;
+  if CbRichStyle <> nil then CbRichStyle.Visible := False;
+  if LblRichIcon <> nil then LblRichIcon.Visible := False;
+  if EdRichIcon <> nil then EdRichIcon.Visible := False;
+  if BtnPickRichIcon <> nil then BtnPickRichIcon.Visible := False;
   if LblPlanList <> nil then LblPlanList.Visible := False;
   if ListViewPlan <> nil then ListViewPlan.Visible := False;
   if BtnPlanAdd <> nil then BtnPlanAdd.Visible := False;
@@ -1645,9 +1796,11 @@ begin
   if LblImages <> nil then LblImages.Visible := False;
   if MemoImages <> nil then MemoImages.Visible := False;
   if BtnPickImages <> nil then BtnPickImages.Visible := False;
+  if BtnDelImage <> nil then BtnDelImage.Visible := False;
   if LblVideos <> nil then LblVideos.Visible := False;
   if MemoVideos <> nil then MemoVideos.Visible := False;
   if BtnPickVideos <> nil then BtnPickVideos.Visible := False;
+  if BtnDelVideo <> nil then BtnDelVideo.Visible := False;
   if LblNodeBgm <> nil then LblNodeBgm.Visible := False;
   if EdNodeBgm <> nil then EdNodeBgm.Visible := False;
   if BtnPickBgm <> nil then BtnPickBgm.Visible := False;
@@ -1890,7 +2043,7 @@ end;
 
 procedure TItemEditorDialog.LayoutProps;
 var
-  y, innerW, x, maxPos: Integer;
+  y, innerW, x, maxPos, tabW: Integer;
 
   procedure PlacePair(ALabel: TLabel; AControl: TControl);
   begin
@@ -1952,25 +2105,35 @@ var
     Inc(y, 34);
   end;
 
-  procedure PlaceMemoPicker(ALabel: TLabel; AMemo: TMemo; AButton: TControl;
+  procedure PlaceMemoPicker(ALabel: TLabel; AMemo: TMemo; AButton, ADelete: TControl;
     AHeight: Integer);
   var
     btnW: Integer;
   begin
     if (ALabel = nil) or (AMemo = nil) or (not ALabel.Visible) then Exit;
     AMemo.Visible := True;
+    AMemo.ReadOnly := True;
     if AButton <> nil then
       AButton.Visible := True;
-    btnW := 100;
+    if ADelete <> nil then
+      ADelete.Visible := True;
+    btnW := 84;
     ALabel.Left := 12;
     ALabel.Top := y + 4;
-    ALabel.Width := innerW - btnW - 28;
+    ALabel.Width := innerW - btnW * 2 - 36;
     if AButton <> nil then
     begin
       AButton.Left := innerW - btnW - 4;
       AButton.Top := y;
       AButton.Width := btnW;
       AButton.Height := 28;
+    end;
+    if ADelete <> nil then
+    begin
+      ADelete.Left := innerW - btnW * 2 - 8;
+      ADelete.Top := y;
+      ADelete.Width := btnW;
+      ADelete.Height := 28;
     end;
     Inc(y, 30);
     AMemo.Left := 12;
@@ -2058,6 +2221,26 @@ begin
   end;
   if FKind = ikNode then
   begin
+    if (LblRowButtons <> nil) and LblRowButtons.Visible then
+    begin
+      LblRowButtons.Left := 12;
+      LblRowButtons.Top := y + 3;
+      LblRowButtons.Width := 120;
+      CbRowButtons.Visible := True;
+      CbRowButtons.Left := 138;
+      CbRowButtons.Top := y;
+      CbRowButtons.Width := innerW - 138;
+      Inc(y, 34);
+      LblRowTabs.Left := 12;
+      LblRowTabs.Top := y + 2;
+      LblRowTabs.Width := innerW - 24;
+      Inc(y, 26);
+      tabW := (innerW - 24 - 12) div 3;
+      BtnSlot1.Visible := True; BtnSlot1.Left := 12; BtnSlot1.Top := y; BtnSlot1.Width := tabW; BtnSlot1.Height := 30;
+      BtnSlot2.Visible := True; BtnSlot2.Left := 12 + tabW + 6; BtnSlot2.Top := y; BtnSlot2.Width := tabW; BtnSlot2.Height := 30;
+      BtnSlot3.Visible := True; BtnSlot3.Left := 12 + (tabW + 6) * 2; BtnSlot3.Top := y; BtnSlot3.Width := tabW; BtnSlot3.Height := 30;
+      Inc(y, 40);
+    end;
     PlacePair(LblID, EdID);
     PlacePair(LblClass, CbClass);
     PlaceCheck(ChkExpanded);
@@ -2072,8 +2255,12 @@ begin
     PlaceCheck(ChkNoVisibleEffect);
     PlacePicker(LblNodePick, EdNodePath, BtnBrowseNode);
     PlaceMemo(LblMain, MemoMain, 100);
-    PlaceMemoPicker(LblImages, MemoImages, BtnPickImages, 62);
-    PlaceMemoPicker(LblVideos, MemoVideos, BtnPickVideos, 54);
+    PlaceWideLabel(LblRichHint, 34);
+    PlacePair(LblRichLine, CbRichLine);
+    PlacePair(LblRichStyle, CbRichStyle);
+    PlacePicker(LblRichIcon, EdRichIcon, BtnPickRichIcon);
+    PlaceMemoPicker(LblImages, MemoImages, BtnPickImages, BtnDelImage, 62);
+    PlaceMemoPicker(LblVideos, MemoVideos, BtnPickVideos, BtnDelVideo, 54);
     PlacePicker(LblNodeBgm, EdNodeBgm, BtnPickBgm);
     PlacePicker(LblNodeSound, EdNodeSound, BtnPickSound);
     PlaceWideLabel(LblNodeAudioTip, 34);
@@ -2300,6 +2487,15 @@ begin
   FScriptExpanded := True;
   PanelProps.Visible := True;
   cls := EffectiveItemClass;
+  if SameText(cls, 'InteractiveSub') then
+  begin
+    LblRowButtons.Visible := True;
+    CbRowButtons.Visible := True;
+    LblRowTabs.Visible := True;
+    BtnSlot1.Visible := True;
+    BtnSlot2.Visible := True;
+    BtnSlot3.Visible := True;
+  end;
   FScriptSupported := NodeClassHasScript(cls);
   PanelScript.Visible := FScriptSupported;
   LblDialogTitle.Caption := '节点属性编辑器';
@@ -2396,12 +2592,22 @@ begin
     BtnBrowseNode.Visible := True;
     BtnBrowseNode.Caption := '选择…';
   end;
-  LblImages.Caption := '附加图片（说话时随消息显示，可多张）';
-  LblImages.Visible := True; MemoImages.Visible := True;
-  BtnPickImages.Visible := True; BtnPickImages.Caption := '选择图片…';
-  LblVideos.Caption := '视频消息（说话时随消息显示，可多个）';
-  LblVideos.Visible := True; MemoVideos.Visible := True;
-  BtnPickVideos.Visible := True; BtnPickVideos.Caption := '选择视频…';
+  if SameText(cls, 'Interactive') then
+  begin
+    LblRichHint.Visible := True;
+    LblRichHint.Caption := '富卡片：按“章节正文”逐行设样式/图标；高亮+低亮合并为左图右文卡。';
+    LblRichLine.Visible := True; CbRichLine.Visible := True;
+    LblRichStyle.Visible := True; CbRichStyle.Visible := True;
+    LblRichIcon.Visible := True; EdRichIcon.Visible := True; BtnPickRichIcon.Visible := True;
+  end;
+  LblImages.Caption := '附加图片（点“添加”加入，选中条目点“删除”）';
+  LblImages.Visible := True; MemoImages.Visible := True; MemoImages.ReadOnly := True;
+  BtnPickImages.Visible := True; BtnPickImages.Caption := '添加图片…';
+  BtnDelImage.Visible := True; BtnDelImage.Caption := '删除选中';
+  LblVideos.Caption := '视频消息（点“添加”加入，选中条目点“删除”）';
+  LblVideos.Visible := True; MemoVideos.Visible := True; MemoVideos.ReadOnly := True;
+  BtnPickVideos.Visible := True; BtnPickVideos.Caption := '添加视频…';
+  BtnDelVideo.Visible := True; BtnDelVideo.Caption := '删除选中';
   LblNodeBgm.Caption := '背景音乐 BGM';
   LblNodeBgm.Visible := True; EdNodeBgm.Visible := True;
   BtnPickBgm.Visible := True; BtnPickBgm.Caption := '选择…';
@@ -2500,7 +2706,6 @@ begin
   FScriptSupported := True;
   FScriptExpanded := True;
   PanelProps.Visible := True;
-  SplitterProps.Visible := True;
   PanelScript.Visible := True;
   LblDialogTitle.Caption := '脚本库单元编辑器';
   LblDialogSubtitle.Caption := '编辑项目脚本库单元；右侧为 SynEdit Pascal 脚本编辑器。';
@@ -2530,7 +2735,6 @@ begin
   if not FScriptSupported then
   begin
     BtnExpandScript.Visible := False;
-    SplitterProps.Visible := False;
     PanelScript.Visible := False;
     PanelProps.Align := alClient;
     LayoutProps;
@@ -2541,13 +2745,11 @@ begin
   begin
     PanelProps.Align := alLeft;
     PanelProps.Width := 430;
-    SplitterProps.Visible := True;
-    PanelScript.Visible := True;
+      PanelScript.Visible := True;
     BtnExpandScript.Caption := '折叠脚本';
   end
   else
   begin
-    SplitterProps.Visible := False;
     PanelProps.Align := alClient;
     PanelScript.Visible := False;
     BtnExpandScript.Caption := '展开脚本';
@@ -2597,6 +2799,97 @@ begin
   UpdateScriptHeaderFields;
 end;
 
+procedure TItemEditorDialog.EnsureRichRows;
+var
+  n: Integer;
+begin
+  if MemoMain = nil then Exit;
+  n := MemoMain.Lines.Count;
+  while FRichStyles.Count < n do FRichStyles.Add('normal');
+  while FRichStyles.Count > n do FRichStyles.Delete(FRichStyles.Count - 1);
+  while FRichIcons.Count < n do FRichIcons.Add('');
+  while FRichIcons.Count > n do FRichIcons.Delete(FRichIcons.Count - 1);
+end;
+
+procedure TItemEditorDialog.LoadRichRow(AIndex: Integer);
+var
+  st: string;
+begin
+  EnsureRichRows;
+  if (AIndex < 0) or (AIndex >= FRichStyles.Count) then Exit;
+  FRichLoading := True;
+  try
+    st := LowerCase(Trim(FRichStyles[AIndex]));
+    if CbRichStyle <> nil then
+    begin
+      if st = 'highlight' then CbRichStyle.ItemIndex := 1
+      else if st = 'muted' then CbRichStyle.ItemIndex := 2
+      else CbRichStyle.ItemIndex := 0;
+    end;
+    if EdRichIcon <> nil then
+    begin
+      if AIndex < FRichIcons.Count then EdRichIcon.Text := FRichIcons[AIndex]
+      else EdRichIcon.Text := '';
+    end;
+  finally
+    FRichLoading := False;
+  end;
+end;
+
+procedure TItemEditorDialog.CommitRichRow(AIndex: Integer);
+var
+  st: string;
+  ic: string;
+begin
+  EnsureRichRows;
+  if (AIndex < 0) or (AIndex >= FRichStyles.Count) then Exit;
+  if CbRichStyle <> nil then
+  begin
+    case CbRichStyle.ItemIndex of
+      1: st := 'highlight';
+      2: st := 'muted';
+    else
+      st := 'normal';
+    end;
+    FRichStyles[AIndex] := st;
+  end;
+  if (EdRichIcon <> nil) and (AIndex < FRichIcons.Count) then
+  begin
+    ic := Trim(EdRichIcon.Text);
+    FRichIcons[AIndex] := ic;
+  end;
+end;
+
+procedure TItemEditorDialog.RebuildRichLineCombo;
+var
+  i, idx: Integer;
+  txt: string;
+begin
+  if CbRichLine = nil then Exit;
+  EnsureRichRows;
+  idx := CbRichLine.ItemIndex;
+  CbRichLine.Items.BeginUpdate;
+  try
+    CbRichLine.Items.Clear;
+    if MemoMain <> nil then
+      for i := 0 to MemoMain.Lines.Count - 1 do
+      begin
+        txt := Trim(MemoMain.Lines[i]);
+        if UTF8Length(txt) > 28 then txt := UTF8Copy(txt, 1, 28) + '…';
+        CbRichLine.Items.Add(Format('第 %d 行：%s', [i + 1, txt]));
+      end;
+  finally
+    CbRichLine.Items.EndUpdate;
+  end;
+  if CbRichLine.Items.Count > 0 then
+  begin
+    if (idx < 0) or (idx >= CbRichLine.Items.Count) then idx := 0;
+    CbRichLine.ItemIndex := idx;
+  end
+  else
+    CbRichLine.ItemIndex := -1;
+end;
+
 procedure TItemEditorDialog.LoadNodeValues;
 var
   cls: string;
@@ -2627,6 +2920,8 @@ begin
   ChkNoVisibleEffect.Checked := False;
   MemoMain.Lines.Clear;
   MemoDetail.Lines.Clear;
+  FRichStyles.Clear;
+  FRichIcons.Clear;
   EdOriginIndex.Text := '-1';
   EdPlanIndex.Text := '-1';
   FSelectedPath := '';
@@ -2721,6 +3016,21 @@ begin
     ChkVisibledTitle.Checked := FNode.VisibledTitle;
     ChkPrintTrigger.Checked := FNode.PrintTriggerInfo;
     MemoMain.Lines.Assign(FNode.OriginText);
+    FRichStyles.Clear;
+    FRichIcons.Clear;
+    for i := 0 to MemoMain.Lines.Count - 1 do
+    begin
+      if i < FNode.OriginTextStyles.Count then
+        FRichStyles.Add(LowerCase(Trim(FNode.OriginTextStyles[i])))
+      else
+        FRichStyles.Add('normal');
+      if i < FNode.OriginTextIcons.Count then
+        FRichIcons.Add(Trim(FNode.OriginTextIcons[i]))
+      else
+        FRichIcons.Add('');
+    end;
+    RebuildRichLineCombo;
+    LoadRichRow(0);
     for i := 0 to FNode.OriginTextTable.Count - 1 do
     begin
       entry := TStringList.Create;
@@ -2840,6 +3150,8 @@ begin
     LoadNodeValues;
     LoadScriptFields;
     UpdateKindVisuals;
+    ResetRowEditor;
+    InitRowEditor;
     SetModified(False);
     SetSyntaxStatus('语法状态：尚未检查', 0);
     LblDialogStatus.Caption := '已载入节点属性；修改后点击“应用”或“确定”。';
@@ -2857,6 +3169,7 @@ begin
   FLoading := True;
   TimerLint.Enabled := False;
   try
+    ResetRowEditor;
     if ATask = nil then Exit;
     FClassOverride := string(ATask.Cls);
     FScript := ATask.Script;
@@ -2881,6 +3194,7 @@ begin
   FLoading := True;
   TimerLint.Enabled := False;
   try
+    ResetRowEditor;
     if ANumber = nil then Exit;
     FScript := ANumber.Script;
     if FIntelliSense <> nil then
@@ -2904,6 +3218,7 @@ begin
   FLoading := True;
   TimerLint.Enabled := False;
   try
+    ResetRowEditor;
     if AUnit = nil then Exit;
     if FIntelliSense <> nil then
       FIntelliSense.SetContext(ScriptContext, EffectiveItemClass);
@@ -3144,8 +3459,8 @@ var
     begin
       shortReport := StringReplace(report, #13#10, '；', [rfReplaceAll]);
       shortReport := StringReplace(shortReport, #10, '；', [rfReplaceAll]);
-      if Length(shortReport) > 180 then
-        shortReport := Copy(shortReport, 1, 179) + '…';
+      if UTF8Length(shortReport) > 180 then
+        shortReport := UTF8Copy(shortReport, 1, 179) + '…';
       lineNo := FirstDiagnosticLine(report);
       if lineNo > 0 then
         AddErr('脚本语法检查未通过（第 ' + IntToStr(lineNo) + ' 行）：' + shortReport)
@@ -3495,11 +3810,419 @@ begin
     BtnMessageOk.SetFocus;
 end;
 
+procedure TItemEditorDialog.ResetRowEditor;
+var
+  i: Integer;
+begin
+  if FRowSlots <> nil then FRowSlots.Clear;
+  if FRowSnapshots <> nil then
+  begin
+    for i := 0 to FRowSnapshots.Count - 1 do
+      TObject(FRowSnapshots[i]).Free;
+    FRowSnapshots.Clear;
+  end;
+  FRowParent := nil;
+  FRowIndex := 0;
+  FRowMode := 0;
+  FRowOrigMode := 0;
+  FRowLoading := False;
+  if CbRowButtons <> nil then
+    CbRowButtons.ItemIndex := -1;
+end;
+
+function TItemEditorDialog.FindParentNode(ANode: TV2Node): TV2Node;
+function Walk(N: TV2Node): TV2Node;
+var
+  k: Integer;
+  ch: TV2Node;
+begin
+  Result := nil;
+  if N = nil then Exit;
+  for k := 0 to N.Children.Count - 1 do
+  begin
+    ch := TV2Node(N.Children[k]);
+    if ch = ANode then
+      Exit(N);
+    Result := Walk(ch);
+    if Result <> nil then Exit;
+  end;
+end;
+begin
+  Result := nil;
+  if (FProject = nil) or (ANode = nil) or (FProject.Root = nil) then Exit;
+  Result := Walk(FProject.Root);
+end;
+
+procedure TItemEditorDialog.CollectRowSlots(AParent: TV2Node; AList: TList);
+var
+  k: Integer;
+  ch: TV2Node;
+begin
+  AList.Clear;
+  if AParent = nil then Exit;
+  for k := 0 to AParent.Children.Count - 1 do
+  begin
+    ch := TV2Node(AParent.Children[k]);
+    if SameText(string(ch.Cls), 'InteractiveSub') then
+      AList.Add(ch);
+  end;
+end;
+
+procedure TItemEditorDialog.RebuildRowSlots(AParent: TV2Node; ACurrent: TV2Node;
+  ACols: Integer);
+var
+  all: TList;
+  idx, rowStart, lastIdx, k: Integer;
+begin
+  FRowSlots.Clear;
+  FRowIndex := 0;
+  if (AParent = nil) or (ACurrent = nil) then Exit;
+  if ACols < 1 then ACols := 1;
+  if ACols > 3 then ACols := 3;
+  all := TList.Create;
+  try
+    CollectRowSlots(AParent, all);
+    idx := all.IndexOf(ACurrent);
+    if idx < 0 then Exit;
+    rowStart := (idx div ACols) * ACols;
+    lastIdx := rowStart + ACols - 1;
+    if lastIdx > all.Count - 1 then lastIdx := all.Count - 1;
+    for k := rowStart to lastIdx do
+      FRowSlots.Add(all[k]);
+    FRowIndex := idx - rowStart;
+  finally
+    all.Free;
+  end;
+end;
+
+function TItemEditorDialog.CaptureSnapshot(ANode: TV2Node): TRowSlotSnapshot;
+begin
+  Result := TRowSlotSnapshot.Create;
+  if ANode = nil then Exit;
+  Result.Text := ANode.Text;
+  Result.Detail := ANode.Detail;
+  Result.Jump := ANode.Jump;
+  Result.Bgm := ANode.Bgm;
+  Result.Sound := ANode.Sound;
+  Result.Menu := ANode.Menu;
+  Result.Battle := ANode.Battle;
+  Result.Visible := ANode.Visible;
+  Result.UsesPopupJump := ANode.UsesPopupJump;
+  Result.UsedPlanJump := ANode.UsedPlanJump;
+  Result.NoVisibleTimeCanShowEffect := ANode.NoVisibleTimeCanShowEffect;
+  Result.LinkTaskProgress := ANode.LinkTaskProgress;
+  Result.ActivePlanIndex := ANode.ActivePlanIndex;
+  Result.Images.Assign(ANode.Images);
+  Result.Videos.Assign(ANode.Videos);
+  Result.PlanJumpTable.Assign(ANode.PlanJumpTable);
+  if ANode.Script <> nil then
+  begin
+    Result.ScriptActive := ANode.Script.Active;
+    Result.ScriptUsedSymbolName := ANode.Script.UsedSymbolName;
+    Result.ScriptSymbolName := ANode.Script.SymbolName;
+    Result.ScriptCode.Assign(ANode.Script.Code);
+  end;
+end;
+
+procedure TItemEditorDialog.RestoreSnapshot(ANode: TV2Node; ASnap: TRowSlotSnapshot);
+begin
+  if (ANode = nil) or (ASnap = nil) then Exit;
+  ANode.Text := ASnap.Text;
+  ANode.Detail := ASnap.Detail;
+  ANode.Jump := ASnap.Jump;
+  ANode.Bgm := ASnap.Bgm;
+  ANode.Sound := ASnap.Sound;
+  ANode.Menu := ASnap.Menu;
+  ANode.Battle := ASnap.Battle;
+  ANode.Visible := ASnap.Visible;
+  ANode.UsesPopupJump := ASnap.UsesPopupJump;
+  ANode.UsedPlanJump := ASnap.UsedPlanJump;
+  ANode.NoVisibleTimeCanShowEffect := ASnap.NoVisibleTimeCanShowEffect;
+  ANode.LinkTaskProgress := ASnap.LinkTaskProgress;
+  ANode.ActivePlanIndex := ASnap.ActivePlanIndex;
+  ANode.Images.Assign(ASnap.Images);
+  ANode.Videos.Assign(ASnap.Videos);
+  ANode.PlanJumpTable.Assign(ASnap.PlanJumpTable);
+  if ANode.Script <> nil then
+  begin
+    ANode.Script.Active := ASnap.ScriptActive;
+    ANode.Script.UsedSymbolName := ASnap.ScriptUsedSymbolName;
+    ANode.Script.SymbolName := ASnap.ScriptSymbolName;
+    ANode.Script.Code.Assign(ASnap.ScriptCode);
+  end;
+end;
+
+procedure TItemEditorDialog.RestoreRowOnCancel;
+var
+  i: Integer;
+  all: TList;
+begin
+  if FRowParent = nil then Exit;
+  FRowParent.ChoiceColumns := FRowOrigMode;
+  all := TList.Create;
+  try
+    CollectRowSlots(FRowParent, all);
+    for i := 0 to all.Count - 1 do
+      if i < FRowSnapshots.Count then
+        RestoreSnapshot(TV2Node(all[i]), TRowSlotSnapshot(FRowSnapshots[i]));
+  finally
+    all.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.UpdateSlotTabs;
+var
+  i: Integer;
+  btn: TBitBtn;
+  txt: string;
+begin
+  for i := 0 to 2 do
+  begin
+    case i of
+      0: btn := BtnSlot1;
+      1: btn := BtnSlot2;
+    else
+      btn := BtnSlot3;
+    end;
+    if btn = nil then Continue;
+    if i < FRowSlots.Count then
+    begin
+      btn.Visible := True;
+      btn.Enabled := True;
+      txt := LclText(TV2Node(FRowSlots[i]).Text);
+      if txt = '' then txt := '（空）';
+      if UTF8Length(txt) > 7 then txt := UTF8Copy(txt, 1, 7) + '…';
+      if i = FRowIndex then
+        btn.Caption := '▶ 按钮 ' + IntToStr(i + 1) + ' · ' + txt
+      else
+        btn.Caption := '按钮 ' + IntToStr(i + 1) + ' · ' + txt;
+      if i = FRowIndex then btn.Font.Style := [fsBold]
+      else btn.Font.Style := [];
+    end
+    else
+    begin
+      btn.Visible := False;
+      btn.Caption := '按钮 ' + IntToStr(i + 1);
+      btn.Enabled := False;
+      btn.Font.Style := [];
+    end;
+  end;
+end;
+
+procedure TItemEditorDialog.SaveCurrentSlotToNode;
+var
+  i: Integer;
+begin
+  if (FNode = nil) or (FKind <> ikNode) then Exit;
+  if not SameText(EffectiveItemClass, 'InteractiveSub') then Exit;
+  FNode.Text := U8Text(EdText.Text);
+  FNode.Detail := U8Text(EdDetail.Text);
+  FNode.Jump := U8Text(FSelectedPath);
+  FNode.LinkTaskProgress := SelectedLinkTaskID;
+  FNode.ActivePlanIndex := StrToIntDef(Trim(EdPlanIndex.Text), -1);
+  FNode.Visible := ChkVisible.Checked;
+  FNode.UsesPopupJump := ChkUsesPopupJump.Checked;
+  FNode.UsedPlanJump := ChkUsedPlanJump.Checked;
+  FNode.NoVisibleTimeCanShowEffect := ChkNoVisibleEffect.Checked;
+  FNode.PlanJumpTable.Clear;
+  for i := 0 to FPlanPaths.Count - 1 do
+    FNode.PlanJumpTable.Add(U8Text(FPlanPaths[i]));
+  FNode.Images.Clear;
+  if MemoImages <> nil then
+    for i := 0 to MemoImages.Lines.Count - 1 do
+      if Trim(MemoImages.Lines[i]) <> '' then
+        FNode.Images.Add(Trim(MemoImages.Lines[i]));
+  FNode.Videos.Clear;
+  if MemoVideos <> nil then
+    for i := 0 to MemoVideos.Lines.Count - 1 do
+      if Trim(MemoVideos.Lines[i]) <> '' then
+        FNode.Videos.Add(Trim(MemoVideos.Lines[i]));
+  if EdNodeBgm <> nil then FNode.Bgm := U8Text(Trim(EdNodeBgm.Text));
+  if EdNodeSound <> nil then FNode.Sound := U8Text(Trim(EdNodeSound.Text));
+  if CbNodeMenu <> nil then
+  begin
+    if (CbNodeMenu.ItemIndex > 0) and (CbNodeMenu.ItemIndex < FNodeMenuIDs.Count) then
+      FNode.Menu := U8Text(FNodeMenuIDs[CbNodeMenu.ItemIndex])
+    else
+      FNode.Menu := '';
+  end;
+  if CbNodeBattle <> nil then
+  begin
+    if (CbNodeBattle.ItemIndex > 0) and (CbNodeBattle.ItemIndex < FNodeBattleIDs.Count) then
+      FNode.Battle := U8Text(FNodeBattleIDs[CbNodeBattle.ItemIndex])
+    else
+      FNode.Battle := '';
+  end;
+  if FNode.Script <> nil then
+  begin
+    FNode.Script.Active := ChkScriptActive.Checked;
+    if ScriptHasSymbolFields then
+    begin
+      if (ChkScriptUsedSymbol <> nil) and ChkScriptUsedSymbol.Checked then
+      begin
+        FNode.Script.SymbolName := U8Text(EdScriptSymbol.Text);
+        FNode.Script.UsedSymbolName := True;
+      end
+      else
+      begin
+        FNode.Script.SymbolName := '';
+        FNode.Script.UsedSymbolName := False;
+      end;
+    end;
+    FNode.Script.Code.Assign(EditorScript.Lines);
+  end;
+end;
+
+procedure TItemEditorDialog.LoadSlotNode(AIndex: Integer);
+begin
+  if (AIndex < 0) or (AIndex >= FRowSlots.Count) then Exit;
+  SaveCurrentSlotToNode;
+  FRowIndex := AIndex;
+  FNode := TV2Node(FRowSlots[AIndex]);
+  FScript := FNode.Script;
+  FClassOverride := string(FNode.Cls);
+  FSelectedPath := '';
+  FRowLoading := True;
+  TimerLint.Enabled := False;
+  try
+    FLoading := True;
+    try
+      if FIntelliSense <> nil then
+        FIntelliSense.SetContext(ScriptContext, EffectiveItemClass);
+      LoadNodeValues;
+      LoadScriptFields;
+      UpdateKindVisuals;
+    finally
+      FLoading := False;
+    end;
+    SetModified(True);
+    UpdateSlotTabs;
+    LblDialogMeta.Caption := '上下文节点 · ' + TypeClassLabel(string(FNode.Cls)) +
+      ' · 按钮 ' + IntToStr(FRowIndex + 1) + '/' + IntToStr(FRowSlots.Count) + '；' + string(FNode.Cls);
+    LblDialogStatus.Caption := '正在编辑按钮 ' + IntToStr(FRowIndex + 1) +
+      '；切换标签会自动暂存到内存，点击“应用”写入项目。';
+  finally
+    FRowLoading := False;
+  end;
+end;
+
+procedure TItemEditorDialog.SlotTabClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  if FRowLoading or (Sender = nil) or not (Sender is TControl) then Exit;
+  idx := TControl(Sender).Tag;
+  if (idx < 0) or (idx >= FRowSlots.Count) or (idx = FRowIndex) then Exit;
+  LoadSlotNode(idx);
+end;
+
+procedure TItemEditorDialog.RowModeChange(Sender: TObject);
+var
+  newMode, cols: Integer;
+begin
+  if FRowLoading or (FRowParent = nil) or (FNode = nil) then Exit;
+  if CbRowButtons.ItemIndex < 0 then Exit;
+  SaveCurrentSlotToNode;
+  newMode := CbRowButtons.ItemIndex;
+  FRowMode := newMode;
+  { 只改本章节的按钮布局模式，不自动新增或删除任何按钮。 }
+  FRowParent.ChoiceColumns := newMode;
+  cols := newMode;
+  if cols <= 0 then
+  begin
+    cols := 1;
+    if (FProject <> nil) and (FProject.Appearance <> nil) then
+      cols := FProject.Appearance.ChoiceColumns;
+  end;
+  if cols < 1 then cols := 1;
+  if cols > 3 then cols := 3;
+  RebuildRowSlots(FRowParent, FNode, cols);
+  FScript := FNode.Script;
+  FRowLoading := True;
+  try
+    FLoading := True;
+    try
+      LoadNodeValues;
+      LoadScriptFields;
+      UpdateKindVisuals;
+    finally
+      FLoading := False;
+    end;
+    UpdateSlotTabs;
+    SetModified(True);
+    if cols > 1 then
+      LblDialogStatus.Caption := '已切换为每行 ' + IntToStr(cols) +
+        ' 个按钮；不自动增删按钮，各按钮按自身文字自动计算高度，点击“应用”生效。'
+    else
+      LblDialogStatus.Caption := '已切换为每行 1 个长按钮（默认模式）；点击“应用”生效。';
+  finally
+    FRowLoading := False;
+  end;
+end;
+
+procedure TItemEditorDialog.InitRowEditor;
+var
+  all: TList;
+  cols, idx, globalCols, k: Integer;
+begin
+  if (FProject = nil) or (FNode = nil) or (FRowSlots = nil) then Exit;
+  if not SameText(EffectiveItemClass, 'InteractiveSub') then Exit;
+  FRowParent := FindParentNode(FNode);
+  if (FRowParent = nil) or not SameText(string(FRowParent.Cls), 'Interactive') then
+  begin
+    FRowParent := nil;
+    Exit;
+  end;
+  FRowLoading := True;
+  all := TList.Create;
+  try
+    CollectRowSlots(FRowParent, all);
+    idx := all.IndexOf(FNode);
+    if idx < 0 then Exit;
+    FRowOrigMode := FRowParent.ChoiceColumns;
+    if FRowOrigMode < 0 then FRowOrigMode := 0;
+    if FRowOrigMode > 3 then FRowOrigMode := 3;
+    globalCols := 1;
+    if FProject.Appearance <> nil then globalCols := FProject.Appearance.ChoiceColumns;
+    if globalCols < 1 then globalCols := 1;
+    if globalCols > 3 then globalCols := 3;
+    cols := FRowOrigMode;
+    if cols <= 0 then cols := globalCols;
+    if cols < 1 then cols := 1;
+    if cols > 3 then cols := 3;
+    FRowSlots.Clear;
+    for k := 0 to FRowSnapshots.Count - 1 do
+      TObject(FRowSnapshots[k]).Free;
+    FRowSnapshots.Clear;
+    { 为本章节全部按钮保存初始快照，切换模式或标签后取消也能完整恢复。 }
+    for k := 0 to all.Count - 1 do
+      FRowSnapshots.Add(CaptureSnapshot(TV2Node(all[k])));
+    RebuildRowSlots(FRowParent, FNode, cols);
+    CbRowButtons.Items.BeginUpdate;
+    try
+      CbRowButtons.Items.Clear;
+      CbRowButtons.Items.Add('跟随全局默认（当前每行 ' + IntToStr(globalCols) + ' 个）');
+      CbRowButtons.Items.Add('每行 1 个长按钮（默认模式）');
+      CbRowButtons.Items.Add('每行 2 个按钮');
+      CbRowButtons.Items.Add('每行 3 个按钮');
+      CbRowButtons.ItemIndex := FRowOrigMode;
+    finally
+      CbRowButtons.Items.EndUpdate;
+    end;
+    FRowMode := FRowOrigMode;
+    UpdateSlotTabs;
+  finally
+    all.Free;
+    FRowLoading := False;
+  end;
+end;
+
 function TItemEditorDialog.ApplyEdits: Boolean;
 var
   cls: string;
   d: Double;
   i: Integer;
+  anyRich: Boolean;
   sl: TStringList;
 begin
   Result := False;
@@ -3519,7 +4242,28 @@ begin
           else if SameText(cls, 'Interactive') then
           begin
             FNode.ActiveOriginTextIndex := StrToIntDef(Trim(EdOriginIndex.Text), -1);
+            if (CbRichLine <> nil) and (CbRichLine.ItemIndex >= 0) then
+              CommitRichRow(CbRichLine.ItemIndex);
             FNode.OriginText.Assign(MemoMain.Lines);
+            FNode.OriginTextStyles.Clear;
+            FNode.OriginTextIcons.Clear;
+            EnsureRichRows;
+            begin
+              anyRich := False;
+              for i := 0 to FRichStyles.Count - 1 do
+                if ((Trim(FRichStyles[i]) <> '') and (Trim(FRichStyles[i]) <> 'normal')) or
+                   (Trim(FRichIcons[i]) <> '') then
+                begin
+                  anyRich := True;
+                  Break;
+                end;
+              if anyRich then
+                for i := 0 to FRichStyles.Count - 1 do
+                begin
+                  FNode.OriginTextStyles.Add(U8Text(LowerCase(Trim(FRichStyles[i]))));
+                  FNode.OriginTextIcons.Add(U8Text(Trim(FRichIcons[i])));
+                end;
+            end;
             FNode.VisibledTitle := ChkVisibledTitle.Checked;
             FNode.PrintTriggerInfo := ChkPrintTrigger.Checked;
             FNode.ClearOriginTextTable;
@@ -3598,6 +4342,8 @@ begin
             end;
             FScript.Code.Assign(EditorScript.Lines);
           end;
+          if FRowSlots <> nil then
+            UpdateSlotTabs;
           LblDialogMeta.Caption := '上下文节点 · ' + TypeClassLabel(cls) + '；' + cls;
           EdClass.Text := cls;
         end;
@@ -3702,6 +4448,7 @@ end;
 
 procedure TItemEditorDialog.BtnCancelClick(Sender: TObject);
 begin
+  RestoreRowOnCancel;
   Close;
 end;
 
@@ -3754,17 +4501,41 @@ begin
           sel.Add(Trim(MemoImages.Lines[i]));
     if TResourcePickerDialog.PickResources(FProject, FProjectDir,
       '选择附加图片',
-      '从当前工程资源中选择要随节点消息显示的图片；重新选择会替换下方列表',
+      '从当前工程资源中选择图片，确认后追加到下方列表；不需要的条目可在列表中选中后删除',
       rpkImage, True, sel) then
     begin
-      MemoImages.Lines.Clear;
       for i := 0 to sel.Count - 1 do
-        MemoImages.Lines.Add(sel[i]);
-      MarkPropertyChanged('已选择附加图片（' + IntToStr(sel.Count) + ' 张）；点击“应用”写入模型。');
+        if (Trim(sel[i]) <> '') and (MemoImages.Lines.IndexOf(Trim(sel[i])) < 0) then
+          MemoImages.Lines.Add(Trim(sel[i]));
+      MarkPropertyChanged('已添加附加图片（当前 ' + IntToStr(MemoImages.Lines.Count) + ' 张）；点击“应用”写入模型。');
     end;
   finally
     sel.Free;
   end;
+end;
+
+function MemoLineAtCursor(AMemo: TMemo): Integer;
+const
+  EM_LINEFROMCHAR_ = $00C9;
+begin
+  Result := -1;
+  if (AMemo = nil) or (not AMemo.HandleAllocated) then Exit;
+  Result := Integer(SendMessage(AMemo.Handle, EM_LINEFROMCHAR_, WPARAM(-1), 0));
+end;
+
+procedure TItemEditorDialog.BtnDelImageClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  if MemoImages = nil then Exit;
+  idx := MemoLineAtCursor(MemoImages);
+  if (idx < 0) or (idx >= MemoImages.Lines.Count) then
+  begin
+    ShowMessage('请先在列表中点击选中要删除的图片条目。');
+    Exit;
+  end;
+  MemoImages.Lines.Delete(idx);
+  MarkPropertyChanged('已删除附加图片条目（剩余 ' + IntToStr(MemoImages.Lines.Count) + ' 张）；点击“应用”写入模型。');
 end;
 
 procedure TItemEditorDialog.BtnNumberImageOnClick(Sender: TObject);
@@ -3827,14 +4598,90 @@ begin
           sel.Add(Trim(MemoVideos.Lines[i]));
     if TResourcePickerDialog.PickResources(FProject, FProjectDir,
       '选择视频消息',
-      '从当前工程资源中选择要随节点消息显示的视频；重新选择会替换下方列表',
+      '从当前工程资源中选择视频，确认后追加到下方列表；不需要的条目可在列表中选中后删除',
       rpkVideo, True, sel) then
     begin
-      MemoVideos.Lines.Clear;
       for i := 0 to sel.Count - 1 do
-        MemoVideos.Lines.Add(sel[i]);
-      MarkPropertyChanged('已选择视频消息（' + IntToStr(sel.Count) + ' 个）；点击“应用”写入模型。');
+        if (Trim(sel[i]) <> '') and (MemoVideos.Lines.IndexOf(Trim(sel[i])) < 0) then
+          MemoVideos.Lines.Add(Trim(sel[i]));
+      MarkPropertyChanged('已添加视频消息（当前 ' + IntToStr(MemoVideos.Lines.Count) + ' 个）；点击“应用”写入模型。');
     end;
+  finally
+    sel.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.BtnDelVideoClick(Sender: TObject);
+var
+  idx: Integer;
+begin
+  if MemoVideos = nil then Exit;
+  idx := MemoLineAtCursor(MemoVideos);
+  if (idx < 0) or (idx >= MemoVideos.Lines.Count) then
+  begin
+    ShowMessage('请先在列表中点击选中要删除的视频条目。');
+    Exit;
+  end;
+  MemoVideos.Lines.Delete(idx);
+  MarkPropertyChanged('已删除视频消息条目（剩余 ' + IntToStr(MemoVideos.Lines.Count) + ' 个）；点击“应用”写入模型。');
+end;
+
+procedure TItemEditorDialog.CbRichLineChange(Sender: TObject);
+begin
+  if FRichLoading then Exit;
+  if (CbRichLine <> nil) and (CbRichLine.ItemIndex >= 0) then
+    LoadRichRow(CbRichLine.ItemIndex);
+end;
+
+procedure TItemEditorDialog.CbRichStyleChange(Sender: TObject);
+begin
+  if FRichLoading then Exit;
+  if (CbRichLine <> nil) and (CbRichLine.ItemIndex >= 0) then
+  begin
+    CommitRichRow(CbRichLine.ItemIndex);
+    MarkPropertyChanged('已设置第 ' + IntToStr(CbRichLine.ItemIndex + 1) +
+      ' 行富卡片样式；点击“应用”写入模型。');
+  end;
+end;
+
+procedure TItemEditorDialog.EdRichIconChange(Sender: TObject);
+begin
+  if FRichLoading then Exit;
+  if (CbRichLine <> nil) and (CbRichLine.ItemIndex >= 0) then
+  begin
+    CommitRichRow(CbRichLine.ItemIndex);
+    MarkPropertyChanged('已设置第 ' + IntToStr(CbRichLine.ItemIndex + 1) +
+      ' 行富卡片图标；点击“应用”写入模型。');
+  end;
+end;
+
+procedure TItemEditorDialog.BtnPickRichIconClick(Sender: TObject);
+var
+  sel: TStringList;
+begin
+  if FProject = nil then
+  begin
+    ShowMessage('请先打开或新建工程。');
+    Exit;
+  end;
+  if (CbRichLine = nil) or (CbRichLine.ItemIndex < 0) then
+  begin
+    ShowMessage('请先在“配置行”中选择要设置图标的正文行。');
+    Exit;
+  end;
+  sel := TStringList.Create;
+  try
+    if Trim(EdRichIcon.Text) <> '' then sel.Add(Trim(EdRichIcon.Text));
+    if TResourcePickerDialog.PickResources(FProject, FProjectDir,
+      '选择富卡片图标',
+      '从当前工程图片资源中选择一张作为该行卡片的缩略图（左图右文；留空表示纯文字）',
+      rpkImage, False, sel) then
+      if sel.Count > 0 then
+      begin
+        EdRichIcon.Text := sel[0];
+        CommitRichRow(CbRichLine.ItemIndex);
+        MarkPropertyChanged('已选择富卡片图标：' + sel[0]);
+      end;
   finally
     sel.Free;
   end;
