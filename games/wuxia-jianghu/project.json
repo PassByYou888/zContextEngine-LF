@@ -10,7 +10,26 @@
       "从临安客栈出发，闯黑风寨、探古井村、问剑破庙，最终名动江湖。",
       "本作把编辑器内置 13 个互动模板全部织入剧情：6 个固定规则战斗模板（回合对决 / 见招拆招 / 快速推演）与 7 个小游戏模板（点数字 / 猜数字 / 数字心算 / 猜谜 / 井字棋 / 打地鼠 / 石头剪刀布）。",
       "一路有背景音乐、动作音效、节点多图与视频消息、屏幕弹出式子菜单；全部内容由 v2 文本数据与 PascalScript 驱动，可在 LCL 运行端与手机 Web 端游玩。"
-    ]
+    ],
+    "appearance": {
+      "skin": "jade",
+      "palette": {
+        "bg": "#081310",
+        "surface": "#0f1e1a",
+        "card": "#142621",
+        "accent": "#4fd1a5",
+        "accentText": "#06130f",
+        "text": "#e6f5ef",
+        "muted": "#91b3a8",
+        "border": "#27443c",
+        "button": "#183029",
+        "buttonText": "#c9f5e5"
+      },
+      "backgroundImage": "img/inn.png",
+      "backgroundDim": 28,
+      "buttonScale": 94,
+      "minButtonHeight": 46
+    }
   },
   "license": {
     "activated": false,

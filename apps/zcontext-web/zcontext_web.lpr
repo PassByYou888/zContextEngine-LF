@@ -14,7 +14,7 @@ uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, SyncObjs, fpjson, jsonparser, httpdefs, fphttpserver,
-  Z.ContextRunner.Session, Z.ContextRunner.Combat, Z.ContextRunner.Embedded;
+  Z.ContextEngine.V2, Z.ContextRunner.Session, Z.ContextRunner.Combat, Z.ContextRunner.Embedded;
 
 const
   DefaultPort = 8090;
@@ -287,6 +287,66 @@ begin
   Result.Add('hpPercent', S.HpPercent);
 end;
 
+function ParseCanvasJson(const Raw: string): TJSONData;
+begin
+  Result := nil;
+  if Trim(Raw) = '' then Exit;
+  try
+    Result := GetJSON(Raw);
+    if (Result <> nil) and (Result.JSONType <> jtObject) then
+      FreeAndNil(Result);
+  except
+    Result := nil;
+  end;
+end;
+
+procedure AddCanvasField(O: TJSONObject; const Raw: string);
+var
+  d: TJSONData;
+begin
+  if O = nil then Exit;
+  d := ParseCanvasJson(Raw);
+  if d <> nil then
+    O.Add('canvas', d)
+  else
+    O.Add('canvas', TJSONNull.Create);
+end;
+
+function BuildAppearanceObj: TJSONObject;
+var
+  a: TV2Appearance;
+  po: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  if (FSession = nil) or (FSession.Project = nil) or (FSession.Project.Appearance = nil) then
+  begin
+    Result.Add('skin', TJSONString.Create('ink-dark'));
+    Result.Add('backgroundImage', TJSONString.Create(''));
+    Result.Add('backgroundDim', 0);
+    Result.Add('buttonScale', 100);
+    Result.Add('minButtonHeight', 48);
+    Exit;
+  end;
+  a := FSession.Project.Appearance;
+  Result.Add('skin', S8(string(a.Skin)));
+  po := TJSONObject.Create;
+  po.Add('bg', S8(string(a.Bg)));
+  po.Add('surface', S8(string(a.Surface)));
+  po.Add('card', S8(string(a.Card)));
+  po.Add('accent', S8(string(a.Accent)));
+  po.Add('accentText', S8(string(a.AccentText)));
+  po.Add('text', S8(string(a.TextColor)));
+  po.Add('muted', S8(string(a.Muted)));
+  po.Add('border', S8(string(a.Border)));
+  po.Add('button', S8(string(a.ButtonBg)));
+  po.Add('buttonText', S8(string(a.ButtonText)));
+  Result.Add('palette', po);
+  Result.Add('backgroundImage', S8(string(a.BackgroundImage)));
+  Result.Add('backgroundDim', a.BackgroundDim);
+  Result.Add('buttonScale', a.ButtonScale);
+  Result.Add('minButtonHeight', a.MinButtonHeight);
+end;
+
 function BuildBattleObj(E: TCombatEngine): TJSONObject;
 var
   arr: TJSONArray;
@@ -294,6 +354,7 @@ var
   i: Integer;
   a: TCombatActionInfo;
   le: TCombatLogEntry;
+  bd: TV2BattleDef;
 begin
   Result := TJSONObject.Create;
   if E = nil then Exit;
@@ -301,6 +362,14 @@ begin
   Result.Add('title', S8(E.Title));
   Result.Add('mode', S8(E.ModeKey));
   Result.Add('modeName', S8(E.ModeName));
+  if (FSession <> nil) and (FSession.Project <> nil) then
+  begin
+    bd := FSession.Project.FindBattle(U8(E.ID));
+    if (bd <> nil) and (Trim(string(bd.Accent)) <> '') then
+      Result.Add('accent', S8(string(bd.Accent)))
+    else
+      Result.Add('accent', TJSONString.Create(''));
+  end;
   Result.Add('description', S8(E.Description));
   Result.Add('intro', S8(E.Intro));
   Result.Add('round', E.Round);
@@ -328,6 +397,7 @@ begin
     o.Add('detail', S8(a.Detail));
     o.Add('enabled', a.Enabled);
     o.Add('sound', S8(a.Sound));
+    AddCanvasField(o, FSession.BattleCanvas(a.ID));
     arr.Add(o);
   end;
   Result.Add('actions', arr);
@@ -350,11 +420,19 @@ var
   arr: TJSONArray;
   o: TJSONObject;
   i: Integer;
+  m: TV2MenuDef;
 begin
   Result := nil;
   if (FSession = nil) or (not FSession.MenuActive) then Exit;
   Result := TJSONObject.Create;
   Result.Add('id', S8(FSession.MenuID));
+  m := nil;
+  if FSession.Project <> nil then
+    m := FSession.Project.FindMenu(U8(FSession.MenuID));
+  if (m <> nil) and (Trim(string(m.Accent)) <> '') then
+    Result.Add('accent', S8(string(m.Accent)))
+  else
+    Result.Add('accent', TJSONString.Create(''));
   Result.Add('title', S8(FSession.MenuTitle));
   Result.Add('subtitle', S8(FSession.MenuSubtitle));
   Result.Add('timeoutSeconds', FSession.MenuTimeoutSeconds);
@@ -376,6 +454,7 @@ begin
     o.Add('action', S8(FSession.MenuItemAction(i)));
     o.Add('sound', S8(FSession.MenuItemSound(i)));
     o.Add('disabled', FSession.MenuItemDisabled(i));
+    AddCanvasField(o, FSession.MenuCanvas(i));
     arr.Add(o);
   end;
   Result.Add('items', arr);
@@ -453,9 +532,11 @@ begin
     o.Add('detail', S8(FSession.ChoiceDetail(i)));
     o.Add('visible', FSession.ChoiceVisible(i));
     o.Add('back', FSession.ChoiceIsPopupBack(i));
+    AddCanvasField(o, FSession.ChoiceCanvas(i));
     arr.Add(o);
   end;
   Result.Add('choices', arr);
+  Result.Add('appearance', BuildAppearanceObj);
 
   arr := TJSONArray.Create;
   for i := 0 to FSession.OpenNumberCount - 1 do
@@ -1019,6 +1100,33 @@ begin
           msg := '';
           if FSession <> nil then msg := FSession.LastError;
           if msg = '' then msg := U8('战斗动作未执行');
+          SendJson(AResponse, MessageJson(msg, False));
+        end;
+      finally
+        body.Free;
+      end;
+      Exit;
+    end;
+
+    if (method = 'POST') and (path = '/api/canvas') then
+    begin
+      AdvanceClock;
+      body := ParseBodyObj(ARequest);
+      try
+        ok := False;
+        if FSession <> nil then
+          ok := FSession.CanvasEvent(BodyStr(body, 'target', ''),
+            BodyStr(body, 'event', ''), BodyStr(body, 'payload', ''));
+        if ok then
+        begin
+          Inc(FRevision);
+          SendJson(AResponse, MessageJson(''));
+        end
+        else
+        begin
+          msg := '';
+          if FSession <> nil then msg := FSession.LastError;
+          if msg = '' then msg := U8('按钮画布事件未执行');
           SendJson(AResponse, MessageJson(msg, False));
         end;
       finally

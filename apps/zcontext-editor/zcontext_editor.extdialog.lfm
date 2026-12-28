@@ -3,7 +3,7 @@ object ProjectExtDialog: TProjectExtDialog
   Top = 180
   Width = 860
   Height = 640
-  Caption = '工程扩展配置（音频 / 子菜单 / 战斗 / 点击历史）'
+  Caption = '工程扩展配置（音频 / 皮肤 / 子菜单 / 战斗 / 点击历史）'
   ClientHeight = 600
   ClientWidth = 844
   Font.Height = -15
@@ -74,6 +74,257 @@ object ProjectExtDialog: TProjectExtDialog
         WordWrap = False
       end
     end
+    object TabSkin: TTabSheet
+      Caption = '界面皮肤'
+      object LblSkinHint: TLabel
+        Left = 18
+        Top = 12
+        Width = 804
+        Height = 40
+        Caption = '界面皮肤负责全局背景、卡片、文字与按钮配色，可与模板局部强调色（子菜单 / 战斗的 accent）分层叠加、交相辉映。预设可一键套用；双击色值框可用取色器微调。'
+        WordWrap = True
+      end
+      object LblSkinPreset: TLabel
+        Left = 18
+        Top = 68
+        Width = 110
+        Height = 22
+        Caption = '皮肤预设'
+      end
+      object ComboSkin: TComboBox
+        Left = 130
+        Top = 64
+        Width = 190
+        Height = 26
+        Style = csDropDownList
+        ItemHeight = 18
+        TabOrder = 0
+        OnChange = ComboSkinChange
+      end
+      object LblSkinBgImage: TLabel
+        Left = 344
+        Top = 68
+        Width = 110
+        Height = 22
+        Caption = '背景图（可选）'
+      end
+      object EdSkinBgImage: TEdit
+        Left = 454
+        Top = 64
+        Width = 300
+        Height = 28
+        TabOrder = 1
+      end
+      object BtnSkinBgBrowse: TBitBtn
+        Left = 762
+        Top = 62
+        Width = 60
+        Height = 30
+        Caption = '浏览…'
+        TabOrder = 2
+        OnClick = BtnSkinBgBrowseClick
+      end
+      object LblSkinBgDim: TLabel
+        Left = 18
+        Top = 112
+        Width = 110
+        Height = 22
+        Caption = '背景压暗 0-90'
+      end
+      object EdSkinBgDim: TEdit
+        Left = 130
+        Top = 108
+        Width = 80
+        Height = 28
+        TabOrder = 3
+      end
+      object LblSkinBtnScale: TLabel
+        Left = 236
+        Top = 112
+        Width = 150
+        Height = 22
+        Caption = '按钮缩放 70-100%'
+      end
+      object EdSkinBtnScale: TEdit
+        Left = 392
+        Top = 108
+        Width = 70
+        Height = 28
+        TabOrder = 4
+      end
+      object LblSkinMinHeight: TLabel
+        Left = 488
+        Top = 112
+        Width = 190
+        Height = 22
+        Caption = '最小触控高度 44-72px'
+      end
+      object EdSkinMinHeight: TEdit
+        Left = 684
+        Top = 108
+        Width = 70
+        Height = 28
+        TabOrder = 5
+      end
+      object LblSkinBg: TLabel
+        Left = 18
+        Top = 158
+        Width = 80
+        Height = 22
+        Caption = '全局背景 bg'
+      end
+      object EdSkinBg: TEdit
+        Left = 130
+        Top = 154
+        Width = 220
+        Height = 28
+        TabOrder = 6
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinSurface: TLabel
+        Left = 18
+        Top = 200
+        Width = 90
+        Height = 22
+        Caption = '顶栏/浮层 surface'
+      end
+      object EdSkinSurface: TEdit
+        Left = 130
+        Top = 196
+        Width = 220
+        Height = 28
+        TabOrder = 7
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinCard: TLabel
+        Left = 18
+        Top = 242
+        Width = 80
+        Height = 22
+        Caption = '卡片 card'
+      end
+      object EdSkinCard: TEdit
+        Left = 130
+        Top = 238
+        Width = 220
+        Height = 28
+        TabOrder = 8
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinAccent: TLabel
+        Left = 18
+        Top = 284
+        Width = 80
+        Height = 22
+        Caption = '强调 accent'
+      end
+      object EdSkinAccent: TEdit
+        Left = 130
+        Top = 280
+        Width = 220
+        Height = 28
+        TabOrder = 9
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinAccentText: TLabel
+        Left = 18
+        Top = 326
+        Width = 100
+        Height = 22
+        Caption = '强调文字 accentText'
+      end
+      object EdSkinAccentText: TEdit
+        Left = 130
+        Top = 322
+        Width = 220
+        Height = 28
+        TabOrder = 10
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinText: TLabel
+        Left = 412
+        Top = 158
+        Width = 90
+        Height = 22
+        Caption = '正文 text'
+      end
+      object EdSkinText: TEdit
+        Left = 544
+        Top = 154
+        Width = 220
+        Height = 28
+        TabOrder = 11
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinMuted: TLabel
+        Left = 412
+        Top = 200
+        Width = 90
+        Height = 22
+        Caption = '次要 muted'
+      end
+      object EdSkinMuted: TEdit
+        Left = 544
+        Top = 196
+        Width = 220
+        Height = 28
+        TabOrder = 12
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinBorder: TLabel
+        Left = 412
+        Top = 242
+        Width = 90
+        Height = 22
+        Caption = '描边 border'
+      end
+      object EdSkinBorder: TEdit
+        Left = 544
+        Top = 238
+        Width = 220
+        Height = 28
+        TabOrder = 13
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinButton: TLabel
+        Left = 412
+        Top = 284
+        Width = 90
+        Height = 22
+        Caption = '按钮底 button'
+      end
+      object EdSkinButton: TEdit
+        Left = 544
+        Top = 280
+        Width = 220
+        Height = 28
+        TabOrder = 14
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinButtonText: TLabel
+        Left = 412
+        Top = 326
+        Width = 110
+        Height = 22
+        Caption = '按钮文字 buttonText'
+      end
+      object EdSkinButtonText: TEdit
+        Left = 544
+        Top = 322
+        Width = 220
+        Height = 28
+        TabOrder = 15
+        OnDblClick = SkinColorDblClick
+      end
+      object LblSkinPreview: TLabel
+        Left = 18
+        Top = 376
+        Width = 804
+        Height = 60
+        Caption = '提示：模板可在子菜单 / 战斗 JSON 中写 "accent": "#4fd1a5" 指定本模板的局部强调色；运行端会把该强调色叠加到当前皮肤之上，切换皮肤时背景、卡片与正文仍跟随皮肤。'
+        WordWrap = True
+      end
+    end
     object TabMenus: TTabSheet
       Caption = '子菜单'
       object LblMenusHint: TLabel
@@ -139,6 +390,14 @@ object ProjectExtDialog: TProjectExtDialog
         TabOrder = 0
       end
     end
+  end
+  object DlgSkinColor: TColorDialog
+    Left = 760
+    Top = 8
+  end
+  object DlgSkinBg: TOpenDialog
+    Left = 700
+    Top = 8
   end
   object PanelFooter: TPanel
     Left = 0

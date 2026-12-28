@@ -130,6 +130,7 @@ type
     FClickEvents: TList;
     FClickHistoryStart: TDateTime;
     FNextClickSource: string;
+    FCanvasSpecs: TStringList;
     function BeginClickEvent(const AKind, ATargetID, ALabel, ADetail: string;
       AIndex: Integer): TContextClickEvent;
     procedure FinishClickEvent(AEvent: TContextClickEvent; AOk: Boolean);
@@ -226,6 +227,15 @@ type
     function SaveClickHistory(const AFile: string): Boolean;
     function ClickHistoryAutoFile: string;
     property ClickHistoryEnabled: Boolean read FClickHistoryEnabled;
+
+    { Script-driven NODE/Canvas button appearance & interactions }
+    procedure SetButtonCanvas(const ATarget, ASpecJson: string);
+    procedure ClearButtonCanvases;
+    function ButtonCanvas(const ATarget: string): string;
+    function ChoiceCanvas(AIndex: Integer): string;
+    function MenuCanvas(AIndex: Integer): string;
+    function BattleCanvas(const AActionID: string): string;
+    function CanvasEvent(const ATarget, AEvent, APayload: string): Boolean;
 
     { Rich interaction extensions }
     function FindV2NodeByEnginePath(const APath: string): TV2Node;
@@ -490,6 +500,7 @@ begin
   FClickEvents := TList.Create;
   FClickHistoryStart := Now;
   FNextClickSource := '';
+  FCanvasSpecs := TStringList.Create;
   FProjectDir := '';
   FLastSceneIndex := -1;
   FFeelEnvir := [cfePrimaryState, cfgInteractiveButton, cfgNumberState, cfgSystemMenu];
@@ -500,6 +511,7 @@ begin
   ClearLoaded;
   ClearClickHistory;
   FClickEvents.Free;
+  FCanvasSpecs.Free;
   FFeed.Free;
   FOpenNumbers.Free;
   DisposeObject(FNumbers);
@@ -525,6 +537,8 @@ var
   i: Integer;
 begin
   DetachEvents;
+  if FCanvasSpecs <> nil then
+    FCanvasSpecs.Clear;
   ClearFeed;
   for i := 0 to FOpenNumbers.Count - 1 do
     TOpenNumberState(FOpenNumbers[i]).Free;
@@ -1015,7 +1029,8 @@ end;
 
 procedure TContextRunnerSession.HandleExtCommand(Sender: TContextInterfaceDataEngine; const Cmd, Arg: SystemString);
 var
-  c, a: string;
+  c, a, t, rest: string;
+  p: Integer;
 begin
   c := LowerCase(Trim(RunnerSysToUtf8(Cmd)));
   a := RunnerSysToUtf8(Arg);
@@ -1034,6 +1049,28 @@ begin
   begin
     if Trim(a) <> '' then
       StartBattleByID(a);
+  end
+  else if c = 'canvas_set' then
+  begin
+    p := Pos(#1, a);
+    if p > 0 then
+      SetButtonCanvas(Copy(a, 1, p - 1), Copy(a, p + 1, MaxInt));
+  end
+  else if c = 'canvas_clear' then
+    ClearButtonCanvases
+  else if c = 'canvas_event' then
+  begin
+    p := Pos(#1, a);
+    if p > 0 then
+    begin
+      t := Copy(a, 1, p - 1);
+      rest := Copy(a, p + 1, MaxInt);
+      p := Pos(#1, rest);
+      if p > 0 then
+        CanvasEvent(t, Copy(rest, 1, p - 1), Copy(rest, p + 1, MaxInt))
+      else
+        CanvasEvent(t, rest, '');
+    end;
   end;
   Inc(FVersion);
 end;
@@ -2902,6 +2939,88 @@ begin
   AppendRaw(Result, ',"battleAfter":');
   AppendRaw(Result, JsonQuoteRaw(AEvent.BattleAfter));
   AppendRaw(Result, '}');
+end;
+
+procedure TContextRunnerSession.SetButtonCanvas(const ATarget, ASpecJson: string);
+var
+  t, spec: string;
+  i: Integer;
+begin
+  if FCanvasSpecs = nil then Exit;
+  t := LowerCase(Trim(ATarget));
+  spec := Trim(ASpecJson);
+  if (t = '') or (spec = '') or (spec = '{}') or (spec = 'null') then
+  begin
+    i := FCanvasSpecs.IndexOfName(t);
+    if i >= 0 then FCanvasSpecs.Delete(i);
+  end
+  else
+    FCanvasSpecs.Values[t] := spec;
+  Inc(FVersion);
+end;
+
+procedure TContextRunnerSession.ClearButtonCanvases;
+begin
+  if FCanvasSpecs <> nil then
+    FCanvasSpecs.Clear;
+  Inc(FVersion);
+end;
+
+function TContextRunnerSession.ButtonCanvas(const ATarget: string): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  if FCanvasSpecs = nil then Exit;
+  i := FCanvasSpecs.IndexOfName(LowerCase(Trim(ATarget)));
+  if i >= 0 then Result := FCanvasSpecs.ValueFromIndex[i];
+end;
+
+function TContextRunnerSession.ChoiceCanvas(AIndex: Integer): string;
+begin
+  Result := ButtonCanvas('choice:' + IntToStr(AIndex));
+end;
+
+function TContextRunnerSession.MenuCanvas(AIndex: Integer): string;
+begin
+  Result := ButtonCanvas('menu:' + IntToStr(AIndex));
+end;
+
+function TContextRunnerSession.BattleCanvas(const AActionID: string): string;
+begin
+  Result := ButtonCanvas('battle:' + LowerCase(Trim(AActionID)));
+end;
+
+function TContextRunnerSession.CanvasEvent(const ATarget, AEvent, APayload: string): Boolean;
+var
+  ev: TContextClickEvent;
+  v: Variant;
+  evName: string;
+begin
+  Result := False;
+  evName := Trim(AEvent);
+  if LowerCase(evName) = '@sound' then
+  begin
+    CueSound(APayload);
+    Exit(True);
+  end;
+  ev := BeginClickEvent('canvas', ATarget, evName, APayload, -1);
+  if (FEngine <> nil) and (FRuntime <> nil) and (evName <> '') then
+  begin
+    try
+      v := Null;
+      Result := FRuntime.RunEventForCallback(FEngine.Interactive, evName,
+        [Variant(ATarget), Variant(APayload)], v);
+    except
+      on E: Exception do
+      begin
+        FLastError := E.Message;
+        Result := False;
+      end;
+    end;
+  end;
+  FinishClickEvent(ev, Result);
+  Inc(FVersion);
 end;
 
 procedure TContextRunnerSession.ClearClickHistory;

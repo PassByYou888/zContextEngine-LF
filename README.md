@@ -39,6 +39,7 @@
 - [x] 《武侠仿真 · 江湖行》v3 限时体验版（`games/wuxia-jianghu`）：20 个根节点（7 场景、6 战斗、7 小游戏）、30 个菜单（全部 ≤6 项、小游戏每题独立菜单）、6 场实时固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板、7 个小游戏模板与 2 个即时响应模板均已闭环并可一键插入场景；题目支持图片/声音、菜单默认值与单题超时、章节 60 秒总时限自动返回；已通过 CLI 校验、Web API 全小游戏模拟打通与超时/战斗实跑验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
 - [x] GitHub 公开仓库与 v1.0.3 Release 发布（含《武侠江湖》独立运行包；桌面版宽屏 UI、浅色/深色双主题、BGM 与音效多通道混音，内置完整图片/视频/音频资源与 Web Range 播放；v1.0.3 起引入 5/6 选项、题干默认值、实时战斗与 60 秒总时限）
 - [x] 点击历史（专家系统 / AI 上下文）：打开后自动记录按钮点击（choice/menu/battle/number/feed/opennumber）、超时自动默认（source=timeout）及点击前后场景 / 任务 / 菜单 / 战斗状态；导出 JSON schema `zcontext.clickhistory.v1`，开启时每次点击自动落盘到 `<存档目录>/<模块>/click_history.json`，关闭后保留记录仍可导出；编辑器“扩展配置 → 点击历史”可设作品默认开关（`meta.clickHistory`），LCL 运行端顶栏“历史”按钮与系统选单支持开关 / 导出 / 清空，Web 端顶部“史”按钮与系统选单入口支持开关 / 查看 / 导出 JSON / 复制 JSON / 清空
+- [x] UI 皮肤与 Canvas 节点按钮：`meta.appearance` 支持 5 个预设（墨夜 / 宣纸 / 青玉 / 朱砂 / 沧澜）+ 自定义色板、背景图与压暗、按钮缩放与最小触控高度；菜单/战斗局部 `accent` 与全局皮肤分层；双端支持按钮紧凑密度（>5 项收紧、>8 项再收紧且 ≥44px）、吸顶滚动提示、轻点/上下拖动分离与滚轮；按钮外观可由 PascalScript 通过 `SetButtonCanvas / SetChoiceCanvas / SetMenuCanvas / SetBattleCanvas` 以 Node/Canvas JSON 驱动（文字多行、图片、形状、角标、左右小按钮、横向滑动条），事件纳入点击历史 `kind=canvas`；《武侠江湖》默认采用「青玉」皮肤、背景图压暗与 94% 按钮缩放；Web 与桌面端均已实机点击/拖动闭环验证（详见 `docs/UI_SKIN_CANVAS.md`）
 
 ## 目录
 
@@ -70,6 +71,7 @@
 - `tests/zps_probe/`：Z.PascalScript 词法/解析最小探针
 - `docs/DESIGN.md`：重构设计说明、v2 数据格式与 M2 脚本/运行器、M3 编辑器、M4 CLI/MCP/自包含依赖设计
 - `docs/UI_DESIGN.md`：运行器与编辑器 UI 布局、点击路径、截图与 smoke 覆盖
+- `docs/UI_SKIN_CANVAS.md`：界面皮肤（5 预设 + 自定义）、背景图/压暗、紧凑按钮、轻点与拖动滚动、Canvas 节点按钮协议、脚本 API 与双端实测记录
 - `docs/RUNTIME_AND_DARKROOM.md`：手机式运行端结构/点击路径/与旧 Delphi 端对齐要点、`.ctxpkg` v2 trailer 格式、《小黑屋》玩法与验证矩阵
 - `docs/GAME_DESIGN_NOTES.md`：《小黑屋 / A Dark Room》按钮循环、资源与粘性机制研究，以及映射到 v2 引擎的改造建议
 - `docs/screenshots/`：运行器与编辑器真实窗口截图

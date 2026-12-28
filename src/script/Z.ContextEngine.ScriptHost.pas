@@ -283,6 +283,12 @@ type
     function Eng_OpenMenu(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_CloseMenu(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_StartBattle(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_SetButtonCanvas(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_SetChoiceCanvas(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_SetMenuCanvas(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_SetBattleCanvas(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_ClearButtonCanvases(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_CanvasEvent(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_ClearHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_ClearImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_ClearHighlightTextAndImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
@@ -1624,6 +1630,79 @@ begin
   Result := ZPSVoid;
 end;
 
+function TContextScriptHostHandlers.Eng_SetButtonCanvas(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  target, spec: SystemString;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+  begin
+    target := ScriptToHostText(ZPSArgStr(AArgs, 0));
+    spec := ScriptToHostText(ZPSArgStr(AArgs, 1));
+    TContextInterfaceDataEngine(AInstance).ExtCommand('canvas_set', target + #1 + spec);
+  end;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_SetChoiceCanvas(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  target, spec: SystemString;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+  begin
+    target := 'choice:' + SystemString(IntToStr(ZPSArgInt(AArgs, 0)));
+    spec := ScriptToHostText(ZPSArgStr(AArgs, 1));
+    TContextInterfaceDataEngine(AInstance).ExtCommand('canvas_set', target + #1 + spec);
+  end;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_SetMenuCanvas(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  target, spec: SystemString;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+  begin
+    target := 'menu:' + SystemString(IntToStr(ZPSArgInt(AArgs, 0)));
+    spec := ScriptToHostText(ZPSArgStr(AArgs, 1));
+    TContextInterfaceDataEngine(AInstance).ExtCommand('canvas_set', target + #1 + spec);
+  end;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_SetBattleCanvas(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  target, spec: SystemString;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+  begin
+    target := 'battle:' + ScriptToHostText(ZPSArgStr(AArgs, 0));
+    spec := ScriptToHostText(ZPSArgStr(AArgs, 1));
+    TContextInterfaceDataEngine(AInstance).ExtCommand('canvas_set', target + #1 + spec);
+  end;
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_ClearButtonCanvases(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).ExtCommand('canvas_clear', '');
+  Result := ZPSVoid;
+end;
+
+function TContextScriptHostHandlers.Eng_CanvasEvent(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+var
+  target, ev, payload: SystemString;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+  begin
+    target := ScriptToHostText(ZPSArgStr(AArgs, 0));
+    ev := ScriptToHostText(ZPSArgStr(AArgs, 1));
+    payload := ScriptToHostText(ZPSArgStr(AArgs, 2));
+    TContextInterfaceDataEngine(AInstance).ExtCommand('canvas_event', target + #1 + ev + #1 + payload);
+  end;
+  Result := ZPSVoid;
+end;
+
 function TContextScriptHostHandlers.Eng_ClearHighlightText(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextInterfaceDataEngine then
@@ -1980,6 +2059,12 @@ begin
   c.AddMethodSimple('OpenMenu', [zvString], zvVoid, H.Eng_OpenMenu);
   c.AddMethodSimple('CloseMenu', [], zvVoid, H.Eng_CloseMenu);
   c.AddMethodSimple('StartBattle', [zvString], zvVoid, H.Eng_StartBattle);
+  c.AddMethodSimple('SetButtonCanvas', [zvString, zvString], zvVoid, H.Eng_SetButtonCanvas);
+  c.AddMethodSimple('SetChoiceCanvas', [zvInteger, zvString], zvVoid, H.Eng_SetChoiceCanvas);
+  c.AddMethodSimple('SetMenuCanvas', [zvInteger, zvString], zvVoid, H.Eng_SetMenuCanvas);
+  c.AddMethodSimple('SetBattleCanvas', [zvString, zvString], zvVoid, H.Eng_SetBattleCanvas);
+  c.AddMethodSimple('ClearButtonCanvases', [], zvVoid, H.Eng_ClearButtonCanvases);
+  c.AddMethodSimple('CanvasEvent', [zvString, zvString, zvString], zvVoid, H.Eng_CanvasEvent);
   c.AddMethodSimple('ClearHighlightText', [], zvVoid, H.Eng_ClearHighlightText);
   c.AddMethodSimple('ClearImage', [], zvVoid, H.Eng_ClearImage);
   c.AddMethodSimple('ClearHighlightTextAndImage', [], zvVoid, H.Eng_ClearHighlightTextAndImage);

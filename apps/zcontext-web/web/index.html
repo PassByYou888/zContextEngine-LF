@@ -900,6 +900,167 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
 .history-time { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .history-label { font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.4; word-break: break-word; }
 .history-sub { margin-top: 4px; font-size: 12.5px; color: var(--muted); line-height: 1.45; word-break: break-word; }
+
+/* ---------- skin system, compact touch buttons, canvas node buttons ---------- */
+:root {
+  --choice-min-h: 48px;
+  --choice-pad-y: 10px;
+  --choice-pad-x: 12px;
+  --choice-main-size: 17px;
+  --choice-sub-size: 12.5px;
+  --choice-gap: 8px;
+  --skin-dim: 0;
+  --skin-bg-image: linear-gradient(transparent, transparent);
+}
+body {
+  background-color: var(--page-bg);
+  background-image: linear-gradient(rgba(0, 0, 0, var(--skin-dim)), rgba(0, 0, 0, var(--skin-dim))), var(--skin-bg-image);
+  background-size: cover;
+  background-position: center;
+}
+#phone {
+  background-color: var(--bg);
+  background-image: linear-gradient(rgba(0, 0, 0, var(--skin-dim)), rgba(0, 0, 0, var(--skin-dim))), var(--skin-bg-image);
+  background-size: cover;
+  background-position: center;
+}
+.actions-pane {
+  touch-action: pan-y;
+  gap: var(--choice-gap);
+}
+.actions-pane.dragging { cursor: grabbing; }
+.actions-pane.dragging .choice-btn { transition: none; }
+.choice-btn {
+  min-height: var(--choice-min-h);
+  padding: var(--choice-pad-y) var(--choice-pad-x);
+  gap: 2px;
+}
+.choice-main { font-size: var(--choice-main-size); }
+.choice-sub { font-size: var(--choice-sub-size); }
+.scroll-hint {
+  flex: 0 0 auto;
+  position: sticky;
+  top: -2px;
+  z-index: 4;
+  align-self: stretch;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+.canvas-btn {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  min-height: var(--choice-min-h);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+.canvas-btn .canvas-nodes {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  will-change: transform;
+}
+.canvas-node {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.canvas-node.text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.canvas-node.image { object-fit: contain; pointer-events: none; }
+.canvas-node.shape { pointer-events: none; }
+.canvas-node.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1;
+}
+.canvas-node-btn {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 800;
+  touch-action: manipulation;
+  z-index: 4;
+  min-width: 28px;
+  min-height: 28px;
+}
+.canvas-node-btn:active { transform: scale(0.94); filter: brightness(1.12); }
+.canvas-drag-track {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 8px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
+.canvas-drag-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 99px;
+  background: var(--accent);
+  opacity: 0.85;
+}
+.canvas-drag-thumb {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  margin-top: -10px;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 2px solid var(--card);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: transform 0.12s ease-out;
+}
+.canvas-btn.dragging .canvas-drag-thumb { transition: none; transform: scale(1.16); }
+.canvas-btn.drag-done { filter: brightness(1.15); }
+.canvas-drag-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  pointer-events: none;
+}
+.sub-item.canvas-btn, .battle-act.canvas-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  min-height: 48px;
+}
+.menu-skin-note { font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -953,6 +1114,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
           <button class="menu-item" id="btnLoad" type="button">读取进度</button>
           <button class="menu-item" id="btnTasks" type="button">展开所有任务</button>
           <button class="menu-item" id="btnClear" type="button">清空屏幕</button>
+          <button class="menu-item full" id="btnSkin2" type="button">切换界面皮肤</button>
           <button class="menu-item full" id="btnTheme2" type="button">切换浅色 / 深色</button>
           <button class="menu-item full" id="btnFullscreen" type="button">进入全屏沉浸阅读</button>
           <button class="menu-item full" id="btnHistory2" type="button">点击历史记录</button>
@@ -1101,6 +1263,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   const btnLoad = document.getElementById('btnLoad');
   const btnClear = document.getElementById('btnClear');
   const btnTheme2 = document.getElementById('btnTheme2');
+  const btnSkin2 = document.getElementById('btnSkin2');
   const btnHistory2 = document.getElementById('btnHistory2');
   const historyBtn = document.getElementById('historyBtn');
   const historyMask = document.getElementById('historyMask');
@@ -1188,6 +1351,475 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     if (className) n.className = className;
     if (text !== undefined && text !== null) n.textContent = text;
     return n;
+  }
+
+  // ===================== UI skin system (project appearance + runtime cycle) =====================
+  const SKIN_PRESETS = {
+    'ink-dark': { caption: '墨夜', bg: '#080706', surface: '#17130f', card: '#1e1a15', accent: '#f59e0b', accentText: '#1a130b', text: '#f3e8d6', muted: '#b9a790', border: '#3b3026', button: '#2a1f12', buttonText: '#ffe4b0' },
+    'paper-light': { caption: '宣纸', bg: '#e9e0d2', surface: '#fff9ef', card: '#fffaf0', accent: '#b45309', accentText: '#fffaf0', text: '#2e251b', muted: '#74614e', border: '#d7c7b0', button: '#fff7e8', buttonText: '#5a3410' },
+    'jade': { caption: '青玉', bg: '#081310', surface: '#0f1e1a', card: '#142621', accent: '#4fd1a5', accentText: '#06130f', text: '#e6f5ef', muted: '#91b3a8', border: '#27443c', button: '#183029', buttonText: '#c9f5e5' },
+    'crimson': { caption: '朱砂', bg: '#150a0a', surface: '#221110', card: '#2b1614', accent: '#ff6b5e', accentText: '#1c0807', text: '#fbe9e4', muted: '#c4a09a', border: '#4c2a26', button: '#381c19', buttonText: '#ffd9d2' },
+    'ocean': { caption: '沧澜', bg: '#081120', surface: '#0f1b2e', card: '#15253c', accent: '#64b5ff', accentText: '#06111f', text: '#e8f1fb', muted: '#99b2cf', border: '#2a4160', button: '#1b304c', buttonText: '#d2e8ff' }
+  };
+  const SKIN_ORDER = ['ink-dark', 'paper-light', 'jade', 'crimson', 'ocean'];
+  let currentAppearance = null;
+  let runtimeSkin = null;
+  let lastServerSkinSig = '';
+
+  function hexToRgb(hex) {
+    let t = String(hex || '').trim().replace('#', '');
+    if (t.length === 3) t = t[0] + t[0] + t[1] + t[1] + t[2] + t[2];
+    if (!/^[0-9a-fA-F]{6}$/.test(t)) return null;
+    return [parseInt(t.slice(0, 2), 16), parseInt(t.slice(2, 4), 16), parseInt(t.slice(4, 6), 16)];
+  }
+  function rgbToHex(r, g, b) {
+    const h = function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); };
+    return '#' + h(r) + h(g) + h(b);
+  }
+  function mixHex(a, b, amount) {
+    const ca = hexToRgb(a), cb = hexToRgb(b);
+    if (!ca || !cb) return a || b || '#888888';
+    const k = Math.max(0, Math.min(1, amount));
+    return rgbToHex(ca[0] + (cb[0] - ca[0]) * k, ca[1] + (cb[1] - ca[1]) * k, ca[2] + (cb[2] - ca[2]) * k);
+  }
+  function rgbaHex(hex, alpha) {
+    const c = hexToRgb(hex);
+    if (!c) return 'rgba(245,158,11,' + alpha + ')';
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + alpha + ')';
+  }
+  function luminanceHex(hex) {
+    const c = hexToRgb(hex);
+    if (!c) return 0;
+    return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  }
+  function normalizeAppearance(app) {
+    const base = Object.assign({}, SKIN_PRESETS['ink-dark']);
+    const src = app && typeof app === 'object' ? app : {};
+    const palette = Object.assign({}, base, (src.palette && typeof src.palette === 'object') ? src.palette : {});
+    return {
+      skin: String(src.skin || 'ink-dark'),
+      palette: palette,
+      backgroundImage: String(src.backgroundImage || ''),
+      backgroundDim: Math.max(0, Math.min(90, Number(src.backgroundDim) || 0)),
+      buttonScale: Math.max(70, Math.min(100, Number(src.buttonScale) || 100)),
+      minButtonHeight: Math.max(44, Math.min(72, Number(src.minButtonHeight) || 48))
+    };
+  }
+  function resolvedSkinId() {
+    if (runtimeSkin) return runtimeSkin;
+    const id = currentAppearance ? currentAppearance.skin : 'ink-dark';
+    return (id && id !== 'custom' && SKIN_PRESETS[id]) ? id : 'custom';
+  }
+  function applyAppearance(app, forceServer) {
+    const norm = normalizeAppearance(app);
+    const sig = JSON.stringify([norm.skin, norm.palette, norm.backgroundImage, norm.backgroundDim]);
+    const serverChanged = lastServerSkinSig !== '' && sig !== lastServerSkinSig;
+    if (forceServer || serverChanged) runtimeSkin = null;
+    lastServerSkinSig = sig;
+    currentAppearance = norm;
+    const skinId = resolvedSkinId();
+    const pal = runtimeSkin && SKIN_PRESETS[runtimeSkin] ? Object.assign({}, norm.palette, SKIN_PRESETS[runtimeSkin]) : norm.palette;
+    const st = document.documentElement.style;
+    const isLight = luminanceHex(pal.bg) > 0.55;
+    document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-skin', skinId);
+    const set = function (k, v) { st.setProperty(k, v); };
+    set('--page-bg', mixHex(pal.bg, '#000000', isLight ? 0.08 : 0.25));
+    set('--bg', pal.bg);
+    set('--panel', pal.surface);
+    set('--topbar', pal.surface);
+    set('--card', pal.card);
+    set('--card-2', mixHex(pal.card, pal.text, 0.08));
+    set('--border', pal.border);
+    set('--text', pal.text);
+    set('--muted', pal.muted);
+    set('--accent', pal.accent);
+    set('--accent-strong', mixHex(pal.accent, isLight ? '#000000' : '#ffffff', 0.12));
+    set('--accent-soft', rgbaHex(pal.accent, 0.16));
+    set('--link', mixHex(pal.accent, pal.text, 0.15));
+    set('--button-bg', 'linear-gradient(180deg, ' + mixHex(pal.button, pal.text, 0.10) + ', ' + pal.button + ')');
+    set('--button-border', mixHex(pal.border, pal.accent, 0.36));
+    set('--button-text', pal.buttonText);
+    set('--primary-bg', 'linear-gradient(180deg, ' + mixHex(pal.accent, '#ffffff', 0.12) + ', ' + pal.accent + ')');
+    set('--primary-text', pal.accentText);
+    set('--scene-bg', 'linear-gradient(150deg, ' + mixHex(pal.card, pal.accent, 0.08) + ' 0%, ' + mixHex(pal.card, pal.bg, 0.35) + ' 100%)');
+    set('--system-bg', rgbaHex(pal.accent, 0.13));
+    set('--system-border', rgbaHex(pal.accent, 0.30));
+    set('--highlight-bg', mixHex(pal.card, pal.accent, 0.08));
+    set('--task-bg', mixHex(pal.card, pal.accent, 0.12));
+    const hasBgImg = !!norm.backgroundImage;
+    if (hasBgImg) {
+      set('--skin-bg-image', 'url("' + resUrl(norm.backgroundImage).replace(/"/g, '\\"') + '")');
+      set('--skin-dim', String(norm.backgroundDim / 100));
+    } else {
+      set('--skin-bg-image', 'linear-gradient(transparent, transparent)');
+      set('--skin-dim', '0');
+    }
+    const cur = SKIN_PRESETS[skinId] ? SKIN_PRESETS[skinId].caption : '自定义';
+    if (btnSkin2) btnSkin2.textContent = '切换界面皮肤（当前：' + cur + '）';
+    themeBtn.textContent = isLight ? '☾' : '☀';
+    if (fsThemeBtn) fsThemeBtn.textContent = themeBtn.textContent;
+    btnTheme2.textContent = isLight ? '切换为深色主题' : '切换为浅色主题';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', pal.bg);
+    applyChoiceDensity((state && state.choices) ? state.choices.length : 0);
+  }
+  function selectRuntimeSkin(id) {
+    if (!SKIN_PRESETS[id]) return;
+    runtimeSkin = id;
+    applyAppearance(currentAppearance || {}, false);
+    showToast('界面皮肤：' + SKIN_PRESETS[id].caption, 1200);
+  }
+  function cycleSkin() {
+    const cur = resolvedSkinId();
+    let idx = SKIN_ORDER.indexOf(cur);
+    if (idx < 0) idx = -1;
+    selectRuntimeSkin(SKIN_ORDER[(idx + 1) % SKIN_ORDER.length]);
+  }
+
+  function applyChoiceDensity(count) {
+    const app = currentAppearance || normalizeAppearance(null);
+    const n = Math.max(0, Number(count) || 0);
+    let scale = Math.max(0.70, Math.min(1, app.buttonScale / 100));
+    if (n > 8) scale = Math.max(0.70, scale * 0.90);
+    else if (n > 5) scale = Math.max(0.76, scale * 0.95);
+    const st = document.documentElement.style;
+    const minH = Math.max(44, Math.min(72, app.minButtonHeight));
+    st.setProperty('--choice-min-h', minH + 'px');
+    st.setProperty('--choice-pad-y', Math.max(5, Math.round(10 * scale)) + 'px');
+    st.setProperty('--choice-pad-x', Math.max(8, Math.round(12 * scale)) + 'px');
+    st.setProperty('--choice-main-size', Math.max(14, +(17 * scale).toFixed(1)) + 'px');
+    st.setProperty('--choice-sub-size', Math.max(11.5, +(12.5 * Math.max(scale, 0.85)).toFixed(1)) + 'px');
+    st.setProperty('--choice-gap', Math.max(6, Math.round(8 * scale)) + 'px');
+    actionsPane.classList.toggle('dense', n > 5);
+    actionsPane.classList.toggle('denser', n > 8);
+  }
+
+  // ===================== NODE / Canvas button renderer =====================
+  function canvasHasContent(spec) {
+    if (!spec || typeof spec !== 'object') return false;
+    if (Array.isArray(spec.nodes) && spec.nodes.length) return true;
+    if (Array.isArray(spec.lines) && spec.lines.length) return true;
+    if (spec.style && typeof spec.style === 'object' && Object.keys(spec.style).length) return true;
+    if (spec.drag && spec.drag.enabled) return true;
+    return false;
+  }
+  function px(v, def) {
+    const n = Number(v);
+    return isFinite(n) ? n : def;
+  }
+  function canvasSpecHeight(spec, fallback) {
+    const minH = Math.max(44, (currentAppearance && currentAppearance.minButtonHeight) || 48);
+    if (spec && Number(spec.height) > 0) return Math.max(minH, Number(spec.height));
+    let maxY = 0;
+    const nodes = (spec && Array.isArray(spec.nodes)) ? spec.nodes : [];
+    nodes.forEach(function (n) {
+      const y = px(n.y, 0), h = px(n.h, 24);
+      if (y + h > maxY) maxY = y + h;
+    });
+    if (Array.isArray(spec && spec.lines) && spec.lines.length) {
+      const lh = 26;
+      maxY = Math.max(maxY, spec.lines.length * lh + 12);
+    }
+    return Math.max(minH, maxY > 0 ? maxY + (spec && spec.drag && spec.drag.enabled ? 26 : 12) : (fallback || minH));
+  }
+  function emitCanvasSound(name) {
+    if (!name) return;
+    try {
+      fetch('/api/canvas', {
+        method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target: '', event: '@sound', payload: String(name) })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function emitCanvasEvent(target, eventName, payload) {
+    if (!eventName) return;
+    runAction('/api/canvas', { target: target || '', event: String(eventName), payload: payload === undefined ? '' : String(payload) });
+  }
+  function makeCanvasNode(specNode, ctx) {
+    const n = specNode || {};
+    const type = String(n.type || 'text').toLowerCase();
+    if (type === 'button') {
+      const btn = el('button', 'canvas-node-btn');
+      btn.type = 'button';
+      btn.style.left = px(n.x, 8) + 'px';
+      btn.style.top = px(n.y, 8) + 'px';
+      btn.style.width = px(n.w, 34) + 'px';
+      btn.style.height = px(n.h, 34) + 'px';
+      btn.style.background = n.fill || n.bg || 'var(--card-2)';
+      btn.style.color = n.color || 'var(--text)';
+      btn.style.border = '1px solid ' + (n.border || 'var(--border)');
+      btn.style.borderRadius = px(n.radius, 9) + 'px';
+      btn.style.fontSize = px(n.fontSize, 13) + 'px';
+      btn.textContent = n.text || n.icon || '·';
+      if (n.hint || n.text) btn.title = n.hint || n.text;
+      btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        e.preventDefault();
+        if (n.sound) emitCanvasSound(n.sound);
+        if (n.event) emitCanvasEvent(ctx.target, n.event, n.payload !== undefined ? n.payload : (n.text || ''));
+        else if (ctx.onMain) ctx.onMain();
+      });
+      return btn;
+    }
+    if (type === 'image') {
+      const img = document.createElement('img');
+      img.className = 'canvas-node image';
+      img.alt = n.alt || '';
+      img.src = resUrl(n.src || n.image || '');
+      img.style.left = px(n.x, 10) + 'px';
+      img.style.top = px(n.y, 10) + 'px';
+      img.style.width = px(n.w, 32) + 'px';
+      img.style.height = px(n.h, 32) + 'px';
+      img.style.objectFit = n.fit || 'contain';
+      img.style.borderRadius = px(n.radius, 0) + 'px';
+      img.addEventListener('error', function () { img.style.display = 'none'; });
+      return img;
+    }
+    if (type === 'shape') {
+      const sh = el('div', 'canvas-node shape');
+      sh.style.left = px(n.x, 0) + 'px';
+      sh.style.top = px(n.y, 0) + 'px';
+      sh.style.width = px(n.w, 10) + 'px';
+      sh.style.height = px(n.h, 2) + 'px';
+      sh.style.background = n.fill || n.bg || 'var(--border)';
+      sh.style.border = n.border ? ('1px solid ' + n.border) : 'none';
+      sh.style.borderRadius = px(n.radius, 2) + 'px';
+      if (n.opacity !== undefined) sh.style.opacity = String(n.opacity);
+      if (n.shape === 'circle') sh.style.borderRadius = '999px';
+      return sh;
+    }
+    if (type === 'badge') {
+      const bd = el('div', 'canvas-node badge');
+      bd.textContent = n.text || '';
+      bd.style.left = px(n.x, 0) + 'px';
+      bd.style.top = px(n.y, 0) + 'px';
+      bd.style.width = px(n.w, 28) + 'px';
+      bd.style.height = px(n.h, 20) + 'px';
+      bd.style.background = n.fill || n.bg || 'var(--accent)';
+      bd.style.color = n.color || 'var(--accent-text, #1a130b)';
+      bd.style.borderRadius = px(n.radius, 999) + 'px';
+      bd.style.fontSize = px(n.fontSize, 11) + 'px';
+      return bd;
+    }
+    // default: text node
+    const role = String(n.role || '').toLowerCase();
+    const tx = el('div', 'canvas-node text' + (role ? (' ' + role) : ''));
+    tx.textContent = n.text !== undefined ? String(n.text) : '';
+    tx.style.left = px(n.x, 14) + 'px';
+    tx.style.top = px(n.y, 8) + 'px';
+    if (n.w !== undefined) tx.style.width = px(n.w, 200) + 'px';
+    else tx.style.right = '14px';
+    if (n.h !== undefined) tx.style.height = px(n.h, 22) + 'px';
+    const defSize = role === 'title' ? 16.5 : (role === 'subtitle' ? 12.5 : (role === 'caption' ? 11.5 : 14));
+    tx.style.fontSize = px(n.fontSize, defSize) + 'px';
+    tx.style.fontWeight = n.bold === true || role === 'title' ? '800' : (n.weight || '500');
+    tx.style.lineHeight = String(n.lineHeight || 1.3);
+    tx.style.color = n.color || (role === 'subtitle' || role === 'caption' ? 'var(--muted)' : 'var(--text)');
+    tx.style.textAlign = n.align || 'left';
+    return tx;
+  }
+  function renderCanvasControl(root, spec, ctx) {
+    const st = (spec && spec.style && typeof spec.style === 'object') ? spec.style : {};
+    const h = canvasSpecHeight(spec, 48);
+    root.classList.add('canvas-btn');
+    root.style.height = h + 'px';
+    root.style.minHeight = h + 'px';
+    const baseBg = st.bg || '';
+    const baseBorder = st.border || '';
+    const radius = px(st.radius, 12);
+    root.style.borderRadius = radius + 'px';
+    root.style.border = '1px solid ' + (baseBorder || 'var(--button-border)');
+    root.style.background = baseBg || 'var(--button-bg)';
+    root.style.color = st.color || 'var(--button-text)';
+    const setVisual = function (which) {
+      if (which === 'pressed' && st.pressedBg) root.style.background = st.pressedBg;
+      else if (which === 'hover' && st.hoverBg) root.style.background = st.hoverBg;
+      else root.style.background = baseBg || 'var(--button-bg)';
+    };
+    root.addEventListener('pointerenter', function () { setVisual('hover'); });
+    root.addEventListener('pointerleave', function () { setVisual('normal'); });
+    root.addEventListener('pointerdown', function () { setVisual('pressed'); });
+    root.addEventListener('pointerup', function () { setVisual('hover'); });
+
+    const layer = el('div', 'canvas-nodes');
+    root.appendChild(layer);
+    const nodes = [];
+    if (Array.isArray(spec.nodes) && spec.nodes.length) {
+      spec.nodes.forEach(function (n) { nodes.push(n); });
+    } else if (Array.isArray(spec.lines) && spec.lines.length) {
+      let ly = 8;
+      const lh = Math.max(18, Math.floor((h - 12) / spec.lines.length));
+      spec.lines.forEach(function (line, idx) {
+        const role = idx === 0 ? 'title' : (idx === 1 ? 'subtitle' : 'caption');
+        const size = role === 'title' ? 16.5 : (role === 'subtitle' ? 12.5 : 11.5);
+        nodes.push({ type: 'text', role: role, text: line, x: 14, y: ly, w: 260, h: lh, fontSize: line.size || size, bold: line.bold, color: line.color });
+        ly += lh;
+      });
+    } else {
+      const mainText = (ctx && ctx.text) ? String(ctx.text).trim() : '';
+      const subText = (ctx && ctx.detail) ? String(ctx.detail).trim() : '';
+      if (mainText) nodes.push({ type: 'text', role: 'title', text: mainText, x: 14, y: 8, w: 260, h: 24, fontSize: 16.5, bold: true });
+      if (subText) nodes.push({ type: 'text', role: 'subtitle', text: subText, x: 14, y: 32, w: 260, h: 20, fontSize: 12.5 });
+    }
+    nodes.forEach(function (n) {
+      const nodeEl = makeCanvasNode(n, ctx || {});
+      if (nodeEl) layer.appendChild(nodeEl);
+    });
+    // 自适应画布宽度：手机端按钮较窄时收缩文字区域、把右侧小按钮夹在按钮内，
+    // 小按钮保持至少 40x36 的可点击尺寸，避免节点溢出按钮或被裁切。
+    const layoutCanvasNodes = function () {
+      const W = root.clientWidth;
+      if (!W) return;
+      nodes.forEach(function (n, idx) {
+        const el = layer.children[idx];
+        if (!el) return;
+        const type = String(n.type || 'text').toLowerCase();
+        if (type === 'button') {
+          const bw = Math.max(40, px(n.w, 34));
+          const bh = Math.max(36, px(n.h, 34));
+          const x = px(n.x, 8);
+          el.style.left = Math.max(4, Math.min(x, W - bw - 6)) + 'px';
+          el.style.top = Math.min(px(n.y, 8), Math.max(4, h - bh - 4)) + 'px';
+          el.style.width = bw + 'px';
+          el.style.height = bh + 'px';
+          return;
+        }
+        if (type === 'text') {
+          const x = Math.max(4, Math.min(px(n.x, 14), W - 44));
+          el.style.left = x + 'px';
+          const maxW = Math.max(40, W - x - 8);
+          if (n.w !== undefined) el.style.width = Math.min(px(n.w, 200), maxW) + 'px';
+          el.style.whiteSpace = 'nowrap';
+          el.style.textOverflow = 'ellipsis';
+          let fs = parseFloat(el.style.fontSize) || 14;
+          let guard = 0;
+          while (el.scrollWidth > el.clientWidth + 1 && fs > 11 && guard < 24) {
+            fs -= 0.5;
+            el.style.fontSize = fs + 'px';
+            guard++;
+          }
+          return;
+        }
+        const w = px(n.w, type === 'image' ? 32 : (type === 'badge' ? 28 : 10));
+        const x = px(n.x, type === 'image' ? 10 : 0);
+        el.style.left = Math.max(2, Math.min(x, W - w - 6)) + 'px';
+      });
+    };
+    root._layoutCanvasNodes = layoutCanvasNodes;
+    requestAnimationFrame(layoutCanvasNodes);
+    setTimeout(layoutCanvasNodes, 120);
+
+    const drag = (spec && spec.drag && typeof spec.drag === 'object') ? spec.drag : null;
+    if (drag && drag.enabled) {
+      const min = px(drag.min, -100), max = px(drag.max, 100);
+      const threshold = Math.max(10, Math.abs(px(drag.threshold, 80)));
+      const track = el('div', 'canvas-drag-track');
+      const fill = el('div', 'canvas-drag-fill');
+      const thumb = el('div', 'canvas-drag-thumb');
+      track.appendChild(fill);
+      track.appendChild(thumb);
+      root.appendChild(track);
+      if (drag.label) root.appendChild(el('div', 'canvas-drag-label', String(drag.label)));
+      let dragState = null;
+      const setDragVisual = function (dx) {
+        const ratio = (dx - min) / Math.max(1, max - min);
+        const pct = Math.max(0, Math.min(1, ratio)) * 100;
+        thumb.style.left = pct + '%';
+        fill.style.width = (dx >= 0 ? pct : 0) + '%';
+        layer.style.transform = 'translateX(' + (dx * 0.28).toFixed(1) + 'px)';
+      };
+      setDragVisual(0);
+      root.addEventListener('pointerdown', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.canvas-node-btn')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        dragState = { id: e.pointerId, sx: e.clientX, sy: e.clientY, active: false, abandoned: false, dx: 0 };
+      });
+      root.addEventListener('pointermove', function (e) {
+        if (!dragState || e.pointerId !== dragState.id) return;
+        const dx = e.clientX - dragState.sx;
+        const dy = e.clientY - dragState.sy;
+        if (!dragState.active) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dragState.abandoned = true; return; }
+          if (Math.abs(dx) < 6) return;
+          if (Math.abs(dx) <= Math.abs(dy) * 1.1) { dragState.abandoned = true; return; }
+          dragState.active = true;
+          root.classList.add('dragging');
+          try { root.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        if (e.cancelable) e.preventDefault();
+        dragState.dx = Math.max(min, Math.min(max, dx));
+        setDragVisual(dragState.dx);
+        root._suppressClickUntil = performance.now() + 500;
+      });
+      const finishDrag = function (e) {
+        if (!dragState || e.pointerId !== dragState.id) return;
+        const ds = dragState;
+        dragState = null;
+        root.classList.remove('dragging');
+        try { root.releasePointerCapture(e.pointerId); } catch (err) {}
+        if (!ds.active) return;
+        const ok = (ds.dx >= threshold && max >= threshold) || (ds.dx <= -threshold && min <= -threshold);
+        root._suppressClickUntil = performance.now() + 500;
+        if (ok) {
+          root.classList.add('drag-done');
+          setTimeout(function () { root.classList.remove('drag-done'); }, 260);
+          if (drag.sound) emitCanvasSound(drag.sound);
+          if (drag.event) emitCanvasEvent(ctx.target, drag.event, JSON.stringify({ value: Math.round(ds.dx), payload: drag.payload || '' }));
+          else if (ctx.onMain) ctx.onMain();
+        }
+        setDragVisual(0);
+      };
+      root.addEventListener('pointerup', finishDrag);
+      root.addEventListener('pointercancel', function (e) {
+        if (dragState && e.pointerId === dragState.id) {
+          dragState = null;
+          root.classList.remove('dragging');
+          setDragVisual(0);
+        }
+      });
+    }
+  }
+
+  // ===================== touch drag vs tap list scrolling =====================
+  function attachTapScroll(container) {
+    if (!container || container._tapScrollBound) return;
+    container._tapScrollBound = true;
+    let st = null;
+    container.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest('.canvas-node-btn')) return;
+      st = { id: e.pointerId, sx: e.clientX, sy: e.clientY, scroll: container.scrollTop, moved: false, touch: e.pointerType === 'touch' };
+    }, { passive: true });
+    window.addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      const dx = e.clientX - st.sx;
+      const dy = e.clientY - st.sy;
+      if (!st.moved && Math.abs(dy) > 7 && Math.abs(dy) >= Math.abs(dx) * 0.9) {
+        st.moved = true;
+        container.classList.add('dragging');
+      }
+      if (st.moved && !st.touch) {
+        container.scrollTop = st.scroll - dy;
+        if (e.cancelable) e.preventDefault();
+      }
+    }, { passive: false });
+    const done = function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      if (st.moved) container._suppressClickUntil = performance.now() + 380;
+      container.classList.remove('dragging');
+      st = null;
+    };
+    window.addEventListener('pointerup', done, { passive: true });
+    window.addEventListener('pointercancel', done, { passive: true });
+    container.addEventListener('click', function (e) {
+      if (container._suppressClickUntil && performance.now() < container._suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
   }
 
   function showToast(message, ms) {
@@ -1392,6 +2024,24 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     if (fsSoundBtn) fsSoundBtn.textContent = icon;
   }
 
+  function applyLocalAccent(el, hex) {
+    if (!el) return;
+    if (!hex || !hexToRgb(hex)) {
+      el.style.removeProperty('--accent');
+      el.style.removeProperty('--accent-strong');
+      el.style.removeProperty('--accent-soft');
+      el.style.removeProperty('--system-border');
+      el.style.removeProperty('--primary-bg');
+      return;
+    }
+    const isLight = luminanceHex(hex) > 0.55;
+    el.style.setProperty('--accent', hex);
+    el.style.setProperty('--accent-strong', mixHex(hex, isLight ? '#000000' : '#ffffff', 0.12));
+    el.style.setProperty('--accent-soft', rgbaHex(hex, 0.16));
+    el.style.setProperty('--system-border', rgbaHex(hex, 0.30));
+    el.style.setProperty('--primary-bg', 'linear-gradient(180deg, ' + mixHex(hex, '#ffffff', 0.12) + ', ' + hex + ')');
+  }
+
   function renderSubMenu(menu) {
     const sig = menu ? JSON.stringify({
       id: menu.id, title: menu.title, subtitle: menu.subtitle,
@@ -1405,6 +2055,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       : '';
     subMenuCountdown.textContent = timerText;
     subMenuCountdown.classList.toggle('hidden', !timerText);
+    applyLocalAccent(subMenuMask, menu ? menu.accent : '');
     if (sig === subSig) return;
     subSig = sig;
     if (!menu) {
@@ -1448,14 +2099,28 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       const b = el('button', 'sub-item');
       b.type = 'button';
       b.disabled = !!item.disabled;
-      b.appendChild(el('span', 'sub-icon', item.icon || '▸'));
-      const main = el('span', 'sub-main');
-      main.appendChild(el('span', 'sub-text', item.text || ''));
-      if (item.detail) main.appendChild(el('span', 'sub-detail', normalizeText(item.detail)));
-      b.appendChild(main);
-      b.addEventListener('click', function () {
-        runAction('/api/menu', { index: item.index });
-      });
+      if (canvasHasContent(item.canvas)) {
+        b.setAttribute('aria-label', String(item.text || '').trim() || ('选项 ' + item.index));
+        renderCanvasControl(b, item.canvas, {
+          target: 'menu:' + item.index,
+          text: item.text || '',
+          detail: item.detail || '',
+          onMain: function () { runAction('/api/menu', { index: item.index }); }
+        });
+        b.addEventListener('click', function () {
+          if (b._suppressClickUntil && performance.now() < b._suppressClickUntil) return;
+          runAction('/api/menu', { index: item.index });
+        });
+      } else {
+        b.appendChild(el('span', 'sub-icon', item.icon || '▸'));
+        const main = el('span', 'sub-main');
+        main.appendChild(el('span', 'sub-text', item.text || ''));
+        if (item.detail) main.appendChild(el('span', 'sub-detail', normalizeText(item.detail)));
+        b.appendChild(main);
+        b.addEventListener('click', function () {
+          runAction('/api/menu', { index: item.index });
+        });
+      }
       subMenuItemList.appendChild(b);
     });
     if (immersive) setDockOpen(false);
@@ -1530,6 +2195,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     }
     battleCountdown.textContent = timerText;
     battleCountdown.classList.toggle('hidden', !timerText);
+    applyLocalAccent(battleMask, b ? b.accent : '');
     if (sig === battleSig) return;
     battleSig = sig;
     if (!b) {
@@ -1570,13 +2236,28 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       btn.type = 'button';
       btn.disabled = !a.enabled;
       if (a.detail) btn.title = a.detail;
-      btn.appendChild(el('span', '', a.text || a.id));
-      if (a.detail) btn.appendChild(el('small', '', a.detail));
-      btn.addEventListener('click', function () {
-        runAction('/api/battle', { action: a.id });
-      });
+      if (canvasHasContent(a.canvas)) {
+        btn.setAttribute('aria-label', String(a.text || a.id || ''));
+        renderCanvasControl(btn, a.canvas, {
+          target: 'battle:' + a.id,
+          text: a.text || a.id || '',
+          detail: a.detail || '',
+          onMain: function () { runAction('/api/battle', { action: a.id }); }
+        });
+        btn.addEventListener('click', function () {
+          if (btn._suppressClickUntil && performance.now() < btn._suppressClickUntil) return;
+          runAction('/api/battle', { action: a.id });
+        });
+      } else {
+        btn.appendChild(el('span', '', a.text || a.id));
+        if (a.detail) btn.appendChild(el('small', '', a.detail));
+        btn.addEventListener('click', function () {
+          runAction('/api/battle', { action: a.id });
+        });
+      }
       actions.appendChild(btn);
     });
+    attachTapScroll(actions);
     battleBody.appendChild(actions);
 
     battleMask.classList.remove('hidden');
@@ -1873,21 +2554,47 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
 
   function renderChoices(choices) {
     actionsPane.innerHTML = '';
+    applyChoiceDensity(choices ? choices.length : 0);
     if (!choices || !choices.length) {
       actionsPane.appendChild(el('div', 'empty-col', '当前没有可用的行动按钮。可以打开菜单读取进度或重新开始。'));
       return;
     }
+    if (choices.length > 5) {
+      const hint = el('div', 'scroll-hint', '共 ' + choices.length + ' 项 · 轻点选择，上下拖动可滚动');
+      actionsPane.appendChild(hint);
+      requestAnimationFrame(function () {
+        hint.classList.toggle('hidden', actionsPane.scrollHeight <= actionsPane.clientHeight + 6);
+      });
+    }
     choices.forEach(function (c) {
       const b = el('button', 'choice-btn' + (c.back ? ' secondary' : ''));
       b.type = 'button';
-      const label = String(c.text || '').trim() || '（继续）';
-      b.appendChild(el('span', 'choice-main', label));
-      const detail = normalizeText(c.detail || '').trim();
-      if (detail) b.appendChild(el('span', 'choice-sub', detail));
-      else if (c.detail) b.title = c.detail;
-      b.addEventListener('click', function () {
-        runAction('/api/click', { type: 'choice', index: c.index });
-      });
+      b.dataset.choiceIndex = String(c.index);
+      const useCanvas = canvasHasContent(c.canvas);
+      if (useCanvas) {
+        b.setAttribute('aria-label', String(c.text || '').trim() || ('选项 ' + c.index));
+        renderCanvasControl(b, c.canvas, {
+          target: 'choice:' + c.index,
+          text: c.text || '',
+          detail: c.detail || '',
+          onMain: function () {
+            runAction('/api/click', { type: 'choice', index: c.index });
+          }
+        });
+        b.addEventListener('click', function () {
+          if (b._suppressClickUntil && performance.now() < b._suppressClickUntil) return;
+          runAction('/api/click', { type: 'choice', index: c.index });
+        });
+      } else {
+        const label = String(c.text || '').trim() || '（继续）';
+        b.appendChild(el('span', 'choice-main', label));
+        const detail = normalizeText(c.detail || '').trim();
+        if (detail) b.appendChild(el('span', 'choice-sub', detail));
+        else if (c.detail) b.title = c.detail;
+        b.addEventListener('click', function () {
+          runAction('/api/click', { type: 'choice', index: c.index });
+        });
+      }
       actionsPane.appendChild(b);
     });
   }
@@ -1931,19 +2638,16 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   }
 
   function applyTheme(theme) {
-    const t = theme === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('zctx_theme', t); } catch (e) {}
-    themeBtn.textContent = t === 'dark' ? '☀' : '☾';
-    if (fsThemeBtn) fsThemeBtn.textContent = themeBtn.textContent;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', t === 'dark' ? '#12100e' : '#f7f0e4');
-    btnTheme2.textContent = t === 'dark' ? '切换为浅色主题' : '切换为深色主题';
+    const target = theme === 'light' ? 'paper-light' : 'ink-dark';
+    runtimeSkin = target;
+    applyAppearance(currentAppearance || { skin: target, palette: SKIN_PRESETS[target] }, false);
+    try { localStorage.setItem('zctx_theme', theme === 'light' ? 'light' : 'dark'); } catch (e) {}
   }
 
   function toggleTheme() {
     const cur = document.documentElement.getAttribute('data-theme');
-    applyTheme(cur === 'light' ? 'dark' : 'light');
+    selectRuntimeSkin(cur === 'light' ? 'ink-dark' : 'paper-light');
+    try { localStorage.setItem('zctx_theme', cur === 'light' ? 'dark' : 'light'); } catch (e) {}
   }
 
   function renderMenuInfo() {
@@ -2202,6 +2906,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       return;
     }
     state = data;
+    applyAppearance(data.appearance || null, false);
     const gameTitle = String(data.title || '').trim();
     if (gameTitle) document.title = gameTitle;
     topTaskEl.textContent = (data.topTask || '暂无任务') +
@@ -2221,7 +2926,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
 
     const choices = data.choices || [];
     const newChoicesSig = JSON.stringify(choices.map(function (c) {
-      return [c.index, c.text, c.detail, c.back];
+      return [c.index, c.text, c.detail, c.back, c.canvas || null];
     }));
     if (newChoicesSig !== choicesSig) {
       choicesSig = newChoicesSig;
@@ -2334,7 +3039,10 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   });
   btnSave.addEventListener('click', function () { openSlots('save'); });
   btnLoad.addEventListener('click', function () { openSlots('load'); });
+  if (btnSkin2) btnSkin2.addEventListener('click', cycleSkin);
   btnTheme2.addEventListener('click', toggleTheme);
+  attachTapScroll(actionsPane);
+  attachTapScroll(subMenuItemList);
   themeBtn.addEventListener('click', toggleTheme);
   historyBtn.addEventListener('click', openHistory);
   btnHistory2.addEventListener('click', openHistory);

@@ -13,9 +13,10 @@
 interface
 
 uses
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, Types, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
-  ComCtrls, LCLIntf, LCLType, LMessages,
-  Z.ContextRunner.Combat, Z.ContextRunner.Session, Z.ContextRunner.Embedded, Z.Ui.Sound;
+  ComCtrls, LCLIntf, LCLType, LMessages, fpjson, jsonparser,
+  Z.ContextEngine.V2, Z.ContextRunner.Combat, Z.ContextRunner.Session, Z.ContextRunner.Embedded, Z.Ui.Sound;
 
 type
   TUiTheme = record
@@ -47,6 +48,8 @@ type
     HeroMuted: TColor;
   end;
 
+  TCanvasActionProc = procedure(const ATarget, AEvent, APayload: string) of object;
+
   TCardPanel = class(TPanel)
   private
     FCornerRadius: Integer;
@@ -73,28 +76,58 @@ type
     FDanger: Boolean;
     FHover: Boolean;
     FPressed: Boolean;
+    FCanvasData: TJSONData;
+    FCanvasActive: Boolean;
+    FCanvasTarget: string;
+    FCanvasResourceDir: string;
+    FCanvasHits: TStringList;
+    FCanvasDragX: Integer;
+    FCanvasDragEnabled: Boolean;
+    FCanvasDragMin: Integer;
+    FCanvasDragMax: Integer;
+    FCanvasDragThreshold: Integer;
+    FCanvasDragEvent: string;
+    FCanvasDragPayload: string;
+    FOnCanvasAction: TCanvasActionProc;
+    FDragScrollBox: TScrollBox;
+    FDragStartY: Integer;
+    FDragStartX: Integer;
+    FDragScreenY: Integer;
+    FDragScreenX: Integer;
+    FDragStartPos: Integer;
+    FDragMoved: Boolean;
+    FSuppressClick: Boolean;
     procedure SetCaption(const AValue: string);
     procedure SetDetail(const AValue: string);
     procedure SetPrimary(AValue: Boolean);
     procedure SetQuiet(AValue: Boolean);
     procedure SetDanger(AValue: Boolean);
+    procedure PaintCanvasButton;
+    function HitCanvasButton(const ARec: string; X, Y: Integer): Boolean;
   protected
     procedure Paint; override;
     procedure MouseEnter; override;
     procedure MouseLeave; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     procedure WMLButtonUp(var Message: TLMLButtonUp); message LM_LBUTTONUP;
   public
     CaptionAreaHeight: Integer;
     constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
     procedure ApplyTheme(const ATheme: TUiTheme);
+    procedure SetCanvasSpec(const AJson, ATarget, AResourceDir: string; AOnAction: TCanvasActionProc);
+    procedure ClearCanvasSpec;
+    function HasCanvas: Boolean;
+    function DesiredCanvasHeight(ADefault: Integer): Integer;
   published
     property Caption: string read FCaption write SetCaption;
     property Detail: string read FDetail write SetDetail;
     property Primary: Boolean read FPrimary write SetPrimary default False;
     property Quiet: Boolean read FQuiet write SetQuiet default False;
     property Danger: Boolean read FDanger write SetDanger default False;
+    property DragScrollBox: TScrollBox read FDragScrollBox write FDragScrollBox;
     property Anchors;
     property AutoSize;
     property ParentBackground;
@@ -263,6 +296,9 @@ type
     FLastBattleSig: string;
     FLastAudioSeq: Integer;
     FDarkTheme: Boolean;
+    FAppearance: TV2Appearance;
+    FRuntimeSkin: string;
+    FBgPic: TPicture;
     FSoundEnabled: Boolean;
     FCurrentBgm: string;
     FDesiredBgm: string;
@@ -283,6 +319,10 @@ type
     procedure ClearChildren(AControl: TWinControl);
     procedure InvalidateUiSignatures;
     procedure ApplyTheme;
+    procedure HandleCanvasAction(const ATarget, AEvent, APayload: string);
+    procedure PaintSkinPanel(Sender: TObject);
+    procedure LoadSkinBackground;
+    procedure CycleSkin;
     procedure SyncThemeChecks(ADark: Boolean);
     procedure ApplyCardTheme(ACard: TCardPanel; AColor: TColor; AStroke: TColor);
     procedure CenterOverlay(ACard: TCardPanel; AOverlay: TPanel; AWidth, AHeight: Integer);
@@ -471,6 +511,465 @@ begin
     Canvas.FillRect(ClientRect);
 end;
 
+function JInt(O: TJSONObject; const Key: string; Def: Integer): Integer;
+var d: TJSONData;
+begin
+  Result := Def;
+  if O = nil then Exit;
+  d := O.Find(Key);
+  if (d <> nil) and (d.JSONType = jtNumber) then
+    Result := d.AsInt64;
+end;
+
+function JStr(O: TJSONObject; const Key: string; const Def: string = ''): string;
+var d: TJSONData;
+begin
+  Result := Def;
+  if O = nil then Exit;
+  d := O.Find(Key);
+  if (d <> nil) and (d.JSONType = jtString) then
+    Result := UTF8Encode(d.AsString);
+end;
+
+function JBool(O: TJSONObject; const Key: string; Def: Boolean = False): Boolean;
+var d: TJSONData;
+begin
+  Result := Def;
+  if O = nil then Exit;
+  d := O.Find(Key);
+  if (d <> nil) and (d.JSONType = jtBoolean) then
+    Result := d.AsBoolean;
+end;
+
+function JObj(O: TJSONObject; const Key: string): TJSONObject;
+var d: TJSONData;
+begin
+  Result := nil;
+  if O = nil then Exit;
+  d := O.Find(Key);
+  if (d <> nil) and (d.JSONType = jtObject) then
+    Result := TJSONObject(d);
+end;
+
+function ParseHexColor(const S: string; Def: TColor): TColor;
+var t: string;
+  v: Integer;
+begin
+  Result := Def;
+  t := Trim(S);
+  if Copy(t, 1, 1) = '#' then Delete(t, 1, 1);
+  if Length(t) = 3 then
+    t := t[1] + t[1] + t[2] + t[2] + t[3] + t[3];
+  if Length(t) <> 6 then Exit;
+  try
+    v := StrToInt('$' + t);
+    Result := RGBToColor((v shr 16) and $FF, (v shr 8) and $FF, v and $FF);
+  except
+  end;
+end;
+
+function CanvasSpecHasContent(D: TJSONData): Boolean;
+var o: TJSONObject;
+  arr: TJSONArray;
+  st, dr: TJSONObject;
+begin
+  Result := False;
+  if (D = nil) or (D.JSONType <> jtObject) then Exit;
+  o := TJSONObject(D);
+  if (o.Find('nodes') <> nil) and (o.Find('nodes').JSONType = jtArray) and
+     (TJSONArray(o.Find('nodes')).Count > 0) then Exit(True);
+  if (o.Find('lines') <> nil) and (o.Find('lines').JSONType = jtArray) and
+     (TJSONArray(o.Find('lines')).Count > 0) then Exit(True);
+  st := JObj(o, 'style');
+  if (st <> nil) and (st.Count > 0) then Exit(True);
+  dr := JObj(o, 'drag');
+  if (dr <> nil) and JBool(dr, 'enabled', False) then Exit(True);
+end;
+
+procedure TFlatButton.SetCanvasSpec(const AJson, ATarget, AResourceDir: string;
+  AOnAction: TCanvasActionProc);
+var d: TJSONData;
+  o, st, dr: TJSONObject;
+begin
+  ClearCanvasSpec;
+  if Trim(AJson) = '' then Exit;
+  d := nil;
+  try
+    d := GetJSON(AJson);
+  except
+    d := nil;
+  end;
+  if not CanvasSpecHasContent(d) then
+  begin
+    if d <> nil then d.Free;
+    Exit;
+  end;
+  FCanvasData := d;
+  FCanvasActive := True;
+  FCanvasTarget := ATarget;
+  FCanvasResourceDir := AResourceDir;
+  FOnCanvasAction := AOnAction;
+  FCanvasDragX := 0;
+  o := TJSONObject(d);
+  st := JObj(o, 'style');
+  if st <> nil then
+  begin
+    if JStr(st, 'bg') <> '' then { style colors resolved at paint time }
+      ;
+  end;
+  dr := JObj(o, 'drag');
+  FCanvasDragEnabled := (dr <> nil) and JBool(dr, 'enabled', False);
+  if FCanvasDragEnabled then
+  begin
+    FCanvasDragMin := JInt(dr, 'min', -100);
+    FCanvasDragMax := JInt(dr, 'max', 100);
+    if (FCanvasDragMin = 0) and (FCanvasDragMax = 0) then FCanvasDragMax := 100;
+    FCanvasDragThreshold := Abs(JInt(dr, 'threshold', 80));
+    if FCanvasDragThreshold < 10 then FCanvasDragThreshold := 10;
+    FCanvasDragEvent := JStr(dr, 'event');
+    FCanvasDragPayload := JStr(dr, 'payload');
+  end;
+  Invalidate;
+end;
+
+procedure TFlatButton.ClearCanvasSpec;
+begin
+  if FCanvasData <> nil then
+  begin
+    FCanvasData.Free;
+    FCanvasData := nil;
+  end;
+  FCanvasActive := False;
+  FCanvasDragEnabled := False;
+  FCanvasDragX := 0;
+  FDragMoved := False;
+  FSuppressClick := False;
+  if FCanvasHits <> nil then FCanvasHits.Clear;
+end;
+
+function TFlatButton.HasCanvas: Boolean;
+begin
+  Result := FCanvasActive and (FCanvasData <> nil);
+end;
+
+function TFlatButton.DesiredCanvasHeight(ADefault: Integer): Integer;
+var o, n, st, dr: TJSONObject;
+  nodes: TJSONArray;
+  i, maxY, y, h, cnt: Integer;
+  d: TJSONData;
+begin
+  Result := ADefault;
+  if not HasCanvas then Exit;
+  o := TJSONObject(FCanvasData);
+  st := JObj(o, 'style');
+  if st <> nil then
+  begin
+    d := st.Find('height');
+    if (d <> nil) and (d.JSONType = jtNumber) then
+      Result := Max(44, d.AsInt64);
+  end;
+  maxY := 0;
+  nodes := nil;
+  d := o.Find('nodes');
+  if (d <> nil) and (d.JSONType = jtArray) then nodes := TJSONArray(d);
+  if nodes <> nil then
+    for i := 0 to nodes.Count - 1 do
+    begin
+      if nodes.Items[i].JSONType <> jtObject then Continue;
+      n := TJSONObject(nodes.Items[i]);
+      y := JInt(n, 'y', 0);
+      h := JInt(n, 'h', 24);
+      if y + h > maxY then maxY := y + h;
+    end;
+  d := o.Find('lines');
+  if (d <> nil) and (d.JSONType = jtArray) and (TJSONArray(d).Count > 0) then
+  begin
+    cnt := TJSONArray(d).Count;
+    if cnt * 24 + 12 > maxY then maxY := cnt * 24 + 12;
+  end;
+  dr := JObj(o, 'drag');
+  if (dr <> nil) and JBool(dr, 'enabled', False) then
+    Inc(maxY, 22);
+  if maxY > 0 then Result := Max(Result, maxY + 12);
+  Result := Max(44, Min(Result, 280));
+end;
+
+function TFlatButton.HitCanvasButton(const ARec: string; X, Y: Integer): Boolean;
+var parts: TStringList;
+  evt, pay, snd: string;
+begin
+  Result := False;
+  if (ARec = '') then Exit;
+  parts := TStringList.Create;
+  try
+    parts.StrictDelimiter := True;
+    parts.Delimiter := #1;
+    parts.DelimitedText := ARec;
+    if parts.Count < 7 then Exit;
+    if (X < StrToIntDef(parts[0], 0)) or (X > StrToIntDef(parts[2], 0)) or
+       (Y < StrToIntDef(parts[1], 0)) or (Y > StrToIntDef(parts[3], 0)) then Exit;
+    evt := parts[4];
+    pay := parts[5];
+    snd := parts[6];
+    Result := True;
+    if not Assigned(FOnCanvasAction) then Exit;
+    if snd <> '' then FOnCanvasAction(FCanvasTarget, '@sound', snd);
+    if evt <> '' then FOnCanvasAction(FCanvasTarget, evt, pay)
+    else if snd = '' then Result := False;
+  finally
+    parts.Free;
+  end;
+end;
+
+procedure TFlatButton.PaintCanvasButton;
+var
+  o, st, n, dr: TJSONObject;
+  d, dn: TJSONData;
+  nodes: TJSONArray;
+  lines: TJSONArray;
+  i, x, y, w, h, fs, radius, tw, ty, lh: Integer;
+  bg, fg, bd, col, fill: TColor;
+  ts: TTextStyle;
+  txt, typ, role, evt, pay, snd, align, src, full: string;
+  rr: TRect;
+  pic: TPicture;
+  ok: Boolean;
+  dx, pct: Double;
+  ratioBase: Integer;
+
+  procedure AddHit(const AR: TRect; const AEvt, APay, ASnd: string);
+  begin
+    if FCanvasHits = nil then Exit;
+    FCanvasHits.Add(IntToStr(AR.Left) + #1 + IntToStr(AR.Top) + #1 +
+      IntToStr(AR.Right) + #1 + IntToStr(AR.Bottom) + #1 +
+      StringReplace(AEvt, #1, '', [rfReplaceAll]) + #1 +
+      StringReplace(APay, #1, '', [rfReplaceAll]) + #1 +
+      StringReplace(ASnd, #1, '', [rfReplaceAll]));
+  end;
+
+  procedure DrawTextRect(const AR: TRect; const AText: string; AColor: TColor;
+    ASizePx: Integer; ABold: Boolean; AAlign: TAlignment; ACenterV: Boolean = False);
+  var r2: TRect;
+  begin
+    if Trim(AText) = '' then Exit;
+    Canvas.Font.Name := UiFontName;
+    Canvas.Font.Height := -Max(9, ASizePx);
+    if ABold then Canvas.Font.Style := [fsBold] else Canvas.Font.Style := [];
+    Canvas.Font.Color := AColor;
+    FillChar(ts, SizeOf(ts), 0);
+    ts.WordBreak := False;
+    ts.SingleLine := True;
+    ts.EndEllipsis := True;
+    ts.Clipping := True;
+    ts.ShowPrefix := False;
+    ts.Alignment := AAlign;
+    if ACenterV then ts.Layout := tlCenter else ts.Layout := tlTop;
+    r2 := AR;
+    Canvas.Brush.Style := bsClear;
+    Canvas.TextRect(r2, r2.Left, r2.Top, AText, ts);
+  end;
+
+begin
+  if FCanvasHits = nil then FCanvasHits := TStringList.Create;
+  FCanvasHits.Clear;
+  o := TJSONObject(FCanvasData);
+  st := JObj(o, 'style');
+
+  if not Enabled then bg := FTheme.StateBg
+  else if FPressed then bg := ParseHexColor(JStr(st, 'pressedBg'), FTheme.Card2)
+  else if FHover then bg := ParseHexColor(JStr(st, 'hoverBg', JStr(st, 'bg')), FTheme.ButtonHover)
+  else bg := ParseHexColor(JStr(st, 'bg'), FTheme.ButtonBg);
+  fg := ParseHexColor(JStr(st, 'color'), FTheme.ButtonFg);
+  bd := ParseHexColor(JStr(st, 'border'), FTheme.ButtonBorder);
+  radius := JInt(st, 'radius', 10);
+  if radius < 0 then radius := 10;
+
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := bg;
+  Canvas.Pen.Style := psSolid;
+  Canvas.Pen.Width := 1;
+  Canvas.Pen.Color := bd;
+  Canvas.RoundRect(0, 0, ClientWidth, ClientHeight, radius * 2, radius * 2);
+
+  { lines fallback }
+  d := o.Find('lines');
+  lines := nil;
+  if (d <> nil) and (d.JSONType = jtArray) then lines := TJSONArray(d);
+  nodes := nil;
+  d := o.Find('nodes');
+  if (d <> nil) and (d.JSONType = jtArray) then nodes := TJSONArray(d);
+
+  if ((nodes = nil) or (nodes.Count = 0)) and (lines <> nil) and (lines.Count > 0) then
+  begin
+    lh := Max(18, (ClientHeight - 10) div Max(1, lines.Count));
+    y := 5;
+    for i := 0 to lines.Count - 1 do
+    begin
+      if lines.Items[i].JSONType = jtString then txt := UTF8Encode(lines.Items[i].AsString)
+      else txt := '';
+      if i = 0 then
+        DrawTextRect(Rect(14, y, ClientWidth - 14, y + lh), txt, fg, 16, True, taLeftJustify, False)
+      else if i = 1 then
+        DrawTextRect(Rect(14, y, ClientWidth - 14, y + lh), txt, ParseHexColor('#b9a790', FTheme.Muted), 12, False, taLeftJustify, False)
+      else
+        DrawTextRect(Rect(14, y, ClientWidth - 14, y + lh), txt, FTheme.Muted, 11, False, taLeftJustify, False);
+      Inc(y, lh);
+    end;
+  end;
+
+  if nodes <> nil then
+  for i := 0 to nodes.Count - 1 do
+  begin
+    if nodes.Items[i].JSONType <> jtObject then Continue;
+    n := TJSONObject(nodes.Items[i]);
+    typ := LowerCase(JStr(n, 'type', 'text'));
+    x := JInt(n, 'x', 6);
+    y := JInt(n, 'y', 6);
+    w := JInt(n, 'w', ClientWidth - x - 6);
+    h := JInt(n, 'h', 22);
+    { 自适应按钮宽度：保证右侧小按钮不越界，并保持至少 40x36 的可点击区域 }
+    if typ = 'button' then
+    begin
+      w := Max(40, w);
+      h := Max(36, h);
+      x := Max(4, Min(x, Max(4, ClientWidth - w - 6)));
+      y := Max(2, Min(y, Max(2, ClientHeight - h - 4)));
+    end
+    else if typ = 'text' then
+    begin
+      x := Max(4, Min(x, Max(4, ClientWidth - 44)));
+      if JStr(n, 'w') <> '' then
+        w := Min(w, Max(40, ClientWidth - x - 8))
+      else
+        w := Max(40, ClientWidth - x - 8);
+    end
+    else
+      x := Max(2, Min(x, Max(2, ClientWidth - w - 6)));
+    rr := Rect(x, y, x + w, y + h);
+    if typ = 'shape' then
+    begin
+      fill := ParseHexColor(JStr(n, 'fill', JStr(n, 'bg')), FTheme.Border);
+      Canvas.Brush.Style := bsSolid;
+      Canvas.Brush.Color := fill;
+      Canvas.Pen.Style := psClear;
+      if JStr(n, 'border') <> '' then
+      begin
+        Canvas.Pen.Style := psSolid;
+        Canvas.Pen.Color := ParseHexColor(JStr(n, 'border'), FTheme.Border);
+      end;
+      radius := JInt(n, 'radius', 2);
+      if JStr(n, 'shape') = 'circle' then
+        Canvas.Ellipse(rr)
+      else if radius > 0 then
+        Canvas.RoundRect(rr.Left, rr.Top, rr.Right, rr.Bottom, radius * 2, radius * 2)
+      else
+        Canvas.FillRect(rr);
+    end
+    else if typ = 'image' then
+    begin
+      src := JStr(n, 'src', JStr(n, 'image'));
+      if src <> '' then
+      begin
+        src := StringReplace(src, '/', PathDelim, [rfReplaceAll]);
+        full := IncludeTrailingPathDelimiter(FCanvasResourceDir) + 'resources' + PathDelim + src;
+        if FileExists(full) then
+        begin
+          pic := TPicture.Create;
+          try
+            try
+              pic.LoadFromFile(full);
+              Canvas.Brush.Style := bsClear;
+              Canvas.StretchDraw(rr, pic.Graphic);
+            except
+            end;
+          finally
+            pic.Free;
+          end;
+        end;
+      end;
+    end
+    else if typ = 'badge' then
+    begin
+      fill := ParseHexColor(JStr(n, 'fill', JStr(n, 'bg')), FTheme.Accent);
+      Canvas.Brush.Style := bsSolid;
+      Canvas.Brush.Color := fill;
+      Canvas.Pen.Style := psClear;
+      radius := JInt(n, 'radius', 999);
+      if radius > h then radius := h div 2;
+      Canvas.RoundRect(rr.Left, rr.Top, rr.Right, rr.Bottom, radius * 2, radius * 2);
+      DrawTextRect(rr, JStr(n, 'text'), ParseHexColor(JStr(n, 'color'), FTheme.PrimaryText),
+        JInt(n, 'fontSize', 11), True, taCenter, True);
+    end
+    else if typ = 'button' then
+    begin
+      fill := ParseHexColor(JStr(n, 'fill', JStr(n, 'bg')), FTheme.Card2);
+      bd := ParseHexColor(JStr(n, 'border'), FTheme.Border);
+      Canvas.Brush.Style := bsSolid;
+      Canvas.Brush.Color := fill;
+      Canvas.Pen.Style := psSolid;
+      Canvas.Pen.Width := 1;
+      Canvas.Pen.Color := bd;
+      radius := JInt(n, 'radius', 9);
+      Canvas.RoundRect(rr.Left, rr.Top, rr.Right, rr.Bottom, radius * 2, radius * 2);
+      DrawTextRect(rr, JStr(n, 'text', JStr(n, 'icon', '·')), ParseHexColor(JStr(n, 'color'), FTheme.Text),
+        JInt(n, 'fontSize', 13), True, taCenter, True);
+      evt := JStr(n, 'event');
+      pay := JStr(n, 'payload', JStr(n, 'text'));
+      snd := JStr(n, 'sound');
+      AddHit(rr, evt, pay, snd);
+    end
+    else
+    begin
+      role := LowerCase(JStr(n, 'role'));
+      if role = 'title' then fs := JInt(n, 'fontSize', 16)
+      else if role = 'subtitle' then fs := JInt(n, 'fontSize', 12)
+      else if role = 'caption' then fs := JInt(n, 'fontSize', 11)
+      else fs := JInt(n, 'fontSize', 14);
+      col := ParseHexColor(JStr(n, 'color'),
+        IfThen((role = 'subtitle') or (role = 'caption'), FTheme.Muted, fg));
+      align := LowerCase(JStr(n, 'align', 'left'));
+      if JStr(n, 'w') = '' then rr.Right := ClientWidth - 14;
+      ok := JBool(n, 'bold', role = 'title') or (role = 'title');
+      Canvas.Font.Name := UiFontName;
+      Canvas.Font.Height := -Max(9, fs);
+      if ok then Canvas.Font.Style := [fsBold] else Canvas.Font.Style := [];
+      while (fs > 10) and (Canvas.TextWidth(JStr(n, 'text')) > Max(20, rr.Right - rr.Left - 2)) do
+      begin
+        Dec(fs);
+        Canvas.Font.Height := -Max(9, fs);
+      end;
+      if align = 'center' then
+        DrawTextRect(rr, JStr(n, 'text'), col, fs, ok, taCenter, False)
+      else if align = 'right' then
+        DrawTextRect(rr, JStr(n, 'text'), col, fs, ok, taRightJustify, False)
+      else
+        DrawTextRect(rr, JStr(n, 'text'), col, fs, ok, taLeftJustify, False);
+    end;
+  end;
+
+  { drag track }
+  if FCanvasDragEnabled then
+  begin
+    ratioBase := Max(1, FCanvasDragMax - FCanvasDragMin);
+    pct := (FCanvasDragX - FCanvasDragMin) / ratioBase;
+    pct := Max(0.0, Min(1.0, pct));
+    Canvas.Pen.Style := psClear;
+    Canvas.Brush.Color := FTheme.Border;
+    Canvas.RoundRect(14, ClientHeight - 10, ClientWidth - 14, ClientHeight - 6, 4, 4);
+    dx := 14 + pct * (ClientWidth - 28);
+    Canvas.Brush.Color := FTheme.Accent;
+    Canvas.RoundRect(14, ClientHeight - 10, Round(dx), ClientHeight - 6, 4, 4);
+    Canvas.Brush.Color := FTheme.Card;
+    Canvas.Pen.Style := psSolid;
+    Canvas.Pen.Color := FTheme.Accent;
+    Canvas.Ellipse(Round(dx) - 7, ClientHeight - 15, Round(dx) + 7, ClientHeight - 1);
+    dr := JObj(o, 'drag');
+    if (dr <> nil) and (JStr(dr, 'label') <> '') then
+      DrawTextRect(Rect(10, ClientHeight - 34, ClientWidth - 10, ClientHeight - 14),
+        JStr(dr, 'label'), FTheme.Muted, 11, True, taCenter, False);
+  end;
+end;
+
 constructor TFlatButton.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -489,6 +988,21 @@ begin
   FCaption := '';
   FDetail := '';
   CaptionAreaHeight := 0;
+  FCanvasData := nil;
+  FCanvasActive := False;
+  FCanvasDragEnabled := False;
+  FCanvasDragX := 0;
+  FCanvasHits := TStringList.Create;
+  FSuppressClick := False;
+  FDragMoved := False;
+  FDragScrollBox := nil;
+end;
+
+destructor TFlatButton.Destroy;
+begin
+  FreeAndNil(FCanvasData);
+  FreeAndNil(FCanvasHits);
+  inherited Destroy;
 end;
 
 procedure TFlatButton.SetCaption(const AValue: string);
@@ -553,20 +1067,87 @@ begin
   if Button = mbLeft then
   begin
     FPressed := True;
+    FDragMoved := False;
+    FSuppressClick := False;
+    FDragStartY := Y;
+    FDragStartX := X;
+    FDragScreenY := Mouse.CursorPos.Y;
+    FDragScreenX := Mouse.CursorPos.X;
+    if FDragScrollBox <> nil then
+    begin
+      FDragStartPos := FDragScrollBox.VertScrollBar.Position;
+      try MouseCapture := True; except end;
+    end;
     Invalidate;
   end;
 end;
 
+procedure TFlatButton.MouseMove(Shift: TShiftState; X, Y: Integer);
+var dx, dy: Integer;
+begin
+  inherited MouseMove(Shift, X, Y);
+  if (not FPressed) or (not (ssLeft in Shift)) then Exit;
+  dx := Mouse.CursorPos.X - FDragScreenX;
+  dy := Mouse.CursorPos.Y - FDragScreenY;
+  { 横向拖动（Canvas 滑条）优先于列表纵向滚动；纵向手势仍交给滚动条 }
+  if FCanvasActive and FCanvasDragEnabled then
+  begin
+    if (Abs(dx) > 6) and ((FDragScrollBox = nil) or (Abs(dx) >= Abs(dy))) then
+    begin
+      FDragMoved := True;
+      FSuppressClick := True;
+      FCanvasDragX := Max(FCanvasDragMin, Min(FCanvasDragMax, dx));
+      Invalidate;
+      Exit;
+    end;
+  end;
+  if FDragScrollBox <> nil then
+  begin
+    if (not FDragMoved) and (Abs(dy) > 6) then
+    begin
+      FDragMoved := True;
+      FSuppressClick := True;
+    end;
+    if FDragMoved then
+    begin
+      FDragScrollBox.VertScrollBar.Position := Max(0, FDragStartPos - dy);
+      Invalidate;
+    end;
+    Exit;
+  end;
+end;
+
 procedure TFlatButton.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var okDrag: Boolean;
+  pay: string;
 begin
   inherited MouseUp(Button, Shift, X, Y);
+  FDragMoved := FDragMoved and (Button = mbLeft);
+  if FDragMoved and FCanvasActive and FCanvasDragEnabled then
+  begin
+    okDrag := (FCanvasDragX >= FCanvasDragThreshold) and (FCanvasDragMax >= FCanvasDragThreshold);
+    if FCanvasDragMin <= -FCanvasDragThreshold then
+      okDrag := okDrag or (FCanvasDragX <= -FCanvasDragThreshold);
+    if okDrag and Assigned(FOnCanvasAction) then
+    begin
+      pay := FCanvasDragPayload;
+      if pay = '' then pay := IntToStr(FCanvasDragX);
+      if FCanvasDragEvent <> '' then
+        FOnCanvasAction(FCanvasTarget, FCanvasDragEvent, pay);
+    end;
+    FCanvasDragX := 0;
+  end;
   FPressed := False;
+  if FDragScrollBox <> nil then
+    try MouseCapture := False; except end;
   Invalidate;
+  FDragMoved := False;
 end;
 
 procedure TFlatButton.WMLButtonUp(var Message: TLMLButtonUp);
 var
   wasPressed: Boolean;
+  k: Integer;
 begin
   { LCL 默认在 Click 之后还会调用 DoMouseUp；若 OnClick 中重建了按钮列表，
     按钮对象已被释放，后续访问会触发 Access violation。这里先完成 MouseUp，
@@ -575,9 +1156,26 @@ begin
     MouseCapture := False;
   wasPressed := FPressed;
   DoMouseUp(Message, mbLeft);
+  if FSuppressClick then
+  begin
+    FSuppressClick := False;
+    Exclude(FControlState, csClicked);
+    Exit;
+  end;
   if wasPressed and (Message.Pos.X >= 0) and (Message.Pos.Y >= 0) and
      (Message.Pos.X < ClientWidth) and (Message.Pos.Y < ClientHeight) then
   begin
+    if FCanvasActive and (FCanvasHits <> nil) and (FCanvasHits.Count > 0) then
+    begin
+      for k := 0 to FCanvasHits.Count - 1 do
+      begin
+        if HitCanvasButton(FCanvasHits[k], Message.Pos.X, Message.Pos.Y) then
+        begin
+          Exclude(FControlState, csClicked);
+          Exit;
+        end;
+      end;
+    end;
     Exclude(FControlState, csClicked);
     Click;
   end;
@@ -590,6 +1188,11 @@ var
   radius: Integer;
   ts: TTextStyle;
 begin
+  if FCanvasActive and (FCanvasData <> nil) then
+  begin
+    PaintCanvasButton;
+    Exit;
+  end;
   if not Enabled then
   begin
     bg := FTheme.StateBg;
@@ -1003,13 +1606,228 @@ begin
   end;
 end;
 
+function ColorMix(C1, C2: TColor; T: Double): TColor;
+var r1, g1, b1, r2, g2, b2, r, g, b: Integer;
+begin
+  T := Max(0.0, Min(1.0, T));
+  r1 := Red(ColorToRGB(C1)); g1 := Green(ColorToRGB(C1)); b1 := Blue(ColorToRGB(C1));
+  r2 := Red(ColorToRGB(C2)); g2 := Green(ColorToRGB(C2)); b2 := Blue(ColorToRGB(C2));
+  r := Round(r1 + (r2 - r1) * T);
+  g := Round(g1 + (g2 - g1) * T);
+  b := Round(b1 + (b2 - b1) * T);
+  Result := RGBToColor(r, g, b);
+end;
+
+function ThemeFromV2(A: TV2Appearance): TUiTheme;
+var base: TUiTheme;
+  bg, surf, card, accent, accentText, textCol, muted, border, buttonBg, buttonText: TColor;
+begin
+  base := DarkUiTheme;
+  if A = nil then Exit(base);
+  bg := ParseHexColor(string(A.Bg), base.Bg);
+  surf := ParseHexColor(string(A.Surface), base.Panel);
+  card := ParseHexColor(string(A.Card), base.Card);
+  accent := ParseHexColor(string(A.Accent), base.Accent);
+  accentText := ParseHexColor(string(A.AccentText), base.PrimaryText);
+  textCol := ParseHexColor(string(A.TextColor), base.Text);
+  muted := ParseHexColor(string(A.Muted), base.Muted);
+  border := ParseHexColor(string(A.Border), base.Border);
+  buttonBg := ParseHexColor(string(A.ButtonBg), base.ButtonBg);
+  buttonText := ParseHexColor(string(A.ButtonText), base.ButtonFg);
+  Result.Bg := bg;
+  Result.Panel := surf;
+  Result.TopBar := surf;
+  Result.Card := card;
+  Result.Card2 := ColorMix(card, textCol, 0.08);
+  Result.FeedBg := ColorMix(bg, card, 0.45);
+  Result.StateBg := ColorMix(card, textCol, 0.06);
+  Result.TaskBg := ColorMix(card, accent, 0.11);
+  Result.SystemBg := ColorMix(card, accent, 0.16);
+  Result.HighlightBg := ColorMix(card, accent, 0.08);
+  Result.Border := border;
+  Result.Text := textCol;
+  Result.Muted := muted;
+  Result.Accent := accent;
+  Result.AccentStrong := ColorMix(accent, textCol, 0.12);
+  Result.Link := ColorMix(accent, textCol, 0.15);
+  Result.Danger := ParseHexColor('#ff7a6b', base.Danger);
+  Result.ButtonBg := buttonBg;
+  Result.ButtonHover := ColorMix(buttonBg, textCol, 0.12);
+  Result.ButtonBorder := ColorMix(border, accent, 0.42);
+  Result.ButtonFg := buttonText;
+  Result.PrimaryBg := accent;
+  Result.PrimaryText := accentText;
+  Result.HeroBg := ColorMix(card, bg, 0.40);
+  Result.HeroText := textCol;
+  Result.HeroMuted := muted;
+end;
+
+function SkinThemeById(const AID: string): TUiTheme;
+var tmp: TV2Appearance;
+begin
+  tmp := TV2Appearance.Create;
+  try
+    tmp.ResetPreset(UTF8String(AID));
+    Result := ThemeFromV2(tmp);
+  finally
+    tmp.Free;
+  end;
+end;
+
+function SkinCaptionOf(const AID: string): string;
+begin
+  if AID = 'ink-dark' then Result := L('墨夜')
+  else if AID = 'paper-light' then Result := L('宣纸')
+  else if AID = 'jade' then Result := L('青玉')
+  else if AID = 'crimson' then Result := L('朱砂')
+  else if AID = 'ocean' then Result := L('沧澜')
+  else Result := L('自定义');
+end;
+
+procedure TMainForm.HandleCanvasAction(const ATarget, AEvent, APayload: string);
+var full: string;
+begin
+  if FSession = nil then Exit;
+  if AEvent = '@sound' then
+  begin
+    full := ResourceFullPath(APayload);
+    if FileExists(full) then
+    begin
+      if FSoundEnabled and (FAudio <> nil) then FAudio.PlaySound(full);
+    end
+    else
+    begin
+      FSession.CueSound(APayload);
+      ProcessAudioCues;
+    end;
+    Exit;
+  end;
+  if AEvent = '' then Exit;
+  if not FSession.CanvasEvent(ATarget, AEvent, APayload) then
+  begin
+    if Trim(FSession.LastError) <> '' then
+      ShowMessage(L('按钮事件处理失败：') + FSession.LastError);
+    Exit;
+  end;
+  Application.QueueAsyncCall(AsyncRefresh, 0);
+end;
+
+procedure TMainForm.PaintSkinPanel(Sender: TObject);
+{$IFDEF WINDOWS}
+var
+  c: TWinControl;
+  tmp: TBitmap;
+  dc: HDC;
+begin
+  if not (Sender is TWinControl) then Exit;
+  if (FBgPic = nil) or (FBgPic.Width <= 0) or (FBgPic.Graphic = nil) then Exit;
+  c := TWinControl(Sender);
+  if (c.ClientWidth <= 0) or (c.ClientHeight <= 0) then Exit;
+  tmp := TBitmap.Create;
+  try
+    tmp.SetSize(c.ClientWidth, c.ClientHeight);
+    tmp.Canvas.StretchDraw(Rect(0, 0, tmp.Width, tmp.Height), FBgPic.Graphic);
+    dc := GetDC(c.Handle);
+    if dc <> 0 then
+    try
+      BitBlt(dc, 0, 0, c.ClientWidth, c.ClientHeight, tmp.Canvas.Handle, 0, 0, SRCCOPY);
+    finally
+      ReleaseDC(c.Handle, dc);
+    end;
+  finally
+    tmp.Free;
+  end;
+end;
+{$ELSE}
+begin
+end;
+{$ENDIF}
+
+procedure TMainForm.LoadSkinBackground;
+var
+  full: string;
+begin
+  if FBgPic <> nil then FBgPic.Graphic := nil;
+  if (FSession = nil) or (FAppearance = nil) then Exit;
+  if Trim(string(FAppearance.BackgroundImage)) = '' then Exit;
+  full := ResourceFullPath(string(FAppearance.BackgroundImage));
+  if (not FileExists(full)) or (FBgPic = nil) then Exit;
+  try
+    FBgPic.LoadFromFile(full);
+  except
+    FBgPic.Graphic := nil;
+  end;
+end;
+
+procedure TMainForm.CycleSkin;
+const
+  Order: array[0..4] of string = ('ink-dark', 'paper-light', 'jade', 'crimson', 'ocean');
+var
+  cur: string;
+  i, idx: Integer;
+begin
+  if FRuntimeSkin <> '' then cur := FRuntimeSkin
+  else if FAppearance <> nil then cur := string(FAppearance.Skin)
+  else cur := 'ink-dark';
+  idx := -1;
+  for i := 0 to High(Order) do
+    if Order[i] = cur then
+    begin
+      idx := i;
+      Break;
+    end;
+  FRuntimeSkin := Order[(idx + 1) mod Length(Order)];
+  PlayUiClick;
+  ApplyTheme;
+  if BgPanel <> nil then BgPanel.Invalidate;
+  if PageLauncher <> nil then PageLauncher.Invalidate;
+  if LauncherBody <> nil then LauncherBody.Invalidate;
+  if PageGame <> nil then PageGame.Invalidate;
+  if GameBody <> nil then GameBody.Invalidate;
+  if LeftDock <> nil then LeftDock.Invalidate;
+  if RightDock <> nil then RightDock.Invalidate;
+  if PageMenu <> nil then PageMenu.Invalidate;
+  if MenuBody <> nil then MenuBody.Invalidate;
+  if PageSlots <> nil then PageSlots.Invalidate;
+  if SlotsBody <> nil then SlotsBody.Invalidate;
+end;
+
 procedure TMainForm.ApplyTheme;
 var
   i: Integer;
+  lum: Double;
+  curSkin: string;
+  rgb: TColor;
 begin
-  if FDarkTheme then FTheme := DarkUiTheme
-  else FTheme := LightUiTheme;
+  if FRuntimeSkin <> '' then
+    FTheme := SkinThemeById(FRuntimeSkin)
+  else if FAppearance <> nil then
+    FTheme := ThemeFromV2(FAppearance)
+  else
+    FTheme := DarkUiTheme;
+  rgb := ColorToRGB(FTheme.Bg);
+  lum := (0.2126 * Red(rgb) + 0.7152 * Green(rgb) + 0.0722 * Blue(rgb)) / 255.0;
+  FDarkTheme := lum < 0.55;
   SyncThemeChecks(FDarkTheme);
+  if FRuntimeSkin <> '' then curSkin := FRuntimeSkin
+  else if FAppearance <> nil then curSkin := string(FAppearance.Skin)
+  else curSkin := 'ink-dark';
+  if BtnTheme <> nil then
+  begin
+    BtnTheme.Caption := L('皮肤：') + SkinCaptionOf(curSkin);
+    BtnTheme.Font.Height := -13;
+    BtnTheme.Hint := L('点击切换界面皮肤（墨夜 / 宣纸 / 青玉 / 朱砂 / 沧澜）');
+  end;
+  if BtnLauncherTheme <> nil then
+  begin
+    BtnLauncherTheme.Caption := L('界面皮肤：') + SkinCaptionOf(curSkin);
+    BtnLauncherTheme.Hint := BtnTheme.Hint;
+  end;
+  if BtnMenuTheme <> nil then
+  begin
+    BtnMenuTheme.Caption := L('界面皮肤：') + SkinCaptionOf(curSkin);
+    BtnMenuTheme.Hint := BtnTheme.Hint;
+  end;
 
   Color := FTheme.Bg;
   BgPanel.Color := FTheme.Bg;
@@ -1142,11 +1960,27 @@ begin
   FLastFeedVersion := -1;
   FLastFeedWidth := -1;
   FDarkTheme := True;
+  FAppearance := TV2Appearance.Create;
+  FAppearance.ResetPreset('ink-dark');
+  FRuntimeSkin := '';
+  FBgPic := TPicture.Create;
   FSoundEnabled := True;
   FCurrentBgm := '';
   FDesiredBgm := '';
   FAudio := TUiSoundEngine.Create;
   LoadRecent;
+  { 全局背景图绘制挂到各页面底层容器 }
+  BgPanel.OnPaint := PaintSkinPanel;
+  PageLauncher.OnPaint := PaintSkinPanel;
+  LauncherBody.OnPaint := PaintSkinPanel;
+  PageGame.OnPaint := PaintSkinPanel;
+  GameBody.OnPaint := PaintSkinPanel;
+  LeftDock.OnPaint := PaintSkinPanel;
+  RightDock.OnPaint := PaintSkinPanel;
+  PageMenu.OnPaint := PaintSkinPanel;
+  MenuBody.OnPaint := PaintSkinPanel;
+  PageSlots.OnPaint := PaintSkinPanel;
+  SlotsBody.OnPaint := PaintSkinPanel;
   ApplyTheme;
   ShowLauncherPage;
   BuildLauncherList;
@@ -1155,6 +1989,8 @@ end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
 begin
+  FreeAndNil(FBgPic);
+  FreeAndNil(FAppearance);
   FreeAndNil(FAudio);
   FreeAndNil(FSession);
   FreeAndNil(FMeasureBmp);
@@ -1542,6 +2378,11 @@ begin
     AddRecent(FSession.SourceName)
   else
     AddRecent(src);
+  if (FSession.Project <> nil) and (FSession.Project.Appearance <> nil) and (FAppearance <> nil) then
+    FAppearance.Assign(FSession.Project.Appearance);
+  FRuntimeSkin := '';
+  LoadSkinBackground;
+  ApplyTheme;
   InvalidateUiSignatures;
   ShowGamePage;
 end;
@@ -1653,9 +2494,7 @@ end;
 procedure TMainForm.BtnThemeClick(Sender: TObject);
 begin
   if FSyncingTheme then Exit;
-  FDarkTheme := not FDarkTheme;
-  PlayUiClick;
-  ApplyTheme;
+  CycleSkin;
   if PageLauncher.Visible then
     ListLauncher.Invalidate;
   if PageMenu.Visible then
@@ -2094,8 +2933,9 @@ end;
 
 procedure TMainForm.RefreshChoices;
 var
-  sig, cap, detail: string;
-  i, y, w, h, availW, capLines, detLines, capH, detH: Integer;
+  sig, cap, detail, hintText, resDir: string;
+  i, y, w, h, availW, capLines, detLines, capH, detH, minH, cnt: Integer;
+  scale: Double;
   b: TFlatButton;
   lbl: TLabel;
   f, df: TFont;
@@ -2108,7 +2948,8 @@ begin
   end;
   sig := '';
   for i := 0 to FSession.ChoiceCount - 1 do
-    sig := sig + FSession.ChoiceText(i) + #1 + FSession.ChoiceDetail(i) + #1;
+    sig := sig + FSession.ChoiceText(i) + #1 + FSession.ChoiceDetail(i) + #1 +
+      FSession.ChoiceCanvas(i) + #1;
   if sig = FLastChoiceSig then Exit;
   FLastChoiceSig := sig;
 
@@ -2116,7 +2957,29 @@ begin
   w := ScrollChoice.ClientWidth - 12;
   if w < 100 then w := 100;
   y := 4;
-  for i := 0 to FSession.ChoiceCount - 1 do
+  cnt := FSession.ChoiceCount;
+  scale := (FAppearance.ButtonScale / 100.0);
+  if scale < 0.70 then scale := 0.70;
+  if scale > 1.0 then scale := 1.0;
+  if cnt > 8 then scale := Max(0.70, scale * 0.90)
+  else if cnt > 5 then scale := Max(0.76, scale * 0.95);
+  minH := FAppearance.MinButtonHeight;
+  if minH < 44 then minH := 44;
+  if minH > 72 then minH := 72;
+  if cnt > 5 then
+  begin
+    hintText := Format(L('共 %d 项 · 点选 / 上下拖动'), [cnt]);
+    f := MakeFont(10, False, False, False, FTheme.Muted);
+    try
+      lbl := MakeWrappedLabel(ScrollChoice, 8, y, w - 16, hintText, f, FTheme.Muted);
+      lbl.Tag := -1;
+      Inc(y, lbl.Height + 4);
+    finally
+      f.Free;
+    end;
+  end;
+  resDir := FSession.ProjectDir;
+  for i := 0 to cnt - 1 do
   begin
     cap := Trim(FSession.ChoiceText(i));
     if cap = '' then
@@ -2127,44 +2990,52 @@ begin
     b.Anchors := [akLeft, akTop, akRight];
     availW := w - 28;
     if availW < 60 then availW := 60;
-    b.Font.Height := -18;
+    b.Font.Height := -Max(14, Round(18 * scale));
     b.Font.Style := [fsBold];
-    WrapText(cap, b.Font, availW, capLines);
-    capH := capLines * LineHeightFor(b.Font);
-    if detail <> '' then
+    b.Caption := cap;
+    b.Detail := detail;
+    b.Tag := i;
+    b.Primary := cnt = 1;
+    b.ShowHint := detail <> '';
+    b.Hint := detail;
+    b.TabOrder := i;
+    b.ApplyTheme(FTheme);
+    b.SetCanvasSpec(FSession.ChoiceCanvas(i), 'choice:' + IntToStr(i),
+      resDir, HandleCanvasAction);
+    if b.HasCanvas then
     begin
+      h := b.DesiredCanvasHeight(minH);
+      if detail <> '' then b.CaptionAreaHeight := 0;
+    end
+    else if detail <> '' then
+    begin
+      WrapText(cap, b.Font, availW, capLines);
+      capH := capLines * LineHeightFor(b.Font);
       df := MakeFont(11, False, False, False, FTheme.Muted);
-      df.Height := -14;
+      df.Height := -Max(11, Round(14 * scale));
       try
         WrapText(detail, df, availW, detLines);
         detH := detLines * LineHeightFor(df);
-        { LCL 的 TextRect 换行遵循标点避头尾规则，多行详情实际可能比逐字估算多一行，预留一行避免裁切 }
         if detLines >= 2 then detH := detH + LineHeightFor(df);
       finally
         df.Free;
       end;
       b.CaptionAreaHeight := capH + 2;
       h := 8 + capH + 2 + 1 + detH + 8;
-      if h < 60 then h := 60;
+      if h < Max(minH, Round(60 * scale)) then h := Max(minH, Round(60 * scale));
     end
     else
     begin
+      WrapText(cap, b.Font, availW, capLines);
+      capH := capLines * LineHeightFor(b.Font);
       b.CaptionAreaHeight := 0;
       h := 18 + capH;
-      if h < 48 then h := 48;
+      if h < minH then h := minH;
     end;
     b.SetBounds(4, y, w, h);
-    b.ApplyTheme(FTheme);
-    b.Primary := FSession.ChoiceCount = 1;
-    b.Caption := cap;
-    b.Detail := detail;
-    b.Tag := i;
-    b.ShowHint := detail <> '';
-    b.Hint := detail;
-    b.TabOrder := i;
     b.OnClick := ChoiceBtnClick;
-    h := b.Height;
-    Inc(y, h + 8);
+    b.DragScrollBox := ScrollChoice;
+    Inc(y, b.Height + Max(6, Round(8 * scale)));
   end;
   if FSession.ChoiceCount = 0 then
   begin
@@ -2180,6 +3051,7 @@ begin
     end;
   end;
   ScrollChoice.VertScrollBar.Range := y + 8;
+  ScrollChoice.VertScrollBar.Increment := 36;
   ScrollChoice.HorzScrollBar.Visible := False;
   ScrollChoice.VertScrollBar.Visible := (y + 8) > ScrollChoice.ClientHeight;
   if ScrollChoice.VertScrollBar.Position > 0 then
@@ -2814,7 +3686,7 @@ var
   fTitle, fDetail: TFont;
   compact: Boolean;
   qimgCtl: TImage;
-  btnQ: TFlatButton;
+  btnQ, btnC: TFlatButton;
 begin
   if (FSession = nil) or (SubMenuOverlay = nil) then Exit;
   if not FSession.MenuActive then
@@ -2832,7 +3704,7 @@ begin
     FSession.MenuQuestionVideo + '|' + FSession.MenuQuestionSound;
   for i := 0 to FSession.MenuItemCount - 1 do
     sig := sig + '|' + FSession.MenuItemText(i) + '|' + FSession.MenuItemDetail(i) +
-      '|' + BoolToStr(FSession.MenuItemDisabled(i), True);
+      '|' + BoolToStr(FSession.MenuItemDisabled(i), True) + '|' + FSession.MenuCanvas(i);
   timerLine := '';
   if FSession.MenuTimeoutSeconds > 0 then
     timerLine := Format(L('  ⏳ %d 秒后默认：'), [FSession.MenuRemainingSeconds]) + FSession.MenuDefaultText;
@@ -2917,6 +3789,28 @@ begin
     if cap = '' then cap := L('菜单项');
     detail := Trim(FSession.MenuItemDetail(i));
     if compact then detail := '';
+
+    { 脚本 Canvas 节点按钮优先：支持多行文字、小按钮、背景图、左右拖动 }
+    btnC := TFlatButton.Create(ScrollSubMenu);
+    btnC.Parent := ScrollSubMenu;
+    btnC.Anchors := [akLeft, akTop, akRight];
+    btnC.ApplyTheme(FTheme);
+    btnC.SetCanvasSpec(FSession.MenuCanvas(i), 'menu:' + IntToStr(i),
+      FSession.ProjectDir, HandleCanvasAction);
+    if btnC.HasCanvas then
+    begin
+      btnC.Enabled := not FSession.MenuItemDisabled(i);
+      btnC.Caption := FSession.MenuItemText(i);
+      btnC.Hint := FSession.MenuItemDetail(i);
+      btnC.Tag := i;
+      btnC.OnClick := SubMenuItemClick;
+      btnC.DragScrollBox := ScrollSubMenu;
+      h := btnC.DesiredCanvasHeight(IfThen(compact, 40, 48));
+      btnC.SetBounds(8, y, w, h);
+      if compact then Inc(y, h + 6) else Inc(y, h + 8);
+      Continue;
+    end;
+    btnC.Free;
 
     if compact then
       fTitle := MakeFont(12, True, False, False, FTheme.Text)
@@ -3006,6 +3900,7 @@ begin
     end;
   end;
   ScrollSubMenu.VertScrollBar.Range := y + 8;
+  ScrollSubMenu.VertScrollBar.Increment := 36;
   ScrollSubMenu.HorzScrollBar.Visible := False;
   ScrollSubMenu.VertScrollBar.Visible := (y + 8) > ScrollSubMenu.ClientHeight;
 end;
@@ -3172,6 +4067,9 @@ begin
   sig := 'b|' + b.ID + '|' + IntToStr(b.Round) + '|' + IntToStr(b.Player.Hp) + '|' +
     IntToStr(b.Player.Qi) + '|' + IntToStr(b.Enemy.Hp) + '|' + IntToStr(b.Enemy.Qi) + '|' +
     IntToStr(b.LogCount) + '|' + BoolToStr(b.Finished, True) + '|' + IntToStr(Ord(b.Outcome));
+  for i := 0 to b.ActionCount - 1 do
+    if b.ActionAt(i) <> nil then
+      sig := sig + '|' + FSession.BattleCanvas(b.ActionAt(i).ID);
   if (sig = FLastBattleSig) and BattleOverlay.Visible then Exit;
   FLastBattleSig := sig;
 
@@ -3262,13 +4160,18 @@ begin
       bh := 18 + bcapH;
       if bh < 46 then bh := 46;
     end;
-    btn.SetBounds(8, y, w - 4, bh);
     btn.ApplyTheme(FTheme);
     btn.Caption := bcap;
     btn.Detail := bdet;
+    btn.SetCanvasSpec(FSession.BattleCanvas(act.ID), 'battle:' + LowerCase(act.ID),
+      FSession.ProjectDir, HandleCanvasAction);
+    if btn.HasCanvas then
+      bh := btn.DesiredCanvasHeight(48);
+    btn.SetBounds(8, y, w - 4, bh);
     btn.Enabled := act.Enabled;
     btn.Tag := i;
     btn.OnClick := BattleActionBtnClick;
+    btn.DragScrollBox := ScrollBattle;
     Inc(y, btn.Height + 8);
   end;
   Inc(y, 4);
@@ -3305,6 +4208,7 @@ begin
   end;
 
   ScrollBattle.VertScrollBar.Range := y + 12;
+  ScrollBattle.VertScrollBar.Increment := 36;
   ScrollBattle.HorzScrollBar.Visible := False;
   ScrollBattle.VertScrollBar.Visible := (y + 12) > ScrollBattle.ClientHeight;
 end;

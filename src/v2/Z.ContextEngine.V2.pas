@@ -16,7 +16,7 @@
 interface
 
 uses
-  SysUtils, Classes, Variants,
+  SysUtils, Classes, Variants, Math,
   fpjson, jsonparser,
   Z.Core, Z.DFE, Z.MemoryStream, Z.ListEngine, Z.PascalStrings, Z.UPascalStrings,
   Z.ZDB, Z.ZDB.ItemStream_LIB;
@@ -175,6 +175,7 @@ type
     QuestionImage: UTF8String;  // optional question media (resource file name)
     QuestionVideo: UTF8String;
     QuestionSound: UTF8String;
+    Accent: UTF8String;         // template accent merged over the active UI skin
     Items: TList; // of TV2MenuItem
     constructor Create;
     destructor Destroy; override;
@@ -215,10 +216,39 @@ type
     WinText: UTF8String;
     LoseText: UTF8String;
     FleeText: UTF8String;
+    Accent: UTF8String;         // template accent merged over the active UI skin
     Player: TV2BattleSide;
     Enemy: TV2BattleSide;
     constructor Create;
     destructor Destroy; override;
+  end;
+
+  TV2Appearance = class
+  public
+    Skin: UTF8String;
+    Bg: UTF8String;
+    Surface: UTF8String;
+    Card: UTF8String;
+    Accent: UTF8String;
+    AccentText: UTF8String;
+    TextColor: UTF8String;
+    Muted: UTF8String;
+    Border: UTF8String;
+    ButtonBg: UTF8String;
+    ButtonText: UTF8String;
+    BackgroundImage: UTF8String;
+    BackgroundDim: Integer;
+    ButtonScale: Integer;
+    MinButtonHeight: Integer;
+    constructor Create;
+    procedure ResetPreset(const AName: UTF8String);
+    procedure Assign(Source: TV2Appearance);
+    function IsDefault: Boolean;
+  end;
+
+  TV2AppearancePresetInfo = record
+    ID: UTF8String;
+    Caption: UTF8String;
   end;
 
   TV2Project = class
@@ -233,6 +263,7 @@ type
     LicenseTitle: UTF8String;
     LicenseText: TStringList;
     Audio: TV2AudioConfig;
+    Appearance: TV2Appearance;
     Menus: TList; // of TV2MenuDef
     Battles: TList; // of TV2BattleDef
     Root: TV2Node;
@@ -270,8 +301,14 @@ type
   procedure JsonArrToStrings(A: TJSONArray; L: TStringList);
   function StringsToJsonArray(L: TStrings): TJSONArray;
 
-  { Project-level rich interaction sections (audio / menus / battles).
-    Kind accepts 'audio', 'menus' or 'battles'. Text is UTF-8 JSON. }
+  { Appearance / UI skin helpers. }
+  function IsHexColor(const S: UTF8String): Boolean;
+  function AppearancePresetCount: Integer;
+  function AppearancePresetInfo(AIndex: Integer): TV2AppearancePresetInfo;
+  function AppearancePresetExists(const AName: UTF8String): Boolean;
+
+  { Project-level rich interaction sections (audio / menus / battles / appearance).
+    Kind accepts 'audio', 'menus', 'battles' or 'appearance'. Text is UTF-8 JSON. }
   function ProjectExtrasToJsonText(P: TV2Project; const Kind: UTF8String): string;
   function ValidateProjectExtrasJsonText(const Kind, Text: UTF8String;
     out ErrMsg: string): Boolean;
@@ -1035,6 +1072,7 @@ begin
   QuestionImage := '';
   QuestionVideo := '';
   QuestionSound := '';
+  Accent := '';
   Items := TList.Create;
 end;
 
@@ -1099,6 +1137,7 @@ begin
   WinText := '';
   LoseText := '';
   FleeText := '';
+  Accent := '';
   Player := TV2BattleSide.Create;
   Enemy := TV2BattleSide.Create;
 end;
@@ -1186,6 +1225,229 @@ begin
     end;
 end;
 
+
+{ ============================== appearance ================================= }
+
+const
+  AppPresetCount = 5;
+
+type
+  TAppPresetRec = record
+    ID, Caption, Bg, Surface, Card, Accent, AccentText, TextColor, Muted, Border, ButtonBg, ButtonText: UTF8String;
+  end;
+
+const
+  AppPresets: array[0..AppPresetCount - 1] of TAppPresetRec = (
+    (ID: 'ink-dark'; Caption: '墨夜';
+     Bg: '#080706'; Surface: '#17130f'; Card: '#1e1a15'; Accent: '#f59e0b'; AccentText: '#1a130b';
+     TextColor: '#f3e8d6'; Muted: '#b9a790'; Border: '#3b3026'; ButtonBg: '#2a1f12'; ButtonText: '#ffe4b0'),
+    (ID: 'paper-light'; Caption: '宣纸';
+     Bg: '#e9e0d2'; Surface: '#fff9ef'; Card: '#fffaf0'; Accent: '#b45309'; AccentText: '#fffaf0';
+     TextColor: '#2e251b'; Muted: '#74614e'; Border: '#d7c7b0'; ButtonBg: '#fff7e8'; ButtonText: '#5a3410'),
+    (ID: 'jade'; Caption: '青玉';
+     Bg: '#081310'; Surface: '#0f1e1a'; Card: '#142621'; Accent: '#4fd1a5'; AccentText: '#06130f';
+     TextColor: '#e6f5ef'; Muted: '#91b3a8'; Border: '#27443c'; ButtonBg: '#183029'; ButtonText: '#c9f5e5'),
+    (ID: 'crimson'; Caption: '朱砂';
+     Bg: '#150a0a'; Surface: '#221110'; Card: '#2b1614'; Accent: '#ff6b5e'; AccentText: '#1c0807';
+     TextColor: '#fbe9e4'; Muted: '#c4a09a'; Border: '#4c2a26'; ButtonBg: '#381c19'; ButtonText: '#ffd9d2'),
+    (ID: 'ocean'; Caption: '沧澜';
+     Bg: '#081120'; Surface: '#0f1b2e'; Card: '#15253c'; Accent: '#64b5ff'; AccentText: '#06111f';
+     TextColor: '#e8f1fb'; Muted: '#99b2cf'; Border: '#2a4160'; ButtonBg: '#1b304c'; ButtonText: '#d2e8ff')
+  );
+
+function IsHexColor(const S: UTF8String): Boolean;
+var
+  t: string;
+  i: Integer;
+  c: Char;
+begin
+  Result := False;
+  t := Trim(string(S));
+  if Length(t) = 4 then
+  begin
+    for i := 2 to 4 do
+    begin
+      c := t[i];
+      if not (((c >= '0') and (c <= '9')) or ((c >= 'a') and (c <= 'f')) or ((c >= 'A') and (c <= 'F'))) then Exit;
+    end;
+    Result := t[1] = '#';
+  end
+  else if Length(t) = 7 then
+  begin
+    if t[1] <> '#' then Exit;
+    for i := 2 to 7 do
+    begin
+      c := t[i];
+      if not (((c >= '0') and (c <= '9')) or ((c >= 'a') and (c <= 'f')) or ((c >= 'A') and (c <= 'F'))) then Exit;
+    end;
+    Result := True;
+  end;
+end;
+
+function AppearancePresetCount: Integer;
+begin
+  Result := AppPresetCount;
+end;
+
+function AppearancePresetInfo(AIndex: Integer): TV2AppearancePresetInfo;
+begin
+  Result.ID := '';
+  Result.Caption := '';
+  if (AIndex < 0) or (AIndex >= AppPresetCount) then Exit;
+  Result.ID := AppPresets[AIndex].ID;
+  Result.Caption := AppPresets[AIndex].Caption;
+end;
+
+function AppearancePresetExists(const AName: UTF8String): Boolean;
+var
+  i: Integer;
+begin
+  Result := (LowerCase(Trim(string(AName))) = 'custom');
+  if Result then Exit;
+  for i := 0 to AppPresetCount - 1 do
+    if LowerCase(Trim(string(AName))) = string(AppPresets[i].ID) then
+      Exit(True);
+end;
+
+constructor TV2Appearance.Create;
+begin
+  inherited Create;
+  ResetPreset('ink-dark');
+end;
+
+procedure TV2Appearance.ResetPreset(const AName: UTF8String);
+var
+  i: Integer;
+  k: string;
+  rec: TAppPresetRec;
+begin
+  k := LowerCase(Trim(string(AName)));
+  rec := AppPresets[0];
+  for i := 0 to AppPresetCount - 1 do
+    if k = string(AppPresets[i].ID) then
+    begin
+      rec := AppPresets[i];
+      Break;
+    end;
+  if k = 'custom' then
+  begin
+    Skin := 'custom';
+    if Bg = '' then Bg := AppPresets[0].Bg;
+    Exit;
+  end;
+  if (rec.ID = '') then rec := AppPresets[0];
+  Skin := rec.ID;
+  Bg := rec.Bg;
+  Surface := rec.Surface;
+  Card := rec.Card;
+  Accent := rec.Accent;
+  AccentText := rec.AccentText;
+  TextColor := rec.TextColor;
+  Muted := rec.Muted;
+  Border := rec.Border;
+  ButtonBg := rec.ButtonBg;
+  ButtonText := rec.ButtonText;
+  BackgroundImage := '';
+  BackgroundDim := 0;
+  ButtonScale := 100;
+  MinButtonHeight := 48;
+end;
+
+procedure TV2Appearance.Assign(Source: TV2Appearance);
+begin
+  if Source = nil then Exit;
+  Skin := Source.Skin;
+  Bg := Source.Bg;
+  Surface := Source.Surface;
+  Card := Source.Card;
+  Accent := Source.Accent;
+  AccentText := Source.AccentText;
+  TextColor := Source.TextColor;
+  Muted := Source.Muted;
+  Border := Source.Border;
+  ButtonBg := Source.ButtonBg;
+  ButtonText := Source.ButtonText;
+  BackgroundImage := Source.BackgroundImage;
+  BackgroundDim := Source.BackgroundDim;
+  ButtonScale := Source.ButtonScale;
+  MinButtonHeight := Source.MinButtonHeight;
+end;
+
+function TV2Appearance.IsDefault: Boolean;
+begin
+  Result := (LowerCase(Trim(string(Skin))) = 'ink-dark') and
+    (Trim(string(BackgroundImage)) = '') and
+    (BackgroundDim = 0) and (ButtonScale = 100) and (MinButtonHeight = 48) and
+    (LowerCase(Trim(string(Bg))) = '#080706') and
+    (LowerCase(Trim(string(Card))) = '#1e1a15') and
+    (LowerCase(Trim(string(Accent))) = '#f59e0b');
+end;
+
+procedure AppearanceToJsonObject(A: TV2Appearance; O: TJSONObject);
+var
+  po: TJSONObject;
+begin
+  if (A = nil) or (O = nil) then Exit;
+  O.Add('skin', TJSONString.Create(A.Skin));
+  po := TJSONObject.Create;
+  po.Add('bg', TJSONString.Create(A.Bg));
+  po.Add('surface', TJSONString.Create(A.Surface));
+  po.Add('card', TJSONString.Create(A.Card));
+  po.Add('accent', TJSONString.Create(A.Accent));
+  po.Add('accentText', TJSONString.Create(A.AccentText));
+  po.Add('text', TJSONString.Create(A.TextColor));
+  po.Add('muted', TJSONString.Create(A.Muted));
+  po.Add('border', TJSONString.Create(A.Border));
+  po.Add('button', TJSONString.Create(A.ButtonBg));
+  po.Add('buttonText', TJSONString.Create(A.ButtonText));
+  O.Add('palette', po);
+  if Trim(string(A.BackgroundImage)) <> '' then
+    O.Add('backgroundImage', TJSONString.Create(A.BackgroundImage));
+  O.Add('backgroundDim', A.BackgroundDim);
+  O.Add('buttonScale', A.ButtonScale);
+  O.Add('minButtonHeight', A.MinButtonHeight);
+end;
+
+function AppearanceToJson(A: TV2Appearance): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  AppearanceToJsonObject(A, Result);
+end;
+
+procedure AppearanceFromJson(A: TV2Appearance; O: TJSONObject);
+var
+  po: TJSONObject;
+  k: UTF8String;
+begin
+  if (A = nil) or (O = nil) then Exit;
+  k := JsonStr(O, 'skin', 'ink-dark');
+  if not AppearancePresetExists(k) then k := 'ink-dark';
+  if LowerCase(Trim(string(k))) = 'custom' then
+  begin
+    A.Skin := 'custom';
+  end
+  else
+    A.ResetPreset(k);
+  po := JsonObj(O, 'palette');
+  if po <> nil then
+  begin
+    if IsHexColor(JsonStr(po, 'bg', '')) then A.Bg := JsonStr(po, 'bg', A.Bg);
+    if IsHexColor(JsonStr(po, 'surface', '')) then A.Surface := JsonStr(po, 'surface', A.Surface);
+    if IsHexColor(JsonStr(po, 'card', '')) then A.Card := JsonStr(po, 'card', A.Card);
+    if IsHexColor(JsonStr(po, 'accent', '')) then A.Accent := JsonStr(po, 'accent', A.Accent);
+    if IsHexColor(JsonStr(po, 'accentText', '')) then A.AccentText := JsonStr(po, 'accentText', A.AccentText);
+    if IsHexColor(JsonStr(po, 'text', '')) then A.TextColor := JsonStr(po, 'text', A.TextColor);
+    if IsHexColor(JsonStr(po, 'muted', '')) then A.Muted := JsonStr(po, 'muted', A.Muted);
+    if IsHexColor(JsonStr(po, 'border', '')) then A.Border := JsonStr(po, 'border', A.Border);
+    if IsHexColor(JsonStr(po, 'button', '')) then A.ButtonBg := JsonStr(po, 'button', A.ButtonBg);
+    if IsHexColor(JsonStr(po, 'buttonText', '')) then A.ButtonText := JsonStr(po, 'buttonText', A.ButtonText);
+  end;
+  A.BackgroundImage := JsonStr(O, 'backgroundImage', '');
+  A.BackgroundDim := EnsureRange(Integer(JsonInt(O, 'backgroundDim', 0)), 0, 90);
+  A.ButtonScale := EnsureRange(Integer(JsonInt(O, 'buttonScale', 100)), 70, 100);
+  A.MinButtonHeight := EnsureRange(Integer(JsonInt(O, 'minButtonHeight', 48)), 44, 72);
+end;
+
 procedure MenuItemToJson(It: TV2MenuItem; O: TJSONObject);
 begin
   if It.ID <> '' then O.Add('id', TJSONString.Create(It.ID));
@@ -1233,6 +1495,7 @@ begin
   if M.QuestionImage <> '' then O.Add('questionImage', TJSONString.Create(M.QuestionImage));
   if M.QuestionVideo <> '' then O.Add('questionVideo', TJSONString.Create(M.QuestionVideo));
   if M.QuestionSound <> '' then O.Add('questionSound', TJSONString.Create(M.QuestionSound));
+  if M.Accent <> '' then O.Add('accent', TJSONString.Create(M.Accent));
   arr := TJSONArray.Create;
   for i := 0 to M.Items.Count - 1 do
   begin
@@ -1258,6 +1521,7 @@ begin
   M.QuestionImage := JsonStr(O, 'questionImage', '');
   M.QuestionVideo := JsonStr(O, 'questionVideo', '');
   M.QuestionSound := JsonStr(O, 'questionSound', '');
+  M.Accent := JsonStr(O, 'accent', '');
   while M.Items.Count > 0 do
   begin
     TV2MenuItem(M.Items[0]).Free;
@@ -1323,6 +1587,7 @@ begin
   if B.LoseText <> '' then texts.Add('lose', TJSONString.Create(B.LoseText));
   if B.FleeText <> '' then texts.Add('flee', TJSONString.Create(B.FleeText));
   O.Add('texts', texts);
+  if B.Accent <> '' then O.Add('accent', TJSONString.Create(B.Accent));
   so := TJSONObject.Create;
   BattleSideToJson(B.Player, so);
   O.Add('player', so);
@@ -1353,6 +1618,7 @@ begin
   B.WinText := JsonStr(texts, 'win', '');
   B.LoseText := JsonStr(texts, 'lose', '');
   B.FleeText := JsonStr(texts, 'flee', '');
+  B.Accent := JsonStr(O, 'accent', '');
   BattleSideFromJson(B.Player, JsonObj(O, 'player'));
   BattleSideFromJson(B.Enemy, JsonObj(O, 'enemy'));
 end;
@@ -1370,6 +1636,7 @@ begin
   LicenseTitle := '';
   LicenseText := TStringList.Create;
   Audio := TV2AudioConfig.Create;
+  Appearance := TV2Appearance.Create;
   Menus := TList.Create;
   Battles := TList.Create;
   Root := TV2Node.Create('Root', 0);
@@ -1384,6 +1651,7 @@ begin
   Welcome.Free;
   LicenseText.Free;
   Audio.Free;
+  Appearance.Free;
   while Menus.Count > 0 do
   begin
     TV2MenuDef(Menus[0]).Free;
@@ -1446,6 +1714,8 @@ begin
     meta.Add('author', TJSONString.Create(Author));
     meta.Add('web', TJSONString.Create(Web));
     meta.Add('clickHistory', ClickHistoryEnabled);
+    if (Appearance <> nil) and (not Appearance.IsDefault) then
+      meta.Add('appearance', AppearanceToJson(Appearance));
     meta.Add('welcome', StringsToJsonArray(Welcome));
     rootObj.Add('meta', meta);
 
@@ -1565,6 +1835,9 @@ begin
     Author := JsonStr(meta, 'author', '');
     Web := JsonStr(meta, 'web', '');
     ClickHistoryEnabled := JsonBool(meta, 'clickHistory', False);
+    Appearance.ResetPreset('ink-dark');
+    if JsonObj(meta, 'appearance') <> nil then
+      AppearanceFromJson(Appearance, JsonObj(meta, 'appearance'));
     Welcome.Clear;
     JsonArrToStrings(JsonArr(meta, 'welcome'), Welcome);
 
@@ -1952,6 +2225,7 @@ begin
   if k = 'audio' then Result := 1
   else if k = 'menus' then Result := 2
   else if k = 'battles' then Result := 3
+  else if k = 'appearance' then Result := 4
   else Result := 0;
 end;
 
@@ -2099,6 +2373,12 @@ begin
               Exit;
             end;
             ids.Add(string(id));
+            if Trim(string(JsonStr(o, 'accent', ''))) <> '' then
+              if not IsHexColor(JsonStr(o, 'accent', '')) then
+              begin
+                ErrMsg := 'menu ' + string(id) + ': accent must be a hex color like #f59e0b';
+                Exit;
+              end;
             d := JsonGet(o, 'items');
             if (d <> nil) and (d.JSONType <> jtNull) then
             begin
@@ -2179,6 +2459,12 @@ begin
               Exit;
             end;
             ids.Add(string(id));
+            if Trim(string(JsonStr(o, 'accent', ''))) <> '' then
+              if not IsHexColor(JsonStr(o, 'accent', '')) then
+              begin
+                ErrMsg := 'battle ' + string(id) + ': accent must be a hex color like #f59e0b';
+                Exit;
+              end;
             act := JsonStr(o, 'mode', 'duel');
             if not ValidBattleMode(act) then
             begin
@@ -2209,6 +2495,70 @@ begin
               ErrMsg := 'battle ' + string(id) + ': turnSeconds/totalSeconds cannot be negative';
               Exit;
             end;
+          end;
+          Result := True;
+        end;
+      4:
+        begin
+          if j.JSONType = jtNull then
+          begin
+            Result := True;
+            Exit;
+          end;
+          if j.JSONType <> jtObject then
+          begin
+            ErrMsg := 'appearance must be a JSON object';
+            Exit;
+          end;
+          o := TJSONObject(j);
+          d := JsonGet(o, 'skin');
+          if (d <> nil) and (d.JSONType <> jtString) and (d.JSONType <> jtNull) then
+          begin
+            ErrMsg := 'appearance.skin must be a string';
+            Exit;
+          end;
+          if not AppearancePresetExists(JsonStr(o, 'skin', 'ink-dark')) then
+          begin
+            ErrMsg := 'appearance.skin unknown preset: ' + string(JsonStr(o, 'skin', ''));
+            Exit;
+          end;
+          d := JsonGet(o, 'palette');
+          if (d <> nil) and (d.JSONType <> jtNull) then
+          begin
+            if d.JSONType <> jtObject then
+            begin
+              ErrMsg := 'appearance.palette must be an object';
+              Exit;
+            end;
+            so := TJSONObject(d);
+            for k := 0 to so.Count - 1 do
+            begin
+              if (so.Items[k].JSONType <> jtString) then
+              begin
+                ErrMsg := 'appearance.palette.' + so.Names[k] + ' must be a hex color string';
+                Exit;
+              end;
+              if not IsHexColor(UTF8String(so.Items[k].AsString)) then
+              begin
+                ErrMsg := 'appearance.palette.' + so.Names[k] + ' is not a valid hex color (' + so.Items[k].AsString + ')';
+                Exit;
+              end;
+            end;
+          end;
+          if (JsonInt(o, 'backgroundDim', 0) < 0) or (JsonInt(o, 'backgroundDim', 0) > 90) then
+          begin
+            ErrMsg := 'appearance.backgroundDim must be between 0 and 90';
+            Exit;
+          end;
+          if (JsonInt(o, 'buttonScale', 100) < 70) or (JsonInt(o, 'buttonScale', 100) > 100) then
+          begin
+            ErrMsg := 'appearance.buttonScale must be between 70 and 100';
+            Exit;
+          end;
+          if (JsonInt(o, 'minButtonHeight', 48) < 44) or (JsonInt(o, 'minButtonHeight', 48) > 72) then
+          begin
+            ErrMsg := 'appearance.minButtonHeight must be between 44 and 72';
+            Exit;
           end;
           Result := True;
         end;
@@ -2266,6 +2616,15 @@ begin
           Result := arr.FormatJSON(DefaultFormat, 2);
         finally
           arr.Free;
+        end;
+      end;
+    4:
+      begin
+        obj := AppearanceToJson(P.Appearance);
+        try
+          Result := obj.FormatJSON(DefaultFormat, 2);
+        finally
+          obj.Free;
         end;
       end;
   else
@@ -2376,6 +2735,13 @@ begin
             end;
             newBattles.Free;
           end;
+        end;
+      4:
+        begin
+          if j.JSONType = jtObject then
+            AppearanceFromJson(P.Appearance, TJSONObject(j))
+          else
+            P.Appearance.ResetPreset('ink-dark');
         end;
     end;
   except
