@@ -357,58 +357,6 @@
             "children": []
           },
           {
-            "id": 105,
-            "class": "InteractiveSub",
-            "text": "迎客点灯 · 点数字（小游戏模板）",
-            "expanded": false,
-            "usesPopupJump": false,
-            "jump": "0:14",
-            "visible": false,
-            "detail": "按提示点击对应数字按钮，共 5 轮，答对越多越好。",
-            "usedPlanJump": false,
-            "planJumpTable": [],
-            "activePlanIndex": -1,
-            "noVisibleTimeCanShowEffect": false,
-            "linkTaskProgress": -1,
-            "script": {
-              "active": true,
-              "style": "pascal",
-              "code": [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "Game.InterfaceEngine.PostTextInfo('天色渐暗，你帮店小二把廊下的灯笼一一点亮。');",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;",
-                "",
-                "begin",
-                "end."
-              ]
-            },
-            "children": []
-          },
-          {
             "id": 106,
             "class": "InteractiveSub",
             "text": "离开客栈，前往江湖山道",
@@ -1369,58 +1317,6 @@
         },
         "children": [
           {
-            "id": 501,
-            "class": "InteractiveSub",
-            "text": "与井边老者攀谈",
-            "expanded": false,
-            "usesPopupJump": false,
-            "jump": "0:5",
-            "visible": false,
-            "detail": "打开老者子菜单：请教剑法 / 询问山寨 / 打听破庙。",
-            "usedPlanJump": false,
-            "planJumpTable": [],
-            "activePlanIndex": -1,
-            "noVisibleTimeCanShowEffect": false,
-            "linkTaskProgress": -1,
-            "script": {
-              "active": true,
-              "style": "pascal",
-              "code": [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "Game.InterfaceEngine.OpenMenu('menu_elder');",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;",
-                "",
-                "begin",
-                "end."
-              ]
-            },
-            "children": []
-          },
-          {
             "id": 502,
             "class": "InteractiveSub",
             "text": "古井灯谜 · 猜谜（小游戏模板）",
@@ -2195,7 +2091,8 @@
         "originText": [
           "后院擂台上铺着厚草垫，对练刀客抱刀而立。",
           "围观伙计们敲着碗沿起哄，鼓点一声紧似一声。",
-          "此战采用固定规则回合对决，适合练手。"
+          "此战采用固定规则回合对决，适合练手。",
+          "实时规则：每回合 8 秒倒计时，超时自动采用默认动作并提示；整场 42 秒强制收场，章节 60 秒总时限自动返回。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
@@ -2364,7 +2261,10 @@
           "img/swordsman.png"
         ],
         "bgm": "audio/theme.wav",
-        "sound": "sword"
+        "sound": "sword",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:1",
+        "timeoutText": "【限时结束】战斗模板已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 9,
@@ -2374,7 +2274,8 @@
         "originText": [
           "山道中央横着一根削尖的木桩，蒙面小贼踩在桩上，刀尖挑着酒葫芦。",
           "他见你腰间佩剑，咧嘴一笑：“留下买路财，或者留下你的剑！”",
-          "此战采用固定规则回合对决。"
+          "此战采用固定规则回合对决。",
+          "实时规则：每回合 8 秒倒计时，超时自动采用默认动作并提示；整场 42 秒强制收场，章节 60 秒总时限自动返回。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
@@ -2602,7 +2503,10 @@
           "img/bandit.png"
         ],
         "bgm": "audio/road.wav",
-        "sound": "sword"
+        "sound": "sword",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:2",
+        "timeoutText": "【限时结束】战斗模板已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 10,
@@ -2612,7 +2516,8 @@
         "originText": [
           "草丛突然炸开，数名山贼手持短刀从两侧扑出，退路已被滚木封住。",
           "这是固定规则的快速推演战：只需选择稳健 / 强攻 / 搏命，便可一次推演整场战斗。",
-          "打散伏兵，山道才能真正打通。"
+          "打散伏兵，山道才能真正打通。",
+          "实时规则：每回合 8 秒倒计时，超时自动采用默认动作并提示；整场 42 秒强制收场，章节 60 秒总时限自动返回。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
@@ -2843,7 +2748,10 @@
           "img/road.png"
         ],
         "bgm": "audio/road.wav",
-        "sound": "sword"
+        "sound": "sword",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:2",
+        "timeoutText": "【限时结束】战斗模板已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 11,
@@ -2853,7 +2761,8 @@
         "originText": [
           "黑衣高手站在寨门正中，长刀斜指地面。",
           "他不急不躁，每回合的意图都写在招式起手之间。",
-          "看破意图：蓄力用破招、重击用格挡、扰心或守势用抢攻，拿不准便养气。"
+          "看破意图：蓄力用破招、重击用格挡、扰心或守势用抢攻，拿不准便养气。",
+          "实时规则：每回合 8 秒倒计时，超时自动采用默认动作并提示；整场 42 秒强制收场，章节 60 秒总时限自动返回。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
@@ -3092,7 +3001,10 @@
           "video/gate.mp4"
         ],
         "bgm": "audio/road.wav",
-        "sound": "guard"
+        "sound": "guard",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:3",
+        "timeoutText": "【限时结束】战斗模板已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 12,
@@ -3102,7 +3014,8 @@
         "originText": [
           "守关首领披着乌黑重甲，鬼头刀往青石地上一顿，整座厅堂都震了一震。",
           "此战为高压见招拆招：25 回合上限，不可撤退，首领血厚攻高。",
-          "看清起手——蓄力破招、重击格挡、扰心抢攻、拿不准养气。"
+          "看清起手——蓄力破招、重击格挡、扰心抢攻、拿不准养气。",
+          "实时规则：每回合 8 秒倒计时，超时自动采用默认动作并提示；整场 42 秒强制收场，章节 60 秒总时限自动返回。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
@@ -3337,7 +3250,10 @@
           "img/chief.png"
         ],
         "bgm": "audio/temple.wav",
-        "sound": "guard"
+        "sound": "guard",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:4",
+        "timeoutText": "【限时结束】战斗模板已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 13,
@@ -3347,7 +3263,8 @@
         "originText": [
           "庙外风声骤停，黑袍剑客缓缓拔剑，月光在剑脊上流转。",
           "此战为极难快速推演：30 回合上限，不可撤退；稳健 / 强攻 / 搏命，一次推演整场。",
-          "撑到最后，便能问鼎江湖。"
+          "撑到最后，便能问鼎江湖。",
+          "实时规则：每回合 8 秒倒计时，超时自动采用默认动作并提示；整场 42 秒强制收场，章节 60 秒总时限自动返回。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
@@ -3590,7 +3507,10 @@
           "video/sword_shadow.mp4"
         ],
         "bgm": "audio/temple.wav",
-        "sound": "sword"
+        "sound": "sword",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:6",
+        "timeoutText": "【限时结束】战斗模板已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 14,
@@ -3600,19 +3520,19 @@
         "originText": [
           "天色渐暗，廊下九盏灯笼等着点亮。",
           "店小二报出一个数字，你要点击对应数字的灯笼；共 5 轮，答对越多越好。",
-          "进入后会弹出数字子菜单，关闭菜单后可从下方「重新打开小游戏」再开一局。"
+          "每题都有明确题干、固定答案按钮与默认值；15 秒（打地鼠 10 秒）未选会自动采用默认并提示。本模板 60 秒总时限，到点自动返回出发场景。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
         "originTextTable": [],
-        "menu": "menu_mg_clicknum",
+        "menu": "menu_mg_clicknum_q1",
         "script": {
           "active": true,
           "style": "pascal",
           "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
+            "// 内置小游戏模板脚本（v3 单题一菜单 / 限时默认）",
             "var",
             "  Node : TContextEngineInteractiveNode;",
             "",
@@ -3638,24 +3558,24 @@
             "    4: Result := '1';",
             "    5: Result := '5';",
             "  else",
-            "    Result := '2';",
+            "    Result := '5';",
             "  end;",
+            "end;",
+            "",
+            "function MenuOf(Rd : Integer) : string;",
+            "begin",
+            "  Result := 'menu_mg_clicknum_q' + IntToStr(Rd);",
             "end;",
             "",
             "procedure StartGame;",
             "begin",
             "  UVSet(Node.UserVariants, 'rd', 1);",
             "  UVSet(Node.UserVariants, 'sc', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【点数字】第 1 轮：请点击数字 ' + TargetOf(1) + '。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_clicknum');",
+            "  Game.InterfaceEngine.PostTextInfo('【客栈点灯】第 1 题：请在弹出菜单里点击数字 ' + TargetOf(1) + '。');",
+            "  Game.InterfaceEngine.OpenMenu(MenuOf(1));",
             "end;",
             "",
             "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
             "begin",
             "  StartGame;",
             "end;",
@@ -3672,22 +3592,22 @@
             "  if pick = target then",
             "  begin",
             "    sc := sc + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 点对了！目标 ' + target + '，当前得分 ' + IntToStr(sc) + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 题答对：目标 ' + target + '，当前得分 ' + IntToStr(sc) + '。');",
             "  end",
             "  else",
-            "    Game.InterfaceEngine.PostTextInfo('? 你点了 ' + pick + '，目标是 ' + target + '，当前得分 ' + IntToStr(sc) + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 题你点了 ' + pick + '，正确答案是 ' + target + '，当前得分 ' + IntToStr(sc) + '。');",
             "  UVSet(Node.UserVariants, 'sc', sc);",
             "  if rd >= 5 then",
             "  begin",
             "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    Game.InterfaceEngine.PostTextInfo('【点数字】5 轮结束，最终得分 ' + IntToStr(sc) + ' / 5。');",
+            "    Game.InterfaceEngine.PostTextInfo('【客栈点灯】5 题结束，最终得分 ' + IntToStr(sc) + ' / 5。');",
             "  end",
             "  else",
             "  begin",
             "    rd := rd + 1;",
             "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 轮：请点击数字 ' + TargetOf(rd) + '。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_clicknum');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 题：请在弹出菜单里点击数字 ' + TargetOf(rd) + '。');",
+            "    Game.InterfaceEngine.OpenMenu(MenuOf(rd));",
             "  end;",
             "end;",
             "",
@@ -3802,7 +3722,10 @@
           "img/inn.png"
         ],
         "bgm": "audio/theme.wav",
-        "sound": "click"
+        "sound": "click",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:1",
+        "timeoutText": "【限时结束】「客栈点灯」已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 15,
@@ -3812,19 +3735,19 @@
         "originText": [
           "掌柜把厚厚一本账册推到柜台前，算盘珠子拨得噼啪响。",
           "看清算式，从 6~15 的按钮里选出正确答案，共 4 题。",
-          "进入后会弹出答案子菜单，关闭菜单后可从下方「重新打开小游戏」再开一局。"
+          "每题都有明确题干、固定答案按钮与默认值；15 秒（打地鼠 10 秒）未选会自动采用默认并提示。本模板 60 秒总时限，到点自动返回出发场景。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
         "originTextTable": [],
-        "menu": "menu_mg_math",
+        "menu": "menu_mg_math_q1",
         "script": {
           "active": true,
           "style": "pascal",
           "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
+            "// 内置小游戏模板脚本（v3 单题一菜单 / 限时默认）",
             "var",
             "  Node : TContextEngineInteractiveNode;",
             "",
@@ -3865,20 +3788,20 @@
             "  end;",
             "end;",
             "",
+            "function MenuOf(Rd : Integer) : string;",
+            "begin",
+            "  Result := 'menu_mg_math_q' + IntToStr(Rd);",
+            "end;",
+            "",
             "procedure StartGame;",
             "begin",
             "  UVSet(Node.UserVariants, 'rd', 1);",
             "  UVSet(Node.UserVariants, 'sc', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【数字心算】第 1 题：' + QuestionOf(1) + ' 请从 6~15 中选出答案。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_math');",
+            "  Game.InterfaceEngine.PostTextInfo('【掌柜算账】第 1 题：' + QuestionOf(1) + ' 请在弹出菜单里选择答案。');",
+            "  Game.InterfaceEngine.OpenMenu(MenuOf(1));",
             "end;",
             "",
             "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
             "begin",
             "  StartGame;",
             "end;",
@@ -3894,22 +3817,22 @@
             "  if pick = ans then",
             "  begin",
             "    sc := sc + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 第 ' + IntToStr(rd) + ' 题答对了！当前得分 ' + IntToStr(sc) + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 题答对：' + QuestionOf(rd) + ' 答案 ' + IntToStr(ans) + '。');",
             "  end",
             "  else",
-            "    Game.InterfaceEngine.PostTextInfo('? 第 ' + IntToStr(rd) + ' 题答错了，正确答案是 ' + IntToStr(ans) + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 题你选了 ' + IntToStr(pick) + '，正确答案是 ' + IntToStr(ans) + '。');",
             "  UVSet(Node.UserVariants, 'sc', sc);",
             "  if rd >= 4 then",
             "  begin",
             "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    Game.InterfaceEngine.PostTextInfo('【数字心算】4 题结束，最终得分 ' + IntToStr(sc) + ' / 4。');",
+            "    Game.InterfaceEngine.PostTextInfo('【掌柜算账】4 题结束，最终得分 ' + IntToStr(sc) + ' / 4。');",
             "  end",
             "  else",
             "  begin",
             "    rd := rd + 1;",
             "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 题：' + QuestionOf(rd) + ' 请从 6~15 中选出答案。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_math');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 题：' + QuestionOf(rd) + ' 请在弹出菜单里选择答案。');",
+            "    Game.InterfaceEngine.OpenMenu(MenuOf(rd));",
             "  end;",
             "end;",
             "",
@@ -4024,7 +3947,10 @@
           "img/inn.png"
         ],
         "bgm": "audio/theme.wav",
-        "sound": "coin"
+        "sound": "coin",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:1",
+        "timeoutText": "【限时结束】「掌柜算账」已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 16,
@@ -4034,19 +3960,19 @@
         "originText": [
           "寨门暗锁的铜盘上刻着 1 到 10 十个数字，锁芯里传来轻微的机括声。",
           "暗号是一个 1~10 的数字，你有 3 次机会；每次猜错都会提示大了还是小了。",
-          "进入后会弹出数字子菜单，关闭菜单后可从下方「重新打开小游戏」再开一局。"
+          "每题都有明确题干、固定答案按钮与默认值；15 秒（打地鼠 10 秒）未选会自动采用默认并提示。本模板 60 秒总时限，到点自动返回出发场景。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
         "originTextTable": [],
-        "menu": "menu_mg_guess",
+        "menu": "menu_mg_guess_q1",
         "script": {
           "active": true,
           "style": "pascal",
           "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
+            "// 内置小游戏模板脚本（v3 单题一菜单 / 限时默认）",
             "var",
             "  Node : TContextEngineInteractiveNode;",
             "",
@@ -4063,19 +3989,19 @@
             "begin",
             "end;",
             "",
+            "function MenuOf(N : Integer) : string;",
+            "begin",
+            "  Result := 'menu_mg_guess_q' + IntToStr(N);",
+            "end;",
+            "",
             "procedure StartGame;",
             "begin",
             "  UVSet(Node.UserVariants, 'used', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【猜数字】我想好了一个 1~10 的数字，你有 3 次机会，请点数字开始猜。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_guess');",
+            "  Game.InterfaceEngine.PostTextInfo('【寨门暗号】题目：我心里想的是 3、5、7、9 中的哪一个？第 1 次机会，请点答案按钮。');",
+            "  Game.InterfaceEngine.OpenMenu(MenuOf(1));",
             "end;",
             "",
             "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
             "begin",
             "  StartGame;",
             "end;",
@@ -4086,23 +4012,23 @@
             "begin",
             "  used := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'used')));",
             "  guess := StrToInt(NMVarToStr(UserData));",
-            "  if guess = 7 then",
-            "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('? 猜中了！答案就是 7，你用了 ' + IntToStr(used + 1) + ' 次机会。');",
-            "    Exit;",
-            "  end;",
             "  used := used + 1;",
             "  UVSet(Node.UserVariants, 'used', used);",
+            "  if guess = 7 then",
+            "  begin",
+            "    Game.InterfaceEngine.PostTextInfo('猜中了！暗号就是 7，你用了 ' + IntToStr(used) + ' 次机会。');",
+            "    Exit;",
+            "  end;",
             "  if used >= 3 then",
             "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('? 3 次机会用完了，答案是 7。');",
+            "    Game.InterfaceEngine.PostTextInfo('3 次机会用完了，正确答案是 7。');",
             "    Exit;",
             "  end;",
             "  if guess < 7 then",
             "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(used) + ' 次猜 ' + IntToStr(guess) + '：小了。还有 ' + IntToStr(3 - used) + ' 次机会。')",
             "  else",
             "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(used) + ' 次猜 ' + IntToStr(guess) + '：大了。还有 ' + IntToStr(3 - used) + ' 次机会。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_guess');",
+            "  Game.InterfaceEngine.OpenMenu(MenuOf(used + 1));",
             "end;",
             "",
             "procedure Progress(deltaTime : Double);",
@@ -4216,7 +4142,10 @@
           "img/stronghold.png"
         ],
         "bgm": "audio/road.wav",
-        "sound": "guard"
+        "sound": "guard",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:3",
+        "timeoutText": "【限时结束】「寨门暗号」已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 17,
@@ -4226,19 +4155,19 @@
         "originText": [
           "村口廊下挂着一排灯谜签，纸笺被夜风吹得簌簌作响。",
           "三则四选一灯谜，答完会给得分与解析；点 A/B/C/D 选择答案。",
-          "进入后会弹出谜题子菜单，关闭菜单后可从下方「重新打开小游戏」再开一局。"
+          "每题都有明确题干、固定答案按钮与默认值；15 秒（打地鼠 10 秒）未选会自动采用默认并提示。本模板 60 秒总时限，到点自动返回出发场景。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
         "originTextTable": [],
-        "menu": "menu_mg_riddle",
+        "menu": "menu_mg_riddle_q1",
         "script": {
           "active": true,
           "style": "pascal",
           "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
+            "// 内置小游戏模板脚本（v3 单题一菜单 / 限时默认）",
             "var",
             "  Node : TContextEngineInteractiveNode;",
             "",
@@ -4288,20 +4217,20 @@
             "  end;",
             "end;",
             "",
+            "function MenuOf(Rd : Integer) : string;",
+            "begin",
+            "  Result := 'menu_mg_riddle_q' + IntToStr(Rd);",
+            "end;",
+            "",
             "procedure StartGame;",
             "begin",
             "  UVSet(Node.UserVariants, 'rd', 1);",
             "  UVSet(Node.UserVariants, 'sc', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【猜谜】第 1 则：' + RiddleOf(1));",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_riddle');",
+            "  Game.InterfaceEngine.PostTextInfo('【古井灯谜】第 1 则：' + RiddleOf(1));",
+            "  Game.InterfaceEngine.OpenMenu(MenuOf(1));",
             "end;",
             "",
             "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
             "begin",
             "  StartGame;",
             "end;",
@@ -4317,22 +4246,22 @@
             "  if pick = AnswerOf(rd) then",
             "  begin",
             "    sc := sc + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 答对了！' + ExplainOf(rd));",
+            "    Game.InterfaceEngine.PostTextInfo('答对了！' + ExplainOf(rd));",
             "  end",
             "  else",
-            "    Game.InterfaceEngine.PostTextInfo('? 答错了。' + ExplainOf(rd));",
+            "    Game.InterfaceEngine.PostTextInfo('答错了。' + ExplainOf(rd));",
             "  UVSet(Node.UserVariants, 'sc', sc);",
             "  if rd >= 3 then",
             "  begin",
             "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    Game.InterfaceEngine.PostTextInfo('【猜谜】3 则灯谜结束，最终得分 ' + IntToStr(sc) + ' / 3。');",
+            "    Game.InterfaceEngine.PostTextInfo('【古井灯谜】3 则灯谜结束，最终得分 ' + IntToStr(sc) + ' / 3。');",
             "  end",
             "  else",
             "  begin",
             "    rd := rd + 1;",
             "    UVSet(Node.UserVariants, 'rd', rd);",
             "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 则：' + RiddleOf(rd));",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_riddle');",
+            "    Game.InterfaceEngine.OpenMenu(MenuOf(rd));",
             "  end;",
             "end;",
             "",
@@ -4447,7 +4376,10 @@
           "img/well.png"
         ],
         "bgm": "audio/village.wav",
-        "sound": "well"
+        "sound": "well",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:5",
+        "timeoutText": "【限时结束】「古井灯谜」已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 18,
@@ -4457,19 +4389,19 @@
         "originText": [
           "老槐树下摆着一块刻了九宫格的小石板，村童把三枚白子和三枚黑子推到你面前。",
           "你执 X 先手，AI 执 O；点格子编号 1~9 落子，自动判胜负与平局。",
-          "进入后会弹出棋盘子菜单，关闭菜单后可从下方「重新打开小游戏」再开一局。"
+          "每题都有明确题干、固定答案按钮与默认值；15 秒（打地鼠 10 秒）未选会自动采用默认并提示。本模板 60 秒总时限，到点自动返回出发场景。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
         "originTextTable": [],
-        "menu": "menu_mg_tictactoe",
+        "menu": "menu_mg_tictactoe_row",
         "script": {
           "active": true,
           "style": "pascal",
           "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
+            "// 内置小游戏模板脚本（v3 单题一菜单 / 限时默认）",
             "var",
             "  Node : TContextEngineInteractiveNode;",
             "",
@@ -4541,13 +4473,24 @@
             "  if Cell(8) = '.' then begin Result := 8; Exit; end;",
             "end;",
             "",
+            "function RowMenu : string;",
+            "begin",
+            "  Result := 'menu_mg_tictactoe_row';",
+            "end;",
+            "",
+            "function ColMenu : string;",
+            "begin",
+            "  Result := 'menu_mg_tictactoe_col';",
+            "end;",
+            "",
             "procedure NewGame;",
             "var",
             "  i : Integer;",
             "begin",
             "  for i := 1 to 9 do PutCell(i, '.');",
-            "  Game.InterfaceEngine.PostTextInfo('【井字棋】你执 X 先手，AI 执 O。棋盘：' + BoardText + '。请点格子编号落子。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_tictactoe');",
+            "  UVSet(Node.UserVariants, 'rowsel', 0);",
+            "  Game.InterfaceEngine.PostTextInfo('【老槐对弈】你执 X 先手，AI 执 O。棋盘：' + BoardText + '。请先在弹出菜单里选行，再选列。');",
+            "  Game.InterfaceEngine.OpenMenu(RowMenu);",
             "end;",
             "",
             "procedure InHere;",
@@ -4555,49 +4498,56 @@
             "  NewGame;",
             "end;",
             "",
-            "procedure OnMGRestart(UserData : Variant);",
+            "procedure OnPickRow(UserData : Variant);",
+            "var",
+            "  row : Integer;",
             "begin",
-            "  NewGame;",
+            "  row := StrToInt(NMVarToStr(UserData));",
+            "  UVSet(Node.UserVariants, 'rowsel', row);",
+            "  Game.InterfaceEngine.PostTextInfo('已选第 ' + IntToStr(row) + ' 行，请在弹出菜单里选列（1 左 / 2 中 / 3 右）。');",
+            "  Game.InterfaceEngine.OpenMenu(ColMenu);",
             "end;",
             "",
-            "procedure OnMenuClick(UserData : Variant);",
+            "procedure OnPickCol(UserData : Variant);",
             "var",
-            "  pos, ai : Integer;",
-            "  key : string;",
+            "  row, col, pos, ai : Integer;",
             "begin",
-            "  key := NMVarToStr(UserData);",
-            "  pos := StrToInt(key);",
+            "  row := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'rowsel')));",
+            "  if row < 1 then row := 1;",
+            "  col := StrToInt(NMVarToStr(UserData));",
+            "  if col < 1 then col := 1;",
+            "  pos := (row - 1) * 3 + col;",
             "  if Cell(pos) <> '.' then",
             "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('格子 ' + key + ' 已有棋子，请换一格。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_tictactoe');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(pos) + ' 格已有棋子，请重新选行再选列。');",
+            "    Game.InterfaceEngine.OpenMenu(RowMenu);",
             "    Exit;",
             "  end;",
             "  PutCell(pos, 'X');",
             "  if Winner('X') then",
             "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('【井字棋】你赢了！棋盘：' + BoardText + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('【老槐对弈】你赢了！棋盘：' + BoardText + '。');",
             "    Exit;",
             "  end;",
             "  if BoardFull then",
             "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('【井字棋】平局！棋盘：' + BoardText + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('【老槐对弈】平局！棋盘：' + BoardText + '。');",
             "    Exit;",
             "  end;",
             "  ai := AIPick;",
             "  if ai > 0 then PutCell(ai, 'O');",
             "  if Winner('O') then",
             "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('【井字棋】AI 赢了。棋盘：' + BoardText + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('【老槐对弈】AI 赢了。棋盘：' + BoardText + '。');",
             "    Exit;",
             "  end;",
             "  if BoardFull then",
             "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('【井字棋】平局！棋盘：' + BoardText + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('【老槐对弈】平局！棋盘：' + BoardText + '。');",
             "    Exit;",
             "  end;",
-            "  Game.InterfaceEngine.PostTextInfo('棋盘：' + BoardText + '。AI 已落子，轮到你。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_tictactoe');",
+            "  Game.InterfaceEngine.PostTextInfo('棋盘：' + BoardText + '。AI 已落子，轮到你：先选行。');",
+            "  Game.InterfaceEngine.OpenMenu(RowMenu);",
             "end;",
             "",
             "procedure Progress(deltaTime : Double);",
@@ -4711,7 +4661,10 @@
           "img/well.png"
         ],
         "bgm": "audio/village.wav",
-        "sound": "click"
+        "sound": "click",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:5",
+        "timeoutText": "【限时结束】「老槐对弈」已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 19,
@@ -4721,19 +4674,19 @@
         "originText": [
           "村妇的菜地边蹲着三个田鼠洞，洞口泥土不时轻轻拱起。",
           "田鼠会在 A/B/C 三个洞口轮流冒头，共 6 次机会；看准了再点洞口，点中计分。",
-          "进入后会弹出洞口子菜单，关闭菜单后可从下方「重新打开小游戏」再开一局。"
+          "每题都有明确题干、固定答案按钮与默认值；15 秒（打地鼠 10 秒）未选会自动采用默认并提示。本模板 60 秒总时限，到点自动返回出发场景。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
         "originTextTable": [],
-        "menu": "menu_mg_whack",
+        "menu": "menu_mg_whack_q1",
         "script": {
           "active": true,
           "style": "pascal",
           "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
+            "// 内置小游戏模板脚本（v3 单题一菜单 / 限时默认）",
             "var",
             "  Node : TContextEngineInteractiveNode;",
             "",
@@ -4764,20 +4717,20 @@
             "  end;",
             "end;",
             "",
+            "function MenuOf(Rd : Integer) : string;",
+            "begin",
+            "  Result := 'menu_mg_whack_q' + IntToStr(Rd);",
+            "end;",
+            "",
             "procedure StartGame;",
             "begin",
             "  UVSet(Node.UserVariants, 'rd', 1);",
             "  UVSet(Node.UserVariants, 'sc', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【打地鼠】第 1 次：地鼠冒头了！凭直觉点一个洞口。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_whack');",
+            "  Game.InterfaceEngine.PostTextInfo('【菜地护粮】第 1 锤：地鼠在 ' + HoleOf(1) + ' 号洞口，请在弹出菜单里点对应洞口。');",
+            "  Game.InterfaceEngine.OpenMenu(MenuOf(1));",
             "end;",
             "",
             "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
             "begin",
             "  StartGame;",
             "end;",
@@ -4794,22 +4747,22 @@
             "  if pick = hole then",
             "  begin",
             "    sc := sc + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 打中了！地鼠在 ' + hole + ' 号洞口，当前得分 ' + IntToStr(sc) + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 锤打中！地鼠在 ' + hole + ' 号洞口，当前得分 ' + IntToStr(sc) + '。');",
             "  end",
             "  else",
-            "    Game.InterfaceEngine.PostTextInfo('? 扑空了！地鼠在 ' + hole + ' 号洞口，你点了 ' + pick + '，当前得分 ' + IntToStr(sc) + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 锤扑空！地鼠在 ' + hole + ' 号洞口，你点了 ' + pick + '，当前得分 ' + IntToStr(sc) + '。');",
             "  UVSet(Node.UserVariants, 'sc', sc);",
             "  if rd >= 6 then",
             "  begin",
             "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    Game.InterfaceEngine.PostTextInfo('【打地鼠】6 次机会结束，最终得分 ' + IntToStr(sc) + ' / 6。');",
+            "    Game.InterfaceEngine.PostTextInfo('【菜地护粮】6 锤结束，最终得分 ' + IntToStr(sc) + ' / 6。');",
             "  end",
             "  else",
             "  begin",
             "    rd := rd + 1;",
             "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 次：地鼠又冒头了！点一个洞口。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_whack');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 锤：地鼠在 ' + HoleOf(rd) + ' 号洞口，请在弹出菜单里点对应洞口。');",
+            "    Game.InterfaceEngine.OpenMenu(MenuOf(rd));",
             "  end;",
             "end;",
             "",
@@ -4924,7 +4877,10 @@
           "img/well.png"
         ],
         "bgm": "audio/village.wav",
-        "sound": "click"
+        "sound": "click",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:5",
+        "timeoutText": "【限时结束】「菜地护粮」已到 60 秒总时限，自动返回出发场景。"
       },
       {
         "id": 20,
@@ -4934,19 +4890,19 @@
         "originText": [
           "店小二把一壶温酒放在桌上，捋起袖子：“三局两胜，输的人罚一杯！”",
           "对手按固定顺序出拳，点按钮选择石头 / 剪刀 / 布；三局两胜。",
-          "进入后会弹出猜拳子菜单，关闭菜单后可从下方「重新打开小游戏」再开一局。"
+          "每题都有明确题干、固定答案按钮与默认值；15 秒（打地鼠 10 秒）未选会自动采用默认并提示。本模板 60 秒总时限，到点自动返回出发场景。"
         ],
         "printTriggerInfo": false,
         "activeOriginTextIndex": -1,
         "originTextTable": [],
-        "menu": "menu_mg_rps",
+        "menu": "menu_mg_rps_q1",
         "script": {
           "active": true,
           "style": "pascal",
           "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
+            "// 内置小游戏模板脚本（v3 单题一菜单 / 限时默认）",
             "var",
             "  Node : TContextEngineInteractiveNode;",
             "",
@@ -4981,21 +4937,21 @@
             "  else Result := '布';",
             "end;",
             "",
+            "function MenuOf(Rd : Integer) : string;",
+            "begin",
+            "  Result := 'menu_mg_rps_q' + IntToStr(Rd);",
+            "end;",
+            "",
             "procedure StartGame;",
             "begin",
             "  UVSet(Node.UserVariants, 'rd', 1);",
             "  UVSet(Node.UserVariants, 'win', 0);",
             "  UVSet(Node.UserVariants, 'lose', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【石头剪刀布】第 1 局开始，三局两胜。请选择你的出拳。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_rps');",
+            "  Game.InterfaceEngine.PostTextInfo('【客栈酒令】第 1 局开始，三局两胜。请在弹出菜单里选择你的出拳。');",
+            "  Game.InterfaceEngine.OpenMenu(MenuOf(1));",
             "end;",
             "",
             "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
             "begin",
             "  StartGame;",
             "end;",
@@ -5015,12 +4971,12 @@
             "  else if ((pick = 'rock') and (opp = 'scissors')) or ((pick = 'scissors') and (opp = 'paper')) or ((pick = 'paper') and (opp = 'rock')) then",
             "  begin",
             "    wins := wins + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 你赢了本局：' + NameOf(pick) + ' 胜 ' + NameOf(opp) + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('你赢了本局：' + NameOf(pick) + ' 胜 ' + NameOf(opp) + '。');",
             "  end",
             "  else",
             "  begin",
             "    loses := loses + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 你输了本局：' + NameOf(pick) + ' 负于 ' + NameOf(opp) + '。');",
+            "    Game.InterfaceEngine.PostTextInfo('你输了本局：' + NameOf(pick) + ' 负于 ' + NameOf(opp) + '。');",
             "  end;",
             "  UVSet(Node.UserVariants, 'win', wins);",
             "  UVSet(Node.UserVariants, 'lose', loses);",
@@ -5028,18 +4984,18 @@
             "  begin",
             "    UVSet(Node.UserVariants, 'rd', 0);",
             "    if wins > loses then",
-            "      Game.InterfaceEngine.PostTextInfo('【石头剪刀布】三局两胜，你以 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + ' 获胜！')",
+            "      Game.InterfaceEngine.PostTextInfo('【客栈酒令】三局两胜，你以 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + ' 获胜！')",
             "    else if loses > wins then",
-            "      Game.InterfaceEngine.PostTextInfo('【石头剪刀布】三局两胜，你以 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + ' 落败。')",
+            "      Game.InterfaceEngine.PostTextInfo('【客栈酒令】三局两胜，你以 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + ' 落败。')",
             "    else",
-            "      Game.InterfaceEngine.PostTextInfo('【石头剪刀布】三局战平 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + '。');",
+            "      Game.InterfaceEngine.PostTextInfo('【客栈酒令】三局战平 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + '。');",
             "  end",
             "  else",
             "  begin",
             "    rd := rd + 1;",
             "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 局开始，请选择你的出拳。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_rps');",
+            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 局开始，请在弹出菜单里选择你的出拳。');",
+            "    Game.InterfaceEngine.OpenMenu(MenuOf(rd));",
             "  end;",
             "end;",
             "",
@@ -5154,7 +5110,10 @@
           "img/inn.png"
         ],
         "bgm": "audio/theme.wav",
-        "sound": "coin"
+        "sound": "coin",
+        "timeoutSeconds": 60,
+        "timeoutJump": "0:1",
+        "timeoutText": "【限时结束】「客栈酒令」已到 60 秒总时限，自动返回出发场景。"
       }
     ]
   },
@@ -5175,7 +5134,7 @@
     {
       "id": "menu_inn",
       "title": "客栈见闻",
-      "subtitle": "大堂灯火昏黄，店小二正用抹布擦着柜台。可以反复选择，了解传闻或补充行囊；客栈百艺在下方行动里。",
+      "subtitle": "大堂灯火昏黄，店小二正用抹布擦着柜台。选择一项了解传闻、补充行囊或玩客栈小游戏；最多 6 个选项。",
       "items": [
         {
           "id": "ask_bandit",
@@ -5194,7 +5153,8 @@
           "icon": "🪣",
           "action": "callback",
           "callback": "OnMenuAskWell",
-          "value": "well"
+          "value": "well",
+          "sound": "click"
         },
         {
           "id": "buy_herb",
@@ -5213,7 +5173,17 @@
           "icon": "🍶",
           "action": "callback",
           "callback": "OnMenuDrink",
-          "value": "wine"
+          "value": "wine",
+          "sound": "click"
+        },
+        {
+          "id": "inn_clicknum",
+          "text": "帮掌柜迎客点灯 · 点数字（小游戏）",
+          "detail": "进入限时小游戏模板：5 题，每题 5 个数字按钮，15 秒未选自动默认，60 秒总时限自动返回。",
+          "icon": "🏮",
+          "action": "jump",
+          "jump": "0:14",
+          "sound": "click"
         },
         {
           "id": "leave_inn",
@@ -5227,7 +5197,7 @@
     {
       "id": "menu_well",
       "title": "古井异闻",
-      "subtitle": "老井、老者与井底幽光。选择一项行动，子菜单会继续弹出；灯谜、棋局和打田鼠在下方行动里。",
+      "subtitle": "老井、老者与井底幽光。选择一项行动或向井边老者行礼（会打开下一级子菜单）；灯谜、棋局和打田鼠在下方行动里。",
       "items": [
         {
           "id": "well_look",
@@ -5255,7 +5225,8 @@
           "detail": "打开下一级子菜单：请教剑法 / 询问山寨 / 打听破庙。",
           "icon": "🧓",
           "action": "menu",
-          "menu": "menu_elder"
+          "menu": "menu_elder",
+          "sound": "click"
         },
         {
           "id": "well_leave",
@@ -5288,7 +5259,8 @@
           "icon": "🏯",
           "action": "callback",
           "callback": "OnElderBandit",
-          "value": "bandit"
+          "value": "bandit",
+          "sound": "click"
         },
         {
           "id": "elder_temple",
@@ -5297,7 +5269,8 @@
           "icon": "⛩",
           "action": "callback",
           "callback": "OnElderTemple",
-          "value": "temple"
+          "value": "temple",
+          "sound": "click"
         },
         {
           "id": "elder_back",
@@ -5320,7 +5293,8 @@
           "icon": "🖼",
           "action": "callback",
           "callback": "OnMuralStudy",
-          "value": "mural"
+          "value": "mural",
+          "sound": "click"
         },
         {
           "id": "mural_sword",
@@ -5329,7 +5303,8 @@
           "icon": "🗡",
           "action": "callback",
           "callback": "OnMuralSword",
-          "value": "sword"
+          "value": "sword",
+          "sound": "click"
         },
         {
           "id": "temple_close",
@@ -5342,597 +5317,1100 @@
       ]
     },
     {
-      "id": "menu_mg_clicknum",
-      "title": "客栈点灯 · 点数字",
-      "subtitle": "看准店小二报出的数字，点击对应灯笼；共 5 轮，答对越多越好。",
+      "id": "menu_mg_clicknum_q1",
+      "title": "客栈点灯 · 第 1/5 题：请点数字 7",
+      "subtitle": "题目：掌柜让你点亮写着「7」的那盏灯。从下方 5 个数字按钮中选一个；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
       "items": [
         {
           "id": "1",
           "text": "1",
-          "detail": "点击数字 1",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "1",
-          "sound": "click"
-        },
-        {
-          "id": "2",
-          "text": "2",
-          "detail": "点击数字 2",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "2",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "3",
           "text": "3",
-          "detail": "点击数字 3",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "3",
-          "sound": "click"
-        },
-        {
-          "id": "4",
-          "text": "4",
-          "detail": "点击数字 4",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "4",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "5",
           "text": "5",
-          "detail": "点击数字 5",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "5",
-          "sound": "click"
-        },
-        {
-          "id": "6",
-          "text": "6",
-          "detail": "点击数字 6",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "6",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "7",
           "text": "7",
-          "detail": "点击数字 7",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "7",
-          "sound": "click"
-        },
-        {
-          "id": "8",
-          "text": "8",
-          "detail": "点击数字 8",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "8",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "9",
           "text": "9",
-          "detail": "点击数字 9",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "9",
-          "sound": "click"
-        },
-        {
-          "id": "restart",
-          "text": "重新开始",
-          "detail": "从第 1 轮重新开始计分。",
-          "action": "callback",
-          "callback": "OnMGRestart",
-          "value": "restart",
-          "sound": "click"
-        },
-        {
-          "id": "close",
-          "text": "关闭菜单",
-          "detail": "收起子菜单，返回当前场景。",
-          "action": "close",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         }
-      ]
+      ],
+      "questionImage": "img/inn.png",
+      "questionSound": "audio/click.wav"
     },
     {
-      "id": "menu_mg_guess",
-      "title": "寨门暗号 · 猜数字",
-      "subtitle": "暗号是 1~10 的数字，你有 3 次机会；每次提示大了或小了。",
+      "id": "menu_mg_clicknum_q2",
+      "title": "客栈点灯 · 第 2/5 题：请点数字 3",
+      "subtitle": "题目：掌柜让你点亮写着「3」的那盏灯。从下方 5 个数字按钮中选一个；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
       "items": [
         {
           "id": "1",
           "text": "1",
-          "detail": "猜数字 1",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "1",
-          "sound": "click"
-        },
-        {
-          "id": "2",
-          "text": "2",
-          "detail": "猜数字 2",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "2",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "3",
           "text": "3",
-          "detail": "猜数字 3",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "3",
-          "sound": "click"
-        },
-        {
-          "id": "4",
-          "text": "4",
-          "detail": "猜数字 4",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "4",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "5",
           "text": "5",
-          "detail": "猜数字 5",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "5",
-          "sound": "click"
-        },
-        {
-          "id": "6",
-          "text": "6",
-          "detail": "猜数字 6",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "6",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "7",
           "text": "7",
-          "detail": "猜数字 7",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "7",
-          "sound": "click"
-        },
-        {
-          "id": "8",
-          "text": "8",
-          "detail": "猜数字 8",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "8",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "9",
           "text": "9",
-          "detail": "猜数字 9",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "9",
-          "sound": "click"
-        },
-        {
-          "id": "10",
-          "text": "10",
-          "detail": "猜数字 10",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "10",
-          "sound": "click"
-        },
-        {
-          "id": "restart",
-          "text": "重新开始",
-          "detail": "重置为 3 次新机会。",
-          "action": "callback",
-          "callback": "OnMGRestart",
-          "value": "restart",
-          "sound": "click"
-        },
-        {
-          "id": "close",
-          "text": "关闭菜单",
-          "detail": "收起子菜单，返回当前场景。",
-          "action": "close",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         }
-      ]
+      ],
+      "questionImage": "img/well_glow.png",
+      "questionSound": "audio/click.wav"
     },
     {
-      "id": "menu_mg_math",
-      "title": "掌柜算账 · 数字心算",
-      "subtitle": "看清算式，从 6~15 中选出正确答案，共 4 题；答对计分。",
+      "id": "menu_mg_clicknum_q3",
+      "title": "客栈点灯 · 第 3/5 题：请点数字 9",
+      "subtitle": "题目：掌柜让你点亮写着「9」的那盏灯。从下方 5 个数字按钮中选一个；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
       "items": [
         {
-          "id": "6",
-          "text": "6",
-          "detail": "选择答案 6",
+          "id": "1",
+          "text": "1",
           "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "6",
-          "sound": "click"
+          "value": "1",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "3",
+          "text": "3",
+          "action": "callback",
+          "value": "3",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "5",
+          "text": "5",
+          "action": "callback",
+          "value": "5",
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "7",
           "text": "7",
-          "detail": "选择答案 7",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "7",
-          "sound": "click"
-        },
-        {
-          "id": "8",
-          "text": "8",
-          "detail": "选择答案 8",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "8",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "9",
           "text": "9",
-          "detail": "选择答案 9",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "9",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/stronghold.png",
+      "questionSound": "audio/click.wav"
+    },
+    {
+      "id": "menu_mg_clicknum_q4",
+      "title": "客栈点灯 · 第 4/5 题：请点数字 1",
+      "subtitle": "题目：掌柜让你点亮写着「1」的那盏灯。从下方 5 个数字按钮中选一个；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "1",
+          "text": "1",
+          "action": "callback",
+          "value": "1",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "3",
+          "text": "3",
+          "action": "callback",
+          "value": "3",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "5",
+          "text": "5",
+          "action": "callback",
+          "value": "5",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "7",
+          "text": "7",
+          "action": "callback",
+          "value": "7",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "9",
+          "text": "9",
+          "action": "callback",
+          "value": "9",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/temple.png",
+      "questionSound": "audio/click.wav"
+    },
+    {
+      "id": "menu_mg_clicknum_q5",
+      "title": "客栈点灯 · 第 5/5 题：请点数字 5",
+      "subtitle": "题目：掌柜让你点亮写着「5」的那盏灯。从下方 5 个数字按钮中选一个；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "1",
+          "text": "1",
+          "action": "callback",
+          "value": "1",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "3",
+          "text": "3",
+          "action": "callback",
+          "value": "3",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "5",
+          "text": "5",
+          "action": "callback",
+          "value": "5",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "7",
+          "text": "7",
+          "action": "callback",
+          "value": "7",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "9",
+          "text": "9",
+          "action": "callback",
+          "value": "9",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/finale.png",
+      "questionSound": "audio/click.wav"
+    },
+    {
+      "id": "menu_mg_math_q1",
+      "title": "掌柜算账 · 第 1/4 题：3 + 4 = ?",
+      "subtitle": "题目：3 + 4 = ? 从下方 4 个答案按钮中选出正确结果；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "5",
+          "text": "答案：5",
+          "action": "callback",
+          "value": "5",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "6",
+          "text": "答案：6",
+          "action": "callback",
+          "value": "6",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "7",
+          "text": "答案：7",
+          "action": "callback",
+          "value": "7",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "8",
+          "text": "答案：8",
+          "action": "callback",
+          "value": "8",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/inn.png",
+      "questionSound": "audio/coin.wav"
+    },
+    {
+      "id": "menu_mg_math_q2",
+      "title": "掌柜算账 · 第 2/4 题：15 - 6 = ?",
+      "subtitle": "题目：15 - 6 = ? 从下方 4 个答案按钮中选出正确结果；15 秒未选自动默认选 7。",
+      "defaultId": "7",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "7",
+          "text": "答案：7",
+          "action": "callback",
+          "value": "7",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "8",
+          "text": "答案：8",
+          "action": "callback",
+          "value": "8",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "9",
+          "text": "答案：9",
+          "action": "callback",
+          "value": "9",
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
           "id": "10",
-          "text": "10",
-          "detail": "选择答案 10",
+          "text": "答案：10",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "10",
-          "sound": "click"
-        },
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/inn.png",
+      "questionSound": "audio/coin.wav"
+    },
+    {
+      "id": "menu_mg_math_q3",
+      "title": "掌柜算账 · 第 3/4 题：3 × 4 = ?",
+      "subtitle": "题目：3 × 4 = ? 从下方 4 个答案按钮中选出正确结果；15 秒未选自动默认选 9。",
+      "defaultId": "9",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
         {
-          "id": "11",
-          "text": "11",
-          "detail": "选择答案 11",
+          "id": "9",
+          "text": "答案：9",
           "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "11",
-          "sound": "click"
+          "value": "9",
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
           "id": "12",
-          "text": "12",
-          "detail": "选择答案 12",
+          "text": "答案：12",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "12",
-          "sound": "click"
-        },
-        {
-          "id": "13",
-          "text": "13",
-          "detail": "选择答案 13",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "13",
-          "sound": "click"
-        },
-        {
-          "id": "14",
-          "text": "14",
-          "detail": "选择答案 14",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "14",
-          "sound": "click"
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
           "id": "15",
-          "text": "15",
-          "detail": "选择答案 15",
+          "text": "答案：15",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "15",
-          "sound": "click"
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
-          "id": "restart",
-          "text": "重新开始",
-          "detail": "从第 1 题重新开始。",
+          "id": "18",
+          "text": "答案：18",
           "action": "callback",
-          "callback": "OnMGRestart",
-          "value": "restart",
-          "sound": "click"
-        },
-        {
-          "id": "close",
-          "text": "关闭菜单",
-          "detail": "收起子菜单，返回当前场景。",
-          "action": "close",
-          "sound": "click"
+          "value": "18",
+          "sound": "coin",
+          "callback": "OnMenuClick"
         }
-      ]
+      ],
+      "questionImage": "img/inn.png",
+      "questionSound": "audio/coin.wav"
     },
     {
-      "id": "menu_mg_riddle",
-      "title": "古井灯谜 · 猜谜",
-      "subtitle": "三则四选一灯谜，答完给得分与解析。",
+      "id": "menu_mg_math_q4",
+      "title": "掌柜算账 · 第 4/4 题：9 + 5 = ?",
+      "subtitle": "题目：9 + 5 = ? 从下方 4 个答案按钮中选出正确结果；15 秒未选自动默认选 11。",
+      "defaultId": "11",
+      "timeoutSeconds": 15,
+      "compact": true,
       "items": [
         {
-          "id": "A",
-          "text": "A · 选 A",
-          "detail": "选择答案 A",
+          "id": "11",
+          "text": "答案：11",
           "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "A",
-          "sound": "click"
+          "value": "11",
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
-          "id": "B",
-          "text": "B · 选 B",
-          "detail": "选择答案 B",
+          "id": "13",
+          "text": "答案：13",
           "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "B",
-          "sound": "click"
+          "value": "13",
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
-          "id": "C",
-          "text": "C · 选 C",
-          "detail": "选择答案 C",
+          "id": "14",
+          "text": "答案：14",
           "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "C",
-          "sound": "click"
+          "value": "14",
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
-          "id": "D",
-          "text": "D · 选 D",
-          "detail": "选择答案 D",
+          "id": "16",
+          "text": "答案：16",
           "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "D",
-          "sound": "click"
-        },
-        {
-          "id": "restart",
-          "text": "重新开始",
-          "detail": "从第 1 则灯谜重新开始。",
-          "action": "callback",
-          "callback": "OnMGRestart",
-          "value": "restart",
-          "sound": "click"
-        },
-        {
-          "id": "close",
-          "text": "关闭菜单",
-          "detail": "收起子菜单，返回当前场景。",
-          "action": "close",
-          "sound": "click"
+          "value": "16",
+          "sound": "coin",
+          "callback": "OnMenuClick"
         }
-      ]
+      ],
+      "questionImage": "img/inn.png",
+      "questionSound": "audio/coin.wav"
     },
     {
-      "id": "menu_mg_tictactoe",
-      "title": "老槐对弈 · 井字棋",
-      "subtitle": "你执 X 先手，AI 执 O；点格子编号 1~9 落子。",
+      "id": "menu_mg_guess_q1",
+      "title": "寨门暗号 · 第 1/3 次机会：猜数字",
+      "subtitle": "题目：守寨人心里想的数字是 3、5、7、9 中的哪一个？请点一个答案按钮，猜错会提示大了或小了；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
       "items": [
-        {
-          "id": "1",
-          "text": "格子 1",
-          "detail": "在格子 1 落子",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "1",
-          "sound": "click"
-        },
-        {
-          "id": "2",
-          "text": "格子 2",
-          "detail": "在格子 2 落子",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "2",
-          "sound": "click"
-        },
         {
           "id": "3",
-          "text": "格子 3",
-          "detail": "在格子 3 落子",
+          "text": "答案：3",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "3",
-          "sound": "click"
-        },
-        {
-          "id": "4",
-          "text": "格子 4",
-          "detail": "在格子 4 落子",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "4",
-          "sound": "click"
+          "sound": "guard",
+          "callback": "OnMenuClick"
         },
         {
           "id": "5",
-          "text": "格子 5",
-          "detail": "在格子 5 落子",
+          "text": "答案：5",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "5",
-          "sound": "click"
-        },
-        {
-          "id": "6",
-          "text": "格子 6",
-          "detail": "在格子 6 落子",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "6",
-          "sound": "click"
+          "sound": "guard",
+          "callback": "OnMenuClick"
         },
         {
           "id": "7",
-          "text": "格子 7",
-          "detail": "在格子 7 落子",
+          "text": "答案：7",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "7",
-          "sound": "click"
-        },
-        {
-          "id": "8",
-          "text": "格子 8",
-          "detail": "在格子 8 落子",
-          "action": "callback",
-          "callback": "OnMenuClick",
-          "value": "8",
-          "sound": "click"
+          "sound": "guard",
+          "callback": "OnMenuClick"
         },
         {
           "id": "9",
-          "text": "格子 9",
-          "detail": "在格子 9 落子",
+          "text": "答案：9",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "9",
-          "sound": "click"
-        },
-        {
-          "id": "restart",
-          "text": "重新开始",
-          "detail": "清空棋盘，重新开局。",
-          "action": "callback",
-          "callback": "OnMGRestart",
-          "value": "restart",
-          "sound": "click"
-        },
-        {
-          "id": "close",
-          "text": "关闭菜单",
-          "detail": "收起子菜单，返回当前场景。",
-          "action": "close",
-          "sound": "click"
+          "sound": "guard",
+          "callback": "OnMenuClick"
         }
-      ]
+      ],
+      "questionImage": "img/stronghold.png",
+      "questionSound": "audio/guard.wav"
     },
     {
-      "id": "menu_mg_whack",
-      "title": "菜地护粮 · 打地鼠",
-      "subtitle": "田鼠在 A/B/C 三个洞口轮流冒头，共 6 次机会，点中计分。",
+      "id": "menu_mg_guess_q2",
+      "title": "寨门暗号 · 第 2/3 次机会：猜数字",
+      "subtitle": "题目：守寨人心里想的数字是 3、5、7、9 中的哪一个？请点一个答案按钮，猜错会提示大了或小了；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "3",
+          "text": "答案：3",
+          "action": "callback",
+          "value": "3",
+          "sound": "guard",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "5",
+          "text": "答案：5",
+          "action": "callback",
+          "value": "5",
+          "sound": "guard",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "7",
+          "text": "答案：7",
+          "action": "callback",
+          "value": "7",
+          "sound": "guard",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "9",
+          "text": "答案：9",
+          "action": "callback",
+          "value": "9",
+          "sound": "guard",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/stronghold.png",
+      "questionSound": "audio/guard.wav"
+    },
+    {
+      "id": "menu_mg_guess_q3",
+      "title": "寨门暗号 · 第 3/3 次机会：猜数字",
+      "subtitle": "题目：守寨人心里想的数字是 3、5、7、9 中的哪一个？请点一个答案按钮，猜错会提示大了或小了；15 秒未选自动默认选 5。",
+      "defaultId": "5",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "3",
+          "text": "答案：3",
+          "action": "callback",
+          "value": "3",
+          "sound": "guard",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "5",
+          "text": "答案：5",
+          "action": "callback",
+          "value": "5",
+          "sound": "guard",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "7",
+          "text": "答案：7",
+          "action": "callback",
+          "value": "7",
+          "sound": "guard",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "9",
+          "text": "答案：9",
+          "action": "callback",
+          "value": "9",
+          "sound": "guard",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/stronghold.png",
+      "questionSound": "audio/guard.wav"
+    },
+    {
+      "id": "menu_mg_riddle_q1",
+      "title": "古井灯谜 · 第 1/3 则：什么东西越洗越脏？",
+      "subtitle": "题目：什么东西越洗越脏？ 从 A/B/C/D 四个谜底按钮中选一个；15 秒未选自动默认选 D。",
+      "defaultId": "D",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "A",
+          "text": "A · 水",
+          "action": "callback",
+          "value": "A",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "B",
+          "text": "B · 毛巾",
+          "action": "callback",
+          "value": "B",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "C",
+          "text": "C · 锅",
+          "action": "callback",
+          "value": "C",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "D",
+          "text": "D · 镜子",
+          "action": "callback",
+          "value": "D",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/well_glow.png",
+      "questionSound": "audio/well.wav"
+    },
+    {
+      "id": "menu_mg_riddle_q2",
+      "title": "古井灯谜 · 第 2/3 则：一加一（打一字）？",
+      "subtitle": "题目：一加一（打一字）？ 从 A/B/C/D 四个谜底按钮中选一个；15 秒未选自动默认选 D。",
+      "defaultId": "D",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "A",
+          "text": "A · 二",
+          "action": "callback",
+          "value": "A",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "B",
+          "text": "B · 王",
+          "action": "callback",
+          "value": "B",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "C",
+          "text": "C · 十",
+          "action": "callback",
+          "value": "C",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "D",
+          "text": "D · 三",
+          "action": "callback",
+          "value": "D",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/well_glow.png",
+      "questionSound": "audio/well.wav"
+    },
+    {
+      "id": "menu_mg_riddle_q3",
+      "title": "古井灯谜 · 第 3/3 则：什么动物走路像人？",
+      "subtitle": "题目：什么动物走路像人？ 从 A/B/C/D 四个谜底按钮中选一个；15 秒未选自动默认选 D。",
+      "defaultId": "D",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "A",
+          "text": "A · 猴子",
+          "action": "callback",
+          "value": "A",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "B",
+          "text": "B · 企鹅",
+          "action": "callback",
+          "value": "B",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "C",
+          "text": "C · 熊",
+          "action": "callback",
+          "value": "C",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "D",
+          "text": "D · 狗",
+          "action": "callback",
+          "value": "D",
+          "sound": "well",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/well_glow.png",
+      "questionSound": "audio/well.wav"
+    },
+    {
+      "id": "menu_mg_tictactoe_row",
+      "title": "老槐对弈 · 第 1 步：选行",
+      "subtitle": "题目：你执 X 先手、AI 执 O，先选棋盘行（1 顶 / 2 中 / 3 底），下一步再选列；15 秒未选自动默认选 1。",
+      "defaultId": "1",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "1",
+          "text": "第 1 行（顶）",
+          "action": "callback",
+          "value": "1",
+          "sound": "click",
+          "callback": "OnPickRow"
+        },
+        {
+          "id": "2",
+          "text": "第 2 行（中）",
+          "action": "callback",
+          "value": "2",
+          "sound": "click",
+          "callback": "OnPickRow"
+        },
+        {
+          "id": "3",
+          "text": "第 3 行（底）",
+          "action": "callback",
+          "value": "3",
+          "sound": "click",
+          "callback": "OnPickRow"
+        }
+      ],
+      "questionImage": "img/well.png",
+      "questionSound": "audio/well.wav"
+    },
+    {
+      "id": "menu_mg_tictactoe_col",
+      "title": "老槐对弈 · 第 2 步：选列",
+      "subtitle": "题目：再选棋盘列（1 左 / 2 中 / 3 右），系统会在交叉格为你落子；15 秒未选自动默认选 1。",
+      "defaultId": "1",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "1",
+          "text": "第 1 列（左）",
+          "action": "callback",
+          "value": "1",
+          "sound": "click",
+          "callback": "OnPickCol"
+        },
+        {
+          "id": "2",
+          "text": "第 2 列（中）",
+          "action": "callback",
+          "value": "2",
+          "sound": "click",
+          "callback": "OnPickCol"
+        },
+        {
+          "id": "3",
+          "text": "第 3 列（右）",
+          "action": "callback",
+          "value": "3",
+          "sound": "click",
+          "callback": "OnPickCol"
+        }
+      ],
+      "questionImage": "img/well.png",
+      "questionSound": "audio/well.wav"
+    },
+    {
+      "id": "menu_mg_whack_q1",
+      "title": "菜地护粮 · 第 1/6 锤：地鼠在 B 号洞",
+      "subtitle": "题目：地鼠从 B 号洞口冒头，请点击对应洞口按钮；10 秒未选自动默认选 A。",
+      "defaultId": "A",
+      "timeoutSeconds": 10,
+      "compact": true,
       "items": [
         {
           "id": "A",
           "text": "洞口 A",
-          "detail": "点击 A 号洞口",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "A",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "B",
           "text": "洞口 B",
-          "detail": "点击 B 号洞口",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "B",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         },
         {
           "id": "C",
           "text": "洞口 C",
-          "detail": "点击 C 号洞口",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "C",
-          "sound": "click"
-        },
-        {
-          "id": "restart",
-          "text": "重新开始",
-          "detail": "从第 1 次重新开始。",
-          "action": "callback",
-          "callback": "OnMGRestart",
-          "value": "restart",
-          "sound": "click"
-        },
-        {
-          "id": "close",
-          "text": "关闭菜单",
-          "detail": "收起子菜单，返回当前场景。",
-          "action": "close",
-          "sound": "click"
+          "sound": "click",
+          "callback": "OnMenuClick"
         }
-      ]
+      ],
+      "questionImage": "img/road.png",
+      "questionSound": "audio/road.wav"
     },
     {
-      "id": "menu_mg_rps",
-      "title": "客栈酒令 · 石头剪刀布",
-      "subtitle": "三局两胜，对手按固定顺序出拳；点按钮选择石头 / 剪刀 / 布。",
+      "id": "menu_mg_whack_q2",
+      "title": "菜地护粮 · 第 2/6 锤：地鼠在 A 号洞",
+      "subtitle": "题目：地鼠从 A 号洞口冒头，请点击对应洞口按钮；10 秒未选自动默认选 A。",
+      "defaultId": "A",
+      "timeoutSeconds": 10,
+      "compact": true,
+      "items": [
+        {
+          "id": "A",
+          "text": "洞口 A",
+          "action": "callback",
+          "value": "A",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "B",
+          "text": "洞口 B",
+          "action": "callback",
+          "value": "B",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "C",
+          "text": "洞口 C",
+          "action": "callback",
+          "value": "C",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/road.png",
+      "questionSound": "audio/road.wav"
+    },
+    {
+      "id": "menu_mg_whack_q3",
+      "title": "菜地护粮 · 第 3/6 锤：地鼠在 C 号洞",
+      "subtitle": "题目：地鼠从 C 号洞口冒头，请点击对应洞口按钮；10 秒未选自动默认选 A。",
+      "defaultId": "A",
+      "timeoutSeconds": 10,
+      "compact": true,
+      "items": [
+        {
+          "id": "A",
+          "text": "洞口 A",
+          "action": "callback",
+          "value": "A",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "B",
+          "text": "洞口 B",
+          "action": "callback",
+          "value": "B",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "C",
+          "text": "洞口 C",
+          "action": "callback",
+          "value": "C",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/road.png",
+      "questionSound": "audio/road.wav"
+    },
+    {
+      "id": "menu_mg_whack_q4",
+      "title": "菜地护粮 · 第 4/6 锤：地鼠在 C 号洞",
+      "subtitle": "题目：地鼠从 C 号洞口冒头，请点击对应洞口按钮；10 秒未选自动默认选 A。",
+      "defaultId": "A",
+      "timeoutSeconds": 10,
+      "compact": true,
+      "items": [
+        {
+          "id": "A",
+          "text": "洞口 A",
+          "action": "callback",
+          "value": "A",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "B",
+          "text": "洞口 B",
+          "action": "callback",
+          "value": "B",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "C",
+          "text": "洞口 C",
+          "action": "callback",
+          "value": "C",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/road.png",
+      "questionSound": "audio/road.wav"
+    },
+    {
+      "id": "menu_mg_whack_q5",
+      "title": "菜地护粮 · 第 5/6 锤：地鼠在 A 号洞",
+      "subtitle": "题目：地鼠从 A 号洞口冒头，请点击对应洞口按钮；10 秒未选自动默认选 A。",
+      "defaultId": "A",
+      "timeoutSeconds": 10,
+      "compact": true,
+      "items": [
+        {
+          "id": "A",
+          "text": "洞口 A",
+          "action": "callback",
+          "value": "A",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "B",
+          "text": "洞口 B",
+          "action": "callback",
+          "value": "B",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "C",
+          "text": "洞口 C",
+          "action": "callback",
+          "value": "C",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/road.png",
+      "questionSound": "audio/road.wav"
+    },
+    {
+      "id": "menu_mg_whack_q6",
+      "title": "菜地护粮 · 第 6/6 锤：地鼠在 B 号洞",
+      "subtitle": "题目：地鼠从 B 号洞口冒头，请点击对应洞口按钮；10 秒未选自动默认选 A。",
+      "defaultId": "A",
+      "timeoutSeconds": 10,
+      "compact": true,
+      "items": [
+        {
+          "id": "A",
+          "text": "洞口 A",
+          "action": "callback",
+          "value": "A",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "B",
+          "text": "洞口 B",
+          "action": "callback",
+          "value": "B",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "C",
+          "text": "洞口 C",
+          "action": "callback",
+          "value": "C",
+          "sound": "click",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/road.png",
+      "questionSound": "audio/road.wav"
+    },
+    {
+      "id": "menu_mg_rps_q1",
+      "title": "客栈酒令 · 第 1/3 局：请出拳",
+      "subtitle": "题目：从石头 / 剪刀 / 布中选一个出拳（对手已暗定，开牌见分晓）；15 秒未选自动默认出石头。",
+      "defaultId": "rock",
+      "timeoutSeconds": 15,
+      "compact": true,
       "items": [
         {
           "id": "rock",
           "text": "✊ 石头",
-          "detail": "出石头",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "rock",
-          "sound": "coin"
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
           "id": "scissors",
           "text": "✌ 剪刀",
-          "detail": "出剪刀",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "scissors",
-          "sound": "coin"
+          "sound": "coin",
+          "callback": "OnMenuClick"
         },
         {
           "id": "paper",
           "text": "✋ 布",
-          "detail": "出布",
           "action": "callback",
-          "callback": "OnMenuClick",
           "value": "paper",
-          "sound": "coin"
-        },
-        {
-          "id": "restart",
-          "text": "重新开始",
-          "detail": "重新开始三局两胜。",
-          "action": "callback",
-          "callback": "OnMGRestart",
-          "value": "restart",
-          "sound": "coin"
-        },
-        {
-          "id": "close",
-          "text": "关闭菜单",
-          "detail": "收起子菜单，返回当前场景。",
-          "action": "close",
-          "sound": "coin"
+          "sound": "coin",
+          "callback": "OnMenuClick"
         }
-      ]
+      ],
+      "questionImage": "img/inn.png",
+      "questionSound": "audio/coin.wav"
+    },
+    {
+      "id": "menu_mg_rps_q2",
+      "title": "客栈酒令 · 第 2/3 局：请出拳",
+      "subtitle": "题目：从石头 / 剪刀 / 布中选一个出拳（对手已暗定，开牌见分晓）；15 秒未选自动默认出石头。",
+      "defaultId": "rock",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "rock",
+          "text": "✊ 石头",
+          "action": "callback",
+          "value": "rock",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "scissors",
+          "text": "✌ 剪刀",
+          "action": "callback",
+          "value": "scissors",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "paper",
+          "text": "✋ 布",
+          "action": "callback",
+          "value": "paper",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/inn.png",
+      "questionSound": "audio/coin.wav"
+    },
+    {
+      "id": "menu_mg_rps_q3",
+      "title": "客栈酒令 · 第 3/3 局：请出拳",
+      "subtitle": "题目：从石头 / 剪刀 / 布中选一个出拳（对手已暗定，开牌见分晓）；15 秒未选自动默认出石头。",
+      "defaultId": "rock",
+      "timeoutSeconds": 15,
+      "compact": true,
+      "items": [
+        {
+          "id": "rock",
+          "text": "✊ 石头",
+          "action": "callback",
+          "value": "rock",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "scissors",
+          "text": "✌ 剪刀",
+          "action": "callback",
+          "value": "scissors",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        },
+        {
+          "id": "paper",
+          "text": "✋ 布",
+          "action": "callback",
+          "value": "paper",
+          "sound": "coin",
+          "callback": "OnMenuClick"
+        }
+      ],
+      "questionImage": "img/inn.png",
+      "questionSound": "audio/coin.wav"
     }
   ],
   "battles": [
@@ -5974,7 +6452,10 @@
         "speed": 8,
         "crit": 6,
         "icon": "img/bandit.png"
-      }
+      },
+      "defaultAction": "attack",
+      "turnSeconds": 8,
+      "totalSeconds": 42
     },
     {
       "id": "tpl_battle_duel_sparring",
@@ -6014,7 +6495,10 @@
         "speed": 10,
         "crit": 8,
         "icon": "img/swordsman.png"
-      }
+      },
+      "defaultAction": "attack",
+      "turnSeconds": 8,
+      "totalSeconds": 42
     },
     {
       "id": "tpl_battle_tactical_chief",
@@ -6054,7 +6538,10 @@
         "speed": 14,
         "crit": 12,
         "icon": "img/chief.png"
-      }
+      },
+      "defaultAction": "block",
+      "turnSeconds": 8,
+      "totalSeconds": 42
     },
     {
       "id": "tpl_battle_tactical_boss",
@@ -6094,7 +6581,10 @@
         "speed": 15,
         "crit": 15,
         "icon": "img/chief.png"
-      }
+      },
+      "defaultAction": "block",
+      "turnSeconds": 8,
+      "totalSeconds": 42
     },
     {
       "id": "tpl_battle_quick_ambush",
@@ -6134,7 +6624,10 @@
         "speed": 9,
         "crit": 7,
         "icon": "img/bandit.png"
-      }
+      },
+      "defaultAction": "steady",
+      "turnSeconds": 8,
+      "totalSeconds": 42
     },
     {
       "id": "tpl_battle_quick_deathmatch",
@@ -6174,7 +6667,10 @@
         "speed": 16,
         "crit": 16,
         "icon": "img/swordsman.png"
-      }
+      },
+      "defaultAction": "steady",
+      "turnSeconds": 8,
+      "totalSeconds": 42
     }
   ],
   "tasks": {

@@ -1,4 +1,4 @@
-{ Deterministic combat simulation engine for zContextEngine rich interaction
+﻿{ Deterministic combat simulation engine for zContextEngine rich interaction
   extensions. Pure Pascal, shared by the headless session, LCL runner and Web.
 
   Three modes:
@@ -115,6 +115,7 @@ type
     destructor Destroy; override;
     procedure Start;
     function DoAction(const AActionID: string): Boolean;
+    procedure ForceTimeoutFinish; // safety cutscene exit when the total timer expires
     function ActionCount: Integer;
     function ActionAt(AIndex: Integer): TCombatActionInfo;
     function LogCount: Integer;
@@ -952,6 +953,14 @@ begin
     else
       SetOutcome(crLose);
   end;
+end;
+
+procedure TCombatEngine.ForceTimeoutFinish;
+begin
+  if (not FActive) or FFinished then Exit;
+  AddLog(L('【限时结束】战斗已到强制收场时间，自动退出。'), 'info');
+  FleeText := L('时间已到，自动收场');
+  SetOutcome(crFlee);
 end;
 
 function TCombatEngine.DoAction(const AActionID: string): Boolean;

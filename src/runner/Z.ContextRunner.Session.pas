@@ -1,4 +1,4 @@
-{ Reusable headless game session for the generic context engine runner.
+﻿{ Reusable headless game session for the generic context engine runner.
 
   Loads either a migrated v2 project directory (project.json + resources +
   Z.PascalScript scripts) or a compiled .ctxpkg package, drives the engine
@@ -94,6 +94,21 @@ type
     FOpenMenuID: string;
     FBattle: TCombatEngine;
     FBattleCallbacksDone: Boolean;
+    FMenuElapsed: Double;
+    FBattleTurnElapsed: Double;
+    FBattleTotalElapsed: Double;
+    FBattleDefaultAction: string;
+    FBattleTurnSeconds: Integer;
+    FBattleTotalSeconds: Integer;
+    FSceneTimerNode: TV2Node;
+    FSceneTimeoutSeconds: Integer;
+    FSceneTimeoutRemaining: Double;
+    FAutoNotice: string;
+    FAutoNoticeSeq: Integer;
+    procedure SetAutoNotice(const AText: string);
+    procedure TickTimers(ADt: Double);
+    function PickBattleDefaultAction: string;
+    function FindActionText(const AID: string): string;
     procedure SyncScriptErrors;
     procedure ClearLoaded;
     procedure AttachEvents;
@@ -197,6 +212,23 @@ type
     function MenuItemAction(AIndex: Integer): string;
     function MenuItemSound(AIndex: Integer): string;
     function MenuItemDisabled(AIndex: Integer): Boolean;
+    function MenuTimeoutSeconds: Integer;
+    function MenuRemainingSeconds: Integer;
+    function MenuDefaultText: string;
+    function MenuCompact: Boolean;
+    function MenuQuestionImage: string;
+    function MenuQuestionVideo: string;
+    function MenuQuestionSound: string;
+    function BattleTurnSeconds: Integer;
+    function BattleTurnRemainingSeconds: Integer;
+    function BattleTotalRemainingSeconds: Integer;
+    function BattleDefaultActionID: string;
+    function BattleDefaultActionText: string;
+    function SceneTimeoutSeconds: Integer;
+    function SceneTimeoutRemainingSeconds: Integer;
+    function SceneTimeoutText: string;
+    property AutoNotice: string read FAutoNotice;
+    property AutoNoticeSeq: Integer read FAutoNoticeSeq;
     function AudioCueCount: Integer;
     function AudioCueSeq(AIndex: Integer): Integer;
     function AudioCueKind(AIndex: Integer): string;
@@ -403,6 +435,17 @@ begin
   FOpenMenuID := '';
   FBattle := nil;
   FBattleCallbacksDone := False;
+  FMenuElapsed := 0;
+  FBattleTurnElapsed := 0;
+  FBattleTotalElapsed := 0;
+  FBattleDefaultAction := '';
+  FBattleTurnSeconds := 0;
+  FBattleTotalSeconds := 0;
+  FSceneTimerNode := nil;
+  FSceneTimeoutSeconds := 0;
+  FSceneTimeoutRemaining := 0;
+  FAutoNotice := '';
+  FAutoNoticeSeq := 0;
   FProjectDir := '';
   FLastSceneIndex := -1;
   FFeelEnvir := [cfePrimaryState, cfgInteractiveButton, cfgNumberState, cfgSystemMenu];
@@ -482,6 +525,15 @@ begin
     FBattle := nil;
   end;
   FBattleCallbacksDone := False;
+  FMenuElapsed := 0;
+  FBattleTurnElapsed := 0;
+  FBattleTotalElapsed := 0;
+  FBattleDefaultAction := '';
+  FBattleTurnSeconds := 0;
+  FBattleTotalSeconds := 0;
+  FSceneTimerNode := nil;
+  FSceneTimeoutSeconds := 0;
+  FSceneTimeoutRemaining := 0;
 end;
 
 procedure TContextRunnerSession.AttachEvents;
@@ -1230,8 +1282,11 @@ begin
     Exit;
   end;
   FOpenMenuID := id;
+  FMenuElapsed := 0;
   FLastError := '';
   AppendLog(RawToStr(UTF8String('[子菜单] ') + m.Title));
+  if m.QuestionSound <> '' then
+    CueSound(RawToStr(m.QuestionSound));
   Inc(FVersion);
 end;
 
@@ -1357,6 +1412,138 @@ begin
   if (m = nil) or (AIndex < 0) or (AIndex >= m.Items.Count) then Exit;
   it := TV2MenuItem(m.Items[AIndex]);
   Result := it.Disabled;
+end;
+
+function TContextRunnerSession.MenuTimeoutSeconds: Integer;
+var m: TV2MenuDef;
+begin
+  Result := 0;
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m <> nil then Result := m.TimeoutSeconds;
+end;
+
+function TContextRunnerSession.MenuRemainingSeconds: Integer;
+var
+  r: Double;
+begin
+  if not MenuActive then Exit(0);
+  if MenuTimeoutSeconds <= 0 then Exit(0);
+  r := MenuTimeoutSeconds - FMenuElapsed;
+  if r < 0 then r := 0;
+  Result := Trunc(r) + Ord(Frac(r) > 0);
+end;
+
+function TContextRunnerSession.MenuDefaultText: string;
+var
+  m: TV2MenuDef;
+  i: Integer;
+  it: TV2MenuItem;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m = nil then Exit;
+  for i := 0 to m.Items.Count - 1 do
+  begin
+    it := TV2MenuItem(m.Items[i]);
+    if SameText(RawToStr(it.ID), RawToStr(m.DefaultID)) then
+      Exit(RawToStr(it.Text));
+  end;
+end;
+
+function TContextRunnerSession.MenuCompact: Boolean;
+var m: TV2MenuDef;
+begin
+  Result := False;
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m <> nil then Result := m.Compact;
+end;
+
+function TContextRunnerSession.MenuQuestionImage: string;
+var m: TV2MenuDef;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m <> nil then Result := RawToStr(m.QuestionImage);
+end;
+
+function TContextRunnerSession.MenuQuestionVideo: string;
+var m: TV2MenuDef;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m <> nil then Result := RawToStr(m.QuestionVideo);
+end;
+
+function TContextRunnerSession.MenuQuestionSound: string;
+var m: TV2MenuDef;
+begin
+  Result := '';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m <> nil then Result := RawToStr(m.QuestionSound);
+end;
+
+function TContextRunnerSession.BattleTurnSeconds: Integer;
+begin
+  Result := FBattleTurnSeconds;
+end;
+
+function TContextRunnerSession.BattleTurnRemainingSeconds: Integer;
+var r: Double;
+begin
+  if (FBattle = nil) or FBattle.Finished or (FBattleTurnSeconds <= 0) then Exit(0);
+  r := FBattleTurnSeconds - FBattleTurnElapsed;
+  if r < 0 then r := 0;
+  Result := Trunc(r) + Ord(Frac(r) > 0);
+end;
+
+function TContextRunnerSession.BattleTotalRemainingSeconds: Integer;
+var r: Double;
+begin
+  if (FBattle = nil) or (FBattleTotalSeconds <= 0) then Exit(0);
+  r := FBattleTotalSeconds - FBattleTotalElapsed;
+  if r < 0 then r := 0;
+  Result := Trunc(r) + Ord(Frac(r) > 0);
+end;
+
+function TContextRunnerSession.BattleDefaultActionID: string;
+begin
+  Result := '';
+  if FBattle = nil then Exit;
+  Result := PickBattleDefaultAction;
+end;
+
+function TContextRunnerSession.BattleDefaultActionText: string;
+var id: string;
+begin
+  Result := '';
+  id := BattleDefaultActionID;
+  if id <> '' then Result := FindActionText(id);
+end;
+
+function TContextRunnerSession.SceneTimeoutSeconds: Integer;
+begin
+  Result := FSceneTimeoutSeconds;
+end;
+
+function TContextRunnerSession.SceneTimeoutRemainingSeconds: Integer;
+var r: Double;
+begin
+  if FSceneTimeoutSeconds <= 0 then Exit(0);
+  r := FSceneTimeoutRemaining;
+  if r < 0 then r := 0;
+  Result := Trunc(r) + Ord(Frac(r) > 0);
+end;
+
+function TContextRunnerSession.SceneTimeoutText: string;
+begin
+  Result := '';
+  if FSceneTimerNode <> nil then Result := RawToStr(FSceneTimerNode.TimeoutText);
 end;
 
 function TContextRunnerSession.ClickMenu(AIndex: Integer): Boolean;
@@ -1508,6 +1695,17 @@ begin
 
   FBattleCallbacksDone := False;
   FOpenMenuID := '';
+  FBattleTurnElapsed := 0;
+  FBattleTotalElapsed := 0;
+  FBattleTurnSeconds := b.TurnSeconds;
+  FBattleTotalSeconds := b.TotalSeconds;
+  FBattleDefaultAction := LowerCase(RawToStr(b.DefaultAction));
+  if FBattleDefaultAction = '' then
+  begin
+    if SameText(RawToStr(b.Mode), 'tactical') then FBattleDefaultAction := 'block'
+    else if SameText(RawToStr(b.Mode), 'quick') then FBattleDefaultAction := 'steady'
+    else FBattleDefaultAction := 'attack';
+  end;
   FBattle.Start;
   FLastError := '';
   AppendLog(RawToStr(UTF8String('[战斗] ')) + RawToStr(b.Title) + U8Lit(' · ') + RawToStr(b.Mode));
@@ -1531,6 +1729,7 @@ begin
       Exit;
     end;
     FLastError := '';
+    FBattleTurnElapsed := 0;
     // optional dictionary sound cue for battle actions
     if (FProject <> nil) and (act <> 'close') then
     begin
@@ -1661,6 +1860,20 @@ begin
   begin
     FLastSceneNode := node;
     FLastSceneIndex := idx;
+    if node <> nil then
+    begin
+      FSceneTimerNode := V2NodeOfObject(node);
+      if FSceneTimerNode <> nil then
+      begin
+        FSceneTimeoutSeconds := FSceneTimerNode.TimeoutSeconds;
+        FSceneTimeoutRemaining := FSceneTimeoutSeconds;
+      end
+      else
+      begin
+        FSceneTimeoutSeconds := 0;
+        FSceneTimeoutRemaining := 0;
+      end;
+    end;
     text := RunnerSysToUtf8(FEngine.InteractiveText);
     if Trim(text) <> '' then
     begin
@@ -1946,13 +2159,208 @@ begin
     Result := LoadProject(APath);
 end;
 
+procedure TContextRunnerSession.SetAutoNotice(const AText: string);
+begin
+  if Trim(AText) = '' then Exit;
+  FAutoNotice := AText;
+  Inc(FAutoNoticeSeq);
+end;
+
+function TContextRunnerSession.PickBattleDefaultAction: string;
+var
+  i: Integer;
+  a: TCombatActionInfo;
+begin
+  Result := FBattleDefaultAction;
+  if FBattle = nil then Exit('attack');
+  if Result <> '' then
+  begin
+    for i := 0 to FBattle.ActionCount - 1 do
+    begin
+      a := FBattle.ActionAt(i);
+      if (a <> nil) and a.Enabled and SameText(a.ID, Result) then Exit(Result);
+    end;
+  end;
+  { Fall back to the first enabled non-flee action, then any enabled action. }
+  for i := 0 to FBattle.ActionCount - 1 do
+  begin
+    a := FBattle.ActionAt(i);
+    if (a <> nil) and a.Enabled and (not SameText(a.ID, 'flee')) then Exit(a.ID);
+  end;
+  for i := 0 to FBattle.ActionCount - 1 do
+  begin
+    a := FBattle.ActionAt(i);
+    if (a <> nil) and a.Enabled then Exit(a.ID);
+  end;
+  Result := '';
+end;
+
+function TContextRunnerSession.FindActionText(const AID: string): string;
+var
+  i: Integer;
+  a: TCombatActionInfo;
+begin
+  Result := '';
+  if FBattle = nil then Exit;
+  for i := 0 to FBattle.ActionCount - 1 do
+  begin
+    a := FBattle.ActionAt(i);
+    if (a <> nil) and SameText(a.ID, AID) then Exit(a.Text);
+  end;
+end;
+
+procedure TContextRunnerSession.TickTimers(ADt: Double);
+var
+  m: TV2MenuDef;
+  i, idx, defIdx: Integer;
+  it: TV2MenuItem;
+  defAct, defText, msg: string;
+begin
+  if ADt <= 0 then Exit;
+
+  { 1) Template total time limit: auto exit the template scene with a notice. }
+  if (FSceneTimeoutSeconds > 0) and (FSceneTimeoutRemaining > 0) then
+  begin
+    FSceneTimeoutRemaining := FSceneTimeoutRemaining - ADt;
+    if FSceneTimeoutRemaining <= 0 then
+    begin
+      msg := '';
+      if (FSceneTimerNode <> nil) and (Trim(RawToStr(FSceneTimerNode.TimeoutText)) <> '') then
+        msg := RawToStr(FSceneTimerNode.TimeoutText)
+      else
+        msg := U8Lit('【限时结束】模板时间已到，已自动退出。');
+      AppendLog(msg);
+      AddTextFeed(msg, cfsSystem);
+      SetAutoNotice(msg);
+      CloseMenuByID;
+      if FBattle <> nil then
+      begin
+        FBattle.Free;
+        FBattle := nil;
+        FBattleCallbacksDone := False;
+      end;
+      FSceneTimeoutSeconds := 0;
+      FSceneTimeoutRemaining := 0;
+      if (FSceneTimerNode <> nil) and (FSceneTimerNode.TimeoutJump <> '') and (FEngine <> nil) then
+        FEngine.NodeJump(SystemString(RawToStr(FSceneTimerNode.TimeoutJump)));
+      FSceneTimerNode := nil;
+      FLastSceneNode := nil;
+      FLastSceneIndex := -1;
+      Inc(FVersion);
+      Exit;
+    end;
+  end;
+
+  { 2) Sub-menu / mini-game question timeout: pick the fixed default answer. }
+  if MenuActive then
+  begin
+    m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+    if (m <> nil) and (m.TimeoutSeconds > 0) then
+    begin
+      FMenuElapsed := FMenuElapsed + ADt;
+      if FMenuElapsed >= m.TimeoutSeconds then
+      begin
+        defIdx := -1;
+        for i := 0 to m.Items.Count - 1 do
+        begin
+          it := TV2MenuItem(m.Items[i]);
+          if (not it.Disabled) and (SameText(RawToStr(it.ID), RawToStr(m.DefaultID))) then
+          begin
+            defIdx := i;
+            Break;
+          end;
+        end;
+        if defIdx < 0 then
+          for i := 0 to m.Items.Count - 1 do
+          begin
+            if not TV2MenuItem(m.Items[i]).Disabled then
+            begin
+              defIdx := i;
+              Break;
+            end;
+          end;
+        if defIdx >= 0 then
+        begin
+          it := TV2MenuItem(m.Items[defIdx]);
+          msg := Format(U8Lit('【限时默认】%d 秒内未选择，已自动选择：%s'),
+            [m.TimeoutSeconds, RawToStr(it.Text)]);
+          AppendLog(msg);
+          AddTextFeed(msg, cfsSystem);
+          SetAutoNotice(msg);
+          FMenuElapsed := 0;
+          ClickMenu(defIdx);
+          Exit;
+        end;
+      end;
+    end;
+  end;
+
+  { 3) Real-time battle: per-turn default action and whole-battle safety timeout. }
+  if (FBattle <> nil) and FBattle.Active and (not FBattle.Finished) then
+  begin
+    FBattleTotalElapsed := FBattleTotalElapsed + ADt;
+    if (FBattleTotalSeconds > 0) and (FBattleTotalElapsed >= FBattleTotalSeconds) then
+    begin
+      msg := U8Lit('【限时结束】战斗已到总时限，自动收场并返回场景。');
+      FBattle.ForceTimeoutFinish;
+      AppendLog(msg);
+      AddTextFeed(msg, cfsSystem);
+      SetAutoNotice(msg);
+      if not FBattleCallbacksDone then
+        NotifyBattleFinished;
+      if FEngine <> nil then
+      begin
+        FEngine.Progress(0.05);
+        FEngine.Update;
+      end;
+      FBattle.Free;
+      FBattle := nil;
+      FBattleCallbacksDone := False;
+      FBattleTurnElapsed := 0;
+      FBattleTotalElapsed := 0;
+      if FRuntime <> nil then
+        FExecutedCalls := FRuntime.ExecutedCalls;
+      SyncScriptErrors;
+      Refresh;
+      Exit;
+    end;
+    if FBattleTurnSeconds > 0 then
+    begin
+      FBattleTurnElapsed := FBattleTurnElapsed + ADt;
+      if FBattleTurnElapsed >= FBattleTurnSeconds then
+      begin
+        defAct := PickBattleDefaultAction;
+        if defAct <> '' then
+        begin
+          defText := FindActionText(defAct);
+          if defText = '' then defText := defAct;
+          msg := Format(U8Lit('【限时默认】%d 秒内未操作，已自动选择：%s'),
+            [FBattleTurnSeconds, defText]);
+          AppendLog(msg);
+          AddTextFeed(msg, cfsSystem);
+          SetAutoNotice(msg);
+          FBattleTurnElapsed := 0;
+          BattleAction(defAct);
+          Exit;
+        end;
+      end;
+    end;
+  end;
+end;
+
 procedure TContextRunnerSession.Progress(ADeltaTime: Double);
+var
+  battleBlocking: Boolean;
 begin
   if FEngine = nil then Exit;
-  if (FBattle <> nil) and FBattle.Active then Exit;
   try
-    FEngine.Progress(ADeltaTime);
-    FEngine.Update;
+    battleBlocking := (FBattle <> nil) and FBattle.Active and (not FBattle.Finished);
+    TickTimers(ADeltaTime);
+    if not battleBlocking and ((FBattle = nil) or (not FBattle.Active)) then
+    begin
+      FEngine.Progress(ADeltaTime);
+      FEngine.Update;
+    end;
     if FRuntime <> nil then
       FExecutedCalls := FRuntime.ExecutedCalls;
     SyncScriptErrors;

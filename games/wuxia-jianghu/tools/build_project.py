@@ -1199,3 +1199,6 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write("\n")
 print("wrote", OUT, os.path.getsize(OUT), "bytes;",
       "scenes", len(root["children"]), "menus", len(menus), "battles", len(battles))
+# Apply v3 gameplay rules (<=5/6 options, question menus, timeout defaults, realtime battles).
+import upgrade_v3
+upgrade_v3.main()

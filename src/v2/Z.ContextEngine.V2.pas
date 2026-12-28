@@ -1,4 +1,4 @@
-unit Z.ContextEngine.V2;
+﻿unit Z.ContextEngine.V2;
 
 { zContextEngine v2 data model (JSON project format), package packer and
   script/resource helpers.
@@ -85,6 +85,9 @@ type
     Sound: UTF8String;        // one-shot sound cue
     Menu: UTF8String;         // submenu id opened automatically on entry
     Battle: UTF8String;       // battle id started on entry
+    TimeoutSeconds: Integer;  // template total time limit (0 = none); auto exit when reached
+    TimeoutJump: UTF8String;  // node jump target after timeout (empty = stay)
+    TimeoutText: UTF8String;  // message shown when timed out
     Script: TV2Script;
     Children: TList; // of TV2Node
     constructor Create(const ACls: UTF8String; AID: Integer);
@@ -166,10 +169,17 @@ type
     ID: UTF8String;
     Title: UTF8String;
     Subtitle: UTF8String;
+    DefaultID: UTF8String;      // item id chosen automatically on timeout
+    TimeoutSeconds: Integer;    // per-question timeout (0 = no auto default)
+    Compact: Boolean;           // compact answer buttons for mini-games
+    QuestionImage: UTF8String;  // optional question media (resource file name)
+    QuestionVideo: UTF8String;
+    QuestionSound: UTF8String;
     Items: TList; // of TV2MenuItem
     constructor Create;
     destructor Destroy; override;
     function AddItem: TV2MenuItem;
+    function FindItem(const AID: UTF8String): TV2MenuItem;
   end;
 
   TV2BattleSide = class
@@ -196,6 +206,9 @@ type
     Seed: Integer;
     MaxRounds: Integer;
     AllowFlee: Boolean;
+    DefaultAction: UTF8String;  // auto action when the turn timer expires
+    TurnSeconds: Integer;       // real-time per-turn timeout (0 = wait forever)
+    TotalSeconds: Integer;      // whole-battle safety timeout (0 = none)
     WinCallback: UTF8String;
     LoseCallback: UTF8String;
     FleeCallback: UTF8String;
@@ -535,6 +548,9 @@ begin
   Sound := '';
   Menu := '';
   Battle := '';
+  TimeoutSeconds := 0;
+  TimeoutJump := '';
+  TimeoutText := '';
   Script := TV2Script.Create;
   Children := TList.Create;
 end;
@@ -627,6 +643,12 @@ begin
     O.Add('menu', TJSONString.Create(N.Menu));
   if N.Battle <> '' then
     O.Add('battle', TJSONString.Create(N.Battle));
+  if N.TimeoutSeconds > 0 then
+    O.Add('timeoutSeconds', N.TimeoutSeconds);
+  if N.TimeoutJump <> '' then
+    O.Add('timeoutJump', TJSONString.Create(N.TimeoutJump));
+  if N.TimeoutText <> '' then
+    O.Add('timeoutText', TJSONString.Create(N.TimeoutText));
 
   if N.Script.Active or (N.Script.Code.Count > 0) then
   begin
@@ -700,6 +722,9 @@ begin
   N.Sound := JsonStr(O, 'sound', '');
   N.Menu := JsonStr(O, 'menu', '');
   N.Battle := JsonStr(O, 'battle', '');
+  N.TimeoutSeconds := Integer(JsonInt(O, 'timeoutSeconds', 0));
+  N.TimeoutJump := JsonStr(O, 'timeoutJump', '');
+  N.TimeoutText := JsonStr(O, 'timeoutText', '');
   N.Images.Clear;
   JsonArrToStrings(JsonArr(O, 'images'), N.Images);
   N.Videos.Clear;
@@ -1003,6 +1028,12 @@ begin
   ID := '';
   Title := '';
   Subtitle := '';
+  DefaultID := '';
+  TimeoutSeconds := 0;
+  Compact := False;
+  QuestionImage := '';
+  QuestionVideo := '';
+  QuestionSound := '';
   Items := TList.Create;
 end;
 
@@ -1021,6 +1052,16 @@ function TV2MenuDef.AddItem: TV2MenuItem;
 begin
   Result := TV2MenuItem.Create;
   Items.Add(Result);
+end;
+
+function TV2MenuDef.FindItem(const AID: UTF8String): TV2MenuItem;
+var
+  i: Integer;
+begin
+  Result := nil;
+  for i := 0 to Items.Count - 1 do
+    if TV2MenuItem(Items[i]).ID = AID then
+      Exit(TV2MenuItem(Items[i]));
 end;
 
 constructor TV2BattleSide.Create;
@@ -1048,6 +1089,9 @@ begin
   Seed := 20261228;
   MaxRounds := 30;
   AllowFlee := True;
+  DefaultAction := '';
+  TurnSeconds := 0;
+  TotalSeconds := 0;
   WinCallback := '';
   LoseCallback := '';
   FleeCallback := '';
@@ -1182,6 +1226,12 @@ begin
   O.Add('id', TJSONString.Create(M.ID));
   O.Add('title', TJSONString.Create(M.Title));
   if M.Subtitle <> '' then O.Add('subtitle', TJSONString.Create(M.Subtitle));
+  if M.DefaultID <> '' then O.Add('defaultId', TJSONString.Create(M.DefaultID));
+  if M.TimeoutSeconds > 0 then O.Add('timeoutSeconds', M.TimeoutSeconds);
+  if M.Compact then O.Add('compact', True);
+  if M.QuestionImage <> '' then O.Add('questionImage', TJSONString.Create(M.QuestionImage));
+  if M.QuestionVideo <> '' then O.Add('questionVideo', TJSONString.Create(M.QuestionVideo));
+  if M.QuestionSound <> '' then O.Add('questionSound', TJSONString.Create(M.QuestionSound));
   arr := TJSONArray.Create;
   for i := 0 to M.Items.Count - 1 do
   begin
@@ -1201,6 +1251,12 @@ begin
   M.ID := JsonStr(O, 'id', '');
   M.Title := JsonStr(O, 'title', '');
   M.Subtitle := JsonStr(O, 'subtitle', '');
+  M.DefaultID := JsonStr(O, 'defaultId', '');
+  M.TimeoutSeconds := Integer(JsonInt(O, 'timeoutSeconds', 0));
+  M.Compact := JsonBool(O, 'compact', False);
+  M.QuestionImage := JsonStr(O, 'questionImage', '');
+  M.QuestionVideo := JsonStr(O, 'questionVideo', '');
+  M.QuestionSound := JsonStr(O, 'questionSound', '');
   while M.Items.Count > 0 do
   begin
     TV2MenuItem(M.Items[0]).Free;
@@ -1255,6 +1311,9 @@ begin
   O.Add('seed', B.Seed);
   O.Add('maxRounds', B.MaxRounds);
   O.Add('allowFlee', B.AllowFlee);
+  if B.DefaultAction <> '' then O.Add('defaultAction', TJSONString.Create(B.DefaultAction));
+  if B.TurnSeconds > 0 then O.Add('turnSeconds', B.TurnSeconds);
+  if B.TotalSeconds > 0 then O.Add('totalSeconds', B.TotalSeconds);
   if B.WinCallback <> '' then O.Add('winCallback', TJSONString.Create(B.WinCallback));
   if B.LoseCallback <> '' then O.Add('loseCallback', TJSONString.Create(B.LoseCallback));
   if B.FleeCallback <> '' then O.Add('fleeCallback', TJSONString.Create(B.FleeCallback));
@@ -1283,6 +1342,9 @@ begin
   B.Seed := Integer(JsonInt(O, 'seed', 20261228));
   B.MaxRounds := Integer(JsonInt(O, 'maxRounds', 30));
   B.AllowFlee := JsonBool(O, 'allowFlee', True);
+  B.DefaultAction := JsonStr(O, 'defaultAction', '');
+  B.TurnSeconds := Integer(JsonInt(O, 'turnSeconds', 0));
+  B.TotalSeconds := Integer(JsonInt(O, 'totalSeconds', 0));
   B.WinCallback := JsonStr(O, 'winCallback', '');
   B.LoseCallback := JsonStr(O, 'loseCallback', '');
   B.FleeCallback := JsonStr(O, 'fleeCallback', '');
@@ -2042,6 +2104,12 @@ begin
                 Exit;
               end;
               items := TJSONArray(d);
+              if items.Count > 6 then
+              begin
+                ErrMsg := 'menu ' + string(id) + ': ' + IntToStr(items.Count) +
+                  ' items exceeds the limit of 6 (recommended <= 5)';
+                Exit;
+              end;
               for k := 0 to items.Count - 1 do
               begin
                 if items.Items[k].JSONType <> jtObject then
@@ -2058,6 +2126,19 @@ begin
                 end;
               end;
             end;
+            d := JsonGet(o, 'timeoutSeconds');
+            if (d <> nil) and (d.JSONType <> jtNull) then
+              if (d.JSONType <> jtNumber) and (d.JSONType <> jtString) then
+              begin
+                ErrMsg := 'menu ' + string(id) + ': timeoutSeconds must be a number';
+                Exit;
+              end;
+            if JsonInt(o, 'timeoutSeconds', 0) > 0 then
+              if Trim(string(JsonStr(o, 'defaultId', ''))) = '' then
+              begin
+                ErrMsg := 'menu ' + string(id) + ': timeoutSeconds requires defaultId';
+                Exit;
+              end;
           end;
           Result := True;
         end;
@@ -2111,6 +2192,17 @@ begin
             if (d <> nil) and (d.JSONType <> jtNull) and (d.JSONType <> jtObject) then
             begin
               ErrMsg := 'battle ' + string(id) + ': enemy must be an object';
+              Exit;
+            end;
+            d := JsonGet(o, 'defaultAction');
+            if (d <> nil) and (d.JSONType <> jtNull) and (d.JSONType <> jtString) then
+            begin
+              ErrMsg := 'battle ' + string(id) + ': defaultAction must be a string';
+              Exit;
+            end;
+            if (JsonInt(o, 'turnSeconds', 0) < 0) or (JsonInt(o, 'totalSeconds', 0) < 0) then
+            begin
+              ErrMsg := 'battle ' + string(id) + ': turnSeconds/totalSeconds cannot be negative';
               Exit;
             end;
           end;

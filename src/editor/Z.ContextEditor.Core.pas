@@ -1,4 +1,4 @@
-unit Z.ContextEditor.Core;
+﻿unit Z.ContextEditor.Core;
 
 { Headless project-editing operations and structural validation for the
   zContextEngine v2 editor. Kept free of LCL so the same rules can be reused
@@ -334,6 +334,22 @@ var
           seen.Add(string(m.ID));
         if Trim(string(m.Title)) = '' then
           Warn(U8Text('子菜单 ') + m.ID + U8Text(' 缺少标题'));
+        if m.Items.Count > 6 then
+          Err(U8Text('子菜单 ') + m.ID + U8Text(' 超过 6 个选项（选择项请不超过 5 个，硬上限 6 个）'));
+        if m.TimeoutSeconds < 0 then
+          Err(U8Text('子菜单 ') + m.ID + U8Text(' 的 timeoutSeconds 不能为负数'));
+        if m.TimeoutSeconds > 0 then
+        begin
+          if Trim(string(m.DefaultID)) = '' then
+            Err(U8Text('子菜单 ') + m.ID + U8Text(' 设置了 timeoutSeconds，必须同时设置 defaultId 默认选项'))
+          else if m.FindItem(m.DefaultID) = nil then
+            Err(U8Text('子菜单 ') + m.ID + U8Text(' 的 defaultId 不存在：') + m.DefaultID);
+          if Trim(string(m.Title)) = '' then
+            Warn(U8Text('子菜单 ') + m.ID + U8Text(' 有超时默认但缺少明确题干标题'));
+        end;
+        CheckResourceRef(m.QuestionImage, U8Text('子菜单 ') + m.ID, '题目图片');
+        CheckResourceRef(m.QuestionVideo, U8Text('子菜单 ') + m.ID, '题目视频');
+        CheckResourceRef(m.QuestionSound, U8Text('子菜单 ') + m.ID, '题目声音');
         for k := 0 to m.Items.Count - 1 do
         begin
           it := TV2MenuItem(m.Items[k]);
@@ -399,16 +415,32 @@ var
           Err(U8Text('战斗 ') + b.ID + U8Text(' 敌方气血必须大于 0'));
         if b.MaxRounds <= 0 then
           Warn(U8Text('战斗 ') + b.ID + U8Text(' 的 maxRounds 不大于 0'));
+        if b.TurnSeconds < 0 then
+          Err(U8Text('战斗 ') + b.ID + U8Text(' 的 turnSeconds 不能为负数'));
+        if b.TotalSeconds < 0 then
+          Err(U8Text('战斗 ') + b.ID + U8Text(' 的 totalSeconds 不能为负数'));
+        if (b.TurnSeconds > 0) and (Trim(string(b.DefaultAction)) = '') then
+          Err(U8Text('战斗 ') + b.ID + U8Text(' 设置了实时回合倒计时，必须设置 defaultAction 默认动作'));
         if b.Player <> nil then
           CheckResourceRef(b.Player.Icon, U8Text('战斗 ') + b.ID, '我方头像');
         if b.Enemy <> nil then
           CheckResourceRef(b.Enemy.Icon, U8Text('战斗 ') + b.ID, '敌方头像');
       end;
-      { typed JSON validation for audio section }
+      { typed JSON validation for audio / menus / battles sections }
       if P.Audio <> nil then
       begin
         if not ValidateProjectExtrasJsonText('audio', U8Text(ProjectExtrasToJsonText(P, 'audio')), errText) then
           Err(U8Text('音频配置校验失败：') + U8Text(errText));
+      end;
+      if P.Menus.Count > 0 then
+      begin
+        if not ValidateProjectExtrasJsonText('menus', ProjectExtrasToJsonText(P, 'menus'), errText) then
+          Err(U8Text('子菜单配置校验失败：') + U8Text(errText));
+      end;
+      if P.Battles.Count > 0 then
+      begin
+        if not ValidateProjectExtrasJsonText('battles', ProjectExtrasToJsonText(P, 'battles'), errText) then
+          Err(U8Text('战斗配置校验失败：') + U8Text(errText));
       end;
     finally
       seen.Free;

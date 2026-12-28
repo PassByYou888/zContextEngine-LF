@@ -1,4 +1,4 @@
-unit zcontext_editor.gametemplates;
+﻿unit zcontext_editor.gametemplates;
 
 { 内置“战斗 / 小游戏”模板库。
 
@@ -363,6 +363,10 @@ begin
     sl.Add('');
     sl.Add('插入后会：① 注册战斗定义；② 在根节点下新增可运行的战斗章节（自动进入战斗，并带“再战一场”选项）；'
       + '③ 在入口场景自动添加一个选项按钮，章节内附“收手离开 · 返回”选项，点击即可回到出发场景，形成可进可出的闭环。');
+    sl.Add('');
+    sl.Add('实时战斗规则（固定生产约定）：');
+    sl.Add('· 单回合 8 秒倒计时，超时自动采用默认动作（对决=attack 攻击 / 见招拆招=block 格挡 / 快速推演=steady 稳健），并在战斗日志提示玩家。');
+    sl.Add('· 整场战斗 42 秒强制收场并自动返回场景；章节总时限 60 秒，到点自动退出。');
     Result := LinesToU8(sl);
   finally
     sl.Free;
@@ -436,10 +440,16 @@ begin
     sl.Add('【' + s.Title + '】');
     sl.Add(s.Summary);
     sl.Add('');
-    sl.Add('插入后会：① 注册子菜单 menu_mg_' + s.Key + '；② 在根节点下新增小游戏章节“小游戏 · ' +
-      s.Title + '”（进入后自动弹出可点击子菜单）；' +
-      '③ 在入口场景自动添加一个选项按钮，章节内附“重新打开小游戏”和“结束小游戏 · 返回”选项，点击即可回到出发场景；' +
-      '④ 子菜单内置“重新开始 / 关闭菜单”，关闭后也可用返回选项离开，全程闭环。');
+    sl.Add('固定生产规则（所有小游戏模板必须遵守）：');
+    sl.Add('· 任何选择界面最多 5 个选项（硬上限 6 个），小游戏答案按钮使用紧凑样式。');
+    sl.Add('· 每道题都要有明确题干（菜单标题 + 副标题/对话流）和固定答案按钮；题目媒体可选图片、视频、声音（menu.questionImage / questionVideo / questionSound）。');
+    sl.Add('· 每题必须有默认答案（defaultId）与单题超时（timeoutSeconds，本模板 10~15 秒）；超时自动采用默认答案并提示玩家。');
+    sl.Add('· 整个小游戏章节有强制总时限（timeoutSeconds=60）与自动返回目标（timeoutJump），到点自动退出，保护游戏流畅。');
+    sl.Add('');
+    sl.Add('插入后会：① 注册子菜单 ' + s.Key + ' 的题目菜单（每题独立菜单，自带题干、答案、默认值与超时）；② 在根节点下新增小游戏章节“小游戏 · ' +
+      s.Title + '”（进入后自动弹出第一题）；' +
+      '③ 在入口场景自动添加一个选项按钮，章节内附“重新打开小游戏”和“结束小游戏 · 返回”选项；' +
+      '④ 关闭菜单或超时后可用返回选项离开，全程闭环。');
     Result := LinesToU8(sl);
   finally
     sl.Free;
@@ -749,6 +759,14 @@ begin
   b.Seed := s.Seed;
   b.MaxRounds := s.MaxRounds;
   b.AllowFlee := s.AllowFlee;
+  if s.Mode = 'tactical' then
+    b.DefaultAction := 'block'
+  else if s.Mode = 'quick' then
+    b.DefaultAction := 'steady'
+  else
+    b.DefaultAction := 'attack';
+  b.TurnSeconds := 8;
+  b.TotalSeconds := 42;
   b.WinCallback := 'OnBattleWin';
   b.LoseCallback := 'OnBattleLose';
   b.FleeCallback := 'OnBattleFlee';
@@ -788,6 +806,9 @@ begin
   AddReplaySub(AProject, ANewNode, '再战一场', '按同一套固定规则重新开始本场战斗。', SubReplayScript);
 
   exitPath := ResolveExitPath(AProject, AEntryScenePath, AReturnPath, ANewNode);
+  ANewNode.TimeoutSeconds := 60;
+  ANewNode.TimeoutJump := U8(exitPath);
+  ANewNode.TimeoutText := U8('【限时结束】战斗模板已到 60 秒总时限，自动返回出发场景。');
   AddJumpSub(AProject, ANewNode, '收手离开 · 返回', '结束本战斗章节，返回出发场景。',
     exitPath, SubReplayScript);
 
@@ -836,93 +857,200 @@ begin
   it.Action := 'close';
 end;
 
+procedure InitQuestionMenu(M: TV2MenuDef; const ATitle, ASubtitle, ADefault: string;
+  ATimeout: Integer);
+begin
+  M.Title := U8(ATitle);
+  M.Subtitle := U8(ASubtitle);
+  M.DefaultID := U8(ADefault);
+  M.TimeoutSeconds := ATimeout;
+  M.Compact := True;
+end;
+
+procedure AddQuestionOption(M: TV2MenuDef; const AID, AText, ACallback: string);
+var
+  it: TV2MenuItem;
+begin
+  it := M.AddItem;
+  it.ID := U8(AID);
+  it.Text := U8(AText);
+  it.Action := 'callback';
+  it.Callback := U8(ACallback);
+  it.Value := U8(AID);
+end;
+
 procedure BuildMiniGameMenu(AProject: TV2Project; const AMenuID: UTF8String;
   AIndex: Integer; out ATitle, ASubtitle: string);
 var
   m: TV2MenuDef;
   i: Integer;
+  targets: array[1..5] of string;
+  holes: array[1..6] of string;
 begin
-  m := AProject.AddMenu(AMenuID);
   ATitle := '';
   ASubtitle := '';
   case AIndex of
     0:
       begin
         ATitle := '小游戏 · 点数字';
-        ASubtitle := '看准提示，点击对应数字按钮。共 5 轮，答对越多越好。';
-        m.Title := U8(ATitle);
-        m.Subtitle := U8(ASubtitle);
-        for i := 1 to 9 do
-          AddMenuCallbackItem(m, IntToStr(i), 'OnMenuClick', IntToStr(i),
-            '点击数字 ' + IntToStr(i));
-        AddMenuRestartAndClose(m, '从第 1 轮重新开始计分。');
+        ASubtitle := '共 5 题，每题只有 5 个数字按钮；每题 15 秒未选自动默认选 5，60 秒总时限自动返回。';
+        targets[1] := '7';
+        targets[2] := '3';
+        targets[3] := '9';
+        targets[4] := '1';
+        targets[5] := '5';
+        for i := 1 to 5 do
+        begin
+          m := AProject.AddMenu(AMenuID + U8('_q' + IntToStr(i)));
+          InitQuestionMenu(m,
+            '第 ' + IntToStr(i) + ' 题：请点击数字 ' + targets[i],
+            '题目：找出数字 ' + targets[i] + '。从下方 5 个数字按钮中选一个；超时自动默认选 5。',
+            '5', 15);
+          AddQuestionOption(m, '1', '1', 'OnMenuClick');
+          AddQuestionOption(m, '3', '3', 'OnMenuClick');
+          AddQuestionOption(m, '5', '5', 'OnMenuClick');
+          AddQuestionOption(m, '7', '7', 'OnMenuClick');
+          AddQuestionOption(m, '9', '9', 'OnMenuClick');
+        end;
       end;
     1:
       begin
         ATitle := '小游戏 · 猜数字';
-        ASubtitle := '我心里想了一个 1~10 的数字，你有 3 次机会。';
-        m.Title := U8(ATitle);
-        m.Subtitle := U8(ASubtitle);
-        for i := 1 to 10 do
-          AddMenuCallbackItem(m, IntToStr(i), 'OnMenuClick', IntToStr(i),
-            '猜数字 ' + IntToStr(i));
-        AddMenuRestartAndClose(m, '重置为 3 次新机会。');
+        ASubtitle := '3 次机会，从 4 个固定答案按钮中猜数；每次 15 秒默认选 5，60 秒总时限自动返回。';
+        for i := 1 to 3 do
+        begin
+          m := AProject.AddMenu(AMenuID + U8('_q' + IntToStr(i)));
+          InitQuestionMenu(m,
+            '猜数字 · 第 ' + IntToStr(i) + ' 次机会',
+            '题目：我心里想的是 3、5、7、9 中的哪一个？猜错会提示大了或小了；超时自动默认选 5。',
+            '5', 15);
+          AddQuestionOption(m, '3', '答案：3', 'OnMenuClick');
+          AddQuestionOption(m, '5', '答案：5', 'OnMenuClick');
+          AddQuestionOption(m, '7', '答案：7', 'OnMenuClick');
+          AddQuestionOption(m, '9', '答案：9', 'OnMenuClick');
+        end;
       end;
     2:
       begin
         ATitle := '小游戏 · 数字心算';
-        ASubtitle := '看清算式，从 6~15 中选出正确答案，共 4 题。';
-        m.Title := U8(ATitle);
-        m.Subtitle := U8(ASubtitle);
-        for i := 6 to 15 do
-          AddMenuCallbackItem(m, IntToStr(i), 'OnMenuClick', IntToStr(i),
-            '选择答案 ' + IntToStr(i));
-        AddMenuRestartAndClose(m, '从第 1 题重新开始。');
+        ASubtitle := '4 道题，每题 4 个答案按钮；15 秒超时自动默认选默认项，60 秒总时限自动返回。';
+
+        m := AProject.AddMenu(AMenuID + U8('_q1'));
+        InitQuestionMenu(m, '第 1 题：3 + 4 = ?',
+          '题目：3 + 4 等于多少？从下方 4 个答案按钮中选出正确结果；超时自动默认选 5。', '5', 15);
+        AddQuestionOption(m, '5', '答案：5', 'OnMenuClick');
+        AddQuestionOption(m, '6', '答案：6', 'OnMenuClick');
+        AddQuestionOption(m, '7', '答案：7', 'OnMenuClick');
+        AddQuestionOption(m, '8', '答案：8', 'OnMenuClick');
+
+        m := AProject.AddMenu(AMenuID + U8('_q2'));
+        InitQuestionMenu(m, '第 2 题：15 - 6 = ?',
+          '题目：15 - 6 等于多少？从下方 4 个答案按钮中选出正确结果；超时自动默认选 7。', '7', 15);
+        AddQuestionOption(m, '7', '答案：7', 'OnMenuClick');
+        AddQuestionOption(m, '8', '答案：8', 'OnMenuClick');
+        AddQuestionOption(m, '9', '答案：9', 'OnMenuClick');
+        AddQuestionOption(m, '10', '答案：10', 'OnMenuClick');
+
+        m := AProject.AddMenu(AMenuID + U8('_q3'));
+        InitQuestionMenu(m, '第 3 题：3 × 4 = ?',
+          '题目：3 乘以 4 等于多少？从下方 4 个答案按钮中选出正确结果；超时自动默认选 9。', '9', 15);
+        AddQuestionOption(m, '9', '答案：9', 'OnMenuClick');
+        AddQuestionOption(m, '12', '答案：12', 'OnMenuClick');
+        AddQuestionOption(m, '15', '答案：15', 'OnMenuClick');
+        AddQuestionOption(m, '18', '答案：18', 'OnMenuClick');
+
+        m := AProject.AddMenu(AMenuID + U8('_q4'));
+        InitQuestionMenu(m, '第 4 题：9 + 5 = ?',
+          '题目：9 + 5 等于多少？从下方 4 个答案按钮中选出正确结果；超时自动默认选 11。', '11', 15);
+        AddQuestionOption(m, '11', '答案：11', 'OnMenuClick');
+        AddQuestionOption(m, '13', '答案：13', 'OnMenuClick');
+        AddQuestionOption(m, '14', '答案：14', 'OnMenuClick');
+        AddQuestionOption(m, '16', '答案：16', 'OnMenuClick');
       end;
     3:
       begin
         ATitle := '小游戏 · 猜谜';
-        ASubtitle := '三则灯谜，四选一。';
-        m.Title := U8(ATitle);
-        m.Subtitle := U8(ASubtitle);
-        AddMenuCallbackItem(m, 'A · 选 A', 'OnMenuClick', 'A', '选择答案 A');
-        AddMenuCallbackItem(m, 'B · 选 B', 'OnMenuClick', 'B', '选择答案 B');
-        AddMenuCallbackItem(m, 'C · 选 C', 'OnMenuClick', 'C', '选择答案 C');
-        AddMenuCallbackItem(m, 'D · 选 D', 'OnMenuClick', 'D', '选择答案 D');
-        AddMenuRestartAndClose(m, '从第 1 则灯谜重新开始。');
+        ASubtitle := '3 则灯谜，每则 4 个答案按钮；15 秒超时自动默认选 D，60 秒总时限自动返回。';
+
+        m := AProject.AddMenu(AMenuID + U8('_q1'));
+        InitQuestionMenu(m, '第 1 则灯谜',
+          '题目：什么东西越洗越脏？从 A/B/C/D 中选出谜底；超时自动默认选 D。', 'D', 15);
+        AddQuestionOption(m, 'A', 'A · 水', 'OnMenuClick');
+        AddQuestionOption(m, 'B', 'B · 毛巾', 'OnMenuClick');
+        AddQuestionOption(m, 'C', 'C · 锅', 'OnMenuClick');
+        AddQuestionOption(m, 'D', 'D · 镜子', 'OnMenuClick');
+
+        m := AProject.AddMenu(AMenuID + U8('_q2'));
+        InitQuestionMenu(m, '第 2 则灯谜',
+          '题目：一加一（打一字）？从 A/B/C/D 中选出谜底；超时自动默认选 D。', 'D', 15);
+        AddQuestionOption(m, 'A', 'A · 二', 'OnMenuClick');
+        AddQuestionOption(m, 'B', 'B · 王', 'OnMenuClick');
+        AddQuestionOption(m, 'C', 'C · 十', 'OnMenuClick');
+        AddQuestionOption(m, 'D', 'D · 三', 'OnMenuClick');
+
+        m := AProject.AddMenu(AMenuID + U8('_q3'));
+        InitQuestionMenu(m, '第 3 则灯谜',
+          '题目：什么动物走路像人？从 A/B/C/D 中选出谜底；超时自动默认选 D。', 'D', 15);
+        AddQuestionOption(m, 'A', 'A · 猴子', 'OnMenuClick');
+        AddQuestionOption(m, 'B', 'B · 企鹅', 'OnMenuClick');
+        AddQuestionOption(m, 'C', 'C · 熊', 'OnMenuClick');
+        AddQuestionOption(m, 'D', 'D · 狗', 'OnMenuClick');
       end;
     4:
       begin
         ATitle := '小游戏 · 井字棋';
-        ASubtitle := '你执 X 先手，AI 执 O；点格子编号落子。';
-        m.Title := U8(ATitle);
-        m.Subtitle := U8(ASubtitle);
-        for i := 1 to 9 do
-          AddMenuCallbackItem(m, '格子 ' + IntToStr(i), 'OnMenuClick', IntToStr(i),
-            '在格子 ' + IntToStr(i) + ' 落子');
-        AddMenuRestartAndClose(m, '清空棋盘，重新开局。');
+        ASubtitle := '3×3 对棋分两步点选（先选行再选列，每次 3 个按钮）；15 秒超时默认选 1，60 秒总时限自动返回。';
+        m := AProject.AddMenu(AMenuID + U8('_row'));
+        InitQuestionMenu(m, '井字棋 · 第 1 步：选行',
+          '你执 X 先手。先选棋盘行（1 顶 / 2 中 / 3 底），下一步再选列；超时自动默认选 1。', '1', 15);
+        AddQuestionOption(m, '1', '第 1 行（顶）', 'OnPickRow');
+        AddQuestionOption(m, '2', '第 2 行（中）', 'OnPickRow');
+        AddQuestionOption(m, '3', '第 3 行（底）', 'OnPickRow');
+
+        m := AProject.AddMenu(AMenuID + U8('_col'));
+        InitQuestionMenu(m, '井字棋 · 第 2 步：选列',
+          '再选棋盘列（1 左 / 2 中 / 3 右），系统会在交叉格落子；超时自动默认选 1。', '1', 15);
+        AddQuestionOption(m, '1', '第 1 列（左）', 'OnPickCol');
+        AddQuestionOption(m, '2', '第 2 列（中）', 'OnPickCol');
+        AddQuestionOption(m, '3', '第 3 列（右）', 'OnPickCol');
       end;
     5:
       begin
         ATitle := '小游戏 · 打地鼠';
-        ASubtitle := '地鼠会在 A/B/C 三个洞口冒头，共 6 次机会，点中计分。';
-        m.Title := U8(ATitle);
-        m.Subtitle := U8(ASubtitle);
-        AddMenuCallbackItem(m, '洞口 A', 'OnMenuClick', 'A', '点击 A 号洞口');
-        AddMenuCallbackItem(m, '洞口 B', 'OnMenuClick', 'B', '点击 B 号洞口');
-        AddMenuCallbackItem(m, '洞口 C', 'OnMenuClick', 'C', '点击 C 号洞口');
-        AddMenuRestartAndClose(m, '从第 1 次重新开始。');
+        ASubtitle := '6 锤，每题 3 个洞口按钮；10 秒未选自动默认选 A，60 秒总时限自动返回。';
+        holes[1] := 'B';
+        holes[2] := 'A';
+        holes[3] := 'C';
+        holes[4] := 'C';
+        holes[5] := 'A';
+        holes[6] := 'B';
+        for i := 1 to 6 do
+        begin
+          m := AProject.AddMenu(AMenuID + U8('_q' + IntToStr(i)));
+          InitQuestionMenu(m,
+            '打地鼠 · 第 ' + IntToStr(i) + ' 锤：地鼠在 ' + holes[i] + ' 洞',
+            '题目：地鼠从 ' + holes[i] + ' 号洞口冒头，请点击对应洞口按钮；10 秒超时自动默认选 A。',
+            'A', 10);
+          AddQuestionOption(m, 'A', '洞口 A', 'OnMenuClick');
+          AddQuestionOption(m, 'B', '洞口 B', 'OnMenuClick');
+          AddQuestionOption(m, 'C', '洞口 C', 'OnMenuClick');
+        end;
       end;
     6:
       begin
         ATitle := '小游戏 · 石头剪刀布';
-        ASubtitle := '三局两胜，对手按固定顺序出拳。';
-        m.Title := U8(ATitle);
-        m.Subtitle := U8(ASubtitle);
-        AddMenuCallbackItem(m, '✊ 石头', 'OnMenuClick', 'rock', '出石头');
-        AddMenuCallbackItem(m, '✌ 剪刀', 'OnMenuClick', 'scissors', '出剪刀');
-        AddMenuCallbackItem(m, '✋ 布', 'OnMenuClick', 'paper', '出布');
-        AddMenuRestartAndClose(m, '重新开始三局两胜。');
+        ASubtitle := '三局两胜，每局 3 个出拳按钮；15 秒未选自动默认出石头，60 秒总时限自动返回。';
+        for i := 1 to 3 do
+        begin
+          m := AProject.AddMenu(AMenuID + U8('_q' + IntToStr(i)));
+          InitQuestionMenu(m,
+            '石头剪刀布 · 第 ' + IntToStr(i) + ' 局：请出拳',
+            '题目：从石头 / 剪刀 / 布中选一个出拳（对手已暗定，开牌见分晓）；超时自动默认出石头。',
+            'rock', 15);
+          AddQuestionOption(m, 'rock', '✊ 石头', 'OnMenuClick');
+          AddQuestionOption(m, 'scissors', '✌ 剪刀', 'OnMenuClick');
+          AddQuestionOption(m, 'paper', '✋ 布', 'OnMenuClick');
+        end;
       end;
   end;
 end;
@@ -981,12 +1109,17 @@ begin
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
+    sl.Add('function MenuOf(N : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''' + AMenuID + ''' + ''_q'' + IntToStr(N);');
+    sl.Add('end;');
+    sl.Add('');
     sl.Add('procedure StartGame;');
     sl.Add('begin');
     sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
     sl.Add('  UVSet(Node.UserVariants, ''sc'', 0);');
     sl.Add('  Game.InterfaceEngine.PostTextInfo(''【点数字】第 1 轮：请点击数字 '' + TargetOf(1) + ''。'');');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(MenuOf(1));');
     sl.Add('end;');
     sl.Add('');
     sl.Add('procedure InHere;');
@@ -1026,7 +1159,7 @@ begin
     sl.Add('    rd := rd + 1;');
     sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
     sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 轮：请点击数字 '' + TargetOf(rd) + ''。'');');
-    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(MenuOf(rd));');
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
@@ -1048,11 +1181,16 @@ begin
   f := ScriptFooter;
   try
     sl.Assign(h);
+    sl.Add('function MenuOf(N : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''' + AMenuID + ''' + ''_q'' + IntToStr(N);');
+    sl.Add('end;');
+    sl.Add('');
     sl.Add('procedure StartGame;');
     sl.Add('begin');
     sl.Add('  UVSet(Node.UserVariants, ''used'', 0);');
     sl.Add('  Game.InterfaceEngine.PostTextInfo(''【猜数字】我想好了一个 1~10 的数字，你有 3 次机会，请点数字开始猜。'');');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(MenuOf(1));');
     sl.Add('end;');
     sl.Add('');
     sl.Add('procedure InHere;');
@@ -1087,7 +1225,7 @@ begin
     sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(used) + '' 次猜 '' + IntToStr(guess) + ''：小了。还有 '' + IntToStr(3 - used) + '' 次机会。'')');
     sl.Add('  else');
     sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(used) + '' 次猜 '' + IntToStr(guess) + ''：大了。还有 '' + IntToStr(3 - used) + '' 次机会。'');');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(MenuOf(used + 1));');
     sl.Add('end;');
     sl.Add('');
     sl.AddStrings(f);
@@ -1132,12 +1270,17 @@ begin
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
+    sl.Add('function MenuOf(N : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''' + AMenuID + ''' + ''_q'' + IntToStr(N);');
+    sl.Add('end;');
+    sl.Add('');
     sl.Add('procedure StartGame;');
     sl.Add('begin');
     sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
     sl.Add('  UVSet(Node.UserVariants, ''sc'', 0);');
-    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【数字心算】第 1 题：'' + QuestionOf(1) + '' 请从 6~15 中选出答案。'');');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【数字心算】第 1 题：'' + QuestionOf(1) + '' 请在弹出菜单里选择答案。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(MenuOf(1));');
     sl.Add('end;');
     sl.Add('');
     sl.Add('procedure InHere;');
@@ -1175,8 +1318,8 @@ begin
     sl.Add('  begin');
     sl.Add('    rd := rd + 1;');
     sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
-    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 题：'' + QuestionOf(rd) + '' 请从 6~15 中选出答案。'');');
-    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 题：'' + QuestionOf(rd) + '' 请在弹出菜单里选择答案。'');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(MenuOf(rd));');
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
@@ -1231,12 +1374,17 @@ begin
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
+    sl.Add('function MenuOf(N : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''' + AMenuID + ''' + ''_q'' + IntToStr(N);');
+    sl.Add('end;');
+    sl.Add('');
     sl.Add('procedure StartGame;');
     sl.Add('begin');
     sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
     sl.Add('  UVSet(Node.UserVariants, ''sc'', 0);');
     sl.Add('  Game.InterfaceEngine.PostTextInfo(''【猜谜】第 1 则：'' + RiddleOf(1));');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(MenuOf(1));');
     sl.Add('end;');
     sl.Add('');
     sl.Add('procedure InHere;');
@@ -1275,7 +1423,7 @@ begin
     sl.Add('    rd := rd + 1;');
     sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
     sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 则：'' + RiddleOf(rd));');
-    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(MenuOf(rd));');
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
@@ -1352,13 +1500,24 @@ begin
     sl.Add('  if Cell(8) = ''.'' then begin Result := 8; Exit; end;');
     sl.Add('end;');
     sl.Add('');
+    sl.Add('function RowMenu : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''' + AMenuID + ''' + ''_row'';');
+    sl.Add('end;');
+    sl.Add('');
+    sl.Add('function ColMenu : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''' + AMenuID + ''' + ''_col'';');
+    sl.Add('end;');
+    sl.Add('');
     sl.Add('procedure NewGame;');
     sl.Add('var');
     sl.Add('  i : Integer;');
     sl.Add('begin');
     sl.Add('  for i := 1 to 9 do PutCell(i, ''.'');');
-    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【井字棋】你执 X 先手，AI 执 O。棋盘：'' + BoardText + ''。请点格子编号落子。'');');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  UVSet(Node.UserVariants, ''rowsel'', 0);');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【井字棋】你执 X 先手，AI 执 O。棋盘：'' + BoardText + ''。请先在弹出菜单里选行，再选列。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(RowMenu);');
     sl.Add('end;');
     sl.Add('');
     sl.Add('procedure InHere;');
@@ -1366,22 +1525,29 @@ begin
     sl.Add('  NewGame;');
     sl.Add('end;');
     sl.Add('');
-    sl.Add('procedure OnMGRestart(UserData : Variant);');
+    sl.Add('procedure OnPickRow(UserData : Variant);');
+    sl.Add('var');
+    sl.Add('  row : Integer;');
     sl.Add('begin');
-    sl.Add('  NewGame;');
+    sl.Add('  row := StrToInt(NMVarToStr(UserData));');
+    sl.Add('  UVSet(Node.UserVariants, ''rowsel'', row);');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''已选第 '' + IntToStr(row) + '' 行，请在弹出菜单里选列（1 左 / 2 中 / 3 右）。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(ColMenu);');
     sl.Add('end;');
     sl.Add('');
-    sl.Add('procedure OnMenuClick(UserData : Variant);');
+    sl.Add('procedure OnPickCol(UserData : Variant);');
     sl.Add('var');
-    sl.Add('  pos, ai : Integer;');
-    sl.Add('  key : string;');
+    sl.Add('  row, col, pos, ai : Integer;');
     sl.Add('begin');
-    sl.Add('  key := NMVarToStr(UserData);');
-    sl.Add('  pos := StrToInt(key);');
+    sl.Add('  row := StrToInt(NMVarToStr(UVGet(Node.UserVariants, ''rowsel'')));');
+    sl.Add('  if row < 1 then row := 1;');
+    sl.Add('  col := StrToInt(NMVarToStr(UserData));');
+    sl.Add('  if col < 1 then col := 1;');
+    sl.Add('  pos := (row - 1) * 3 + col;');
     sl.Add('  if Cell(pos) <> ''.'' then');
     sl.Add('  begin');
-    sl.Add('    Game.InterfaceEngine.PostTextInfo(''格子 '' + key + '' 已有棋子，请换一格。'');');
-    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(pos) + '' 格已有棋子，请重新选行再选列。'');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(RowMenu);');
     sl.Add('    Exit;');
     sl.Add('  end;');
     sl.Add('  PutCell(pos, ''X'');');
@@ -1407,8 +1573,8 @@ begin
     sl.Add('    Game.InterfaceEngine.PostTextInfo(''【井字棋】平局！棋盘：'' + BoardText + ''。'');');
     sl.Add('    Exit;');
     sl.Add('  end;');
-    sl.Add('  Game.InterfaceEngine.PostTextInfo(''棋盘：'' + BoardText + ''。AI 已落子，轮到你。'');');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''棋盘：'' + BoardText + ''。AI 已落子，轮到你：先选行。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(RowMenu);');
     sl.Add('end;');
     sl.Add('');
     sl.AddStrings(f);
@@ -1443,12 +1609,17 @@ begin
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
+    sl.Add('function MenuOf(N : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''' + AMenuID + ''' + ''_q'' + IntToStr(N);');
+    sl.Add('end;');
+    sl.Add('');
     sl.Add('procedure StartGame;');
     sl.Add('begin');
     sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
     sl.Add('  UVSet(Node.UserVariants, ''sc'', 0);');
-    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【打地鼠】第 1 次：地鼠冒头了！凭直觉点一个洞口。'');');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  Game.InterfaceEngine.PostTextInfo(''【打地鼠】第 1 锤：请在弹出菜单里点击地鼠所在的洞口。'');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(MenuOf(1));');
     sl.Add('end;');
     sl.Add('');
     sl.Add('procedure InHere;');
@@ -1487,8 +1658,8 @@ begin
     sl.Add('  begin');
     sl.Add('    rd := rd + 1;');
     sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
-    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 次：地鼠又冒头了！点一个洞口。'');');
-    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 锤：请在弹出菜单里点击地鼠所在的洞口。'');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(MenuOf(rd));');
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
@@ -1528,13 +1699,18 @@ begin
     sl.Add('  else Result := ''布'';');
     sl.Add('end;');
     sl.Add('');
+    sl.Add('function MenuOf(N : Integer) : string;');
+    sl.Add('begin');
+    sl.Add('  Result := ''' + AMenuID + ''' + ''_q'' + IntToStr(N);');
+    sl.Add('end;');
+    sl.Add('');
     sl.Add('procedure StartGame;');
     sl.Add('begin');
     sl.Add('  UVSet(Node.UserVariants, ''rd'', 1);');
     sl.Add('  UVSet(Node.UserVariants, ''win'', 0);');
     sl.Add('  UVSet(Node.UserVariants, ''lose'', 0);');
     sl.Add('  Game.InterfaceEngine.PostTextInfo(''【石头剪刀布】第 1 局开始，三局两胜。请选择你的出拳。'');');
-    sl.Add('  Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('  Game.InterfaceEngine.OpenMenu(MenuOf(1));');
     sl.Add('end;');
     sl.Add('');
     sl.Add('procedure InHere;');
@@ -1586,7 +1762,7 @@ begin
     sl.Add('    rd := rd + 1;');
     sl.Add('    UVSet(Node.UserVariants, ''rd'', rd);');
     sl.Add('    Game.InterfaceEngine.PostTextInfo(''第 '' + IntToStr(rd) + '' 局开始，请选择你的出拳。'');');
-    sl.Add('    Game.InterfaceEngine.OpenMenu(''' + AMenuID + ''');');
+    sl.Add('    Game.InterfaceEngine.OpenMenu(MenuOf(rd));');
     sl.Add('  end;');
     sl.Add('end;');
     sl.Add('');
@@ -1637,14 +1813,20 @@ begin
   ANewNode := CreateSceneNode(AProject, U8('小游戏 · ' + s.Title));
   ANewNode.OriginText.Add(U8('【小游戏模板】' + s.Title));
   ANewNode.OriginText.Add(U8(s.Summary));
-  ANewNode.OriginText.Add(U8('进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。'));
-  ANewNode.Menu := U8(mid);
+  ANewNode.OriginText.Add(U8('进入本章后自动弹出第一题；每题都有明确题干、固定答案按钮和默认值，限时未选会自动采用默认值并提示；本模板 60 秒总时限，到点自动返回出发场景。'));
+  if AIndex = 4 then
+    ANewNode.Menu := U8(mid + '_row')
+  else
+    ANewNode.Menu := U8(mid + '_q1');
   ANewNode.Script.Active := True;
   ANewNode.Script.Style := 'pascal';
   SetScriptCode(ANewNode.Script, BuildMiniGameScript(AIndex, mid));
 
   AddReplaySub(AProject, ANewNode, '重新打开小游戏', '重新进入本小游戏章节并重置本局。', SubReplayScript);
   exitPath := ResolveExitPath(AProject, AEntryScenePath, AReturnPath, ANewNode);
+  ANewNode.TimeoutSeconds := 60;
+  ANewNode.TimeoutJump := U8(exitPath);
+  ANewNode.TimeoutText := U8('【限时结束】小游戏模板已到 60 秒总时限，自动返回出发场景。');
   AddJumpSub(AProject, ANewNode, '结束小游戏 · 返回', '结束本小游戏章节，返回出发场景。',
     exitPath, SubReplayScript);
   if AAddEntry then

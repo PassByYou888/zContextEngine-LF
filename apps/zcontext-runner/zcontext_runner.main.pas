@@ -228,6 +228,7 @@ type
     procedure VideoCardClick(Sender: TObject);
     procedure BtnSubMenuCloseClick(Sender: TObject);
     procedure SubMenuItemClick(Sender: TObject);
+    procedure SubMenuQuestionVideoClick(Sender: TObject);
     procedure BtnBattleCloseClick(Sender: TObject);
     procedure BattleActionBtnClick(Sender: TObject);
     procedure TimerPulseTimer(Sender: TObject);
@@ -2629,6 +2630,18 @@ begin
     MessageDlg(L('找不到视频文件：') + it.VideoFile, mtWarning, [mbOK], 0);
 end;
 
+procedure TMainForm.SubMenuQuestionVideoClick(Sender: TObject);
+var
+  full: string;
+begin
+  if FSession = nil then Exit;
+  full := ResourceFullPath(Trim(FSession.MenuQuestionVideo));
+  if FileExists(full) then
+    OpenDocument(full)
+  else
+    MessageDlg(L('找不到题目视频文件：') + FSession.MenuQuestionVideo, mtWarning, [mbOK], 0);
+end;
+
 procedure TMainForm.AsyncRefresh(Data: PtrInt);
 begin
   RefreshUI(False);
@@ -2681,10 +2694,13 @@ end;
 procedure TMainForm.RefreshSubMenu;
 var
   i, y, w, h, lines, gap: Integer;
-  sig, cap, detail, subtitle, icon: string;
+  sig, cap, detail, subtitle, icon, qimg, qvideo, timerLine: string;
   p: TCardPanel;
   lbl, lblDetail: TLabel;
   fTitle, fDetail: TFont;
+  compact: Boolean;
+  qimgCtl: TImage;
+  btnQ: TFlatButton;
 begin
   if (FSession = nil) or (SubMenuOverlay = nil) then Exit;
   if not FSession.MenuActive then
@@ -2697,16 +2713,21 @@ begin
     end;
     Exit;
   end;
-  sig := 'm|' + FSession.MenuID + '|' + FSession.MenuTitle + '|' + FSession.MenuSubtitle;
+  sig := 'm|' + FSession.MenuID + '|' + FSession.MenuTitle + '|' + FSession.MenuSubtitle + '|' +
+    BoolToStr(FSession.MenuCompact, True) + '|' + FSession.MenuQuestionImage + '|' +
+    FSession.MenuQuestionVideo + '|' + FSession.MenuQuestionSound;
   for i := 0 to FSession.MenuItemCount - 1 do
     sig := sig + '|' + FSession.MenuItemText(i) + '|' + FSession.MenuItemDetail(i) +
       '|' + BoolToStr(FSession.MenuItemDisabled(i), True);
+  timerLine := '';
+  if FSession.MenuTimeoutSeconds > 0 then
+    timerLine := Format(L('  ⏳ %d 秒后默认：'), [FSession.MenuRemainingSeconds]) + FSession.MenuDefaultText;
+  LblSubMenuTitle.Caption := FSession.MenuTitle + timerLine;
   if (sig = FLastMenuSig) and SubMenuOverlay.Visible then Exit;
   FLastMenuSig := sig;
 
   SubMenuOverlay.Visible := True;
   SubMenuOverlay.BringToFront;
-  LblSubMenuTitle.Caption := FSession.MenuTitle;
   subtitle := Trim(FSession.MenuSubtitle);
   if subtitle = '' then
     subtitle := L('请选择接下来要进行的操作');
@@ -2724,6 +2745,56 @@ begin
   w := ScrollSubMenu.ClientWidth - 20;
   if w < 180 then w := 180;
   y := 8;
+  compact := FSession.MenuCompact;
+  qimg := Trim(FSession.MenuQuestionImage);
+  qvideo := Trim(FSession.MenuQuestionVideo);
+  if qimg <> '' then
+  begin
+    fTitle := MakeFont(11, False, False, False, FTheme.Muted);
+    try
+      lbl := MakeWrappedLabel(ScrollSubMenu, 12, y, w - 24, L('[题目图片] ') + qimg, fTitle, FTheme.Muted);
+      lbl.Tag := -1;
+      Inc(y, lbl.Height + 4);
+    finally
+      fTitle.Free;
+    end;
+    if FileExists(ResourceFullPath(qimg)) then
+    begin
+      qimgCtl := TImage.Create(ScrollSubMenu);
+      qimgCtl.Parent := ScrollSubMenu;
+      qimgCtl.Anchors := [akLeft, akTop, akRight];
+      qimgCtl.Stretch := True;
+      qimgCtl.Proportional := True;
+      qimgCtl.SetBounds(8, y, w, 170);
+      try
+        qimgCtl.Picture.LoadFromFile(ResourceFullPath(qimg));
+      except
+      end;
+      Inc(y, 178);
+    end;
+  end;
+  if qvideo <> '' then
+  begin
+    btnQ := TFlatButton.Create(ScrollSubMenu);
+    btnQ.Parent := ScrollSubMenu;
+    btnQ.Anchors := [akLeft, akTop, akRight];
+    btnQ.SetBounds(8, y, w, 40);
+    btnQ.ApplyTheme(FTheme);
+    btnQ.Caption := L('🎬 点击播放题目视频：') + qvideo;
+    btnQ.OnClick := SubMenuQuestionVideoClick;
+    Inc(y, 46);
+  end;
+  if Trim(FSession.MenuQuestionSound) <> '' then
+  begin
+    fTitle := MakeFont(11, False, False, False, FTheme.Accent);
+    try
+      lbl := MakeWrappedLabel(ScrollSubMenu, 12, y, w - 24, L('🔊 本题带声音提示'), fTitle, FTheme.Accent);
+      lbl.Tag := -1;
+      Inc(y, lbl.Height + 4);
+    finally
+      fTitle.Free;
+    end;
+  end;
   for i := 0 to FSession.MenuItemCount - 1 do
   begin
     icon := Trim(FSession.MenuItemIcon(i));
@@ -2731,18 +2802,30 @@ begin
     if icon <> '' then cap := icon + '  ' + cap;
     if cap = '' then cap := L('菜单项');
     detail := Trim(FSession.MenuItemDetail(i));
+    if compact then detail := '';
 
-    fTitle := MakeFont(13, True, False, False, FTheme.Text);
+    if compact then
+      fTitle := MakeFont(12, True, False, False, FTheme.Text)
+    else
+      fTitle := MakeFont(13, True, False, False, FTheme.Text);
     fDetail := MakeFont(12, False, False, False, FTheme.Muted);
     try
       WrapText(cap, fTitle, w - 24, lines);
-      h := 12 + lines * LineHeightFor(fTitle) + 4;
-      if detail <> '' then
+      if compact then
       begin
-        WrapText(detail, fDetail, w - 24, gap);
-        h := h + gap * LineHeightFor(fDetail) + 4;
+        h := 8 + lines * LineHeightFor(fTitle) + 4;
+        if h < 36 then h := 36;
+      end
+      else
+      begin
+        h := 12 + lines * LineHeightFor(fTitle) + 4;
+        if detail <> '' then
+        begin
+          WrapText(detail, fDetail, w - 24, gap);
+          h := h + gap * LineHeightFor(fDetail) + 4;
+        end;
+        if h < 48 then h := 48;
       end;
-      if h < 48 then h := 48;
 
       p := TCardPanel.Create(ScrollSubMenu);
       p.Parent := ScrollSubMenu;
@@ -2761,8 +2844,12 @@ begin
       p.SetBounds(8, y, w, h);
       p.Tag := i;
 
-      lbl := MakeWrappedLabel(p, 12, 8, w - 24, cap, fTitle,
-        IfThen(FSession.MenuItemDisabled(i), FTheme.Muted, FTheme.Text));
+      if compact then
+        lbl := MakeWrappedLabel(p, 10, 5, w - 20, cap, fTitle,
+          IfThen(FSession.MenuItemDisabled(i), FTheme.Muted, FTheme.Text))
+      else
+        lbl := MakeWrappedLabel(p, 12, 8, w - 24, cap, fTitle,
+          IfThen(FSession.MenuItemDisabled(i), FTheme.Muted, FTheme.Text));
       lbl.Tag := i;
       if detail <> '' then
       begin
@@ -2787,7 +2874,7 @@ begin
         p.Hint := L('当前不可选择');
         lbl.Hint := p.Hint;
       end;
-      Inc(y, h + 8);
+      if compact then Inc(y, h + 6) else Inc(y, h + 8);
     finally
       fTitle.Free;
       fDetail.Free;
@@ -2956,6 +3043,18 @@ begin
     end;
     Exit;
   end;
+  line := b.Title + ' · ' + b.ModeName;
+  if (not b.Finished) and (FSession.BattleTurnSeconds > 0) then
+  begin
+    line := line + Format(L('  ·  ⏳%d 秒后默认：'), [FSession.BattleTurnRemainingSeconds]);
+    if Trim(FSession.BattleDefaultActionText) <> '' then
+      line := line + FSession.BattleDefaultActionText
+    else
+      line := line + FSession.BattleDefaultActionID;
+  end;
+  if (not b.Finished) and (FSession.BattleTotalRemainingSeconds > 0) then
+    line := line + Format(L('  ·  总时限 %d 秒'), [FSession.BattleTotalRemainingSeconds]);
+  LblBattleTitle.Caption := line;
   sig := 'b|' + b.ID + '|' + IntToStr(b.Round) + '|' + IntToStr(b.Player.Hp) + '|' +
     IntToStr(b.Player.Qi) + '|' + IntToStr(b.Enemy.Hp) + '|' + IntToStr(b.Enemy.Qi) + '|' +
     IntToStr(b.LogCount) + '|' + BoolToStr(b.Finished, True) + '|' + IntToStr(Ord(b.Outcome));
@@ -2965,7 +3064,6 @@ begin
   BattleOverlay.Visible := True;
   BattleOverlay.BringToFront;
   CenterOverlay(BattleCard, BattleOverlay, 860, 650);
-  LblBattleTitle.Caption := b.Title + ' · ' + b.ModeName;
   BtnBattleClose.Visible := b.Finished;
 
   ClearChildren(ScrollBattle);
@@ -3153,11 +3251,6 @@ begin
   if FSmokeMode then Exit;
   if (FSession = nil) or (FSession.Engine = nil) then Exit;
   if (not PageGame.Visible) or FInMenu or FInSlots then Exit;
-  if SubMenuOverlay.Visible or BattleOverlay.Visible then
-  begin
-    ProcessAudioCues;
-    Exit;
-  end;
   FSession.Progress(0.1);
   RefreshUI(False);
 end;

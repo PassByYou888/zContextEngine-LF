@@ -552,6 +552,18 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
 .sub-main { flex: 1 1 auto; min-width: 0; }
 .sub-text { display: block; font-size: 17px; font-weight: 800; line-height: 1.35; }
 .sub-detail { display: block; margin-top: 3px; font-size: 14px; opacity: 0.78; line-height: 1.4; white-space: pre-wrap; }
+.sub-countdown { margin: 0 2px 10px; padding: 7px 10px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--system-border); color: var(--accent-strong); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.sub-countdown.hidden { display: none; }
+.sub-question-media { margin: 0 0 10px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--card); }
+.sub-question-media img, .sub-question-media video { display: block; width: 100%; max-height: 210px; object-fit: contain; background: #000; }
+.sub-question-tag { padding: 6px 10px; font-size: 13px; color: var(--muted); background: var(--card-2); }
+#subMenuItemList.compact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#subMenuItemList.compact .sub-item { margin-bottom: 0; padding: 8px 10px; min-height: 38px; border-radius: 10px; align-items: center; gap: 6px; }
+#subMenuItemList.compact .sub-icon { font-size: 15px; min-width: 18px; }
+#subMenuItemList.compact .sub-text { font-size: 15px; line-height: 1.25; }
+#subMenuItemList.compact .sub-detail { display: none; }
+.battle-countdown { margin: 0 12px 6px; padding: 6px 10px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--system-border); color: var(--accent-strong); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.battle-countdown.hidden { display: none; }
 .battle-sheet { border-radius: 20px; border-bottom: 1px solid var(--border); max-height: 100%; }
 .battle-body { padding: 4px 12px calc(14px + env(safe-area-inset-bottom)); overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
 .battle-headline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -935,6 +947,8 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       </div>
       <div class="sheet-body">
         <div class="sub-subtitle" id="subMenuSubtitle"></div>
+        <div class="sub-countdown hidden" id="subMenuCountdown"></div>
+        <div class="sub-question-media hidden" id="subMenuMedia"></div>
         <div id="subMenuItemList"></div>
       </div>
     </section>
@@ -947,6 +961,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
         <h2 id="battleTitle">战斗</h2>
         <button class="close-btn hidden" id="battleHide" type="button" aria-label="收剑离场">✕</button>
       </div>
+      <div class="battle-countdown hidden" id="battleCountdown"></div>
       <div class="battle-body" id="battleBody"></div>
     </section>
   </div>
@@ -1034,9 +1049,12 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   const subMenuTitle = document.getElementById('subMenuTitle');
   const subMenuSubtitle = document.getElementById('subMenuSubtitle');
   const subMenuItemList = document.getElementById('subMenuItemList');
+  const subMenuCountdown = document.getElementById('subMenuCountdown');
+  const subMenuMedia = document.getElementById('subMenuMedia');
   const battleMask = document.getElementById('battleMask');
   const battleTitle = document.getElementById('battleTitle');
   const battleBody = document.getElementById('battleBody');
+  const battleCountdown = document.getElementById('battleCountdown');
   const battleHide = document.getElementById('battleHide');
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightboxImg');
@@ -1081,6 +1099,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   try { muted = localStorage.getItem('zctx_muted') === '1'; } catch (e) {}
   let subSig = '';
   let battleSig = '';
+  let lastAutoNoticeSeq = 0;
   let immersive = false;
   try { immersive = localStorage.getItem('zctx_immersive') === '1'; } catch (e) {}
   let nativeFsActive = false;
@@ -1298,7 +1317,18 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   }
 
   function renderSubMenu(menu) {
-    const sig = menu ? JSON.stringify(menu) : '';
+    const sig = menu ? JSON.stringify({
+      id: menu.id, title: menu.title, subtitle: menu.subtitle,
+      timeoutSeconds: menu.timeoutSeconds, defaultText: menu.defaultText,
+      compact: menu.compact, questionImage: menu.questionImage,
+      questionVideo: menu.questionVideo, questionSound: menu.questionSound,
+      items: menu.items
+    }) : '';
+    const timerText = menu && menu.timeoutSeconds > 0
+      ? ('⏳ 剩余 ' + menu.remainingSeconds + ' 秒 · 超时自动选择：' + (menu.defaultText || '默认项'))
+      : '';
+    subMenuCountdown.textContent = timerText;
+    subMenuCountdown.classList.toggle('hidden', !timerText);
     if (sig === subSig) return;
     subSig = sig;
     if (!menu) {
@@ -1310,6 +1340,33 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     const subtitle = normalizeText(menu.subtitle || '').trim();
     subMenuSubtitle.textContent = subtitle;
     subMenuSubtitle.classList.toggle('hidden', !subtitle);
+    subMenuMedia.innerHTML = '';
+    let hasMedia = false;
+    if (menu.questionImage) {
+      hasMedia = true;
+      const img = document.createElement('img');
+      img.src = resUrl(menu.questionImage);
+      img.alt = '题目图片';
+      subMenuMedia.appendChild(img);
+    }
+    if (menu.questionVideo) {
+      hasMedia = true;
+      const vid = document.createElement('video');
+      vid.src = resUrl(menu.questionVideo);
+      vid.controls = true;
+      vid.playsInline = true;
+      vid.preload = 'metadata';
+      vid.setAttribute('playsinline', '');
+      subMenuMedia.appendChild(vid);
+    }
+    if (menu.questionSound && !menu.questionImage && !menu.questionVideo) {
+      hasMedia = true;
+      subMenuMedia.appendChild(el('div', 'sub-question-tag', '🔊 本题带声音提示，请留意播放'));
+    } else if (hasMedia && menu.questionSound) {
+      subMenuMedia.appendChild(el('div', 'sub-question-tag', '🔊 本题同时带声音提示'));
+    }
+    subMenuMedia.classList.toggle('hidden', !hasMedia);
+    subMenuItemList.classList.toggle('compact', !!menu.compact);
     subMenuItemList.innerHTML = '';
     (menu.items || []).forEach(function (item) {
       const b = el('button', 'sub-item');
@@ -1385,7 +1442,18 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   }
 
   function renderBattle(b) {
-    const sig = b ? JSON.stringify(b) : '';
+    const sig = b ? JSON.stringify(Object.assign({}, b, { turnRemaining: 0, totalRemaining: 0 })) : '';
+    let timerText = '';
+    if (b && !b.finished) {
+      if (b.turnSeconds > 0) {
+        timerText = '⏳ 本回合剩余 ' + b.turnRemaining + ' 秒 · 超时自动选择：' + (b.defaultActionText || b.defaultActionId || '默认动作');
+      }
+      if (b.totalSeconds > 0) {
+        timerText += (timerText ? ' ｜ ' : '') + '总时限剩余 ' + b.totalRemaining + ' 秒';
+      }
+    }
+    battleCountdown.textContent = timerText;
+    battleCountdown.classList.toggle('hidden', !timerText);
     if (sig === battleSig) return;
     battleSig = sig;
     if (!b) {
@@ -1901,7 +1969,12 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
     state = data;
     const gameTitle = String(data.title || '').trim();
     if (gameTitle) document.title = gameTitle;
-    topTaskEl.textContent = data.topTask || '暂无任务';
+    topTaskEl.textContent = (data.topTask || '暂无任务') +
+      (data.sceneTimeoutSeconds > 0 ? (' · 限时剩余 ' + data.sceneRemainingSeconds + ' 秒') : '');
+    if (data.autoNoticeSeq && data.autoNoticeSeq > lastAutoNoticeSeq) {
+      lastAutoNoticeSeq = data.autoNoticeSeq;
+      if (data.autoNotice) showToast(data.autoNotice, 2800);
+    }
 
     const feed = data.feed || [];
     const ending = isEndingState(data);
@@ -1943,13 +2016,13 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
       if (!document.hidden && !actionPending && !pollInFlight) {
         pollInFlight = true;
         try {
-          await getState(overlaysOpen());
+          await getState(menuOpen || slotsOpen || guideOpen);
         } finally {
           pollInFlight = false;
         }
       }
       schedulePoll();
-    }, 1000);
+    }, (state && (state.menu || state.battle)) ? 450 : 900);
   }
 
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
@@ -2025,7 +2098,7 @@ body.immersive.dock-open #fsActionsBtn { display: none !important; }
   slotsMask.addEventListener('click', function (e) { if (e.target === slotsMask) closeSlots(true); });
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) getState(overlaysOpen());
+    if (!document.hidden) getState(menuOpen || slotsOpen || guideOpen);
   });
 
   let savedTheme = 'dark';

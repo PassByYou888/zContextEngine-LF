@@ -1,4 +1,4 @@
-program zcontext_web;
+﻿program zcontext_web;
 
 { Mobile Web front-end for zContextEngine.
 
@@ -307,6 +307,12 @@ begin
   Result.Add('maxRounds', E.MaxRounds);
   Result.Add('phase', S8(E.PhaseText));
   Result.Add('finished', E.Finished);
+  Result.Add('turnSeconds', FSession.BattleTurnSeconds);
+  Result.Add('turnRemaining', FSession.BattleTurnRemainingSeconds);
+  Result.Add('totalSeconds', FSession.BattleTotalRemainingSeconds);
+  Result.Add('totalRemaining', FSession.BattleTotalRemainingSeconds);
+  Result.Add('defaultActionId', S8(FSession.BattleDefaultActionID));
+  Result.Add('defaultActionText', S8(FSession.BattleDefaultActionText));
   Result.Add('outcome', Ord(E.Outcome));
   Result.Add('outcomeText', S8(E.OutcomeText));
   Result.Add('player', BuildBattleSideObj(E.Player));
@@ -351,6 +357,13 @@ begin
   Result.Add('id', S8(FSession.MenuID));
   Result.Add('title', S8(FSession.MenuTitle));
   Result.Add('subtitle', S8(FSession.MenuSubtitle));
+  Result.Add('timeoutSeconds', FSession.MenuTimeoutSeconds);
+  Result.Add('remainingSeconds', FSession.MenuRemainingSeconds);
+  Result.Add('defaultText', S8(FSession.MenuDefaultText));
+  Result.Add('compact', FSession.MenuCompact);
+  Result.Add('questionImage', S8(FSession.MenuQuestionImage));
+  Result.Add('questionVideo', S8(FSession.MenuQuestionVideo));
+  Result.Add('questionSound', S8(FSession.MenuQuestionSound));
   arr := TJSONArray.Create;
   for i := 0 to FSession.MenuItemCount - 1 do
   begin
@@ -423,6 +436,11 @@ begin
   Result.Add('calls', FSession.ExecutedCalls);
   Result.Add('canSave', FSession.CanSave);
   Result.Add('lastError', S8(FSession.LastError));
+  Result.Add('sceneTimeoutSeconds', FSession.SceneTimeoutSeconds);
+  Result.Add('sceneRemainingSeconds', FSession.SceneTimeoutRemainingSeconds);
+  Result.Add('sceneTimeoutText', S8(FSession.SceneTimeoutText));
+  Result.Add('autoNotice', S8(FSession.AutoNotice));
+  Result.Add('autoNoticeSeq', FSession.AutoNoticeSeq);
 
   arr := TJSONArray.Create;
   for i := 0 to FSession.ChoiceCount - 1 do
