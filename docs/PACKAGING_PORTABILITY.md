@@ -48,7 +48,7 @@ tools/test_packaged_portability.ps1 `
 
 ## 当前验证记录（2026-12-28，v1.0.6）
 
-- `武侠江湖-独立运行包-v1.0.6`（`dist\武侠江湖-独立运行包-v1.0.6\`，桌面 EXE 15.1 MB、Web 服务 EXE 10.9 MB）：`tools/package_wuxia.ps1` 的 `[5/5] 便携性回归通过`、`[portable-test] ALL PASS`。测试把两个 EXE 复制到中文+空格新目录 `D:\Tmp\1\zctx_portable_7a4c8219\copy dir with spaces 副本`，并把 `LOCALAPPDATA` 指向全新空目录，随机端口 56275；Web PASS（title=武侠仿真 · 江湖行, choices=3, extracted=33，含图片 200、视频 Range 206、点击历史），桌面 PASS（title=copy - 武侠江湖-桌面版, extracted=31，存活响应与载荷释放正常）。完整日志：`D:\Temp\package_v106.log`。
+- `武侠江湖-独立运行包-v1.0.6`（`dist\武侠江湖-独立运行包-v1.0.6\`，桌面 EXE 15.1 MB、Web 服务 EXE 10.9 MB）：`tools/package_wuxia.ps1` 的 `[5/5] 便携性回归通过`、`[portable-test] ALL PASS`。测试把两个 EXE 复制到中文+空格的新临时目录，并把 `LOCALAPPDATA` 指向全新空目录，随机端口 56275；Web PASS（title=武侠仿真 · 江湖行, choices=3, extracted=33，含图片 200、视频 Range 206、点击历史），桌面 PASS（title=copy - 武侠江湖-桌面版, extracted=31，存活响应与载荷释放正常）。
 - 发布压缩包 `dist\wuxia-jianghu-v1.0.6-win64.zip`（平铺 4 个文件，SHA-256 见包内 `SHA256SUMS.txt` 与 Release 正文）。
 
 ## 历史验证记录（2026-12-28，v1.0.5）
@@ -64,3 +64,7 @@ tools/test_packaged_portability.ps1 `
 - [ ] 没有依赖仓库目录、源码路径、历史 `%LOCALAPPDATA%` 缓存；
 - [ ] 如果新增了关键资源类型/接口，把对应探针加到 `-ResourceProbe` 或测试脚本中；
 - [ ] 失败时先修复并重打包重测，不得把失败包发给用户或上传网站。
+## 当前验证记录（2026-12-29，v1.0.7）
+
+- `武侠江湖-独立运行包-v1.0.7`（`dist\武侠江湖-独立运行包-v1.0.7\`，桌面 EXE 15.1 MB、Web 服务 EXE 10.9 MB）：`tools/package_wuxia.ps1` 的 `[5/5] 便携性回归通过`、`[portable-test] ALL PASS`；Web PASS（title=武侠仿真 · 江湖行, choices=3, extracted=33），桌面 PASS（title=copy - 武侠江湖-桌面版, extracted=31）。
+- 发布压缩包 `dist\wuxia-jianghu-v1.0.7-win64.zip`（平铺 4 个文件，SHA-256 `ccd9ef022b545baf0d0800a6028fa29a4d6bafa787a943c03f25146459ac2f86`，18,255,443 B）。
