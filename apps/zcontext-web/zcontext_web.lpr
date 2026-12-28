@@ -442,6 +442,7 @@ begin
     Result.Add('backgroundDim', 0);
     Result.Add('buttonScale', 100);
     Result.Add('minButtonHeight', 48);
+    Result.Add('choiceColumns', 1);
     Exit;
   end;
   a := FSession.Project.Appearance;
@@ -462,6 +463,7 @@ begin
   Result.Add('backgroundDim', a.BackgroundDim);
   Result.Add('buttonScale', a.ButtonScale);
   Result.Add('minButtonHeight', a.MinButtonHeight);
+  Result.Add('choiceColumns', a.ChoiceColumns);
 end;
 
 function BuildBattleObj(E: TCombatEngine): TJSONObject;
@@ -556,6 +558,7 @@ begin
   Result.Add('remainingSeconds', FSession.MenuRemainingSeconds);
   Result.Add('defaultText', S8(FSession.MenuDefaultText));
   Result.Add('compact', FSession.MenuCompact);
+  Result.Add('displayMode', S8(FSession.MenuDisplayMode));
   Result.Add('questionImage', S8(FSession.MenuQuestionImage));
   Result.Add('questionVideo', S8(FSession.MenuQuestionVideo));
   Result.Add('questionSound', S8(FSession.MenuQuestionSound));
@@ -632,6 +635,9 @@ begin
   Result.Add('calls', FSession.ExecutedCalls);
   Result.Add('canSave', FSession.CanSave);
   Result.Add('lastError', S8(FSession.LastError));
+  Result.Add('fullscreenActive', FSession.FullscreenActive);
+  Result.Add('fullscreenKind', S8(FSession.FullscreenKind));
+  Result.Add('fullscreenNoticeSeq', FSession.FullscreenNoticeSeq);
   Result.Add('sceneTimeoutSeconds', FSession.SceneTimeoutSeconds);
   Result.Add('sceneRemainingSeconds', FSession.SceneTimeoutRemainingSeconds);
   Result.Add('sceneTimeoutText', S8(FSession.SceneTimeoutText));

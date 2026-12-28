@@ -256,6 +256,9 @@ type
     DlgSaveHistory: TSaveDialog;
     TimerPulse: TTimer;
     TimerSmoke: TTimer;
+    ToastPanel: TPanel;
+    ToastLabel: TLabel;
+    ToastTimer: TTimer;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormResize(Sender: TObject);
@@ -293,6 +296,8 @@ type
     procedure BattleActionBtnClick(Sender: TObject);
     procedure TimerPulseTimer(Sender: TObject);
     procedure TimerSmokeTimer(Sender: TObject);
+    procedure ToastTimerTimer(Sender: TObject);
+    procedure ToastPanelClick(Sender: TObject);
   private
     FSession: TContextRunnerSession;
     FMeasureBmp: TBitmap;
@@ -314,6 +319,7 @@ type
     FLastMenuSig: string;
     FLastBattleSig: string;
     FLastAudioSeq: Integer;
+    FLastFullscreenNoticeSeq: Integer;
     FDarkTheme: Boolean;
     FAppearance: TV2Appearance;
     FRuntimeSkin: string;
@@ -347,6 +353,8 @@ type
     procedure CenterOverlay(ACard: TCardPanel; AOverlay: TPanel; AWidth, AHeight: Integer);
     procedure BottomSheetOverlay(ACard: TCardPanel; AOverlay: TPanel; AWidth, AHeight: Integer);
     procedure RelayoutOverlayContents(ACard: TCardPanel);
+    procedure LayoutOverlay(ACard: TCardPanel; AOverlay: TPanel; AFull: Boolean; AWidth, AHeight: Integer);
+    procedure ShowToastMsg(const AText: string);
     procedure PlayUiClick;
     procedure BuildLauncherList;
     procedure AddRecent(const APath: string);
@@ -1830,6 +1838,63 @@ begin
   RelayoutOverlayContents(ACard);
 end;
 
+procedure TMainForm.LayoutOverlay(ACard: TCardPanel; AOverlay: TPanel; AFull: Boolean; AWidth, AHeight: Integer);
+var
+  normalH: Integer;
+begin
+  if (ACard = nil) or (AOverlay = nil) then Exit;
+  if AFull then
+  begin
+    AOverlay.Align := alClient;
+    AOverlay.SetBounds(0, 0, PageGame.ClientWidth, PageGame.ClientHeight);
+    ACard.CornerRadius := 0;
+    ACard.SetBounds(0, 0, AOverlay.ClientWidth, AOverlay.ClientHeight);
+    RelayoutOverlayContents(ACard);
+  end
+  else
+  begin
+    normalH := IfThen(ACard = BattleCard, 380, 360);
+    AOverlay.Align := alBottom;
+    AOverlay.SetBounds(0, PageGame.ClientHeight - normalH, PageGame.ClientWidth, normalH);
+    ACard.CornerRadius := 20;
+    BottomSheetOverlay(ACard, AOverlay, AWidth, AHeight);
+  end;
+end;
+
+procedure TMainForm.ShowToastMsg(const AText: string);
+var
+  tw: Integer;
+begin
+  if (ToastPanel = nil) or (ToastLabel = nil) then Exit;
+  ToastLabel.Caption := AText;
+  tw := ToastLabel.Canvas.TextWidth(AText) + 54;
+  if tw < 280 then tw := 280;
+  if tw > Max(300, PageGame.ClientWidth - 36) then tw := Max(300, PageGame.ClientWidth - 36);
+  ToastPanel.Width := tw;
+  ToastPanel.Height := 46;
+  ToastPanel.Left := Max(0, (PageGame.ClientWidth - ToastPanel.Width) div 2);
+  ToastPanel.Top := Max(20, PageGame.ClientHeight - 112);
+  ToastPanel.Visible := True;
+  ToastPanel.BringToFront;
+  if ToastTimer <> nil then
+  begin
+    ToastTimer.Enabled := False;
+    ToastTimer.Enabled := True;
+  end;
+end;
+
+procedure TMainForm.ToastTimerTimer(Sender: TObject);
+begin
+  if ToastTimer <> nil then ToastTimer.Enabled := False;
+  if ToastPanel <> nil then ToastPanel.Visible := False;
+end;
+
+procedure TMainForm.ToastPanelClick(Sender: TObject);
+begin
+  if ToastTimer <> nil then ToastTimer.Enabled := False;
+  if ToastPanel <> nil then ToastPanel.Visible := False;
+end;
+
 procedure TMainForm.RelayoutOverlayContents(ACard: TCardPanel);
 var
   top: Integer;
@@ -2210,6 +2275,27 @@ begin
   FCurrentBgm := '';
   FDesiredBgm := '';
   FAudio := TUiSoundEngine.Create;
+  ToastPanel := TPanel.Create(PageGame);
+  ToastPanel.Parent := PageGame;
+  ToastPanel.BevelOuter := bvNone;
+  ToastPanel.Color := $00222222;
+  ToastPanel.Visible := False;
+  ToastLabel := TLabel.Create(ToastPanel);
+  ToastLabel.Parent := ToastPanel;
+  ToastLabel.Align := alClient;
+  ToastLabel.Alignment := taCenter;
+  ToastLabel.Layout := tlCenter;
+  ToastLabel.WordWrap := True;
+  ToastLabel.Font.Name := UiFontName;
+  ToastLabel.Font.Height := -15;
+  ToastLabel.Font.Style := [fsBold];
+  ToastLabel.Font.Color := clWhite;
+  ToastPanel.OnClick := ToastPanelClick;
+  ToastLabel.OnClick := ToastPanelClick;
+  ToastTimer := TTimer.Create(Self);
+  ToastTimer.Interval := 2600;
+  ToastTimer.Enabled := False;
+  ToastTimer.OnTimer := ToastTimerTimer;
   LoadRecent;
   { 全局背景图绘制挂到各页面底层容器 }
   BgPanel.OnPaint := PaintSkinPanel;
@@ -2246,8 +2332,8 @@ end;
 procedure TMainForm.FormResize(Sender: TObject);
 begin
   if (FSession = nil) or (not PageGame.Visible) then Exit;
-  if SubMenuOverlay.Visible then BottomSheetOverlay(SubMenuCard, SubMenuOverlay, 780, 350);
-  if BattleOverlay.Visible then BottomSheetOverlay(BattleCard, BattleOverlay, 900, 370);
+  if SubMenuOverlay.Visible then LayoutOverlay(SubMenuCard, SubMenuOverlay, FSession.MenuDisplayMode = 'full', 780, 350);
+  if BattleOverlay.Visible then LayoutOverlay(BattleCard, BattleOverlay, True, 900, 370);
   RefreshFeed(False);
 end;
 
@@ -2480,8 +2566,8 @@ begin
   else
     TimerPulse.Enabled := False;
   RefreshUI(True);
-  if SubMenuOverlay.Visible then BottomSheetOverlay(SubMenuCard, SubMenuOverlay, 780, 350);
-  if BattleOverlay.Visible then BottomSheetOverlay(BattleCard, BattleOverlay, 900, 370);
+  if SubMenuOverlay.Visible then LayoutOverlay(SubMenuCard, SubMenuOverlay, FSession.MenuDisplayMode = 'full', 780, 350);
+  if BattleOverlay.Visible then LayoutOverlay(BattleCard, BattleOverlay, True, 900, 370);
 end;
 
 procedure TMainForm.OpenMenuPage;
@@ -3050,6 +3136,11 @@ end;
 procedure TMainForm.RefreshUI(AForceFeed: Boolean);
 begin
   if FSession = nil then Exit;
+  if FSession.FullscreenNoticeSeq > FLastFullscreenNoticeSeq then
+  begin
+    FLastFullscreenNoticeSeq := FSession.FullscreenNoticeSeq;
+    ShowToastMsg('全屏模式下不能发送滚动信息');
+  end;
   RefreshHeader;
   RefreshState;
   RefreshChoices;
@@ -3182,11 +3273,15 @@ end;
 procedure TMainForm.RefreshChoices;
 var
   sig, cap, detail, hintText, resDir: string;
-  i, y, w, h, availW, capLines, detLines, capH, detH, minH, cnt: Integer;
+  i, idx, y, w, h, availW, capLines, detLines, capH, detH, minH, cnt: Integer;
+  cols, col, rowH, gapX, rowCountInRow, baseFontSize: Integer;
   scale: Double;
   b: TFlatButton;
   lbl: TLabel;
   f, df: TFont;
+  rowBtns: array[0..2] of TFlatButton;
+  rowXs: array[0..2] of Integer;
+  rowWs: array[0..2] of Integer;
 begin
   if (FSession = nil) or (FSession.Engine = nil) then
   begin
@@ -3194,7 +3289,9 @@ begin
     FLastChoiceSig := #1;
     Exit;
   end;
-  sig := '';
+  cols := 1;
+  if FAppearance <> nil then cols := EnsureRange(FAppearance.ChoiceColumns, 1, 3);
+  sig := IntToStr(ScrollChoice.ClientWidth) + #1 + IntToStr(cols) + #1;
   for i := 0 to FSession.ChoiceCount - 1 do
     sig := sig + FSession.ChoiceText(i) + #1 + FSession.ChoiceDetail(i) + #1 +
       FSession.ChoiceCanvas(i) + #1;
@@ -3206,84 +3303,122 @@ begin
   if w < 100 then w := 100;
   y := 4;
   cnt := FSession.ChoiceCount;
+  if (cnt <= 1) or (cols > cnt) then cols := 1;
+  if cnt > 1 then cols := Min(cols, cnt);
+  if cols < 1 then cols := 1;
+  gapX := 6;
   scale := (FAppearance.ButtonScale / 100.0);
   if scale < 0.70 then scale := 0.70;
   if scale > 1.0 then scale := 1.0;
-  if cnt > 8 then scale := Max(0.70, scale * 0.90)
+  if cols > 1 then
+    scale := Max(0.78, scale * 0.94)
+  else if cnt > 8 then scale := Max(0.70, scale * 0.90)
   else if cnt > 5 then scale := Max(0.76, scale * 0.95);
   minH := FAppearance.MinButtonHeight;
   if minH < 44 then minH := 44;
   if minH > 72 then minH := 72;
   if cnt > 5 then
   begin
-    hintText := Format(L('共 %d 项 · 点选 / 上下拖动'), [cnt]);
+    if cols > 1 then
+      hintText := Format(L('共 %d 项 · 每行 %d 个 · 点选 / 上下拖动'), [cnt, cols])
+    else
+      hintText := Format(L('共 %d 项 · 点选 / 上下拖动'), [cnt]);
     f := MakeFont(10, False, False, False, FTheme.Muted);
     try
       lbl := MakeWrappedLabel(ScrollChoice, 8, y, w - 16, hintText, f, FTheme.Muted);
       lbl.Tag := -1;
+      lbl.Anchors := [akLeft, akTop, akRight];
       Inc(y, lbl.Height + 4);
     finally
       f.Free;
     end;
   end;
   resDir := FSession.ProjectDir;
-  for i := 0 to cnt - 1 do
+  i := 0;
+  while i < cnt do
   begin
-    cap := Trim(FSession.ChoiceText(i));
-    if cap = '' then
-      cap := L('（继续）');
-    detail := Trim(FSession.ChoiceDetail(i));
-    b := TFlatButton.Create(ScrollChoice);
-    b.Parent := ScrollChoice;
-    b.Anchors := [akLeft, akTop, akRight];
-    availW := w - 28;
-    if availW < 60 then availW := 60;
-    b.Font.Height := -Max(14, Round(18 * scale));
-    b.Font.Style := [fsBold];
-    b.Caption := cap;
-    b.Detail := detail;
-    b.Tag := i;
-    b.Primary := cnt = 1;
-    b.ShowHint := detail <> '';
-    b.Hint := detail;
-    b.TabOrder := i;
-    b.ApplyTheme(FTheme);
-    b.SetCanvasSpec(FSession.ChoiceCanvas(i), 'choice:' + IntToStr(i),
-      resDir, HandleCanvasAction);
-    if b.HasCanvas then
+    rowCountInRow := Min(cols, cnt - i);
+    rowH := 0;
+    for col := 0 to rowCountInRow - 1 do
     begin
-      h := b.DesiredCanvasHeight(minH);
-      if detail <> '' then b.CaptionAreaHeight := 0;
-    end
-    else if detail <> '' then
-    begin
-      WrapText(cap, b.Font, availW, capLines);
-      capH := capLines * LineHeightFor(b.Font);
-      df := MakeFont(11, False, False, False, FTheme.Muted);
-      df.Height := -Max(11, Round(14 * scale));
-      try
-        WrapText(detail, df, availW, detLines);
-        detH := detLines * LineHeightFor(df);
-        if detLines >= 2 then detH := detH + LineHeightFor(df);
-      finally
-        df.Free;
+      idx := i + col;
+      if cols = 1 then
+      begin
+        rowXs[col] := 4;
+        rowWs[col] := w;
+      end
+      else
+      begin
+        rowWs[col] := (w - gapX * (cols - 1)) div cols;
+        rowXs[col] := 4 + col * (rowWs[col] + gapX) +
+          ((w - (rowWs[col] * cols + gapX * (cols - 1))) div 2);
       end;
-      b.CaptionAreaHeight := capH + 2;
-      h := 8 + capH + 2 + 1 + detH + 8;
-      if h < Max(minH, Round(60 * scale)) then h := Max(minH, Round(60 * scale));
-    end
-    else
-    begin
-      WrapText(cap, b.Font, availW, capLines);
-      capH := capLines * LineHeightFor(b.Font);
-      b.CaptionAreaHeight := 0;
-      h := 18 + capH;
-      if h < minH then h := minH;
+      cap := Trim(FSession.ChoiceText(idx));
+      if cap = '' then
+        cap := L('（继续）');
+      detail := Trim(FSession.ChoiceDetail(idx));
+      b := TFlatButton.Create(ScrollChoice);
+      b.Parent := ScrollChoice;
+      if cols = 1 then
+        b.Anchors := [akLeft, akTop, akRight]
+      else
+        b.Anchors := [akLeft, akTop];
+      baseFontSize := IfThen(cols >= 3, 15, IfThen(cols = 2, 16, 18));
+      b.Font.Height := -Max(13, Round(baseFontSize * scale));
+      b.Font.Style := [fsBold];
+      b.Caption := cap;
+      b.Detail := detail;
+      b.Tag := idx;
+      b.Primary := cnt = 1;
+      b.ShowHint := detail <> '';
+      b.Hint := detail;
+      b.TabOrder := idx;
+      b.ApplyTheme(FTheme);
+      b.SetCanvasSpec(FSession.ChoiceCanvas(idx), 'choice:' + IntToStr(idx),
+        resDir, HandleCanvasAction);
+      availW := rowWs[col] - 24;
+      if availW < 50 then availW := 50;
+      if b.HasCanvas then
+      begin
+        h := b.DesiredCanvasHeight(IfThen(cols > 1, 48, minH));
+        if detail <> '' then b.CaptionAreaHeight := 0;
+      end
+      else if detail <> '' then
+      begin
+        WrapText(cap, b.Font, availW, capLines);
+        capH := capLines * LineHeightFor(b.Font);
+        df := MakeFont(11, False, False, False, FTheme.Muted);
+        df.Height := -Max(10, Round(IfThen(cols > 1, 12, 14) * scale));
+        try
+          WrapText(detail, df, availW, detLines);
+          detH := detLines * LineHeightFor(df);
+          if detLines >= 2 then detH := detH + LineHeightFor(df);
+        finally
+          df.Free;
+        end;
+        b.CaptionAreaHeight := capH + 2;
+        h := 8 + capH + 2 + 1 + detH + 8;
+        if h < Max(minH, Round(IfThen(cols > 1, 50, 60) * scale)) then
+          h := Max(minH, Round(IfThen(cols > 1, 50, 60) * scale));
+      end
+      else
+      begin
+        WrapText(cap, b.Font, availW, capLines);
+        capH := capLines * LineHeightFor(b.Font);
+        b.CaptionAreaHeight := 0;
+        h := 18 + capH;
+        if h < minH then h := minH;
+      end;
+      b.SetBounds(rowXs[col], y, rowWs[col], h);
+      b.OnClick := ChoiceBtnClick;
+      b.DragScrollBox := ScrollChoice;
+      rowBtns[col] := b;
+      if h > rowH then rowH := h;
     end;
-    b.SetBounds(4, y, w, h);
-    b.OnClick := ChoiceBtnClick;
-    b.DragScrollBox := ScrollChoice;
-    Inc(y, b.Height + Max(6, Round(8 * scale)));
+    for col := 0 to rowCountInRow - 1 do
+      rowBtns[col].SetBounds(rowXs[col], y, rowWs[col], rowH);
+    Inc(y, rowH + Max(6, Round(8 * scale)));
+    Inc(i, rowCountInRow);
   end;
   if FSession.ChoiceCount = 0 then
   begin
@@ -3884,21 +4019,36 @@ end;
 procedure TMainForm.BtnSubMenuCloseClick(Sender: TObject);
 begin
   if FSession <> nil then FSession.CloseMenuByID;
-  Application.QueueAsyncCall(AsyncRefresh, 0);
+  FLastMenuSig := '';
+  if SubMenuOverlay <> nil then
+  begin
+    SubMenuOverlay.Visible := False;
+    SubMenuOverlay.SendToBack;
+  end;
+  RefreshUI(False);
 end;
 
 procedure TMainForm.SubMenuItemClick(Sender: TObject);
 var
   idx: Integer;
+  full: Boolean;
 begin
   if (FSession = nil) or (not (Sender is TControl)) then Exit;
   idx := TControl(Sender).Tag;
+  full := FSession.MenuActive and (FSession.MenuDisplayMode = 'full');
+  if full then
+  begin
+    // 全屏模板固定模式：点击任意按钮立即关闭模板，后续交给脚本处理。
+    FLastMenuSig := '';
+    SubMenuOverlay.Visible := False;
+    SubMenuOverlay.SendToBack;
+  end;
   if not FSession.ClickMenu(idx) then
   begin
     if FSession.LastError <> '' then
       MessageDlg(L('子菜单操作失败') + LineEnding + FSession.LastError, mtError, [mbOK], 0);
   end;
-  Application.QueueAsyncCall(AsyncRefresh, 0);
+  RefreshUI(False);
 end;
 
 procedure TMainForm.BtnBattleCloseClick(Sender: TObject);
@@ -3937,7 +4087,7 @@ var
   p: TCardPanel;
   lbl, lblDetail: TLabel;
   fTitle, fDetail: TFont;
-  compact: Boolean;
+  compact, full: Boolean;
   qimgCtl: TImage;
   btnQ, btnC: TFlatButton;
 begin
@@ -3953,7 +4103,7 @@ begin
     Exit;
   end;
   sig := 'm|' + FSession.MenuID + '|' + FSession.MenuTitle + '|' + FSession.MenuSubtitle + '|' +
-    BoolToStr(FSession.MenuCompact, True) + '|' + FSession.MenuQuestionImage + '|' +
+    BoolToStr(FSession.MenuCompact, True) + '|' + FSession.MenuDisplayMode + '|' + FSession.MenuQuestionImage + '|' +
     FSession.MenuQuestionVideo + '|' + FSession.MenuQuestionSound;
   for i := 0 to FSession.MenuItemCount - 1 do
     sig := sig + '|' + FSession.MenuItemText(i) + '|' + FSession.MenuItemDetail(i) +
@@ -3965,8 +4115,10 @@ begin
   if (sig = FLastMenuSig) and SubMenuOverlay.Visible then Exit;
   FLastMenuSig := sig;
 
+  full := FSession.MenuDisplayMode = 'full';
   SubMenuOverlay.Visible := True;
   SubMenuOverlay.BringToFront;
+  LayoutOverlay(SubMenuCard, SubMenuOverlay, full, 780, 350);
   subtitle := Trim(FSession.MenuSubtitle);
   if subtitle = '' then
     subtitle := L('请选择接下来要进行的操作');
@@ -3977,14 +4129,14 @@ begin
   if h < 30 then h := 30;
   if h > 120 then h := 120;
   LblSubMenuSubtitle.Height := h;
-  BottomSheetOverlay(SubMenuCard, SubMenuOverlay, 780, 350);
+  RelayoutOverlayContents(SubMenuCard);
 
   ClearChildren(ScrollSubMenu);
   ScrollSubMenu.VertScrollBar.Position := 0;
   w := ScrollSubMenu.ClientWidth - 20;
   if w < 180 then w := 180;
   y := 8;
-  compact := FSession.MenuCompact;
+  compact := FSession.MenuCompact and (not full);
   qimg := Trim(FSession.MenuQuestionImage);
   qvideo := Trim(FSession.MenuQuestionVideo);
   if qimg <> '' then
@@ -4336,8 +4488,12 @@ begin
 
   BattleOverlay.Visible := True;
   BattleOverlay.BringToFront;
-  BottomSheetOverlay(BattleCard, BattleOverlay, 900, 370);
+  LayoutOverlay(BattleCard, BattleOverlay, True, 900, 370);
   BtnBattleClose.Visible := True;
+  if b.Finished then
+    BtnBattleClose.Caption := L('结束战斗')
+  else
+    BtnBattleClose.Caption := L('退出战斗');
 
   ClearChildren(ScrollBattle);
   ScrollBattle.VertScrollBar.Position := 0;

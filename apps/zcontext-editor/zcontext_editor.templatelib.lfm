@@ -174,58 +174,6 @@ object GameTemplateDialog: TGameTemplateDialog
         TabOrder = 1
       end
     end
-    object TabMiniGame: TTabSheet
-      Caption = '小游戏模板'
-      Font.Height = -16
-      Font.Name = 'Microsoft YaHei UI'
-      ParentFont = False
-      object LblMiniGameList: TLabel
-        Left = 18
-        Top = 12
-        Width = 390
-        Height = 24
-        Caption = '选择小游戏模板（自包含 + 闭环返回）'
-        Font.Height = -16
-        Font.Name = 'Microsoft YaHei UI'
-        ParentFont = False
-      end
-      object LstMiniGame: TListBox
-        Left = 18
-        Top = 42
-        Width = 390
-        Height = 436
-        Anchors = [akLeft, akTop, akBottom]
-        Font.Height = -16
-        Font.Name = 'Microsoft YaHei UI'
-        ParentFont = False
-        TabOrder = 0
-        OnClick = LstMiniGameClick
-        OnEnter = LstMiniGameEnter
-      end
-      object LblMiniGamePreview: TLabel
-        Left = 426
-        Top = 12
-        Width = 390
-        Height = 24
-        Caption = '模板预览（玩法、入口按钮与返回闭环）'
-        Font.Height = -16
-        Font.Name = 'Microsoft YaHei UI'
-        ParentFont = False
-      end
-      object MemoMiniGame: TMemo
-        Left = 426
-        Top = 42
-        Width = 618
-        Height = 436
-        Anchors = [akLeft, akTop, akRight, akBottom]
-        Font.Height = -16
-        Font.Name = 'Microsoft YaHei UI'
-        ParentFont = False
-        ReadOnly = True
-        ScrollBars = ssVertical
-        TabOrder = 1
-      end
-    end
     object TabInteraction: TTabSheet
       Caption = '即时响应模板'
       Font.Height = -16

@@ -927,7 +927,17 @@ body {
 .actions-pane {
   touch-action: pan-y;
   gap: var(--choice-gap);
+  display: grid;
+  grid-template-columns: repeat(var(--choice-cols, 1), minmax(0, 1fr));
+  align-content: start;
+  align-items: stretch;
 }
+.actions-pane > .empty-col, .actions-pane > .scroll-hint { grid-column: 1 / -1; }
+.actions-pane .choice-btn { min-width: 0; width: 100%; }
+.actions-pane.multi .choice-btn { padding: 8px 8px; min-height: 50px; }
+.actions-pane.multi .choice-main { font-size: 15px; line-height: 1.28; }
+.actions-pane.multi .choice-sub { font-size: 11.5px; line-height: 1.25; }
+.actions-pane.multi .choice-btn .choice-main, .actions-pane.multi .choice-btn .choice-sub { white-space: normal; overflow-wrap: anywhere; }
 .actions-pane.dragging { cursor: grabbing; }
 .actions-pane.dragging .choice-btn { transition: none; }
 .choice-btn {
@@ -1144,6 +1154,50 @@ body.template-open .dock { visibility: hidden; }
 .status-img-row { display: flex; align-items: center; gap: 6px; width: 100%; }
 .status-img { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; border: 1px solid var(--border); background: var(--card-2); flex: 0 0 42px; }
 .status-img-fallback { font-size: 12px; color: var(--muted); }
+/* ---------- fullscreen templates (displayMode=full) & fullscreen real-time battle ---------- */
+.overlay.template-sheet.fullscreen {
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  background: var(--bg);
+  pointer-events: auto;
+  z-index: 56;
+}
+.overlay.template-sheet.fullscreen .sheet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  background: var(--bg);
+  animation: none;
+}
+.overlay.template-sheet.fullscreen .sheet-head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.overlay.template-sheet.fullscreen .sheet-head h2 { font-size: 20px; }
+.overlay.template-sheet.fullscreen .sheet-body,
+.overlay.template-sheet.fullscreen .battle-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
+}
+.overlay.template-sheet.fullscreen .sub-item { padding: 12px 14px; min-height: 54px; margin-bottom: 9px; }
+.overlay.template-sheet.fullscreen .sub-text { font-size: 18px; }
+.overlay.template-sheet.fullscreen .sub-detail { font-size: 15px; }
+.overlay.template-sheet.fullscreen .sub-question-media img,
+.overlay.template-sheet.fullscreen .sub-question-media video { max-height: 240px; }
+.overlay.template-sheet.fullscreen .battle-sides { gap: 10px; }
+.overlay.template-sheet.fullscreen .battle-log { max-height: 180px; }
+.overlay.template-sheet.fullscreen .battle-act { min-height: 50px; }
+body.template-fullscreen .feed { overflow: hidden; }
+body.template-fullscreen .topbar,
+body.template-fullscreen .dock,
+body.template-fullscreen .feed { pointer-events: none; }
 /* ---------- skin swatches & save name ---------- */
 .skin-swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 4px 0 8px; }
 .skin-swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border-radius: 11px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
@@ -1441,6 +1495,7 @@ body.template-open .dock { visibility: hidden; }
   let subSig = '';
   let battleSig = '';
   let lastAutoNoticeSeq = 0;
+  let lastFullscreenNoticeSeq = 0;
   let immersive = false;
   try { immersive = localStorage.getItem('zctx_immersive') === '1'; } catch (e) {}
   let nativeFsActive = false;
@@ -1505,7 +1560,8 @@ body.template-open .dock { visibility: hidden; }
       backgroundImage: String(src.backgroundImage || ''),
       backgroundDim: Math.max(0, Math.min(90, Number(src.backgroundDim) || 0)),
       buttonScale: Math.max(70, Math.min(100, Number(src.buttonScale) || 100)),
-      minButtonHeight: Math.max(44, Math.min(72, Number(src.minButtonHeight) || 48))
+      minButtonHeight: Math.max(44, Math.min(72, Number(src.minButtonHeight) || 48)),
+      choiceColumns: Math.max(1, Math.min(3, Math.round(Number(src.choiceColumns) || 1)))
     };
   }
   function resolvedSkinId() {
@@ -1620,6 +1676,12 @@ body.template-open .dock { visibility: hidden; }
     st.setProperty('--choice-main-size', Math.max(14, +(17 * scale).toFixed(1)) + 'px');
     st.setProperty('--choice-sub-size', Math.max(11.5, +(12.5 * Math.max(scale, 0.85)).toFixed(1)) + 'px');
     st.setProperty('--choice-gap', Math.max(6, Math.round(8 * scale)) + 'px');
+    const cols = Math.max(1, Math.min(3, Math.round(Number(app.choiceColumns) || 1)));
+    const useCols = cols > 1 && n > 1 ? cols : 1;
+    st.setProperty('--choice-cols', String(useCols));
+    actionsPane.classList.toggle('multi', useCols > 1);
+    actionsPane.classList.toggle('cols-2', useCols === 2);
+    actionsPane.classList.toggle('cols-3', useCols === 3);
     actionsPane.classList.toggle('dense', n > 5);
     actionsPane.classList.toggle('denser', n > 8);
   }
@@ -2171,11 +2233,34 @@ body.template-open .dock { visibility: hidden; }
     el.style.setProperty('--primary-bg', 'linear-gradient(180deg, ' + mixHex(hex, '#ffffff', 0.12) + ', ' + hex + ')');
   }
 
+  function chooseSubMenuItem(btn, item, isFullMenu) {
+    btn.classList.add('chosen');
+    showToast('已选择：' + String(item && item.text || '').replace(/\s+/g, ' ').slice(0, 18), 900);
+    setTimeout(function () { try { btn.classList.remove('chosen'); } catch (e) {} }, 200);
+    if (isFullMenu) {
+      // 全屏模板固定模式：点任意按钮立即关闭模板，由服务器脚本负责后续内容。
+      subSig = '';
+      subMenuMask.classList.add('hidden');
+      subMenuMask.classList.remove('fullscreen');
+      subMenuMask.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('template-fullscreen');
+    }
+    runAction('/api/menu', { index: item.index });
+  }
+
+  function syncFullscreenBodyClass(data) {
+    const st = data || state || {};
+    const full = !!((st.menu && String(st.menu.displayMode || 'half') === 'full') ||
+      (st.battle && !st.battle.finished));
+    document.body.classList.toggle('template-fullscreen', full);
+  }
+
   function renderSubMenu(menu) {
     const sig = menu ? JSON.stringify({
       id: menu.id, title: menu.title, subtitle: menu.subtitle,
       timeoutSeconds: menu.timeoutSeconds, defaultText: menu.defaultText,
-      compact: menu.compact, questionImage: menu.questionImage,
+      compact: menu.compact, displayMode: menu.displayMode || 'half',
+      questionImage: menu.questionImage,
       questionVideo: menu.questionVideo, questionSound: menu.questionSound,
       items: menu.items
     }) : '';
@@ -2189,9 +2274,12 @@ body.template-open .dock { visibility: hidden; }
     subSig = sig;
     if (!menu) {
       subMenuMask.classList.add('hidden');
+      subMenuMask.classList.remove('fullscreen');
       subMenuMask.setAttribute('aria-hidden', 'true');
       return;
     }
+    const isFullMenu = String(menu.displayMode || 'half') === 'full';
+    subMenuMask.classList.toggle('fullscreen', isFullMenu);
     subMenuTitle.textContent = menu.title || '子菜单';
     const subtitle = normalizeText(menu.subtitle || '').trim();
     subMenuSubtitle.textContent = subtitle;
@@ -2239,9 +2327,7 @@ body.template-open .dock { visibility: hidden; }
         b.addEventListener('click', function () {
           if (b._suppressClickUntil && performance.now() < b._suppressClickUntil) return;
           if (actionPending) return;
-          b.classList.add('chosen');
-          showToast('已选择：' + String(item.text || '').replace(/\s+/g, ' ').slice(0, 18), 1000);
-          runAction('/api/menu', { index: item.index });
+          chooseSubMenuItem(b, item, isFullMenu);
         });
       } else {
         b.appendChild(el('span', 'sub-icon', item.icon || '▸'));
@@ -2251,9 +2337,7 @@ body.template-open .dock { visibility: hidden; }
         b.appendChild(main);
         b.addEventListener('click', function () {
           if (actionPending) return;
-          b.classList.add('chosen');
-          showToast('已选择：' + String(item.text || '').replace(/\s+/g, ' ').slice(0, 18), 1000);
-          runAction('/api/menu', { index: item.index });
+          chooseSubMenuItem(b, item, isFullMenu);
         });
       }
       subMenuItemList.appendChild(b);
@@ -2335,10 +2419,12 @@ body.template-open .dock { visibility: hidden; }
     battleSig = sig;
     if (!b) {
       battleMask.classList.add('hidden');
+      battleMask.classList.remove('fullscreen');
       battleMask.setAttribute('aria-hidden', 'true');
       battleHide.classList.add('hidden');
       return;
     }
+    battleMask.classList.add('fullscreen');
     battleTitle.textContent = b.title || '战斗';
     battleHide.classList.remove('hidden');
     battleBody.innerHTML = '';
@@ -2383,6 +2469,7 @@ body.template-open .dock { visibility: hidden; }
           if (actionPending) return;
           if (btn._suppressClickUntil && performance.now() < btn._suppressClickUntil) return;
           btn.classList.add('chosen');
+          setTimeout(function () { try { btn.classList.remove('chosen'); } catch (e) {} }, 220);
           showToast('已出招：' + String(a.text || a.id || ''), 900);
           runAction('/api/battle', { action: a.id });
         });
@@ -2392,6 +2479,7 @@ body.template-open .dock { visibility: hidden; }
         btn.addEventListener('click', function () {
           if (actionPending) return;
           btn.classList.add('chosen');
+          setTimeout(function () { try { btn.classList.remove('chosen'); } catch (e) {} }, 220);
           showToast('已出招：' + String(a.text || a.id || ''), 900);
           runAction('/api/battle', { action: a.id });
         });
@@ -3153,6 +3241,10 @@ body.template-open .dock { visibility: hidden; }
       lastAutoNoticeSeq = data.autoNoticeSeq;
       if (data.autoNotice) showToast(data.autoNotice, 2800);
     }
+    if (data.fullscreenNoticeSeq && data.fullscreenNoticeSeq > lastFullscreenNoticeSeq) {
+      lastFullscreenNoticeSeq = data.fullscreenNoticeSeq;
+      showToast('全屏模式下不能发送滚动信息', 2800);
+    }
 
     const feed = data.feed || [];
     const ending = isEndingState(data);
@@ -3195,6 +3287,7 @@ body.template-open .dock { visibility: hidden; }
     document.body.classList.toggle('template-open', !!(data.menu || data.battle));
     renderSubMenu(data.menu || null);
     renderBattle(data.battle || null);
+    syncFullscreenBodyClass(data);
     syncImmersiveUi();
   }
 
@@ -3238,6 +3331,13 @@ body.template-open .dock { visibility: hidden; }
   updateSoundBtn();
   subMenuMask.addEventListener('click', function (e) { if (e.target === subMenuMask) runAction('/api/menu', { action: 'close' }); });
   document.getElementById('subMenuClose').addEventListener('click', function () {
+    if (subMenuMask.classList.contains('fullscreen')) {
+      subSig = '';
+      subMenuMask.classList.add('hidden');
+      subMenuMask.classList.remove('fullscreen');
+      subMenuMask.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('template-fullscreen');
+    }
     runAction('/api/menu', { action: 'close' });
   });
   battleHide.addEventListener('click', function () {

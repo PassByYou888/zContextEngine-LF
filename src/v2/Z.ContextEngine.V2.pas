@@ -179,6 +179,7 @@ type
     DefaultID: UTF8String;      // item id chosen automatically on timeout
     TimeoutSeconds: Integer;    // per-question timeout (0 = no auto default)
     Compact: Boolean;           // compact answer buttons for mini-games
+    DisplayMode: UTF8String;    // half (bottom sheet, feed stays visible) | full (fullscreen, no feed posts)
     QuestionImage: UTF8String;  // optional question media (resource file name)
     QuestionVideo: UTF8String;
     QuestionSound: UTF8String;
@@ -247,6 +248,7 @@ type
     BackgroundDim: Integer;
     ButtonScale: Integer;
     MinButtonHeight: Integer;
+    ChoiceColumns: Integer;     // main-screen action buttons per row: 1 | 2 | 3
     constructor Create;
     procedure ResetPreset(const AName: UTF8String);
     procedure Assign(Source: TV2Appearance);
@@ -1105,6 +1107,7 @@ begin
   DefaultID := '';
   TimeoutSeconds := 0;
   Compact := False;
+  DisplayMode := 'half';
   QuestionImage := '';
   QuestionVideo := '';
   QuestionSound := '';
@@ -1387,6 +1390,7 @@ begin
   BackgroundDim := 0;
   ButtonScale := 100;
   MinButtonHeight := 48;
+  ChoiceColumns := 1;
 end;
 
 procedure TV2Appearance.Assign(Source: TV2Appearance);
@@ -1407,13 +1411,14 @@ begin
   BackgroundDim := Source.BackgroundDim;
   ButtonScale := Source.ButtonScale;
   MinButtonHeight := Source.MinButtonHeight;
+  ChoiceColumns := Source.ChoiceColumns;
 end;
 
 function TV2Appearance.IsDefault: Boolean;
 begin
   Result := (LowerCase(Trim(string(Skin))) = 'ink-dark') and
     (Trim(string(BackgroundImage)) = '') and
-    (BackgroundDim = 0) and (ButtonScale = 100) and (MinButtonHeight = 48) and
+    (BackgroundDim = 0) and (ButtonScale = 100) and (MinButtonHeight = 48) and (ChoiceColumns = 1) and
     (LowerCase(Trim(string(Bg))) = '#080706') and
     (LowerCase(Trim(string(Card))) = '#1e1a15') and
     (LowerCase(Trim(string(Accent))) = '#f59e0b');
@@ -1442,6 +1447,7 @@ begin
   O.Add('backgroundDim', A.BackgroundDim);
   O.Add('buttonScale', A.ButtonScale);
   O.Add('minButtonHeight', A.MinButtonHeight);
+  O.Add('choiceColumns', A.ChoiceColumns);
 end;
 
 function AppearanceToJson(A: TV2Appearance): TJSONObject;
@@ -1482,6 +1488,7 @@ begin
   A.BackgroundDim := EnsureRange(Integer(JsonInt(O, 'backgroundDim', 0)), 0, 90);
   A.ButtonScale := EnsureRange(Integer(JsonInt(O, 'buttonScale', 100)), 70, 100);
   A.MinButtonHeight := EnsureRange(Integer(JsonInt(O, 'minButtonHeight', 48)), 44, 72);
+  A.ChoiceColumns := EnsureRange(Integer(JsonInt(O, 'choiceColumns', 1)), 1, 3);
 end;
 
 procedure MenuItemToJson(It: TV2MenuItem; O: TJSONObject);
@@ -1528,6 +1535,7 @@ begin
   if M.DefaultID <> '' then O.Add('defaultId', TJSONString.Create(M.DefaultID));
   if M.TimeoutSeconds > 0 then O.Add('timeoutSeconds', M.TimeoutSeconds);
   if M.Compact then O.Add('compact', True);
+  if (M.DisplayMode <> '') and (M.DisplayMode <> 'half') then O.Add('displayMode', TJSONString.Create(M.DisplayMode));
   if M.QuestionImage <> '' then O.Add('questionImage', TJSONString.Create(M.QuestionImage));
   if M.QuestionVideo <> '' then O.Add('questionVideo', TJSONString.Create(M.QuestionVideo));
   if M.QuestionSound <> '' then O.Add('questionSound', TJSONString.Create(M.QuestionSound));
@@ -1554,6 +1562,8 @@ begin
   M.DefaultID := JsonStr(O, 'defaultId', '');
   M.TimeoutSeconds := Integer(JsonInt(O, 'timeoutSeconds', 0));
   M.Compact := JsonBool(O, 'compact', False);
+  M.DisplayMode := LowerCase(Trim(string(JsonStr(O, 'displayMode', 'half'))));
+  if (M.DisplayMode <> 'full') and (M.DisplayMode <> 'half') then M.DisplayMode := 'half';
   M.QuestionImage := JsonStr(O, 'questionImage', '');
   M.QuestionVideo := JsonStr(O, 'questionVideo', '');
   M.QuestionSound := JsonStr(O, 'questionSound', '');
@@ -2409,6 +2419,12 @@ begin
               Exit;
             end;
             ids.Add(string(id));
+            act := LowerCase(Trim(string(JsonStr(o, 'displayMode', 'half'))));
+            if (act <> 'half') and (act <> 'full') then
+            begin
+              ErrMsg := 'menu ' + string(id) + ': displayMode must be "half" or "full"';
+              Exit;
+            end;
             if Trim(string(JsonStr(o, 'accent', ''))) <> '' then
               if not IsHexColor(JsonStr(o, 'accent', '')) then
               begin
@@ -2594,6 +2610,11 @@ begin
           if (JsonInt(o, 'minButtonHeight', 48) < 44) or (JsonInt(o, 'minButtonHeight', 48) > 72) then
           begin
             ErrMsg := 'appearance.minButtonHeight must be between 44 and 72';
+            Exit;
+          end;
+          if (JsonInt(o, 'choiceColumns', 1) < 1) or (JsonInt(o, 'choiceColumns', 1) > 3) then
+          begin
+            ErrMsg := 'appearance.choiceColumns must be between 1 and 3';
             Exit;
           end;
           Result := True;

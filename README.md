@@ -6,11 +6,11 @@
 
 ## 《武侠江湖》独立运行包（Windows 64 位，免安装）
 
-- 本地 v1.0.5 交付目录：`dist/武侠江湖-独立运行包-v1.0.5/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
-- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.5>（附件 `wuxia-jianghu-v1.0.5-win64.zip`）。
+- 本地 v1.0.6 交付目录：`dist/武侠江湖-独立运行包-v1.0.6/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
+- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.6>（附件 `wuxia-jianghu-v1.0.6-win64.zip`）。
 - 桌面版：双击 `武侠江湖-桌面版.exe` 直接进入游戏，无需安装、无需命令行；采用 1180×780 宽屏桌面界面（左侧状态栏、中间场景与任务、右侧行动栏），右上角可在 5 套界面皮肤间切换，并支持 BGM 与音效多通道混音及“音效开/关”一键静音。
 - 手机 Web 版：双击 `武侠江湖-Web服务.exe`，控制台窗口会打印 `Phone / LAN URL: http://<本机局域网IP>:8090/`，手机连同一 Wi-Fi 直接打开即可；8090 被占用时自动顺延 8091、8092……；不需要命令行。
-- v1.0.5 更新：编辑器“确定/应用”数据无误时静默通过，只有“数据检查”按钮才弹出无系统标题栏的现代检查对话框；数值支持经典值 / 进度条 / 大圆饼 / 开关 / 自定义图片 5 种呈现方式并双端生效；模板与战斗改为底部面板不遮暗正文、支持随时退出；按钮点击即时反馈；Web 命名存档写入服务同目录、桌面使用固定存档；修复皮肤切换；Web 图片/视频改为干净媒体卡片；修复独立 Web EXE 中文路径存档/资源加载与打包便携性回归脚本；完整保留 5/6 选项、题干默认值、实时战斗与 60 秒总时限规则。
+- v1.0.6 更新：模板严格限定“半屏/全屏”两种模式——半屏只占下方数值与按钮区、上方卷动正文仍可见可滚；全屏占满整屏并禁止发送主屏滚动消息（违规会提示“全屏模式下不能发送滚动信息”）；全屏模板固定“点任意按钮立即关闭、由脚本处理后续”，不再出现按钮常亮或点击无反应；选项统一建议 ≤5（顶天 6）且必须带默认值与超时自动选择提示；删除数字/小游戏模板及全部小游戏章节，模板库只保留战斗与即时响应；战斗固定全屏实时模板（单回合 8 秒默认动作、整场 42 秒强制收场）；主界面支持 1/2/3 列按钮配置；编辑器扩展配置页补齐皮肤列数、半屏/全屏规则与点击历史说明并修复文字裁切；《武侠江湖》按新规则重构为 13 章节（7 场景 + 6 全屏战斗），客栈/古井/破庙探索改全屏点击即关，全流程通关测试通过。
 
 ## 现状（进行中）
 
@@ -36,8 +36,8 @@
 - [x] 富交互扩展：v2 节点多图/视频/`bgm`/`sound`/`menu`/`battle` 字段、项目 `audio`/`menus`/`battles` 配置、PascalScript `PostImage/PostVideo/PlaySound/PlayMusic/StopMusic/OpenMenu/CloseMenu/StartBattle`、独立战斗引擎（`duel` 回合对决 / `tactical` 见招拆招 / `quick` 快速推演）
 - [x] 运行端富交互：LCL 运行端与 Web 端（`apps/zcontext-web`，纯 Pascal HTTP + 手机端页面）均支持多图/视频/音频、屏幕弹出式子菜单、双方战斗面板与结算
 - [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗 / 点击历史）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
-- [x] 《武侠仿真 · 江湖行》v3 限时体验版（`games/wuxia-jianghu`）：20 个根节点（7 场景、6 战斗、7 小游戏）、30 个菜单（全部 ≤6 项、小游戏每题独立菜单）、6 场实时固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板、7 个小游戏模板与 2 个即时响应模板均已闭环并可一键插入场景；题目支持图片/声音、菜单默认值与单题超时、章节 60 秒总时限自动返回；已通过 CLI 校验、Web API 全小游戏模拟打通与超时/战斗实跑验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
-- [x] GitHub 公开仓库与 v1.0.5 Release 发布（含《武侠江湖》独立运行包；桌面版宽屏 UI、5 套可切换皮肤、BGM 与音效多通道混音，数值五种呈现、底部面板模板/战斗、Web 命名存档与干净媒体卡片，内置完整图片/视频/音频资源与 Web Range 播放；保留 5/6 选项、题干默认值、实时战斗与 60 秒总时限）
+- [x] 《武侠仿真 · 江湖行》v1.0.6 全屏规则重构版（`games/wuxia-jianghu`）：13 章节（7 场景 + 6 固定规则全屏实时战斗），0 个小游戏章节；4 个全屏探索模板（客栈/古井/老者/破庙，3~5 项、45~60 秒默认项）、6 个全屏实时战斗模板（回合对决 / 见招拆招 / 快速推演，单回合 8 秒默认动作、整场 42 秒收场），主界面 `choiceColumns=2`；所有全屏模板点击任意按钮立即关闭并把结果写回主场景，全屏中发主屏滚动消息会报错“全屏模式下不能发送滚动信息”；8 个任务、19 个数值（五种呈现）、29 个复用资源；已通过 Web API 全流程自动通关（终章·名动江湖）、全屏/半屏规则回归与桌面端实机点击验收（详见 `docs/DESIGN.md` 4.12、`docs/screenshots/`）
+- [x] GitHub 公开仓库与 v1.0.6 Release 发布（含《武侠江湖》独立运行包；桌面版宽屏 UI、5 套可切换皮肤、BGM 与音效多通道混音，数值五种呈现、半屏/全屏双模式模板与全屏实时战斗、Web 命名存档与干净媒体卡片，内置完整图片/视频/音频资源与 Web Range 播放；保留 5/6 选项上限、默认答案超时、实时战斗与 60 秒章节时限）
 - [x] 点击历史（专家系统 / AI 上下文）：打开后自动记录按钮点击（choice/menu/battle/number/feed/opennumber）、超时自动默认（source=timeout）及点击前后场景 / 任务 / 菜单 / 战斗状态；导出 JSON schema `zcontext.clickhistory.v1`，开启时每次点击自动落盘到 `<存档目录>/<模块>/click_history.json`，关闭后保留记录仍可导出；编辑器“扩展配置 → 点击历史”可设作品默认开关（`meta.clickHistory`），LCL 运行端顶栏“历史”按钮与系统选单支持开关 / 导出 / 清空，Web 端顶部“史”按钮与系统选单入口支持开关 / 查看 / 导出 JSON / 复制 JSON / 清空
 - [x] UI 皮肤与 Canvas 节点按钮：`meta.appearance` 支持 5 个预设（墨夜 / 宣纸 / 青玉 / 朱砂 / 沧澜）+ 自定义色板、背景图与压暗、按钮缩放与最小触控高度；菜单/战斗局部 `accent` 与全局皮肤分层；双端支持按钮紧凑密度（>5 项收紧、>8 项再收紧且 ≥44px）、吸顶滚动提示、轻点/上下拖动分离与滚轮；按钮外观可由 PascalScript 通过 `SetButtonCanvas / SetChoiceCanvas / SetMenuCanvas / SetBattleCanvas` 以 Node/Canvas JSON 驱动（文字多行、图片、形状、角标、左右小按钮、横向滑动条），事件纳入点击历史 `kind=canvas`；《武侠江湖》默认采用「青玉」皮肤、背景图压暗与 94% 按钮缩放；Web 与桌面端均已实机点击/拖动闭环验证（详见 `docs/UI_SKIN_CANVAS.md`）
 - [x] 编辑器资源文件页实时预览：图片内嵌查看（滚轮缩放、按住拖动平移、适应窗口 / 1:1 / ± / 外部打开），音频内嵌播放器（播放/暂停/停止/进度条，无音频输出设备时降级真实 WAV 波形+时长并明示），视频内嵌 MediaKit 播放（原生解码失败自动回退 MediaKit FFmpeg 软解，播放/暂停/重播/停止/拖动定位/结束状态），文本直接显示内容，特殊数据支持 `editors.json` 注册外部专用编辑器并可在卡片与双击启动（详见 `docs/EDITOR_RESOURCE_PREVIEW.md`）
@@ -60,7 +60,7 @@
 - `demos/darkroom/`：小黑屋式按钮循环演示工程（v2 JSON，可直接被 CLI / MCP / 运行器 / 编辑器加载）
 - `games/a-dark-room/`：《小黑屋》完整可玩 v2 工程（26 个交互节点、7 个任务、28 个数值、9 个可点击回调；支持项目目录与 `.ctxpkg` 运行）
 - `apps/zcontext-web/`：Web 运行端（纯 Pascal HTTP 服务 `zcontext_web.lpr` + 手机端单页 `web/index.html`，与 LCL 运行端共用 `TContextRunnerSession`，支持多图/视频/BGM/音效、子菜单与三模式战斗、全屏沉浸阅读与行动底部抽屉、动态页面标题、首次玩法引导、选项说明与结局重开卡片）
-- `games/wuxia-jianghu/`：《武侠仿真 · 江湖行》v2 模板库重做版（多图/视频/音频、屏幕弹出式子菜单、3 种模式的 6 场固定规则战斗与 7 个小游戏；`tools/template_library_fragment.json` 保存模板库导出片段，`tools/build_project.py` 生成 `project.json`，可在编辑器继续编辑）
+- `games/wuxia-jianghu/`：《武侠仿真 · 江湖行》v2 重构版（多图/视频/音频、4 个全屏探索模板、3 种模式的 6 场固定规则全屏实时战斗，已删除小游戏章节；`tools/template_library_fragment.json` 保存模板库导出片段，`tools/build_project.py` 生成 `project.json`，可在编辑器继续编辑）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
 - `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 6 个 `.pkg` 样本）
 - `tests/v2_verify/`：v2 包加载 + 与旧包全字段指纹比对

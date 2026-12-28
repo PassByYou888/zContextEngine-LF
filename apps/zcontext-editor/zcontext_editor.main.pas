@@ -292,7 +292,6 @@ type
     MenuTemplate: TMenuItem;
     MenuItemTemplateLib: TMenuItem;
     MenuItemTemplateBattle: TMenuItem;
-    MenuItemTemplateMini: TMenuItem;
     MenuItemTemplateInteract: TMenuItem;
     SelectProjectDialog: TSelectDirectoryDialog;
     SavePackDialog: TSaveDialog;
@@ -336,7 +335,6 @@ type
     procedure BtnOpenTemplatesClick(Sender: TObject);
     procedure MenuItemTemplateLibClick(Sender: TObject);
     procedure MenuItemTemplateBattleClick(Sender: TObject);
-    procedure MenuItemTemplateMiniClick(Sender: TObject);
     procedure MenuItemTemplateInteractClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
@@ -5751,11 +5749,6 @@ begin
   OpenTemplateLibrary(TemplateKindBattle);
 end;
 
-procedure TMainForm.MenuItemTemplateMiniClick(Sender: TObject);
-begin
-  OpenTemplateLibrary(TemplateKindMiniGame);
-end;
-
 procedure TMainForm.MenuItemTemplateInteractClick(Sender: TObject);
 begin
   OpenTemplateLibrary(TemplateKindInteraction);
@@ -5829,8 +5822,6 @@ begin
   end;
   if AKind = TemplateKindBattle then
     ok := InsertBattleTemplateEx(FProject, AIndex, AEntryScenePath, AReturnPath, '', AAddEntry, node, info)
-  else if AKind = TemplateKindMiniGame then
-    ok := InsertMiniGameTemplateEx(FProject, AIndex, AEntryScenePath, AReturnPath, '', AAddEntry, node, info)
   else
     ok := InsertInteractionTemplateEx(FProject, AIndex, AEntryScenePath, AReturnPath, '', AAddEntry, node, info);
   if ok then

@@ -35,6 +35,8 @@ type
     EdSkinBtnScale: TEdit;
     LblSkinMinHeight: TLabel;
     EdSkinMinHeight: TEdit;
+    LblSkinChoiceCols: TLabel;
+    ComboSkinChoiceCols: TComboBox;
     LblSkinBg: TLabel;
     EdSkinBg: TEdit;
     LblSkinSurface: TLabel;
@@ -170,6 +172,10 @@ begin
     EdSkinBgDim.Text := IntToStr(AApp.BackgroundDim);
     EdSkinBtnScale.Text := IntToStr(AApp.ButtonScale);
     EdSkinMinHeight.Text := IntToStr(AApp.MinButtonHeight);
+    idx := AApp.ChoiceColumns;
+    if idx < 1 then idx := 1;
+    if idx > 3 then idx := 3;
+    ComboSkinChoiceCols.ItemIndex := idx - 1;
   finally
     FBindingSkin := False;
   end;
@@ -292,13 +298,13 @@ begin
   Pages.ActivePage := TabAudio;
   LblAudioHint.Caption := '音频：默认背景音乐 bgm、按钮点击音效 click、音效库 sounds（每行 key=resources 内文件名）。';
   LblMenusHint.Caption :=
-    '子菜单 / 题目菜单 JSON 编辑规则：' + LineEnding +
-    '1) items 是最多 6 个选项（建议 ≤5 个）；小游戏答案按钮设置 "compact": true。' + LineEnding +
-    '2) 每道题必须有明确题干：title（题目标题）+ subtitle（题目说明/选项含义）。' + LineEnding +
-    '3) 限时默认：设置 "timeoutSeconds": 15 与 "defaultId": "默认项ID"；超时会自动选择默认项并提示玩家。' + LineEnding +
-    '4) 题目素材可选："questionImage" 图片、"questionVideo" 视频、"questionSound" 声音，值填写 resources 内文件名。' + LineEnding +
-    '5) 可选 "accent": "#4fd1a5" 指定本模板局部强调色，运行端会把它叠加到当前皮肤上。' + LineEnding +
-    '6) 每题建议一个独立菜单（如 menu_mg_clicknum_q1..q5），由脚本切换；菜单名不能与其它菜单重复。';
+    '子菜单 / 模板 JSON 编辑规则：' + LineEnding +
+    '1) items 最多 6 个选项（建议 ≤5 个，顶天 6 个）；选项过多玩家难以适从。' + LineEnding +
+    '2) displayMode 只有两种："half"（默认，半屏底部面板，上方卷动正文保持可见可滚）或 "full"（全屏占满，禁止主屏滚动消息；点任意按钮立即关闭，脚本不可重新打开同一全屏模板）。' + LineEnding +
+    '3) 每个模板必须有明确题干：title（标题）+ subtitle（说明/问题）；可用 "questionImage" / "questionVideo" / "questionSound" 展示题目素材（resources 内文件名）。' + LineEnding +
+    '4) 限时默认：设置 "timeoutSeconds": 15 与 "defaultId": "默认项ID"；超时自动选择默认项并提示玩家（所有选择模板都必须有默认值）。' + LineEnding +
+    '5) 可选 "accent": "#4fd1a5" 指定本模板局部强调色，运行端会把它叠加到当前皮肤上，与全局皮肤交相辉映。' + LineEnding +
+    '6) 半屏模板可设 "compact": true 使用紧凑按钮；全屏模板按钮固定为“点击即关闭+脚本处理”，脚本只写后续剧情/跳转/音效。';
   LblBattlesHint.Caption :=
     '战斗配置 JSON 编辑规则：' + LineEnding +
     '1) mode 为 duel（对决）/ tactical（见招拆招）/ quick（快速推演）。' + LineEnding +
@@ -306,7 +312,7 @@ begin
     '3) 玩家未在回合倒计时内操作时，系统自动执行 defaultAction 并写入战斗日志；整场超时后自动收场。' + LineEnding +
     '4) Win/Lose/Flee 回调分别对应 victory / defeat / flee 结局。' + LineEnding +
     '5) 可选 "accent": "#ff6b5e" 指定本战斗模板局部强调色，与界面皮肤分层叠加。';
-  LblStatus.Caption := '分别编辑音频、界面皮肤、子菜单与战斗；点击“校验并应用”写入工程。';
+  LblStatus.Caption := '配置音频、皮肤、列数与模板/战斗；点“校验并应用”写入工程。';
 end;
 
 function TProjectExtDialog.BuildAudioJson(out ErrMsg: string): string;
@@ -397,6 +403,11 @@ begin
     ErrMsg := '最小触控高度必须是 44-72 的整数';
     Exit;
   end;
+  if (ComboSkinChoiceCols.ItemIndex < 0) or (ComboSkinChoiceCols.ItemIndex > 2) then
+  begin
+    ErrMsg := '主界面按钮每行个数必须是 1、2 或 3';
+    Exit;
+  end;
   if ComboSkin.ItemIndex < 0 then
     skinID := 'custom'
   else if ComboSkin.ItemIndex < AppearancePresetCount then
@@ -420,6 +431,7 @@ begin
     obj.Add('backgroundDim', StrToIntDef(Trim(EdSkinBgDim.Text), 0));
     obj.Add('buttonScale', StrToIntDef(Trim(EdSkinBtnScale.Text), 100));
     obj.Add('minButtonHeight', StrToIntDef(Trim(EdSkinMinHeight.Text), 48));
+    obj.Add('choiceColumns', ComboSkinChoiceCols.ItemIndex + 1);
     Result := obj.FormatJSON(DefaultFormat, 2);
   finally
     obj.Free;

@@ -140,6 +140,11 @@ type
     FClickHistoryStart: TDateTime;
     FNextClickSource: string;
     FCanvasSpecs: TStringList;
+    FInFullscreenMenuClick: Boolean;
+    FClosingFullscreenMenuID: string;
+    FReopenBlocked: Boolean;
+    FFullscreenNoticeSeq: Integer;
+    function FeedPostBlocked: Boolean;
     function BeginClickEvent(const AKind, ATargetID, ALabel, ADetail: string;
       AIndex: Integer): TContextClickEvent;
     procedure FinishClickEvent(AEvent: TContextClickEvent; AOk: Boolean);
@@ -275,6 +280,10 @@ type
     function MenuRemainingSeconds: Integer;
     function MenuDefaultText: string;
     function MenuCompact: Boolean;
+    function MenuDisplayMode: string;
+    function FullscreenActive: Boolean;
+    function FullscreenKind: string;
+    property FullscreenNoticeSeq: Integer read FFullscreenNoticeSeq;
     function MenuQuestionImage: string;
     function MenuQuestionVideo: string;
     function MenuQuestionSound: string;
@@ -844,6 +853,7 @@ var
   s, fn: string;
   it: TContextFeedItem;
 begin
+  if FeedPostBlocked then Exit;
   s := RunnerSysToUtf8(Textinfo);
   AppendLog(s);
   if (FEngine <> nil) and (Copy(s, 1, 6) = 'image:') then
@@ -871,6 +881,7 @@ var
   idx: Integer;
   style: TContextFeedStyle;
 begin
+  if FeedPostBlocked then Exit;
   s := RunnerSysToUtf8(Textinfo);
   AppendLog(s);
   if (FEngine <> nil) and (Copy(s, 1, 6) = 'image:') then
@@ -913,6 +924,7 @@ var
   procName: string;
   left, clickS, right: string;
 begin
+  if FeedPostBlocked then Exit;
   left := RunnerSysToUtf8(LeftTextinfo);
   clickS := RunnerSysToUtf8(ClickText);
   right := RunnerSysToUtf8(RightTextInfo);
@@ -937,6 +949,7 @@ var
   left, clickS, right: string;
   idx: Integer;
 begin
+  if FeedPostBlocked then Exit;
   left := RunnerSysToUtf8(LeftTextinfo);
   clickS := RunnerSysToUtf8(ClickText);
   right := RunnerSysToUtf8(RightTextInfo);
@@ -977,6 +990,7 @@ var
   target: TObject;
   procName: string;
 begin
+  if FeedPostBlocked then Exit;
   AppendLog(RawToStr(UTF8String('[图片] ') + U8FromSys(TopText + ImageFileName + BottomText)));
   target := nil;
   procName := '';
@@ -997,6 +1011,7 @@ var
   procName: string;
   idx: Integer;
 begin
+  if FeedPostBlocked then Exit;
   AppendLog(RawToStr(UTF8String('[图片] ') + U8FromSys(TopText + ImageFileName + BottomText)));
   target := nil;
   procName := '';
@@ -1033,6 +1048,7 @@ var
   target: TObject;
   procName: string;
 begin
+  if FeedPostBlocked then Exit;
   AppendLog(RawToStr(UTF8String('[视频] ') + U8FromSys(TopText + VideoFileName + BottomText)));
   target := nil;
   procName := '';
@@ -1380,6 +1396,12 @@ var
 begin
   id := Trim(AMenuID);
   if FProject = nil then Exit;
+  if FInFullscreenMenuClick and SameText(id, FClosingFullscreenMenuID) then
+  begin
+    FReopenBlocked := True;
+    AppendLog(U8Lit('[全屏模板] 点击后必须关闭，已拦截脚本重新打开同一模板'));
+    Exit;
+  end;
   m := FProject.FindMenu(U8FromStr(id));
   if m = nil then
   begin
@@ -1566,6 +1588,41 @@ begin
   if m <> nil then Result := m.Compact;
 end;
 
+function TContextRunnerSession.MenuDisplayMode: string;
+var m: TV2MenuDef;
+begin
+  Result := 'half';
+  if not MenuActive then Exit;
+  m := FProject.FindMenu(U8FromStr(FOpenMenuID));
+  if m = nil then Exit;
+  if LowerCase(Trim(RawToStr(m.DisplayMode))) = 'full' then Result := 'full';
+end;
+
+function TContextRunnerSession.FullscreenActive: Boolean;
+begin
+  Result := False;
+  if MenuActive and (MenuDisplayMode = 'full') then Exit(True);
+  if (FBattle <> nil) and FBattle.Active and (not FBattle.Finished) then Exit(True);
+end;
+
+function TContextRunnerSession.FullscreenKind: string;
+begin
+  Result := '';
+  if MenuActive and (MenuDisplayMode = 'full') then Exit('menu');
+  if (FBattle <> nil) and FBattle.Active and (not FBattle.Finished) then Exit('battle');
+end;
+
+function TContextRunnerSession.FeedPostBlocked: Boolean;
+begin
+  Result := False;
+  if not FullscreenActive then Exit;
+  FLastError := U8Lit('全屏模式下不能发送滚动信息');
+  Inc(FFullscreenNoticeSeq);
+  Inc(FVersion);
+  AppendLog(RawToStr(UTF8String('[全屏模式] ') + U8Lit('全屏模式下不能发送滚动信息')));
+  Result := True;
+end;
+
 function TContextRunnerSession.MenuQuestionImage: string;
 var m: TV2MenuDef;
 begin
@@ -1660,6 +1717,7 @@ var
   ran: Boolean;
   ev: TContextClickEvent;
   menuKey, itemKey, itemText, itemDetail: string;
+  noticeBefore: Integer;
 begin
   Result := False;
   if not MenuActive then Exit;
@@ -1677,6 +1735,10 @@ begin
     CueSound(RawToStr(it.Sound));
   act := LowerCase(RawToStr(it.Action));
   if act = '' then act := 'callback';
+  FInFullscreenMenuClick := LowerCase(Trim(RawToStr(m.DisplayMode))) = 'full';
+  FClosingFullscreenMenuID := menuKey;
+  FReopenBlocked := False;
+  noticeBefore := FFullscreenNoticeSeq;
   FOpenMenuID := '';
   Inc(FVersion);
   try
@@ -1691,7 +1753,10 @@ begin
       if (FRuntime <> nil) and (FEngine <> nil) and (FEngine.Interactive <> nil) then
         ran := FRuntime.RunEventForCallback(FEngine.Interactive, procName, [ud], v);
       if ran then
-        FLastError := ''
+      begin
+        if FFullscreenNoticeSeq = noticeBefore then
+          FLastError := '';
+      end
       else
         FLastError := RawToStr(UTF8String('未找到子菜单回调: ') + U8FromStr(procName));
       Result := ran;
@@ -1733,6 +1798,8 @@ begin
     if FRuntime <> nil then
       FExecutedCalls := FRuntime.ExecutedCalls;
     SyncScriptErrors;
+    if FReopenBlocked then
+      FLastError := U8Lit('全屏模板点击后必须关闭，不能重新打开同一模板');
     Refresh;
   except
     on E: Exception do
@@ -1741,6 +1808,9 @@ begin
       AppendLog(RawToStr(UTF8String('子菜单处理失败: ') + U8FromStr(E.Message)));
     end;
   end;
+  FInFullscreenMenuClick := False;
+  FClosingFullscreenMenuID := '';
+  FReopenBlocked := False;
   FinishClickEvent(ev, Result);
 end;
 

@@ -1,45 +1,42 @@
 {
-  "schema" : "zcontext-v2",
-  "schemaVersion" : 2,
-  "meta" : {
-    "title" : "template-fragment",
-    "stateFilePrefix" : "",
-    "author" : "zContext Studio",
-    "web" : "",
-    "welcome" : [
-    ]
+  "schema": "zcontext-v2",
+  "schemaVersion": 2,
+  "meta": {
+    "title": "template-fragment",
+    "stateFilePrefix": "",
+    "author": "zContext Studio",
+    "web": "",
+    "welcome": []
   },
-  "license" : {
-    "activated" : false,
-    "title" : "",
-    "text" : [
-    ]
+  "license": {
+    "activated": false,
+    "title": "",
+    "text": []
   },
-  "root" : {
-    "id" : 0,
-    "class" : "Root",
-    "text" : "",
-    "entry" : "0:1",
-    "children" : [
+  "root": {
+    "id": 0,
+    "class": "Root",
+    "text": "",
+    "entry": "0:1",
+    "children": [
       {
-        "id" : 1,
-        "class" : "Interactive",
-        "text" : "战斗模板 · 初出茅庐 · 拦路小贼",
-        "visibledTitle" : true,
-        "originText" : [
+        "id": 1,
+        "class": "Interactive",
+        "text": "战斗模板 · 初出茅庐 · 拦路小贼",
+        "visibledTitle": true,
+        "originText": [
           "【战斗模板】初出茅庐 · 拦路小贼",
           "回合对决 · 固定规则：20 回合上限，可撤退；敌方血量 58，攻 11 防 4。",
           "进入本章后自动开始固定规则战斗，胜负后由脚本回调给出结果。"
         ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "battle" : "tpl_battle_duel_bandit",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
+        "printTriggerInfo": false,
+        "activeOriginTextIndex": -1,
+        "originTextTable": [],
+        "battle": "tpl_battle_duel_bandit",
+        "script": {
+          "active": true,
+          "style": "pascal",
+          "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
             "// 模板：初出茅庐 · 拦路小贼（固定规则战斗：duel）",
@@ -84,25 +81,24 @@
             "end;"
           ]
         },
-        "children" : [
+        "children": [
           {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "再战一场",
-            "usesPopupJump" : false,
-            "jump" : "0:1",
-            "visible" : true,
-            "detail" : "按同一套固定规则重新开始本场战斗。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
+            "id": 1,
+            "class": "InteractiveSub",
+            "text": "再战一场",
+            "usesPopupJump": false,
+            "jump": "0:1",
+            "visible": true,
+            "detail": "按同一套固定规则重新开始本场战斗。",
+            "usedPlanJump": false,
+            "planJumpTable": [],
+            "activePlanIndex": -1,
+            "noVisibleTimeCanShowEffect": false,
+            "linkTaskProgress": -1,
+            "script": {
+              "active": true,
+              "style": "pascal",
+              "code": [
                 "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
                 "",
                 "var",
@@ -132,30 +128,28 @@
                 "end;"
               ]
             },
-            "children" : [
-            ]
+            "children": []
           }
         ]
       },
       {
-        "id" : 2,
-        "class" : "Interactive",
-        "text" : "战斗模板 · 擂台切磋 · 刀客对练",
-        "visibledTitle" : true,
-        "originText" : [
+        "id": 2,
+        "class": "Interactive",
+        "text": "战斗模板 · 擂台切磋 · 刀客对练",
+        "visibledTitle": true,
+        "originText": [
           "【战斗模板】擂台切磋 · 刀客对练",
           "回合对决 · 固定规则：15 回合上限，可撤退；双方攻防接近，偏技术对练。",
           "进入本章后自动开始固定规则战斗，胜负后由脚本回调给出结果。"
         ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "battle" : "tpl_battle_duel_sparring",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
+        "printTriggerInfo": false,
+        "activeOriginTextIndex": -1,
+        "originTextTable": [],
+        "battle": "tpl_battle_duel_sparring",
+        "script": {
+          "active": true,
+          "style": "pascal",
+          "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
             "// 模板：擂台切磋 · 刀客对练（固定规则战斗：duel）",
@@ -200,25 +194,24 @@
             "end;"
           ]
         },
-        "children" : [
+        "children": [
           {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "再战一场",
-            "usesPopupJump" : false,
-            "jump" : "0:2",
-            "visible" : true,
-            "detail" : "按同一套固定规则重新开始本场战斗。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
+            "id": 1,
+            "class": "InteractiveSub",
+            "text": "再战一场",
+            "usesPopupJump": false,
+            "jump": "0:2",
+            "visible": true,
+            "detail": "按同一套固定规则重新开始本场战斗。",
+            "usedPlanJump": false,
+            "planJumpTable": [],
+            "activePlanIndex": -1,
+            "noVisibleTimeCanShowEffect": false,
+            "linkTaskProgress": -1,
+            "script": {
+              "active": true,
+              "style": "pascal",
+              "code": [
                 "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
                 "",
                 "var",
@@ -248,30 +241,28 @@
                 "end;"
               ]
             },
-            "children" : [
-            ]
+            "children": []
           }
         ]
       },
       {
-        "id" : 3,
-        "class" : "Interactive",
-        "text" : "战斗模板 · 见招拆招 · 黑风高手",
-        "visibledTitle" : true,
-        "originText" : [
+        "id": 3,
+        "class": "Interactive",
+        "text": "战斗模板 · 见招拆招 · 黑风高手",
+        "visibledTitle": true,
+        "originText": [
           "【战斗模板】见招拆招 · 黑风高手",
           "见招拆招 · 固定规则：20 回合上限，可撤退；观察对手意图，破招 / 格挡 / 抢攻 / 养气。",
           "进入本章后自动开始固定规则战斗，胜负后由脚本回调给出结果。"
         ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "battle" : "tpl_battle_tactical_chief",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
+        "printTriggerInfo": false,
+        "activeOriginTextIndex": -1,
+        "originTextTable": [],
+        "battle": "tpl_battle_tactical_chief",
+        "script": {
+          "active": true,
+          "style": "pascal",
+          "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
             "// 模板：见招拆招 · 黑风高手（固定规则战斗：tactical）",
@@ -316,25 +307,24 @@
             "end;"
           ]
         },
-        "children" : [
+        "children": [
           {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "再战一场",
-            "usesPopupJump" : false,
-            "jump" : "0:3",
-            "visible" : true,
-            "detail" : "按同一套固定规则重新开始本场战斗。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
+            "id": 1,
+            "class": "InteractiveSub",
+            "text": "再战一场",
+            "usesPopupJump": false,
+            "jump": "0:3",
+            "visible": true,
+            "detail": "按同一套固定规则重新开始本场战斗。",
+            "usedPlanJump": false,
+            "planJumpTable": [],
+            "activePlanIndex": -1,
+            "noVisibleTimeCanShowEffect": false,
+            "linkTaskProgress": -1,
+            "script": {
+              "active": true,
+              "style": "pascal",
+              "code": [
                 "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
                 "",
                 "var",
@@ -364,30 +354,28 @@
                 "end;"
               ]
             },
-            "children" : [
-            ]
+            "children": []
           }
         ]
       },
       {
-        "id" : 4,
-        "class" : "Interactive",
-        "text" : "战斗模板 · 守关首领 · 高压见招拆招",
-        "visibledTitle" : true,
-        "originText" : [
+        "id": 4,
+        "class": "Interactive",
+        "text": "战斗模板 · 守关首领 · 高压见招拆招",
+        "visibledTitle": true,
+        "originText": [
           "【战斗模板】守关首领 · 高压见招拆招",
           "见招拆招 · 固定规则：25 回合上限，不可撤退；首领血厚攻高，适合章节 Boss 战。",
           "进入本章后自动开始固定规则战斗，胜负后由脚本回调给出结果。"
         ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "battle" : "tpl_battle_tactical_boss",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
+        "printTriggerInfo": false,
+        "activeOriginTextIndex": -1,
+        "originTextTable": [],
+        "battle": "tpl_battle_tactical_boss",
+        "script": {
+          "active": true,
+          "style": "pascal",
+          "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
             "// 模板：守关首领 · 高压见招拆招（固定规则战斗：tactical）",
@@ -432,25 +420,24 @@
             "end;"
           ]
         },
-        "children" : [
+        "children": [
           {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "再战一场",
-            "usesPopupJump" : false,
-            "jump" : "0:4",
-            "visible" : true,
-            "detail" : "按同一套固定规则重新开始本场战斗。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
+            "id": 1,
+            "class": "InteractiveSub",
+            "text": "再战一场",
+            "usesPopupJump": false,
+            "jump": "0:4",
+            "visible": true,
+            "detail": "按同一套固定规则重新开始本场战斗。",
+            "usedPlanJump": false,
+            "planJumpTable": [],
+            "activePlanIndex": -1,
+            "noVisibleTimeCanShowEffect": false,
+            "linkTaskProgress": -1,
+            "script": {
+              "active": true,
+              "style": "pascal",
+              "code": [
                 "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
                 "",
                 "var",
@@ -480,30 +467,28 @@
                 "end;"
               ]
             },
-            "children" : [
-            ]
+            "children": []
           }
         ]
       },
       {
-        "id" : 5,
-        "class" : "Interactive",
-        "text" : "战斗模板 · 山贼伏击 · 快速推演",
-        "visibledTitle" : true,
-        "originText" : [
+        "id": 5,
+        "class": "Interactive",
+        "text": "战斗模板 · 山贼伏击 · 快速推演",
+        "visibledTitle": true,
+        "originText": [
           "【战斗模板】山贼伏击 · 快速推演",
           "快速推演 · 固定规则：20 回合上限，可撤退；自动推演整场战斗，适合过场与杂兵战。",
           "进入本章后自动开始固定规则战斗，胜负后由脚本回调给出结果。"
         ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "battle" : "tpl_battle_quick_ambush",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
+        "printTriggerInfo": false,
+        "activeOriginTextIndex": -1,
+        "originTextTable": [],
+        "battle": "tpl_battle_quick_ambush",
+        "script": {
+          "active": true,
+          "style": "pascal",
+          "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
             "// 模板：山贼伏击 · 快速推演（固定规则战斗：quick）",
@@ -548,25 +533,24 @@
             "end;"
           ]
         },
-        "children" : [
+        "children": [
           {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "再战一场",
-            "usesPopupJump" : false,
-            "jump" : "0:5",
-            "visible" : true,
-            "detail" : "按同一套固定规则重新开始本场战斗。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
+            "id": 1,
+            "class": "InteractiveSub",
+            "text": "再战一场",
+            "usesPopupJump": false,
+            "jump": "0:5",
+            "visible": true,
+            "detail": "按同一套固定规则重新开始本场战斗。",
+            "usedPlanJump": false,
+            "planJumpTable": [],
+            "activePlanIndex": -1,
+            "noVisibleTimeCanShowEffect": false,
+            "linkTaskProgress": -1,
+            "script": {
+              "active": true,
+              "style": "pascal",
+              "code": [
                 "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
                 "",
                 "var",
@@ -596,30 +580,28 @@
                 "end;"
               ]
             },
-            "children" : [
-            ]
+            "children": []
           }
         ]
       },
       {
-        "id" : 6,
-        "class" : "Interactive",
-        "text" : "战斗模板 · 生死决战 · 极难快速推演",
-        "visibledTitle" : true,
-        "originText" : [
+        "id": 6,
+        "class": "Interactive",
+        "text": "战斗模板 · 生死决战 · 极难快速推演",
+        "visibledTitle": true,
+        "originText": [
           "【战斗模板】生死决战 · 极难快速推演",
           "快速推演 · 固定规则：30 回合上限，不可撤退；敌方血厚攻高、速度更快，极高难度。",
           "进入本章后自动开始固定规则战斗，胜负后由脚本回调给出结果。"
         ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "battle" : "tpl_battle_quick_deathmatch",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
+        "printTriggerInfo": false,
+        "activeOriginTextIndex": -1,
+        "originTextTable": [],
+        "battle": "tpl_battle_quick_deathmatch",
+        "script": {
+          "active": true,
+          "style": "pascal",
+          "code": [
             "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
             "",
             "// 模板：生死决战 · 极难快速推演（固定规则战斗：quick）",
@@ -664,25 +646,24 @@
             "end;"
           ]
         },
-        "children" : [
+        "children": [
           {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "再战一场",
-            "usesPopupJump" : false,
-            "jump" : "0:6",
-            "visible" : true,
-            "detail" : "按同一套固定规则重新开始本场战斗。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
+            "id": 1,
+            "class": "InteractiveSub",
+            "text": "再战一场",
+            "usesPopupJump": false,
+            "jump": "0:6",
+            "visible": true,
+            "detail": "按同一套固定规则重新开始本场战斗。",
+            "usedPlanJump": false,
+            "planJumpTable": [],
+            "activePlanIndex": -1,
+            "noVisibleTimeCanShowEffect": false,
+            "linkTaskProgress": -1,
+            "script": {
+              "active": true,
+              "style": "pascal",
+              "code": [
                 "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
                 "",
                 "var",
@@ -712,1990 +693,264 @@
                 "end;"
               ]
             },
-            "children" : [
-            ]
-          }
-        ]
-      },
-      {
-        "id" : 7,
-        "class" : "Interactive",
-        "text" : "小游戏 · 点数字",
-        "visibledTitle" : true,
-        "originText" : [
-          "【小游戏模板】点数字",
-          "按提示点击对应数字按钮，共 5 轮，答对计分。最轻量的“点数字”互动。",
-          "进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。"
-        ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "menu" : "menu_mg_clicknum",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
-            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-            "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
-            "var",
-            "  Node : TContextEngineInteractiveNode;",
-            "",
-            "procedure Loaded;",
-            "begin",
-            "  Node := TContextEngineInteractiveNode(Instance.Data);",
-            "end;",
-            "",
-            "procedure OutHere;",
-            "begin",
-            "end;",
-            "",
-            "procedure OnDestroy;",
-            "begin",
-            "end;",
-            "",
-            "function TargetOf(Rd : Integer) : string;",
-            "begin",
-            "  case Rd of",
-            "    1: Result := '7';",
-            "    2: Result := '3';",
-            "    3: Result := '9';",
-            "    4: Result := '1';",
-            "    5: Result := '5';",
-            "  else",
-            "    Result := '2';",
-            "  end;",
-            "end;",
-            "",
-            "procedure StartGame;",
-            "begin",
-            "  UVSet(Node.UserVariants, 'rd', 1);",
-            "  UVSet(Node.UserVariants, 'sc', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【点数字】第 1 轮：请点击数字 ' + TargetOf(1) + '。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_clicknum');",
-            "end;",
-            "",
-            "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMenuClick(UserData : Variant);",
-            "var",
-            "  rd, sc : Integer;",
-            "  pick, target : string;",
-            "begin",
-            "  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'rd')));",
-            "  sc := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'sc')));",
-            "  pick := NMVarToStr(UserData);",
-            "  target := TargetOf(rd);",
-            "  if pick = target then",
-            "  begin",
-            "    sc := sc + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 点对了！目标 ' + target + '，当前得分 ' + IntToStr(sc) + '。');",
-            "  end",
-            "  else",
-            "    Game.InterfaceEngine.PostTextInfo('? 你点了 ' + pick + '，目标是 ' + target + '，当前得分 ' + IntToStr(sc) + '。');",
-            "  UVSet(Node.UserVariants, 'sc', sc);",
-            "  if rd >= 5 then",
-            "  begin",
-            "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    Game.InterfaceEngine.PostTextInfo('【点数字】5 轮结束，最终得分 ' + IntToStr(sc) + ' / 5。');",
-            "  end",
-            "  else",
-            "  begin",
-            "    rd := rd + 1;",
-            "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 轮：请点击数字 ' + TargetOf(rd) + '。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_clicknum');",
-            "  end;",
-            "end;",
-            "",
-            "procedure Progress(deltaTime : Double);",
-            "begin",
-            "end;"
-          ]
-        },
-        "children" : [
-          {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "重新打开小游戏",
-            "usesPopupJump" : false,
-            "jump" : "0:7",
-            "visible" : true,
-            "detail" : "重新进入本小游戏章节并重置本局。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "  // 跳转由节点 Jump 负责重新进入场景并重置本局",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;"
-              ]
-            },
-            "children" : [
-            ]
-          }
-        ]
-      },
-      {
-        "id" : 8,
-        "class" : "Interactive",
-        "text" : "小游戏 · 猜数字",
-        "visibledTitle" : true,
-        "originText" : [
-          "【小游戏模板】猜数字",
-          "1~10 的数字猜谜，3 次机会，每次提示大了或小了。",
-          "进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。"
-        ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "menu" : "menu_mg_guess",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
-            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-            "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
-            "var",
-            "  Node : TContextEngineInteractiveNode;",
-            "",
-            "procedure Loaded;",
-            "begin",
-            "  Node := TContextEngineInteractiveNode(Instance.Data);",
-            "end;",
-            "",
-            "procedure OutHere;",
-            "begin",
-            "end;",
-            "",
-            "procedure OnDestroy;",
-            "begin",
-            "end;",
-            "",
-            "procedure StartGame;",
-            "begin",
-            "  UVSet(Node.UserVariants, 'used', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【猜数字】我想好了一个 1~10 的数字，你有 3 次机会，请点数字开始猜。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_guess');",
-            "end;",
-            "",
-            "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMenuClick(UserData : Variant);",
-            "var",
-            "  used, guess : Integer;",
-            "begin",
-            "  used := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'used')));",
-            "  guess := StrToInt(NMVarToStr(UserData));",
-            "  if guess = 7 then",
-            "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('? 猜中了！答案就是 7，你用了 ' + IntToStr(used + 1) + ' 次机会。');",
-            "    Exit;",
-            "  end;",
-            "  used := used + 1;",
-            "  UVSet(Node.UserVariants, 'used', used);",
-            "  if used >= 3 then",
-            "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('? 3 次机会用完了，答案是 7。');",
-            "    Exit;",
-            "  end;",
-            "  if guess < 7 then",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(used) + ' 次猜 ' + IntToStr(guess) + '：小了。还有 ' + IntToStr(3 - used) + ' 次机会。')",
-            "  else",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(used) + ' 次猜 ' + IntToStr(guess) + '：大了。还有 ' + IntToStr(3 - used) + ' 次机会。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_guess');",
-            "end;",
-            "",
-            "procedure Progress(deltaTime : Double);",
-            "begin",
-            "end;"
-          ]
-        },
-        "children" : [
-          {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "重新打开小游戏",
-            "usesPopupJump" : false,
-            "jump" : "0:8",
-            "visible" : true,
-            "detail" : "重新进入本小游戏章节并重置本局。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "  // 跳转由节点 Jump 负责重新进入场景并重置本局",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;"
-              ]
-            },
-            "children" : [
-            ]
-          }
-        ]
-      },
-      {
-        "id" : 9,
-        "class" : "Interactive",
-        "text" : "小游戏 · 数字心算",
-        "visibledTitle" : true,
-        "originText" : [
-          "【小游戏模板】数字心算",
-          "4 道加减乘法题，从数字按钮里选出正确答案，答对计分。",
-          "进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。"
-        ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "menu" : "menu_mg_math",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
-            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-            "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
-            "var",
-            "  Node : TContextEngineInteractiveNode;",
-            "",
-            "procedure Loaded;",
-            "begin",
-            "  Node := TContextEngineInteractiveNode(Instance.Data);",
-            "end;",
-            "",
-            "procedure OutHere;",
-            "begin",
-            "end;",
-            "",
-            "procedure OnDestroy;",
-            "begin",
-            "end;",
-            "",
-            "function AnswerOf(Rd : Integer) : Integer;",
-            "begin",
-            "  case Rd of",
-            "    1: Result := 7;",
-            "    2: Result := 9;",
-            "    3: Result := 12;",
-            "    4: Result := 14;",
-            "  else",
-            "    Result := 0;",
-            "  end;",
-            "end;",
-            "",
-            "function QuestionOf(Rd : Integer) : string;",
-            "begin",
-            "  case Rd of",
-            "    1: Result := '3 + 4 = ?';",
-            "    2: Result := '15 - 6 = ?';",
-            "    3: Result := '3 × 4 = ?';",
-            "    4: Result := '9 + 5 = ?';",
-            "  else",
-            "    Result := '';",
-            "  end;",
-            "end;",
-            "",
-            "procedure StartGame;",
-            "begin",
-            "  UVSet(Node.UserVariants, 'rd', 1);",
-            "  UVSet(Node.UserVariants, 'sc', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【数字心算】第 1 题：' + QuestionOf(1) + ' 请从 6~15 中选出答案。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_math');",
-            "end;",
-            "",
-            "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMenuClick(UserData : Variant);",
-            "var",
-            "  rd, sc, pick, ans : Integer;",
-            "begin",
-            "  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'rd')));",
-            "  sc := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'sc')));",
-            "  pick := StrToInt(NMVarToStr(UserData));",
-            "  ans := AnswerOf(rd);",
-            "  if pick = ans then",
-            "  begin",
-            "    sc := sc + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 第 ' + IntToStr(rd) + ' 题答对了！当前得分 ' + IntToStr(sc) + '。');",
-            "  end",
-            "  else",
-            "    Game.InterfaceEngine.PostTextInfo('? 第 ' + IntToStr(rd) + ' 题答错了，正确答案是 ' + IntToStr(ans) + '。');",
-            "  UVSet(Node.UserVariants, 'sc', sc);",
-            "  if rd >= 4 then",
-            "  begin",
-            "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    Game.InterfaceEngine.PostTextInfo('【数字心算】4 题结束，最终得分 ' + IntToStr(sc) + ' / 4。');",
-            "  end",
-            "  else",
-            "  begin",
-            "    rd := rd + 1;",
-            "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 题：' + QuestionOf(rd) + ' 请从 6~15 中选出答案。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_math');",
-            "  end;",
-            "end;",
-            "",
-            "procedure Progress(deltaTime : Double);",
-            "begin",
-            "end;"
-          ]
-        },
-        "children" : [
-          {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "重新打开小游戏",
-            "usesPopupJump" : false,
-            "jump" : "0:9",
-            "visible" : true,
-            "detail" : "重新进入本小游戏章节并重置本局。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "  // 跳转由节点 Jump 负责重新进入场景并重置本局",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;"
-              ]
-            },
-            "children" : [
-            ]
-          }
-        ]
-      },
-      {
-        "id" : 10,
-        "class" : "Interactive",
-        "text" : "小游戏 · 猜谜",
-        "visibledTitle" : true,
-        "originText" : [
-          "【小游戏模板】猜谜",
-          "3 则四选一灯谜，答完给得分与解析。",
-          "进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。"
-        ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "menu" : "menu_mg_riddle",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
-            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-            "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
-            "var",
-            "  Node : TContextEngineInteractiveNode;",
-            "",
-            "procedure Loaded;",
-            "begin",
-            "  Node := TContextEngineInteractiveNode(Instance.Data);",
-            "end;",
-            "",
-            "procedure OutHere;",
-            "begin",
-            "end;",
-            "",
-            "procedure OnDestroy;",
-            "begin",
-            "end;",
-            "",
-            "function AnswerOf(Rd : Integer) : string;",
-            "begin",
-            "  case Rd of",
-            "    1: Result := 'A';",
-            "    2: Result := 'B';",
-            "    3: Result := 'B';",
-            "  else",
-            "    Result := 'A';",
-            "  end;",
-            "end;",
-            "",
-            "function RiddleOf(Rd : Integer) : string;",
-            "begin",
-            "  case Rd of",
-            "    1: Result := '什么东西越洗越脏？ A. 水  B. 毛巾  C. 锅  D. 镜子';",
-            "    2: Result := '一加一（打一字）？ A. 二  B. 王  C. 十  D. 三';",
-            "    3: Result := '什么动物走路像人？ A. 猴子  B. 企鹅  C. 熊  D. 狗';",
-            "  else",
-            "    Result := '';",
-            "  end;",
-            "end;",
-            "",
-            "function ExplainOf(Rd : Integer) : string;",
-            "begin",
-            "  case Rd of",
-            "    1: Result := '答案是 A：水越洗越脏。';",
-            "    2: Result := '答案是 B：王（一加一）。';",
-            "    3: Result := '答案是 B：企鹅。';",
-            "  else",
-            "    Result := '';",
-            "  end;",
-            "end;",
-            "",
-            "procedure StartGame;",
-            "begin",
-            "  UVSet(Node.UserVariants, 'rd', 1);",
-            "  UVSet(Node.UserVariants, 'sc', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【猜谜】第 1 则：' + RiddleOf(1));",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_riddle');",
-            "end;",
-            "",
-            "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMenuClick(UserData : Variant);",
-            "var",
-            "  rd, sc : Integer;",
-            "  pick : string;",
-            "begin",
-            "  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'rd')));",
-            "  sc := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'sc')));",
-            "  pick := NMVarToStr(UserData);",
-            "  if pick = AnswerOf(rd) then",
-            "  begin",
-            "    sc := sc + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 答对了！' + ExplainOf(rd));",
-            "  end",
-            "  else",
-            "    Game.InterfaceEngine.PostTextInfo('? 答错了。' + ExplainOf(rd));",
-            "  UVSet(Node.UserVariants, 'sc', sc);",
-            "  if rd >= 3 then",
-            "  begin",
-            "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    Game.InterfaceEngine.PostTextInfo('【猜谜】3 则灯谜结束，最终得分 ' + IntToStr(sc) + ' / 3。');",
-            "  end",
-            "  else",
-            "  begin",
-            "    rd := rd + 1;",
-            "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 则：' + RiddleOf(rd));",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_riddle');",
-            "  end;",
-            "end;",
-            "",
-            "procedure Progress(deltaTime : Double);",
-            "begin",
-            "end;"
-          ]
-        },
-        "children" : [
-          {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "重新打开小游戏",
-            "usesPopupJump" : false,
-            "jump" : "0:10",
-            "visible" : true,
-            "detail" : "重新进入本小游戏章节并重置本局。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "  // 跳转由节点 Jump 负责重新进入场景并重置本局",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;"
-              ]
-            },
-            "children" : [
-            ]
-          }
-        ]
-      },
-      {
-        "id" : 11,
-        "class" : "Interactive",
-        "text" : "小游戏 · 井字棋",
-        "visibledTitle" : true,
-        "originText" : [
-          "【小游戏模板】井字棋",
-          "3x3 对棋：你执 X 先手，AI 执 O，点格子编号落子，自动判胜负与平局。",
-          "进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。"
-        ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "menu" : "menu_mg_tictactoe",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
-            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-            "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
-            "var",
-            "  Node : TContextEngineInteractiveNode;",
-            "",
-            "procedure Loaded;",
-            "begin",
-            "  Node := TContextEngineInteractiveNode(Instance.Data);",
-            "end;",
-            "",
-            "procedure OutHere;",
-            "begin",
-            "end;",
-            "",
-            "procedure OnDestroy;",
-            "begin",
-            "end;",
-            "",
-            "function Cell(Pos : Integer) : string;",
-            "begin",
-            "  Result := NMVarToStr(UVGet(Node.UserVariants, 'c' + IntToStr(Pos)));",
-            "end;",
-            "",
-            "procedure PutCell(Pos : Integer; Mark : string);",
-            "begin",
-            "  UVSet(Node.UserVariants, 'c' + IntToStr(Pos), Mark);",
-            "end;",
-            "",
-            "function BoardText : string;",
-            "begin",
-            "  Result := '[' + Cell(1) + '|' + Cell(2) + '|' + Cell(3) + '] [' + Cell(4) + '|' + Cell(5) + '|' + Cell(6) + '] [' + Cell(7) + '|' + Cell(8) + '|' + Cell(9) + ']';",
-            "end;",
-            "",
-            "function Winner(Mark : string) : Boolean;",
-            "begin",
-            "  Result := False;",
-            "  if (Cell(1) = Mark) and (Cell(2) = Mark) and (Cell(3) = Mark) then begin Result := True; Exit; end;",
-            "  if (Cell(4) = Mark) and (Cell(5) = Mark) and (Cell(6) = Mark) then begin Result := True; Exit; end;",
-            "  if (Cell(7) = Mark) and (Cell(8) = Mark) and (Cell(9) = Mark) then begin Result := True; Exit; end;",
-            "  if (Cell(1) = Mark) and (Cell(4) = Mark) and (Cell(7) = Mark) then begin Result := True; Exit; end;",
-            "  if (Cell(2) = Mark) and (Cell(5) = Mark) and (Cell(8) = Mark) then begin Result := True; Exit; end;",
-            "  if (Cell(3) = Mark) and (Cell(6) = Mark) and (Cell(9) = Mark) then begin Result := True; Exit; end;",
-            "  if (Cell(1) = Mark) and (Cell(5) = Mark) and (Cell(9) = Mark) then begin Result := True; Exit; end;",
-            "  if (Cell(3) = Mark) and (Cell(5) = Mark) and (Cell(7) = Mark) then begin Result := True; Exit; end;",
-            "end;",
-            "",
-            "function BoardFull : Boolean;",
-            "var",
-            "  i : Integer;",
-            "begin",
-            "  Result := True;",
-            "  for i := 1 to 9 do",
-            "    if Cell(i) = '.' then",
-            "    begin",
-            "      Result := False;",
-            "      Exit;",
-            "    end;",
-            "end;",
-            "",
-            "function AIPick : Integer;",
-            "begin",
-            "  Result := 0;",
-            "  if Cell(5) = '.' then begin Result := 5; Exit; end;",
-            "  if Cell(1) = '.' then begin Result := 1; Exit; end;",
-            "  if Cell(3) = '.' then begin Result := 3; Exit; end;",
-            "  if Cell(7) = '.' then begin Result := 7; Exit; end;",
-            "  if Cell(9) = '.' then begin Result := 9; Exit; end;",
-            "  if Cell(2) = '.' then begin Result := 2; Exit; end;",
-            "  if Cell(4) = '.' then begin Result := 4; Exit; end;",
-            "  if Cell(6) = '.' then begin Result := 6; Exit; end;",
-            "  if Cell(8) = '.' then begin Result := 8; Exit; end;",
-            "end;",
-            "",
-            "procedure NewGame;",
-            "var",
-            "  i : Integer;",
-            "begin",
-            "  for i := 1 to 9 do PutCell(i, '.');",
-            "  Game.InterfaceEngine.PostTextInfo('【井字棋】你执 X 先手，AI 执 O。棋盘：' + BoardText + '。请点格子编号落子。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_tictactoe');",
-            "end;",
-            "",
-            "procedure InHere;",
-            "begin",
-            "  NewGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
-            "begin",
-            "  NewGame;",
-            "end;",
-            "",
-            "procedure OnMenuClick(UserData : Variant);",
-            "var",
-            "  pos, ai : Integer;",
-            "  key : string;",
-            "begin",
-            "  key := NMVarToStr(UserData);",
-            "  pos := StrToInt(key);",
-            "  if Cell(pos) <> '.' then",
-            "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('格子 ' + key + ' 已有棋子，请换一格。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_tictactoe');",
-            "    Exit;",
-            "  end;",
-            "  PutCell(pos, 'X');",
-            "  if Winner('X') then",
-            "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('【井字棋】你赢了！棋盘：' + BoardText + '。');",
-            "    Exit;",
-            "  end;",
-            "  if BoardFull then",
-            "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('【井字棋】平局！棋盘：' + BoardText + '。');",
-            "    Exit;",
-            "  end;",
-            "  ai := AIPick;",
-            "  if ai > 0 then PutCell(ai, 'O');",
-            "  if Winner('O') then",
-            "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('【井字棋】AI 赢了。棋盘：' + BoardText + '。');",
-            "    Exit;",
-            "  end;",
-            "  if BoardFull then",
-            "  begin",
-            "    Game.InterfaceEngine.PostTextInfo('【井字棋】平局！棋盘：' + BoardText + '。');",
-            "    Exit;",
-            "  end;",
-            "  Game.InterfaceEngine.PostTextInfo('棋盘：' + BoardText + '。AI 已落子，轮到你。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_tictactoe');",
-            "end;",
-            "",
-            "procedure Progress(deltaTime : Double);",
-            "begin",
-            "end;"
-          ]
-        },
-        "children" : [
-          {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "重新打开小游戏",
-            "usesPopupJump" : false,
-            "jump" : "0:11",
-            "visible" : true,
-            "detail" : "重新进入本小游戏章节并重置本局。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "  // 跳转由节点 Jump 负责重新进入场景并重置本局",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;"
-              ]
-            },
-            "children" : [
-            ]
-          }
-        ]
-      },
-      {
-        "id" : 12,
-        "class" : "Interactive",
-        "text" : "小游戏 · 打地鼠",
-        "visibledTitle" : true,
-        "originText" : [
-          "【小游戏模板】打地鼠",
-          "地鼠在 A/B/C 三个洞口轮流冒头，6 次机会，点中计分。",
-          "进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。"
-        ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "menu" : "menu_mg_whack",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
-            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-            "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
-            "var",
-            "  Node : TContextEngineInteractiveNode;",
-            "",
-            "procedure Loaded;",
-            "begin",
-            "  Node := TContextEngineInteractiveNode(Instance.Data);",
-            "end;",
-            "",
-            "procedure OutHere;",
-            "begin",
-            "end;",
-            "",
-            "procedure OnDestroy;",
-            "begin",
-            "end;",
-            "",
-            "function HoleOf(Rd : Integer) : string;",
-            "begin",
-            "  case Rd of",
-            "    1: Result := 'B';",
-            "    2: Result := 'A';",
-            "    3: Result := 'C';",
-            "    4: Result := 'C';",
-            "    5: Result := 'A';",
-            "    6: Result := 'B';",
-            "  else",
-            "    Result := 'A';",
-            "  end;",
-            "end;",
-            "",
-            "procedure StartGame;",
-            "begin",
-            "  UVSet(Node.UserVariants, 'rd', 1);",
-            "  UVSet(Node.UserVariants, 'sc', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【打地鼠】第 1 次：地鼠冒头了！凭直觉点一个洞口。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_whack');",
-            "end;",
-            "",
-            "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMenuClick(UserData : Variant);",
-            "var",
-            "  rd, sc : Integer;",
-            "  pick, hole : string;",
-            "begin",
-            "  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'rd')));",
-            "  sc := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'sc')));",
-            "  pick := NMVarToStr(UserData);",
-            "  hole := HoleOf(rd);",
-            "  if pick = hole then",
-            "  begin",
-            "    sc := sc + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 打中了！地鼠在 ' + hole + ' 号洞口，当前得分 ' + IntToStr(sc) + '。');",
-            "  end",
-            "  else",
-            "    Game.InterfaceEngine.PostTextInfo('? 扑空了！地鼠在 ' + hole + ' 号洞口，你点了 ' + pick + '，当前得分 ' + IntToStr(sc) + '。');",
-            "  UVSet(Node.UserVariants, 'sc', sc);",
-            "  if rd >= 6 then",
-            "  begin",
-            "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    Game.InterfaceEngine.PostTextInfo('【打地鼠】6 次机会结束，最终得分 ' + IntToStr(sc) + ' / 6。');",
-            "  end",
-            "  else",
-            "  begin",
-            "    rd := rd + 1;",
-            "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 次：地鼠又冒头了！点一个洞口。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_whack');",
-            "  end;",
-            "end;",
-            "",
-            "procedure Progress(deltaTime : Double);",
-            "begin",
-            "end;"
-          ]
-        },
-        "children" : [
-          {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "重新打开小游戏",
-            "usesPopupJump" : false,
-            "jump" : "0:12",
-            "visible" : true,
-            "detail" : "重新进入本小游戏章节并重置本局。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "  // 跳转由节点 Jump 负责重新进入场景并重置本局",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;"
-              ]
-            },
-            "children" : [
-            ]
-          }
-        ]
-      },
-      {
-        "id" : 13,
-        "class" : "Interactive",
-        "text" : "小游戏 · 石头剪刀布",
-        "visibledTitle" : true,
-        "originText" : [
-          "【小游戏模板】石头剪刀布",
-          "三局两胜，对手按固定顺序出拳，点按钮选择石头 / 剪刀 / 布。",
-          "进入本章后自动弹出可点击子菜单；关闭菜单后可用下方“重新打开小游戏”重开本局。"
-        ],
-        "printTriggerInfo" : false,
-        "activeOriginTextIndex" : -1,
-        "originTextTable" : [
-        ],
-        "menu" : "menu_mg_rps",
-        "script" : {
-          "active" : true,
-          "style" : "pascal",
-          "code" : [
-            "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-            "",
-            "// 内置小游戏模板脚本（Z.PascalScript）",
-            "var",
-            "  Node : TContextEngineInteractiveNode;",
-            "",
-            "procedure Loaded;",
-            "begin",
-            "  Node := TContextEngineInteractiveNode(Instance.Data);",
-            "end;",
-            "",
-            "procedure OutHere;",
-            "begin",
-            "end;",
-            "",
-            "procedure OnDestroy;",
-            "begin",
-            "end;",
-            "",
-            "function OppOf(Rd : Integer) : string;",
-            "begin",
-            "  case Rd of",
-            "    1: Result := 'rock';",
-            "    2: Result := 'paper';",
-            "    3: Result := 'scissors';",
-            "  else",
-            "    Result := 'rock';",
-            "  end;",
-            "end;",
-            "",
-            "function NameOf(Key : string) : string;",
-            "begin",
-            "  if Key = 'rock' then Result := '石头'",
-            "  else if Key = 'scissors' then Result := '剪刀'",
-            "  else Result := '布';",
-            "end;",
-            "",
-            "procedure StartGame;",
-            "begin",
-            "  UVSet(Node.UserVariants, 'rd', 1);",
-            "  UVSet(Node.UserVariants, 'win', 0);",
-            "  UVSet(Node.UserVariants, 'lose', 0);",
-            "  Game.InterfaceEngine.PostTextInfo('【石头剪刀布】第 1 局开始，三局两胜。请选择你的出拳。');",
-            "  Game.InterfaceEngine.OpenMenu('menu_mg_rps');",
-            "end;",
-            "",
-            "procedure InHere;",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMGRestart(UserData : Variant);",
-            "begin",
-            "  StartGame;",
-            "end;",
-            "",
-            "procedure OnMenuClick(UserData : Variant);",
-            "var",
-            "  rd, wins, loses : Integer;",
-            "  pick, opp : string;",
-            "begin",
-            "  rd := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'rd')));",
-            "  wins := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'win')));",
-            "  loses := StrToInt(NMVarToStr(UVGet(Node.UserVariants, 'lose')));",
-            "  pick := NMVarToStr(UserData);",
-            "  opp := OppOf(rd);",
-            "  if pick = opp then",
-            "    Game.InterfaceEngine.PostTextInfo('平局：你出 ' + NameOf(pick) + '，对手也出 ' + NameOf(opp) + '。')",
-            "  else if ((pick = 'rock') and (opp = 'scissors')) or ((pick = 'scissors') and (opp = 'paper')) or ((pick = 'paper') and (opp = 'rock')) then",
-            "  begin",
-            "    wins := wins + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 你赢了本局：' + NameOf(pick) + ' 胜 ' + NameOf(opp) + '。');",
-            "  end",
-            "  else",
-            "  begin",
-            "    loses := loses + 1;",
-            "    Game.InterfaceEngine.PostTextInfo('? 你输了本局：' + NameOf(pick) + ' 负于 ' + NameOf(opp) + '。');",
-            "  end;",
-            "  UVSet(Node.UserVariants, 'win', wins);",
-            "  UVSet(Node.UserVariants, 'lose', loses);",
-            "  if (wins >= 2) or (loses >= 2) or (rd >= 3) then",
-            "  begin",
-            "    UVSet(Node.UserVariants, 'rd', 0);",
-            "    if wins > loses then",
-            "      Game.InterfaceEngine.PostTextInfo('【石头剪刀布】三局两胜，你以 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + ' 获胜！')",
-            "    else if loses > wins then",
-            "      Game.InterfaceEngine.PostTextInfo('【石头剪刀布】三局两胜，你以 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + ' 落败。')",
-            "    else",
-            "      Game.InterfaceEngine.PostTextInfo('【石头剪刀布】三局战平 ' + IntToStr(wins) + ' : ' + IntToStr(loses) + '。');",
-            "  end",
-            "  else",
-            "  begin",
-            "    rd := rd + 1;",
-            "    UVSet(Node.UserVariants, 'rd', rd);",
-            "    Game.InterfaceEngine.PostTextInfo('第 ' + IntToStr(rd) + ' 局开始，请选择你的出拳。');",
-            "    Game.InterfaceEngine.OpenMenu('menu_mg_rps');",
-            "  end;",
-            "end;",
-            "",
-            "procedure Progress(deltaTime : Double);",
-            "begin",
-            "end;"
-          ]
-        },
-        "children" : [
-          {
-            "id" : 1,
-            "class" : "InteractiveSub",
-            "text" : "重新打开小游戏",
-            "usesPopupJump" : false,
-            "jump" : "0:13",
-            "visible" : true,
-            "detail" : "重新进入本小游戏章节并重置本局。",
-            "usedPlanJump" : false,
-            "planJumpTable" : [
-            ],
-            "activePlanIndex" : -1,
-            "noVisibleTimeCanShowEffect" : false,
-            "linkTaskProgress" : -1,
-            "script" : {
-              "active" : true,
-              "style" : "pascal",
-              "code" : [
-                "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
-                "",
-                "var",
-                "  Node : TContextEngineInteractiveSubNode;",
-                "",
-                "procedure Loaded;",
-                "begin",
-                "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
-                "end;",
-                "",
-                "procedure OnVisible;",
-                "begin",
-                "  Node.Visible := True;",
-                "end;",
-                "",
-                "procedure OnJump;",
-                "begin",
-                "  // 跳转由节点 Jump 负责重新进入场景并重置本局",
-                "end;",
-                "",
-                "procedure OnDestroy;",
-                "begin",
-                "end;",
-                "",
-                "procedure Progress(deltaTime : Double);",
-                "begin",
-                "end;"
-              ]
-            },
-            "children" : [
-            ]
+            "children": []
           }
         ]
       }
     ]
   },
-  "tasks" : {
-    "class" : "!Base",
-    "id" : 0,
-    "visible" : false,
-    "extracted" : false,
-    "silence" : false,
-    "name" : "",
-    "flag" : "",
-    "text" : "",
-    "description" : [
-    ],
-    "stateInformation" : "",
-    "stateOpened" : false,
-    "stateFinished" : false,
-    "log" : [
-    ],
-    "script" : {
-      "active" : false,
-      "style" : "pascal",
-      "code" : [
-      ]
+  "tasks": {
+    "class": "!Base",
+    "id": 0,
+    "visible": false,
+    "extracted": false,
+    "silence": false,
+    "name": "",
+    "flag": "",
+    "text": "",
+    "description": [],
+    "stateInformation": "",
+    "stateOpened": false,
+    "stateFinished": false,
+    "log": [],
+    "script": {
+      "active": false,
+      "style": "pascal",
+      "code": []
     },
-    "children" : [
-    ]
+    "children": []
   },
-  "numbers" : [
-  ],
-  "resources" : [
-  ],
-  "scriptUnits" : [
-  ],
-  "menus" : [
+  "numbers": [],
+  "resources": [],
+  "scriptUnits": [],
+  "menus": [],
+  "battles": [
     {
-      "id" : "menu_mg_clicknum",
-      "title" : "小游戏 · 点数字",
-      "subtitle" : "看准提示，点击对应数字按钮。共 5 轮，答对越多越好。",
-      "items" : [
-        {
-          "id" : "1",
-          "text" : "1",
-          "detail" : "点击数字 1",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "1"
-        },
-        {
-          "id" : "2",
-          "text" : "2",
-          "detail" : "点击数字 2",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "2"
-        },
-        {
-          "id" : "3",
-          "text" : "3",
-          "detail" : "点击数字 3",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "3"
-        },
-        {
-          "id" : "4",
-          "text" : "4",
-          "detail" : "点击数字 4",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "4"
-        },
-        {
-          "id" : "5",
-          "text" : "5",
-          "detail" : "点击数字 5",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "5"
-        },
-        {
-          "id" : "6",
-          "text" : "6",
-          "detail" : "点击数字 6",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "6"
-        },
-        {
-          "id" : "7",
-          "text" : "7",
-          "detail" : "点击数字 7",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "7"
-        },
-        {
-          "id" : "8",
-          "text" : "8",
-          "detail" : "点击数字 8",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "8"
-        },
-        {
-          "id" : "9",
-          "text" : "9",
-          "detail" : "点击数字 9",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "9"
-        },
-        {
-          "id" : "restart",
-          "text" : "重新开始",
-          "detail" : "从第 1 轮重新开始计分。",
-          "action" : "callback",
-          "callback" : "OnMGRestart",
-          "value" : "restart"
-        },
-        {
-          "id" : "close",
-          "text" : "关闭菜单",
-          "detail" : "收起子菜单，返回当前场景。",
-          "action" : "close"
-        }
-      ]
-    },
-    {
-      "id" : "menu_mg_guess",
-      "title" : "小游戏 · 猜数字",
-      "subtitle" : "我心里想了一个 1~10 的数字，你有 3 次机会。",
-      "items" : [
-        {
-          "id" : "1",
-          "text" : "1",
-          "detail" : "猜数字 1",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "1"
-        },
-        {
-          "id" : "2",
-          "text" : "2",
-          "detail" : "猜数字 2",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "2"
-        },
-        {
-          "id" : "3",
-          "text" : "3",
-          "detail" : "猜数字 3",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "3"
-        },
-        {
-          "id" : "4",
-          "text" : "4",
-          "detail" : "猜数字 4",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "4"
-        },
-        {
-          "id" : "5",
-          "text" : "5",
-          "detail" : "猜数字 5",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "5"
-        },
-        {
-          "id" : "6",
-          "text" : "6",
-          "detail" : "猜数字 6",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "6"
-        },
-        {
-          "id" : "7",
-          "text" : "7",
-          "detail" : "猜数字 7",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "7"
-        },
-        {
-          "id" : "8",
-          "text" : "8",
-          "detail" : "猜数字 8",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "8"
-        },
-        {
-          "id" : "9",
-          "text" : "9",
-          "detail" : "猜数字 9",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "9"
-        },
-        {
-          "id" : "10",
-          "text" : "10",
-          "detail" : "猜数字 10",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "10"
-        },
-        {
-          "id" : "restart",
-          "text" : "重新开始",
-          "detail" : "重置为 3 次新机会。",
-          "action" : "callback",
-          "callback" : "OnMGRestart",
-          "value" : "restart"
-        },
-        {
-          "id" : "close",
-          "text" : "关闭菜单",
-          "detail" : "收起子菜单，返回当前场景。",
-          "action" : "close"
-        }
-      ]
-    },
-    {
-      "id" : "menu_mg_math",
-      "title" : "小游戏 · 数字心算",
-      "subtitle" : "看清算式，从 6~15 中选出正确答案，共 4 题。",
-      "items" : [
-        {
-          "id" : "6",
-          "text" : "6",
-          "detail" : "选择答案 6",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "6"
-        },
-        {
-          "id" : "7",
-          "text" : "7",
-          "detail" : "选择答案 7",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "7"
-        },
-        {
-          "id" : "8",
-          "text" : "8",
-          "detail" : "选择答案 8",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "8"
-        },
-        {
-          "id" : "9",
-          "text" : "9",
-          "detail" : "选择答案 9",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "9"
-        },
-        {
-          "id" : "10",
-          "text" : "10",
-          "detail" : "选择答案 10",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "10"
-        },
-        {
-          "id" : "11",
-          "text" : "11",
-          "detail" : "选择答案 11",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "11"
-        },
-        {
-          "id" : "12",
-          "text" : "12",
-          "detail" : "选择答案 12",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "12"
-        },
-        {
-          "id" : "13",
-          "text" : "13",
-          "detail" : "选择答案 13",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "13"
-        },
-        {
-          "id" : "14",
-          "text" : "14",
-          "detail" : "选择答案 14",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "14"
-        },
-        {
-          "id" : "15",
-          "text" : "15",
-          "detail" : "选择答案 15",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "15"
-        },
-        {
-          "id" : "restart",
-          "text" : "重新开始",
-          "detail" : "从第 1 题重新开始。",
-          "action" : "callback",
-          "callback" : "OnMGRestart",
-          "value" : "restart"
-        },
-        {
-          "id" : "close",
-          "text" : "关闭菜单",
-          "detail" : "收起子菜单，返回当前场景。",
-          "action" : "close"
-        }
-      ]
-    },
-    {
-      "id" : "menu_mg_riddle",
-      "title" : "小游戏 · 猜谜",
-      "subtitle" : "三则灯谜，四选一。",
-      "items" : [
-        {
-          "id" : "A",
-          "text" : "A · 选 A",
-          "detail" : "选择答案 A",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "A"
-        },
-        {
-          "id" : "B",
-          "text" : "B · 选 B",
-          "detail" : "选择答案 B",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "B"
-        },
-        {
-          "id" : "C",
-          "text" : "C · 选 C",
-          "detail" : "选择答案 C",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "C"
-        },
-        {
-          "id" : "D",
-          "text" : "D · 选 D",
-          "detail" : "选择答案 D",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "D"
-        },
-        {
-          "id" : "restart",
-          "text" : "重新开始",
-          "detail" : "从第 1 则灯谜重新开始。",
-          "action" : "callback",
-          "callback" : "OnMGRestart",
-          "value" : "restart"
-        },
-        {
-          "id" : "close",
-          "text" : "关闭菜单",
-          "detail" : "收起子菜单，返回当前场景。",
-          "action" : "close"
-        }
-      ]
-    },
-    {
-      "id" : "menu_mg_tictactoe",
-      "title" : "小游戏 · 井字棋",
-      "subtitle" : "你执 X 先手，AI 执 O；点格子编号落子。",
-      "items" : [
-        {
-          "id" : "1",
-          "text" : "格子 1",
-          "detail" : "在格子 1 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "1"
-        },
-        {
-          "id" : "2",
-          "text" : "格子 2",
-          "detail" : "在格子 2 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "2"
-        },
-        {
-          "id" : "3",
-          "text" : "格子 3",
-          "detail" : "在格子 3 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "3"
-        },
-        {
-          "id" : "4",
-          "text" : "格子 4",
-          "detail" : "在格子 4 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "4"
-        },
-        {
-          "id" : "5",
-          "text" : "格子 5",
-          "detail" : "在格子 5 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "5"
-        },
-        {
-          "id" : "6",
-          "text" : "格子 6",
-          "detail" : "在格子 6 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "6"
-        },
-        {
-          "id" : "7",
-          "text" : "格子 7",
-          "detail" : "在格子 7 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "7"
-        },
-        {
-          "id" : "8",
-          "text" : "格子 8",
-          "detail" : "在格子 8 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "8"
-        },
-        {
-          "id" : "9",
-          "text" : "格子 9",
-          "detail" : "在格子 9 落子",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "9"
-        },
-        {
-          "id" : "restart",
-          "text" : "重新开始",
-          "detail" : "清空棋盘，重新开局。",
-          "action" : "callback",
-          "callback" : "OnMGRestart",
-          "value" : "restart"
-        },
-        {
-          "id" : "close",
-          "text" : "关闭菜单",
-          "detail" : "收起子菜单，返回当前场景。",
-          "action" : "close"
-        }
-      ]
-    },
-    {
-      "id" : "menu_mg_whack",
-      "title" : "小游戏 · 打地鼠",
-      "subtitle" : "地鼠会在 A/B/C 三个洞口冒头，共 6 次机会，点中计分。",
-      "items" : [
-        {
-          "id" : "A",
-          "text" : "洞口 A",
-          "detail" : "点击 A 号洞口",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "A"
-        },
-        {
-          "id" : "B",
-          "text" : "洞口 B",
-          "detail" : "点击 B 号洞口",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "B"
-        },
-        {
-          "id" : "C",
-          "text" : "洞口 C",
-          "detail" : "点击 C 号洞口",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "C"
-        },
-        {
-          "id" : "restart",
-          "text" : "重新开始",
-          "detail" : "从第 1 次重新开始。",
-          "action" : "callback",
-          "callback" : "OnMGRestart",
-          "value" : "restart"
-        },
-        {
-          "id" : "close",
-          "text" : "关闭菜单",
-          "detail" : "收起子菜单，返回当前场景。",
-          "action" : "close"
-        }
-      ]
-    },
-    {
-      "id" : "menu_mg_rps",
-      "title" : "小游戏 · 石头剪刀布",
-      "subtitle" : "三局两胜，对手按固定顺序出拳。",
-      "items" : [
-        {
-          "id" : "rock",
-          "text" : "✊ 石头",
-          "detail" : "出石头",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "rock"
-        },
-        {
-          "id" : "scissors",
-          "text" : "✌ 剪刀",
-          "detail" : "出剪刀",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "scissors"
-        },
-        {
-          "id" : "paper",
-          "text" : "✋ 布",
-          "detail" : "出布",
-          "action" : "callback",
-          "callback" : "OnMenuClick",
-          "value" : "paper"
-        },
-        {
-          "id" : "restart",
-          "text" : "重新开始",
-          "detail" : "重新开始三局两胜。",
-          "action" : "callback",
-          "callback" : "OnMGRestart",
-          "value" : "restart"
-        },
-        {
-          "id" : "close",
-          "text" : "关闭菜单",
-          "detail" : "收起子菜单，返回当前场景。",
-          "action" : "close"
-        }
-      ]
-    }
-  ],
-  "battles" : [
-    {
-      "id" : "tpl_battle_duel_bandit",
-      "title" : "初出茅庐 · 拦路小贼",
-      "mode" : "duel",
-      "description" : "回合对决模板：出剑、绝招、守势、调息、撤退。适合开场教学或山道小贼遭遇战。",
-      "intro" : "拦路小贼横刀当道：“此山是我开！留下买路财！”",
-      "seed" : 20261228,
-      "maxRounds" : 20,
-      "allowFlee" : true,
-      "winCallback" : "OnBattleWin",
-      "loseCallback" : "OnBattleLose",
-      "fleeCallback" : "OnBattleFlee",
-      "texts" : {
-        "win" : "小贼被击退，跪地求饶。",
-        "lose" : "你被小贼逼退，气血翻涌。",
-        "flee" : "你抽身退出了战斗。"
+      "id": "tpl_battle_duel_bandit",
+      "title": "初出茅庐 · 拦路小贼",
+      "mode": "duel",
+      "description": "回合对决模板：出剑、绝招、守势、调息、撤退。适合开场教学或山道小贼遭遇战。",
+      "intro": "拦路小贼横刀当道：“此山是我开！留下买路财！”",
+      "seed": 20261228,
+      "maxRounds": 20,
+      "allowFlee": true,
+      "winCallback": "OnBattleWin",
+      "loseCallback": "OnBattleLose",
+      "fleeCallback": "OnBattleFlee",
+      "texts": {
+        "win": "小贼被击退，跪地求饶。",
+        "lose": "你被小贼逼退，气血翻涌。",
+        "flee": "你抽身退出了战斗。"
       },
-      "player" : {
-        "name" : "挑战者",
-        "title" : "模板固定阵容",
-        "hp" : 100,
-        "atk" : 18,
-        "def" : 8,
-        "qi" : 60,
-        "speed" : 12,
-        "crit" : 12
+      "player": {
+        "name": "挑战者",
+        "title": "模板固定阵容",
+        "hp": 100,
+        "atk": 18,
+        "def": 8,
+        "qi": 60,
+        "speed": 12,
+        "crit": 12
       },
-      "enemy" : {
-        "name" : "拦路小贼",
-        "title" : "山道毛贼",
-        "hp" : 58,
-        "atk" : 11,
-        "def" : 4,
-        "qi" : 20,
-        "speed" : 8,
-        "crit" : 6
+      "enemy": {
+        "name": "拦路小贼",
+        "title": "山道毛贼",
+        "hp": 58,
+        "atk": 11,
+        "def": 4,
+        "qi": 20,
+        "speed": 8,
+        "crit": 6
       }
     },
     {
-      "id" : "tpl_battle_duel_sparring",
-      "title" : "擂台切磋 · 刀客对练",
-      "mode" : "duel",
-      "description" : "回合对决模板：双方属性接近、回合更短，适合武馆切磋、擂台比试或训练关。",
-      "intro" : "擂台四周鼓声雷动，对练刀客抱拳道：“请赐教！”",
-      "seed" : 20261230,
-      "maxRounds" : 15,
-      "allowFlee" : true,
-      "winCallback" : "OnBattleWin",
-      "loseCallback" : "OnBattleLose",
-      "fleeCallback" : "OnBattleFlee",
-      "texts" : {
-        "win" : "你一记漂亮的收招赢得满堂喝彩。",
-        "lose" : "你惜败一招，对练刀客收刀致意。",
-        "flee" : "你跳出擂台，拱手认输。"
+      "id": "tpl_battle_duel_sparring",
+      "title": "擂台切磋 · 刀客对练",
+      "mode": "duel",
+      "description": "回合对决模板：双方属性接近、回合更短，适合武馆切磋、擂台比试或训练关。",
+      "intro": "擂台四周鼓声雷动，对练刀客抱拳道：“请赐教！”",
+      "seed": 20261230,
+      "maxRounds": 15,
+      "allowFlee": true,
+      "winCallback": "OnBattleWin",
+      "loseCallback": "OnBattleLose",
+      "fleeCallback": "OnBattleFlee",
+      "texts": {
+        "win": "你一记漂亮的收招赢得满堂喝彩。",
+        "lose": "你惜败一招，对练刀客收刀致意。",
+        "flee": "你跳出擂台，拱手认输。"
       },
-      "player" : {
-        "name" : "挑战者",
-        "title" : "模板固定阵容",
-        "hp" : 90,
-        "atk" : 16,
-        "def" : 9,
-        "qi" : 55,
-        "speed" : 11,
-        "crit" : 10
+      "player": {
+        "name": "挑战者",
+        "title": "模板固定阵容",
+        "hp": 90,
+        "atk": 16,
+        "def": 9,
+        "qi": 55,
+        "speed": 11,
+        "crit": 10
       },
-      "enemy" : {
-        "name" : "对练刀客",
-        "title" : "擂台教习",
-        "hp" : 70,
-        "atk" : 13,
-        "def" : 6,
-        "qi" : 35,
-        "speed" : 10,
-        "crit" : 8
+      "enemy": {
+        "name": "对练刀客",
+        "title": "擂台教习",
+        "hp": 70,
+        "atk": 13,
+        "def": 6,
+        "qi": 35,
+        "speed": 10,
+        "crit": 8
       }
     },
     {
-      "id" : "tpl_battle_tactical_chief",
-      "title" : "见招拆招 · 黑风高手",
-      "mode" : "tactical",
-      "description" : "见招拆招模板：对手意图循环固定，蓄力用破招、重击用格挡、扰心或守势用抢攻、拿不准可养气。",
-      "intro" : "黑衣高手缓缓拔刀：“看清楚了，再接我这一招。”",
-      "seed" : 20261229,
-      "maxRounds" : 20,
-      "allowFlee" : true,
-      "winCallback" : "OnBattleWin",
-      "loseCallback" : "OnBattleLose",
-      "fleeCallback" : "OnBattleFlee",
-      "texts" : {
-        "win" : "高手收刀颔首：“后生可畏。”",
-        "lose" : "你被招式压制，只得退出战圈。",
-        "flee" : "你借势后撤，脱离了高手的气机封锁。"
+      "id": "tpl_battle_tactical_chief",
+      "title": "见招拆招 · 黑风高手",
+      "mode": "tactical",
+      "description": "见招拆招模板：对手意图循环固定，蓄力用破招、重击用格挡、扰心或守势用抢攻、拿不准可养气。",
+      "intro": "黑衣高手缓缓拔刀：“看清楚了，再接我这一招。”",
+      "seed": 20261229,
+      "maxRounds": 20,
+      "allowFlee": true,
+      "winCallback": "OnBattleWin",
+      "loseCallback": "OnBattleLose",
+      "fleeCallback": "OnBattleFlee",
+      "texts": {
+        "win": "高手收刀颔首：“后生可畏。”",
+        "lose": "你被招式压制，只得退出战圈。",
+        "flee": "你借势后撤，脱离了高手的气机封锁。"
       },
-      "player" : {
-        "name" : "挑战者",
-        "title" : "模板固定阵容",
-        "hp" : 100,
-        "atk" : 18,
-        "def" : 8,
-        "qi" : 60,
-        "speed" : 12,
-        "crit" : 12
+      "player": {
+        "name": "挑战者",
+        "title": "模板固定阵容",
+        "hp": 100,
+        "atk": 18,
+        "def": 8,
+        "qi": 60,
+        "speed": 12,
+        "crit": 12
       },
-      "enemy" : {
-        "name" : "黑风高手",
-        "title" : "山寨二当家",
-        "hp" : 82,
-        "atk" : 16,
-        "def" : 8,
-        "qi" : 50,
-        "speed" : 14,
-        "crit" : 12
+      "enemy": {
+        "name": "黑风高手",
+        "title": "山寨二当家",
+        "hp": 82,
+        "atk": 16,
+        "def": 8,
+        "qi": 50,
+        "speed": 14,
+        "crit": 12
       }
     },
     {
-      "id" : "tpl_battle_tactical_boss",
-      "title" : "守关首领 · 高压见招拆招",
-      "mode" : "tactical",
-      "description" : "见招拆招模板（Boss 向）：不可撤退，敌方速度与暴击都更高，适合作为守关首领的固定规则战。",
-      "intro" : "守关首领把鬼头刀往地上一顿：“想过此关，先问过我手里的刀！”",
-      "seed" : 20261231,
-      "maxRounds" : 25,
-      "allowFlee" : false,
-      "winCallback" : "OnBattleWin",
-      "loseCallback" : "OnBattleLose",
-      "fleeCallback" : "OnBattleFlee",
-      "texts" : {
-        "win" : "守关首领掷刀认输，让开了身后的关卡。",
-        "lose" : "首领攻势如潮，你被逼退关外。",
-        "flee" : "此战退无可退。"
+      "id": "tpl_battle_tactical_boss",
+      "title": "守关首领 · 高压见招拆招",
+      "mode": "tactical",
+      "description": "见招拆招模板（Boss 向）：不可撤退，敌方速度与暴击都更高，适合作为守关首领的固定规则战。",
+      "intro": "守关首领把鬼头刀往地上一顿：“想过此关，先问过我手里的刀！”",
+      "seed": 20261231,
+      "maxRounds": 25,
+      "allowFlee": false,
+      "winCallback": "OnBattleWin",
+      "loseCallback": "OnBattleLose",
+      "fleeCallback": "OnBattleFlee",
+      "texts": {
+        "win": "守关首领掷刀认输，让开了身后的关卡。",
+        "lose": "首领攻势如潮，你被逼退关外。",
+        "flee": "此战退无可退。"
       },
-      "player" : {
-        "name" : "挑战者",
-        "title" : "模板固定阵容",
-        "hp" : 110,
-        "atk" : 19,
-        "def" : 9,
-        "qi" : 70,
-        "speed" : 13,
-        "crit" : 14
+      "player": {
+        "name": "挑战者",
+        "title": "模板固定阵容",
+        "hp": 110,
+        "atk": 19,
+        "def": 9,
+        "qi": 70,
+        "speed": 13,
+        "crit": 14
       },
-      "enemy" : {
-        "name" : "守关首领",
-        "title" : "关隘之主",
-        "hp" : 110,
-        "atk" : 20,
-        "def" : 9,
-        "qi" : 65,
-        "speed" : 15,
-        "crit" : 15
+      "enemy": {
+        "name": "守关首领",
+        "title": "关隘之主",
+        "hp": 110,
+        "atk": 20,
+        "def": 9,
+        "qi": 65,
+        "speed": 15,
+        "crit": 15
       }
     },
     {
-      "id" : "tpl_battle_quick_ambush",
-      "title" : "山贼伏击 · 快速推演",
-      "mode" : "quick",
-      "description" : "快速推演模板：自动推演战斗结果并生成战报，适合需要快速交代胜负的伏击、遭遇战。",
-      "intro" : "两侧草丛忽然一阵晃动，数名山贼从林中扑出！",
-      "seed" : 20261232,
-      "maxRounds" : 20,
-      "allowFlee" : true,
-      "winCallback" : "OnBattleWin",
-      "loseCallback" : "OnBattleLose",
-      "fleeCallback" : "OnBattleFlee",
-      "texts" : {
-        "win" : "伏击的山贼被打散，仓皇逃入林中。",
-        "lose" : "山贼人多势众，你只得边打边退。",
-        "flee" : "你抢入林间岔路，甩开了伏击的山贼。"
+      "id": "tpl_battle_quick_ambush",
+      "title": "山贼伏击 · 快速推演",
+      "mode": "quick",
+      "description": "快速推演模板：自动推演战斗结果并生成战报，适合需要快速交代胜负的伏击、遭遇战。",
+      "intro": "两侧草丛忽然一阵晃动，数名山贼从林中扑出！",
+      "seed": 20261232,
+      "maxRounds": 20,
+      "allowFlee": true,
+      "winCallback": "OnBattleWin",
+      "loseCallback": "OnBattleLose",
+      "fleeCallback": "OnBattleFlee",
+      "texts": {
+        "win": "伏击的山贼被打散，仓皇逃入林中。",
+        "lose": "山贼人多势众，你只得边打边退。",
+        "flee": "你抢入林间岔路，甩开了伏击的山贼。"
       },
-      "player" : {
-        "name" : "挑战者",
-        "title" : "模板固定阵容",
-        "hp" : 100,
-        "atk" : 18,
-        "def" : 8,
-        "qi" : 60,
-        "speed" : 12,
-        "crit" : 12
+      "player": {
+        "name": "挑战者",
+        "title": "模板固定阵容",
+        "hp": 100,
+        "atk": 18,
+        "def": 8,
+        "qi": 60,
+        "speed": 12,
+        "crit": 12
       },
-      "enemy" : {
-        "name" : "伏击山贼",
-        "title" : "林间伏兵",
-        "hp" : 75,
-        "atk" : 12,
-        "def" : 5,
-        "qi" : 30,
-        "speed" : 9,
-        "crit" : 7
+      "enemy": {
+        "name": "伏击山贼",
+        "title": "林间伏兵",
+        "hp": 75,
+        "atk": 12,
+        "def": 5,
+        "qi": 30,
+        "speed": 9,
+        "crit": 7
       }
     },
     {
-      "id" : "tpl_battle_quick_deathmatch",
-      "title" : "生死决战 · 极难快速推演",
-      "mode" : "quick",
-      "description" : "快速推演模板（极难）：不可撤退，敌方全面压制玩家，适合终章前的高风险生死战。",
-      "intro" : "四野无风，杀气凝成白雾。对面之人缓缓道：“今日，只能走一个。”",
-      "seed" : 20261233,
-      "maxRounds" : 30,
-      "allowFlee" : false,
-      "winCallback" : "OnBattleWin",
-      "loseCallback" : "OnBattleLose",
-      "fleeCallback" : "OnBattleFlee",
-      "texts" : {
-        "win" : "你撑到了最后，对手轰然倒地。",
-        "lose" : "你力竭倒地，眼前渐渐发黑。",
-        "flee" : "生死之战，没有退路。"
+      "id": "tpl_battle_quick_deathmatch",
+      "title": "生死决战 · 极难快速推演",
+      "mode": "quick",
+      "description": "快速推演模板（极难）：不可撤退，敌方全面压制玩家，适合终章前的高风险生死战。",
+      "intro": "四野无风，杀气凝成白雾。对面之人缓缓道：“今日，只能走一个。”",
+      "seed": 20261233,
+      "maxRounds": 30,
+      "allowFlee": false,
+      "winCallback": "OnBattleWin",
+      "loseCallback": "OnBattleLose",
+      "fleeCallback": "OnBattleFlee",
+      "texts": {
+        "win": "你撑到了最后，对手轰然倒地。",
+        "lose": "你力竭倒地，眼前渐渐发黑。",
+        "flee": "生死之战，没有退路。"
       },
-      "player" : {
-        "name" : "挑战者",
-        "title" : "模板固定阵容",
-        "hp" : 105,
-        "atk" : 20,
-        "def" : 10,
-        "qi" : 70,
-        "speed" : 14,
-        "crit" : 15
+      "player": {
+        "name": "挑战者",
+        "title": "模板固定阵容",
+        "hp": 105,
+        "atk": 20,
+        "def": 10,
+        "qi": 70,
+        "speed": 14,
+        "crit": 15
       },
-      "enemy" : {
-        "name" : "生死大敌",
-        "title" : "极难对手",
-        "hp" : 120,
-        "atk" : 21,
-        "def" : 10,
-        "qi" : 70,
-        "speed" : 16,
-        "crit" : 16
+      "enemy": {
+        "name": "生死大敌",
+        "title": "极难对手",
+        "hp": 120,
+        "atk": 21,
+        "def": 10,
+        "qi": 70,
+        "speed": 16,
+        "crit": 16
       }
     }
   ]

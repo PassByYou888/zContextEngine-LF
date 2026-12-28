@@ -6,11 +6,11 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 
 ## Standalone Windows build (Wuxia Jianghu)
 
-- Local v1.0.5 package folder: `dist/武侠江湖-独立运行包-v1.0.5/` with `武侠江湖-桌面版.exe`, `武侠江湖-Web服务.exe`, `使用说明.txt`, and `SHA256SUMS.txt`.
-- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.5> (`wuxia-jianghu-v1.0.5-win64.zip`).
+- Local v1.0.6 package folder: `dist/武侠江湖-独立运行包-v1.0.6/` with `武侠江湖-桌面版.exe`, `武侠江湖-Web服务.exe`, `使用说明.txt`, and `SHA256SUMS.txt`.
+- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.6> (`wuxia-jianghu-v1.0.6-win64.zip`).
 - Desktop build: double-click `武侠江湖-桌面版.exe` to start playing; no installer or command line is required. It uses a 1180x780 widescreen desktop layout (status sidebar, scene and task area, action column), with 5 switchable UI skins and multi-channel BGM + sound-effect mixing plus a one-click sound on/off toggle.
 - Mobile Web build: double-click `武侠江湖-Web服务.exe`; the console prints `Phone / LAN URL: http://<LAN-IP>:8090/`. Open that URL on a phone on the same Wi-Fi. If port 8090 is busy, the server automatically tries 8091, 8092, and so on.
-- v1.0.5 update: silent OK/Apply validation with a modern borderless check dialog only on the explicit “Check data” button; numbers render as value / progress bar / pie / toggle / custom image on both desktop and Web; templates and battles use a bottom sheet that keeps the scene text visible and adds an exit button; immediate click feedback; Web saves named files in the server directory while desktop keeps a fixed slot; skin switching fixed; clean media cards without overlay controls; robust UTF-8 paths for copied standalone Web EXE; all v1.0.3 interaction rules retained.
+- v1.0.6 update: templates now have exactly two modes — half (bottom sheet occupying only the number/action area while the scrolling story above stays visible and scrollable) and full (covers the whole screen and rejects main-screen scrolling messages with “全屏模式下不能发送滚动信息”); full-screen template buttons are fixed to “click any button closes the template immediately, then script handles the outcome”, eliminating sticky highlights and no-op clicks; choices stay at 5 recommended / 6 hard cap with explicit question text, default option and timeout auto-selection notice; all number/mini-game template entries and chapters were removed, leaving battle and instant-response templates only; battles are fixed full-screen real-time templates (8-second round default action, 42-second total limit); editor appearance settings add 1/2/3-column main action buttons and clear half/full rules, with clipped/overlapping labels fixed; Wuxia Jianghu was rebuilt as 13 chapters (7 scenes + 6 full-screen battles) with full-screen click-to-close inn/well/temple menus and a complete API playthrough.
 
 ## Status
 
@@ -26,7 +26,7 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - [x] A Dark Room style button-loop demo (`demos/darkroom`) verified across CLI, MCP, GUI runner and editor
 - [x] Script text pipeline fixing Chinese literals, `const` strings, host boundaries, click `OnJump`, and script error logging
 - [x] License and compliance files: `LICENSE` (MIT for original work), `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `README_en.md`, `llms.txt`
-- [x] Public GitHub repository and v1.0.5 Release published (including the Wuxia Jianghu standalone package with widescreen desktop UI, 5 switchable UI skins, BGM/SFX mixing, five number display modes, bottom-sheet templates/battles, named Web saves and clean media cards, embedded media resources and Web Range playback; retains 5/6 option caps, default answers, real-time battles and 60-second chapter timeout)
+- [x] Public GitHub repository and v1.0.6 Release published (including the Wuxia Jianghu standalone package with widescreen desktop UI, 5 switchable UI skins, BGM/SFX mixing, five number display modes, half/full template modes with fixed full-screen click-to-close behavior and real-time full-screen battles, named Web saves and clean media cards, embedded media resources and Web Range playback; retains 5/6 option caps, default-answer timeouts, real-time battles and 60-second chapter timeout)
 
 ## Repository layout
 

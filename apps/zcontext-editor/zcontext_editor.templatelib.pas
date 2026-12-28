@@ -1,7 +1,7 @@
 unit zcontext_editor.templatelib;
 
 { 模板库对话框：用“选模板 → 选入口场景 / 返回场景 → 一键插入”的方式浏览并插入
-  内置战斗模板、小游戏模板与即时响应交互模板。
+  内置战斗模板与即时响应交互模板（模板按半屏/全屏两种显示模式运行）。
   布局全部在 zcontext_editor.templatelib.lfm 中声明。 }
 
 {$mode delphi}{$H+}{$CODEPAGE UTF8}
@@ -29,16 +29,11 @@ type
     LblTargetTip: TLabel;
     Pages: TPageControl;
     TabBattle: TTabSheet;
-    TabMiniGame: TTabSheet;
     TabInteraction: TTabSheet;
     LblBattleList: TLabel;
     LstBattle: TListBox;
     LblBattlePreview: TLabel;
     MemoBattle: TMemo;
-    LblMiniGameList: TLabel;
-    LstMiniGame: TListBox;
-    LblMiniGamePreview: TLabel;
-    MemoMiniGame: TMemo;
     LblInteractionList: TLabel;
     LstInteraction: TListBox;
     LblInteractionPreview: TLabel;
@@ -49,10 +44,8 @@ type
     BtnClose: TBitBtn;
     procedure FormCreate(Sender: TObject);
     procedure LstBattleClick(Sender: TObject);
-    procedure LstMiniGameClick(Sender: TObject);
     procedure LstInteractionClick(Sender: TObject);
     procedure LstBattleEnter(Sender: TObject);
-    procedure LstMiniGameEnter(Sender: TObject);
     procedure LstInteractionEnter(Sender: TObject);
     procedure CbSceneChange(Sender: TObject);
     procedure ChkAutoEntryClick(Sender: TObject);
@@ -67,7 +60,6 @@ type
     procedure FillLists;
     procedure FillScenes;
     procedure UpdateBattlePreview;
-    procedure UpdateMiniGamePreview;
     procedure UpdateInteractionPreview;
     procedure UpdateInsertEnabled;
     function SelectedKind: Integer;
@@ -104,10 +96,8 @@ begin
   FillLists;
   Pages.ActivePage := TabBattle;
   LstBattle.ItemIndex := 0;
-  LstMiniGame.ItemIndex := 0;
   LstInteraction.ItemIndex := 0;
   UpdateBattlePreview;
-  UpdateMiniGamePreview;
   UpdateInteractionPreview;
   LblStatus.Font.Color := clDefault;
   LblStatus.Caption := '三步完成：① 选模板；② 选入口场景和返回场景；③ 点“一键插入并绑定闭环”。';
@@ -118,7 +108,6 @@ procedure TGameTemplateDialog.FillLists;
 var
   i: Integer;
   s: TBattleTemplateSpec;
-  g: TMiniGameTemplateSpec;
   t: TInteractionTemplateSpec;
 begin
   LstBattle.Items.Clear;
@@ -126,12 +115,6 @@ begin
   begin
     s := BattleTemplateSpecAt(i);
     LstBattle.Items.Add(s.Title + '  [' + s.Mode + ']');
-  end;
-  LstMiniGame.Items.Clear;
-  for i := 0 to MiniGameTemplateCount - 1 do
-  begin
-    g := MiniGameTemplateSpecAt(i);
-    LstMiniGame.Items.Add(g.Title);
   end;
   LstInteraction.Items.Clear;
   for i := 0 to InteractionTemplateCount - 1 do
@@ -249,16 +232,6 @@ begin
   MemoBattle.Text := LclText(BattleTemplatePreview(LstBattle.ItemIndex));
 end;
 
-procedure TGameTemplateDialog.UpdateMiniGamePreview;
-begin
-  if (LstMiniGame.ItemIndex < 0) or (LstMiniGame.ItemIndex >= MiniGameTemplateCount) then
-  begin
-    MemoMiniGame.Text := '请选择左侧的小游戏模板。';
-    Exit;
-  end;
-  MemoMiniGame.Text := LclText(MiniGameTemplatePreview(LstMiniGame.ItemIndex));
-end;
-
 procedure TGameTemplateDialog.UpdateInteractionPreview;
 begin
   if (LstInteraction.ItemIndex < 0) or (LstInteraction.ItemIndex >= InteractionTemplateCount) then
@@ -287,17 +260,13 @@ procedure TGameTemplateDialog.UpdateInsertEnabled;
 begin
   if Pages.ActivePage = TabBattle then
     BtnInsert.Enabled := (LstBattle.ItemIndex >= 0) and (LstBattle.ItemIndex < BattleTemplateCount)
-  else if Pages.ActivePage = TabMiniGame then
-    BtnInsert.Enabled := (LstMiniGame.ItemIndex >= 0) and (LstMiniGame.ItemIndex < MiniGameTemplateCount)
   else
     BtnInsert.Enabled := (LstInteraction.ItemIndex >= 0) and (LstInteraction.ItemIndex < InteractionTemplateCount);
 end;
 
 function TGameTemplateDialog.SelectedKind: Integer;
 begin
-  if Pages.ActivePage = TabMiniGame then
-    Result := TemplateKindMiniGame
-  else if Pages.ActivePage = TabInteraction then
+  if Pages.ActivePage = TabInteraction then
     Result := TemplateKindInteraction
   else
     Result := TemplateKindBattle;
@@ -305,9 +274,7 @@ end;
 
 function TGameTemplateDialog.SelectedIndex: Integer;
 begin
-  if Pages.ActivePage = TabMiniGame then
-    Result := LstMiniGame.ItemIndex
-  else if Pages.ActivePage = TabInteraction then
+  if Pages.ActivePage = TabInteraction then
     Result := LstInteraction.ItemIndex
   else
     Result := LstBattle.ItemIndex;
@@ -316,12 +283,6 @@ end;
 procedure TGameTemplateDialog.LstBattleClick(Sender: TObject);
 begin
   UpdateBattlePreview;
-  UpdateInsertEnabled;
-end;
-
-procedure TGameTemplateDialog.LstMiniGameClick(Sender: TObject);
-begin
-  UpdateMiniGamePreview;
   UpdateInsertEnabled;
 end;
 
@@ -334,12 +295,6 @@ end;
 procedure TGameTemplateDialog.LstBattleEnter(Sender: TObject);
 begin
   UpdateBattlePreview;
-  UpdateInsertEnabled;
-end;
-
-procedure TGameTemplateDialog.LstMiniGameEnter(Sender: TObject);
-begin
-  UpdateMiniGamePreview;
   UpdateInsertEnabled;
 end;
 
@@ -397,9 +352,7 @@ end;
 
 procedure TGameTemplateDialog.SelectKind(AKind: Integer);
 begin
-  if AKind = TemplateKindMiniGame then
-    Pages.ActivePage := TabMiniGame
-  else if AKind = TemplateKindInteraction then
+  if AKind = TemplateKindInteraction then
     Pages.ActivePage := TabInteraction
   else
     Pages.ActivePage := TabBattle;
@@ -408,8 +361,6 @@ begin
   begin
     if Pages.ActivePage = TabBattle then
       LstBattle.SetFocus
-    else if Pages.ActivePage = TabMiniGame then
-      LstMiniGame.SetFocus
     else
       LstInteraction.SetFocus;
   end;

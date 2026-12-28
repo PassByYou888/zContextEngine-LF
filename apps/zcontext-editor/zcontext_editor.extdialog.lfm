@@ -21,9 +21,10 @@ object ProjectExtDialog: TProjectExtDialog
       object LblAudioHint: TLabel
         Left = 18
         Top = 14
-        Width = 760
+        Width = 804
         Height = 44
         Caption = '配置默认背景音乐、按钮音效与音效别名表。路径相对 resources 目录；音效表每行 key=路径。'
+        AutoSize = False
         WordWrap = True
       end
       object LblAudioBgm: TLabel
@@ -82,6 +83,7 @@ object ProjectExtDialog: TProjectExtDialog
         Width = 804
         Height = 40
         Caption = '界面皮肤负责全局背景、卡片、文字与按钮配色，可与模板局部强调色（子菜单 / 战斗的 accent）分层叠加、交相辉映。预设可一键套用；双击色值框可用取色器微调。'
+        AutoSize = False
         WordWrap = True
       end
       object LblSkinPreset: TLabel
@@ -186,7 +188,7 @@ object ProjectExtDialog: TProjectExtDialog
         Top = 200
         Width = 90
         Height = 22
-        Caption = '顶栏/浮层 surface'
+        Caption = '顶栏/浮层'
       end
       object EdSkinSurface: TEdit
         Left = 130
@@ -231,7 +233,7 @@ object ProjectExtDialog: TProjectExtDialog
         Top = 326
         Width = 100
         Height = 22
-        Caption = '强调文字 accentText'
+        Caption = '强调文字'
       end
       object EdSkinAccentText: TEdit
         Left = 130
@@ -306,7 +308,7 @@ object ProjectExtDialog: TProjectExtDialog
         Top = 326
         Width = 110
         Height = 22
-        Caption = '按钮文字 buttonText'
+        Caption = '按钮文字'
       end
       object EdSkinButtonText: TEdit
         Left = 544
@@ -316,12 +318,35 @@ object ProjectExtDialog: TProjectExtDialog
         TabOrder = 15
         OnDblClick = SkinColorDblClick
       end
+      object LblSkinChoiceCols: TLabel
+        Left = 18
+        Top = 374
+        Width = 210
+        Height = 22
+        Caption = '主界面按钮每行（1/2/3）'
+      end
+      object ComboSkinChoiceCols: TComboBox
+        Left = 240
+        Top = 370
+        Width = 110
+        Height = 26
+        Style = csDropDownList
+        ItemHeight = 18
+        ItemIndex = 0
+        Items.Strings = (
+          '1 个/行'
+          '2 个/行'
+          '3 个/行'
+        )
+        TabOrder = 16
+      end
       object LblSkinPreview: TLabel
         Left = 18
-        Top = 376
+        Top = 414
         Width = 804
-        Height = 60
-        Caption = '提示：模板可在子菜单 / 战斗 JSON 中写 "accent": "#4fd1a5" 指定本模板的局部强调色；运行端会把该强调色叠加到当前皮肤之上，切换皮肤时背景、卡片与正文仍跟随皮肤。'
+        Height = 72
+        Caption = '提示：模板可在子菜单 / 战斗 JSON 中写 "displayMode"（"half" 半屏 / "full" 全屏）与 "accent": "#4fd1a5" 局部强调色；运行端会把强调色叠加到当前皮肤之上，切换皮肤时背景、卡片与正文仍跟随皮肤。全屏模板占满整屏且禁止发送主屏滚动消息，点击任意按钮立即关闭。'
+        AutoSize = False
         WordWrap = True
       end
     end
@@ -330,16 +355,17 @@ object ProjectExtDialog: TProjectExtDialog
       object LblMenusHint: TLabel
         Left = 18
         Top = 14
-        Width = 780
-        Height = 44
-        Caption = '子菜单 JSON 数组：含 id/title/subtitle/items；action 支持 callback/jump/menu/battle/close/sound。'
+        Width = 804
+        Height = 245
+        Caption = '子菜单 / 模板 JSON 数组：含 id/title/subtitle/displayMode(half|full)/items；action 支持 callback/jump/menu/battle/close/sound。最多 6 项，建议 ≤5；全屏模板点击任意按钮立即关闭且禁止主屏滚动消息。'
+        AutoSize = False
         WordWrap = True
       end
       object MemoMenus: TMemo
         Left = 18
-        Top = 66
+        Top = 264
         Width = 804
-        Height = 420
+        Height = 246
         Font.Height = -14
         Font.Name = 'Consolas'
         ParentFont = False
@@ -353,16 +379,17 @@ object ProjectExtDialog: TProjectExtDialog
       object LblBattlesHint: TLabel
         Left = 18
         Top = 14
-        Width = 780
-        Height = 44
+        Width = 804
+        Height = 180
         Caption = '战斗 JSON 数组：含 id/title/mode（duel/tactical/quick）/player/enemy/texts 与胜负回调。'
+        AutoSize = False
         WordWrap = True
       end
       object MemoBattles: TMemo
         Left = 18
-        Top = 66
+        Top = 200
         Width = 804
-        Height = 420
+        Height = 310
         Font.Height = -14
         Font.Name = 'Consolas'
         ParentFont = False
@@ -379,6 +406,7 @@ object ProjectExtDialog: TProjectExtDialog
         Width = 804
         Height = 96
         Caption = '点击历史用于专家系统 / AI 上下文：开启后，运行端（桌面版与 Web 版）会自动记录每一次按钮点击、默认选项、当前场景、任务和点击后的界面变化，并可导出 JSON（zcontext.clickhistory.v1）。运行端内也可随时单独打开 / 关闭、查看、清空与导出；这里设置的是作品默认是否开启。'
+        AutoSize = False
         WordWrap = True
       end
       object ChkClickHistory: TCheckBox
@@ -409,10 +437,12 @@ object ProjectExtDialog: TProjectExtDialog
     TabOrder = 1
     object LblStatus: TLabel
       Left = 12
-      Top = 16
-      Width = 480
-      Height = 22
+      Top = 6
+      Width = 492
+      Height = 40
       Caption = '就绪'
+      AutoSize = False
+      WordWrap = True
     end
     object BtnValidate: TBitBtn
       Left = 520
