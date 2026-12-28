@@ -28,7 +28,7 @@
 - [x] 富交互扩展：v2 节点多图/视频/`bgm`/`sound`/`menu`/`battle` 字段、项目 `audio`/`menus`/`battles` 配置、PascalScript `PostImage/PostVideo/PlaySound/PlayMusic/StopMusic/OpenMenu/CloseMenu/StartBattle`、独立战斗引擎（`duel` 回合对决 / `tactical` 见招拆招 / `quick` 快速推演）
 - [x] 运行端富交互：LCL 运行端与 Web 端（`apps/zcontext-web`，纯 Pascal HTTP + 手机端页面）均支持多图/视频/音频、屏幕弹出式子菜单、双方战斗面板与结算
 - [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
-- [x] 《武侠仿真 · 江湖行》示例工程（`games/wuxia-jianghu`）：6 场景、7 任务、16 数值、29 个程序化生成资源，含客栈/山道/黑寨/古井/破庙/终章与 3 场不同模式战斗（详见 `docs/WUXIA_RICH_INTERACTION.md`）
+- [x] 《武侠仿真 · 江湖行》模板库重做版（`games/wuxia-jianghu`）：20 个根场景、11 个子菜单、6 场固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板与 7 个小游戏模板全部接入主线，并已通过 API 通关与 390×844 手机视口 UI 全流程实机验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
 - [ ] 远端仓库创建与推送（待确认仓库名与推送指令）
 
 ## 目录
@@ -49,7 +49,7 @@
 - `demos/darkroom/`：小黑屋式按钮循环演示工程（v2 JSON，可直接被 CLI / MCP / 运行器 / 编辑器加载）
 - `games/a-dark-room/`：《小黑屋》完整可玩 v2 工程（26 个交互节点、7 个任务、28 个数值、9 个可点击回调；支持项目目录与 `.ctxpkg` 运行）
 - `apps/zcontext-web/`：Web 运行端（纯 Pascal HTTP 服务 `zcontext_web.lpr` + 手机端单页 `web/index.html`，与 LCL 运行端共用 `TContextRunnerSession`，支持多图/视频/BGM/音效、子菜单与三模式战斗、全屏沉浸阅读与行动底部抽屉、动态页面标题、首次玩法引导、选项说明与结局重开卡片）
-- `games/wuxia-jianghu/`：《武侠仿真 · 江湖行》v2 示例工程（多图/视频/音频、3 个屏幕弹出式子菜单、3 场 duel/tactical/quick 战斗；资源与 `project.json` 由 `tools/gen_assets.py` / `tools/build_project.py` 程序化生成，可在编辑器继续编辑）
+- `games/wuxia-jianghu/`：《武侠仿真 · 江湖行》v2 模板库重做版（多图/视频/音频、屏幕弹出式子菜单、3 种模式的 6 场固定规则战斗与 7 个小游戏；`tools/template_library_fragment.json` 保存模板库导出片段，`tools/build_project.py` 生成 `project.json`，可在编辑器继续编辑）
 - `tests/core_smoke/`：核心库最小编译/运行冒烟
 - `tests/package_probe/`：旧游戏包加载探针（含从旧生成单元提取的 6 个 `.pkg` 样本）
 - `tests/v2_verify/`：v2 包加载 + 与旧包全字段指纹比对
