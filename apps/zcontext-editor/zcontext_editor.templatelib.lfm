@@ -1,85 +1,110 @@
 object GameTemplateDialog: TGameTemplateDialog
-  Left = 320
-  Top = 120
-  Width = 1020
-  Height = 760
+  Left = 280
+  Top = 100
+  Width = 1080
+  Height = 790
   Caption = '模板库 · 一键生成闭环互动'
-  ClientHeight = 724
-  ClientWidth = 1004
-  Font.Height = -15
+  ClientHeight = 754
+  ClientWidth = 1064
+  Font.Height = -16
   Font.Name = 'Microsoft YaHei UI'
   Font.Quality = fqCleartypeNatural
   ParentFont = False
   Position = poScreenCenter
   OnCreate = FormCreate
-  object LblHint: TLabel
-    Left = 16
-    Top = 8
-    Width = 970
-    Height = 36
-    AutoSize = False
-    Caption = '内置闭环模板：选好模板和场景后一键插入，自动在入口场景加按钮、在模板章节加“结束返回”，不用手填跳转路径；交互模板内置“即时响应 + 全屏选择即退出”的固定生产约定。'
-    Font.Height = -15
-    Font.Name = 'Microsoft YaHei UI'
-    ParentFont = False
-    WordWrap = True
+  object PanelIntro: TPanel
+    Left = 0
+    Top = 0
+    Width = 1064
+    Height = 64
+    Align = alTop
+    BevelOuter = bvNone
+    TabOrder = 3
+    object LblHint: TLabel
+      Left = 20
+      Top = 8
+      Width = 1024
+      Height = 50
+      AutoSize = False
+      Anchors = [akLeft, akTop, akRight]
+      Caption = '内置闭环模板：选好模板和场景后一键插入，自动在入口场景加按钮、在模板章节加“结束返回”，不用手填跳转路径；交互模板内置“即时响应 + 全屏选择即退出”的固定生产约定。'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      WordWrap = True
+    end
   end
   object PanelTarget: TPanel
     Left = 0
-    Top = 48
-    Width = 1004
-    Height = 82
+    Top = 64
+    Width = 1064
+    Height = 92
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 2
     object LblEntry: TLabel
-      Left = 16
-      Top = 10
+      Left = 20
+      Top = 11
       Width = 150
-      Height = 22
-      Caption = '① 插入到场景（入口）'
+      Height = 26
+      Caption = '① 插入入口场景'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
     end
     object CbEntryScene: TComboBox
-      Left = 176
-      Top = 6
-      Width = 280
-      Height = 28
+      Left = 178
+      Top = 8
+      Width = 270
+      Height = 30
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       Style = csDropDownList
       TabOrder = 0
       OnChange = CbSceneChange
     end
     object LblReturn: TLabel
-      Left = 472
-      Top = 10
-      Width = 110
-      Height = 22
+      Left = 470
+      Top = 11
+      Width = 150
+      Height = 26
       Caption = '② 完成后返回'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
     end
     object CbReturnScene: TComboBox
-      Left = 590
-      Top = 6
-      Width = 280
-      Height = 28
+      Left = 630
+      Top = 8
+      Width = 300
+      Height = 30
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       Style = csDropDownList
       TabOrder = 1
       OnChange = CbSceneChange
     end
     object ChkAutoEntry: TCheckBox
-      Left = 16
-      Top = 46
-      Width = 620
-      Height = 24
+      Left = 20
+      Top = 54
+      Width = 720
+      Height = 26
       Caption = '在入口场景自动添加选项按钮（打开模板；完成后可返回出发场景）'
       Checked = True
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       State = cbChecked
       TabOrder = 2
       OnClick = ChkAutoEntryClick
     end
     object LblTargetTip: TLabel
-      Left = 660
-      Top = 48
-      Width = 320
-      Height = 22
+      Left = 760
+      Top = 56
+      Width = 288
+      Height = 24
       Caption = '路径由下拉选择，自动生成，无需手填'
       Font.Height = -14
       Font.Color = 7035721
@@ -89,25 +114,34 @@ object GameTemplateDialog: TGameTemplateDialog
   end
   object Pages: TPageControl
     Left = 0
-    Top = 130
-    Width = 1004
-    Height = 542
+    Top = 162
+    Width = 1064
+    Height = 530
     Anchors = [akLeft, akTop, akRight, akBottom]
+    Font.Height = -16
+    Font.Name = 'Microsoft YaHei UI'
+    ParentFont = False
     TabOrder = 0
     object TabBattle: TTabSheet
       Caption = '战斗模板'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       object LblBattleList: TLabel
         Left = 18
-        Top = 10
-        Width = 320
-        Height = 22
+        Top = 12
+        Width = 390
+        Height = 24
         Caption = '选择战斗模板（固定规则 + 闭环返回）'
+        Font.Height = -16
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
       end
       object LstBattle: TListBox
         Left = 18
-        Top = 38
-        Width = 360
-        Height = 458
+        Top = 42
+        Width = 390
+        Height = 436
         Anchors = [akLeft, akTop, akBottom]
         Font.Height = -16
         Font.Name = 'Microsoft YaHei UI'
@@ -117,19 +151,22 @@ object GameTemplateDialog: TGameTemplateDialog
         OnEnter = LstBattleEnter
       end
       object LblBattlePreview: TLabel
-        Left = 396
-        Top = 10
-        Width = 320
-        Height = 22
+        Left = 426
+        Top = 12
+        Width = 390
+        Height = 24
         Caption = '模板预览（固定规则、数值与闭环说明）'
+        Font.Height = -16
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
       end
       object MemoBattle: TMemo
-        Left = 396
-        Top = 38
-        Width = 588
-        Height = 458
+        Left = 426
+        Top = 42
+        Width = 618
+        Height = 436
         Anchors = [akLeft, akTop, akRight, akBottom]
-        Font.Height = -15
+        Font.Height = -16
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         ReadOnly = True
@@ -139,18 +176,24 @@ object GameTemplateDialog: TGameTemplateDialog
     end
     object TabMiniGame: TTabSheet
       Caption = '小游戏模板'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       object LblMiniGameList: TLabel
         Left = 18
-        Top = 10
-        Width = 320
-        Height = 22
+        Top = 12
+        Width = 390
+        Height = 24
         Caption = '选择小游戏模板（自包含 + 闭环返回）'
+        Font.Height = -16
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
       end
       object LstMiniGame: TListBox
         Left = 18
-        Top = 38
-        Width = 360
-        Height = 458
+        Top = 42
+        Width = 390
+        Height = 436
         Anchors = [akLeft, akTop, akBottom]
         Font.Height = -16
         Font.Name = 'Microsoft YaHei UI'
@@ -160,19 +203,22 @@ object GameTemplateDialog: TGameTemplateDialog
         OnEnter = LstMiniGameEnter
       end
       object LblMiniGamePreview: TLabel
-        Left = 396
-        Top = 10
-        Width = 320
-        Height = 22
+        Left = 426
+        Top = 12
+        Width = 390
+        Height = 24
         Caption = '模板预览（玩法、入口按钮与返回闭环）'
+        Font.Height = -16
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
       end
       object MemoMiniGame: TMemo
-        Left = 396
-        Top = 38
-        Width = 588
-        Height = 458
+        Left = 426
+        Top = 42
+        Width = 618
+        Height = 436
         Anchors = [akLeft, akTop, akRight, akBottom]
-        Font.Height = -15
+        Font.Height = -16
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         ReadOnly = True
@@ -182,18 +228,24 @@ object GameTemplateDialog: TGameTemplateDialog
     end
     object TabInteraction: TTabSheet
       Caption = '即时响应模板'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       object LblInteractionList: TLabel
         Left = 18
-        Top = 10
-        Width = 320
-        Height = 22
+        Top = 12
+        Width = 390
+        Height = 24
         Caption = '选择交互模板（即时子菜单 + 固定生产约定）'
+        Font.Height = -16
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
       end
       object LstInteraction: TListBox
         Left = 18
-        Top = 38
-        Width = 360
-        Height = 458
+        Top = 42
+        Width = 390
+        Height = 436
         Anchors = [akLeft, akTop, akBottom]
         Font.Height = -16
         Font.Name = 'Microsoft YaHei UI'
@@ -203,19 +255,22 @@ object GameTemplateDialog: TGameTemplateDialog
         OnEnter = LstInteractionEnter
       end
       object LblInteractionPreview: TLabel
-        Left = 396
-        Top = 10
-        Width = 360
-        Height = 22
+        Left = 426
+        Top = 12
+        Width = 390
+        Height = 24
         Caption = '模板预览（即时响应约定、子菜单与返回闭环）'
+        Font.Height = -16
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
       end
       object MemoInteraction: TMemo
-        Left = 396
-        Top = 38
-        Width = 588
-        Height = 458
+        Left = 426
+        Top = 42
+        Width = 618
+        Height = 436
         Anchors = [akLeft, akTop, akRight, akBottom]
-        Font.Height = -15
+        Font.Height = -16
         Font.Name = 'Microsoft YaHei UI'
         ParentFont = False
         ReadOnly = True
@@ -226,36 +281,45 @@ object GameTemplateDialog: TGameTemplateDialog
   end
   object PanelFooter: TPanel
     Left = 0
-    Top = 672
-    Width = 1004
-    Height = 52
+    Top = 698
+    Width = 1064
+    Height = 56
     Align = alBottom
     BevelOuter = bvNone
     TabOrder = 1
     object LblStatus: TLabel
-      Left = 16
+      Left = 20
       Top = 10
-      Width = 650
+      Width = 736
       Height = 36
       AutoSize = False
       Caption = '就绪'
+      Font.Height = -15
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       WordWrap = True
     end
     object BtnInsert: TBitBtn
-      Left = 730
+      Left = 776
       Top = 10
-      Width = 170
-      Height = 34
+      Width = 180
+      Height = 36
       Caption = '一键插入并绑定闭环'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       TabOrder = 0
       OnClick = BtnInsertClick
     end
     object BtnClose: TBitBtn
-      Left = 908
+      Left = 968
       Top = 10
       Width = 80
-      Height = 34
+      Height = 36
       Caption = '关闭'
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
       TabOrder = 1
       OnClick = BtnCloseClick
     end

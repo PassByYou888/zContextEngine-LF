@@ -251,3 +251,23 @@ project.json
 - 无头会话与 GUI：`runner_smoke demos/darkroom --steps=2` 与五个样本全部 PASS；`zcontext_runner.exe --smoke demos/darkroom --steps=20` 输出 `RESULT: PASS fails=0`，存档重载后场景一致；`editor_smoke` 六个工程全部 PASS，`zcontext_editor.exe --smoke demos/darkroom` 输出 `RESULT: PASS project=darkroom tree=16 summary=错误 0 项，提示 0 项`。
 - MCP：JSONL 回放 `initialize → context_info → context_play(steps=2) → context_open → context_choose(0) → context_scene → context_close` 共 7 条请求 7 条单行响应，逐行解析成功，中文场景/选项/数值无乱码。
 - 中文常量回归：临时 v2 工程内 `const camp1='战斗猩猩'; camp2='老虎';` 经 `InHere` 拼接输出“战斗猩猩 与 老虎 相遇。”，确认常量字符串运行时值正确而非仅恢复可编译。
+## 4.9 单文件 EXE 打包与编辑器体验整改
+
+### 单文件 EXE（`tools/package_wuxia.ps1` + `src/runner/Z.ContextRunner.Embedded.pas`）
+
+- 采用“可执行文件尾部附加载荷”实现免安装单文件：EXE 末尾追加 `ZCTXPK01` 文件表与 24 字节 trailer（`payloadStart + payloadSize + ZCTXEMB1`），运行端启动时按载荷大小哈希提取到 `%LOCALAPPDATA%\ZContextEngine\embedded\<payloadSize hex>`；桌面运行器与 Web 服务共用该嵌入单元。
+- 生成两个交付物：`dist/武侠江湖-桌面版.exe`（内嵌 `zcontext_runner.exe` + `wuxia.ctxpkg`，双击直接进入《武侠仿真 · 江湖行》）；`dist/武侠江湖-Web服务.exe`（内嵌 `zcontext_web.exe` + `wuxia.ctxpkg` + `web/index.html`，启动后打印 `Phone / LAN URL` 与 `Local URL`，手机同网直接访问）。
+- Web 入口补充 `GetAdaptersInfo`（iphlpapi）获取局域网地址，并在 `TFPHTTPServer.Active := True` 之前输出并 Flush 访问地址，修复原先阻塞导致地址不输出的问题。
+- 实测：桌面版启动窗口标题 `Z Context 运行端 - 武侠仿真 · 江湖行` 并载入临安客栈；Web 版控制台输出 `http://192.168.2.154:8090/`，`/health` 返回 `{"ok":true,"app":"zcontext-web"}`，`/api/state` 返回武侠工程状态。
+
+### zContext 编辑器整改
+
+- 节点属性对话框：确定/应用时仅当数据检查存在错误才弹出结果；检查通过静默写入。属性页“数据检查”按钮无论通过还是失败都弹出自绘高级结果卡片（深色遮罩 + 彩色标题栏 + 正文 + “知道了”按钮，替代带原生标题的 MessageBox）；错误红色、通过绿色；失败时“确定”被拦截。同时去掉属性编辑器通过时的多余“数据检查通过”提示。
+- 模板库 `zcontext_editor.templatelib.lfm` 重排：把说明文字放入独立 `PanelIntro`，修正 `alTop` 面板叠到说明文字上的问题；放大窗体至 1080×790，列表与预览改为 390/618 宽，正文 16px，三页签（战斗模板 / 小游戏模板 / 即时响应模板）实机截图无乱码、无重叠。
+- 资源页预览：选中图片在 `TImage` 中自适应显示；选中 WAV/MP3 显示“▶ 播放音频 / ■ 停止”并调用 `sndPlaySoundW` 异步试听，状态条显示“正在播放音频…”/“已停止播放”；选中 MP4 等视频显示“▶ 播放视频”，调用系统默认播放器并显示“已调用系统播放器打开”；文本资源仍保持原有文本/元信息预览。
+- 归档截图：`docs/screenshots/editor_template_battle.png`、`editor_template_minigame.png`、`editor_template_interact.png`、`editor_prop_check_ok.png`、`editor_prop_check_error.png`、`editor_resource_image_preview.png`、`editor_resource_audio_playing.png`、`editor_resource_video_preview.png`。
+
+### 回归与验证
+
+- `tests/template_smoke/template_smoke.exe`：`RESULT: PASS templates=15 fails=0`。
+- 编辑器实机验证：模板库三页、节点属性通过/错误两种检查卡片、图片预览、音频播放与停止、视频调用系统播放器均截图确认。

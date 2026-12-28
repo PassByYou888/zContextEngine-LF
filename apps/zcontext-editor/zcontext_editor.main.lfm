@@ -2909,6 +2909,64 @@
               Anchors = [akLeft, akTop, akRight]
             end
           end
+          object PanelResourceMedia: TPanel
+            Left = 0
+            Top = 78
+            Width = 886
+            Height = 300
+            BevelOuter = bvNone
+            Color = clBtnFace
+            Align = alTop
+            Visible = False
+            object PanelResourcePlayBar: TPanel
+              Left = 0
+              Top = 254
+              Width = 886
+              Height = 46
+              BevelOuter = bvNone
+              Color = clBtnFace
+              Align = alBottom
+              Visible = False
+              object BtnResourcePlay: TButton
+                Left = 12
+                Top = 6
+                Width = 190
+                Height = 34
+                Caption = '▶ 播放'
+                OnClick = BtnResourcePlayClick
+              end
+              object BtnResourceStop: TButton
+                Left = 210
+                Top = 6
+                Width = 120
+                Height = 34
+                Caption = '■ 停止'
+                OnClick = BtnResourceStopClick
+              end
+            end
+            object ImgResourcePreview: TImage
+              Left = 0
+              Top = 0
+              Width = 886
+              Height = 254
+              Align = alClient
+              Stretch = True
+              Proportional = True
+              Center = True
+              Visible = False
+            end
+            object LblResourceMediaHint: TLabel
+              Left = 0
+              Top = 0
+              Width = 886
+              Height = 254
+              Align = alClient
+              Alignment = taCenter
+              Layout = tlCenter
+              WordWrap = True
+              Caption = ''
+            end
+          end
           object MemoResourcePreview: TMemo
             Left = 0
             Top = 78

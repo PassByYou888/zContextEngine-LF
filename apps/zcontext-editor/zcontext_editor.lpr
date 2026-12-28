@@ -79,7 +79,13 @@ begin
     else if Copy(s, 1, 9) = '--result=' then
       MainForm.SmokeResultFile := Copy(s, 10, MaxInt)
     else if s = '--smoke-save' then
-      MainForm.SmokeSaveTest := True;
+      MainForm.SmokeSaveTest := True
+    else if s = '--open-templates-battle' then
+      MainForm.AutoOpenTemplateKind := 1
+    else if s = '--open-templates-mini' then
+      MainForm.AutoOpenTemplateKind := 2
+    else if s = '--open-templates-interact' then
+      MainForm.AutoOpenTemplateKind := 3;
     Inc(i);
   end;
   Application.Run;

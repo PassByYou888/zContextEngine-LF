@@ -15,7 +15,7 @@ interface
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
   ComCtrls, LCLIntf, MMSystem,
-  Z.ContextRunner.Combat, Z.ContextRunner.Session;
+  Z.ContextRunner.Combat, Z.ContextRunner.Session, Z.ContextRunner.Embedded;
 
 type
   TUiTheme = record
@@ -2568,7 +2568,21 @@ end;
 procedure TMainForm.FormShow(Sender: TObject);
 var
   i: Integer;
-  p, argPath: string;
+  p, argPath, embDir, embPkg: string;
+
+  function ResolveArgPath(const APath: string): string;
+  var
+    base, cand: string;
+  begin
+    Result := APath;
+    if (APath = '') or (ExtractFileDrive(APath) <> '') or
+       ((Length(APath) >= 2) and (APath[1] = '\') and (APath[2] = '\')) then Exit;
+    base := ExcludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
+    cand := base + '\' + APath;
+    if FileExists(cand) or DirectoryExists(cand) then
+      Result := cand;
+  end;
+
 begin
   if FShownOnce then Exit;
   FShownOnce := True;
@@ -2592,15 +2606,18 @@ begin
     else if Copy(p, 1, 2) <> '--' then
       argPath := p;
   end;
+  // 单文件便携包：exe 尾部内嵌游戏包时，自动释放并作为默认作品载入。
+  if EnsureEmbeddedPayloadExtracted(embDir, embPkg) and (argPath = '') then
+    argPath := embPkg;
   if FSmokeMode then
   begin
-    FSmokePath := argPath;
+    FSmokePath := ResolveArgPath(argPath);
     TimerPulse.Enabled := False;
     RunSmoke;
     TimerSmoke.Enabled := True;
   end
   else if argPath <> '' then
-    LoadPathAndStart(argPath);
+    LoadPathAndStart(ResolveArgPath(argPath));
 end;
 
 end.

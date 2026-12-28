@@ -23,3 +23,6 @@ tests/v2_verify/fp_old.txt
 *.stat
 __history/
 apps/**/*.res
+
+# local packaged executables
+/dist/

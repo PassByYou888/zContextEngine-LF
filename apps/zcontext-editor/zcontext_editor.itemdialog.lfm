@@ -1716,6 +1716,107 @@ object ItemEditorDialog: TItemEditorDialog
       end
     end
   end
+  object PnlMessageOverlay: TPanel
+      Left = 0
+      Top = 0
+      Width = 920
+      Height = 700
+      BevelOuter = bvNone
+      Color = 2763306
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 4
+      Visible = False
+      OnResize = PnlMessageOverlayResize
+      object PnlMessageCard: TPanel
+        Left = 200
+        Top = 170
+        Width = 520
+        Height = 360
+        BevelOuter = bvNone
+        BorderStyle = bsSingle
+        Color = clWhite
+        ParentBackground = False
+        ParentColor = False
+        object PnlMessageHead: TPanel
+          Left = 1
+          Top = 1
+          Width = 514
+          Height = 58
+          BevelOuter = bvNone
+          Color = 13325868
+          ParentBackground = False
+          ParentColor = False
+          object LblMessageBadge: TLabel
+            Left = 18
+            Top = 12
+            Width = 34
+            Height = 34
+            Alignment = taCenter
+            Caption = 'i'
+            Font.Height = -20
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Font.Style = [fsBold]
+            Font.Color = clWhite
+            Layout = tlCenter
+          end
+          object LblMessageTitle: TLabel
+            Left = 62
+            Top = 14
+            Width = 420
+            Height = 28
+            Caption = '数据检查结果'
+            Font.Height = -20
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Font.Style = [fsBold]
+            Font.Color = clWhite
+          end
+        end
+        object PnlMessageFoot: TPanel
+          Left = 1
+          Top = 303
+          Width = 514
+          Height = 52
+          BevelOuter = bvNone
+          Color = 15790320
+          ParentBackground = False
+          ParentColor = False
+          object BtnMessageOk: TButton
+            Left = 378
+            Top = 9
+            Width = 120
+            Height = 34
+            Caption = '知道了'
+            Font.Height = -15
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            TabOrder = 0
+            OnClick = BtnMessageOkClick
+          end
+        end
+        object MemoMessageBody: TMemo
+          Left = 18
+          Top = 72
+          Width = 484
+          Height = 226
+          Anchors = [akLeft, akTop, akRight, akBottom]
+          BorderStyle = bsNone
+          Color = clWhite
+          Font.Height = -16
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 2
+          WordWrap = True
+        end
+      end
+    end
   object TimerLint: TTimer
     Enabled = False
     Interval = 650

@@ -15,7 +15,7 @@ interface
 
 uses
   SysUtils, Classes, Variants, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LResources, LazUTF8, SynEdit, SynEditTypes, SynHighlighterPas,
+  Buttons, ComCtrls, ExtCtrls, Menus, LCLType, LCLIntf, MMSystem, LResources, LazUTF8, SynEdit, SynEditTypes, SynHighlighterPas,
   Z.ContextEngine.V2, Z.ContextEditor.Core, zcontext_editor.itemdialog,
   zcontext_editor.visuals, zcontext_editor.scriptcheck, zcontext_editor.controls,
   zcontext_editor.intellisense, zcontext_editor.quickjump, zcontext_editor.templates,
@@ -244,6 +244,12 @@ type
     LblResourceStatus: TLabel;
     LblResourceSummary: TLabel;
     MemoResourcePreview: TMemo;
+    PanelResourceMedia: TPanel;
+    PanelResourcePlayBar: TPanel;
+    ImgResourcePreview: TImage;
+    LblResourceMediaHint: TLabel;
+    BtnResourcePlay: TButton;
+    BtnResourceStop: TButton;
     TabModule: TTabSheet;
     PanelModule: TPanel;
     PanelModuleLeft: TPanel;
@@ -405,6 +411,8 @@ type
     procedure BtnAddResourceClick(Sender: TObject);
     procedure BtnDeleteResourceClick(Sender: TObject);
     procedure BtnRefreshResourceClick(Sender: TObject);
+    procedure BtnResourcePlayClick(Sender: TObject);
+    procedure BtnResourceStopClick(Sender: TObject);
     procedure BtnCheckPageDataClick(Sender: TObject);
     procedure ResourceListSelectionChanged(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure ModuleChanged(Sender: TObject);
@@ -433,6 +441,7 @@ type
     FNumber: TV2Number;
     FCodeIdx: Integer;
     FResName: UTF8String;
+    FResPreviewPath: string;
     FContextSels: TList;
     FTaskSels: TList;
     FNumberView: TList;
@@ -519,6 +528,7 @@ type
     procedure GenerateScriptTemplateForCurrent;
     procedure RunSmoke;
     procedure OpenTemplateLibrary(AKind: Integer);
+    procedure QueueOpenTemplate(Data: PtrInt);
     procedure HandleTemplateInsert(Sender: TObject; AKind, AIndex: Integer;
       const AEntryScenePath, AReturnPath: string; AAddEntry: Boolean;
       out AMessage: string);
@@ -526,6 +536,7 @@ type
     SmokeDir: string;
     SmokeResultFile: string;
     SmokeSaveTest: Boolean;
+    AutoOpenTemplateKind: Integer;
   end;
 
 var
@@ -675,6 +686,33 @@ begin
     (e = '.ini') or (e = '.cfg') or (e = '.xml') or (e = '.csv') or
     (e = '.yaml') or (e = '.yml') or (e = '.log') or (e = '.js') or
     (e = '.html') or (e = '.htm') or (e = '.css');
+end;
+
+function IsImageResourceName(const Name: string): Boolean;
+var
+  e: string;
+begin
+  e := LowerCase(ExtractFileExt(Name));
+  Result := (e = '.png') or (e = '.jpg') or (e = '.jpeg') or (e = '.bmp') or
+    (e = '.gif') or (e = '.webp') or (e = '.ico') or (e = '.tif') or (e = '.tiff');
+end;
+
+function IsAudioResourceName(const Name: string): Boolean;
+var
+  e: string;
+begin
+  e := LowerCase(ExtractFileExt(Name));
+  Result := (e = '.wav') or (e = '.mp3') or (e = '.ogg') or (e = '.flac') or
+    (e = '.m4a') or (e = '.wma') or (e = '.aac');
+end;
+
+function IsVideoResourceName(const Name: string): Boolean;
+var
+  e: string;
+begin
+  e := LowerCase(ExtractFileExt(Name));
+  Result := (e = '.mp4') or (e = '.webm') or (e = '.avi') or (e = '.mov') or
+    (e = '.mkv') or (e = '.wmv') or (e = '.m4v');
 end;
 
 { ============================== TMainForm ================================= }
@@ -1238,6 +1276,18 @@ begin
   end;
   Visible := True;
   LayoutResponsive;
+  if AutoOpenTemplateKind > 0 then
+    Application.QueueAsyncCall(QueueOpenTemplate, 0);
+end;
+
+procedure TMainForm.QueueOpenTemplate(Data: PtrInt);
+var
+  K: Integer;
+begin
+  K := AutoOpenTemplateKind;
+  if K <= 0 then Exit;
+  AutoOpenTemplateKind := 0;
+  OpenTemplateLibrary(K - 1);
 end;
 
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -2371,6 +2421,16 @@ var
 begin
   if not Assigned(MemoResourcePreview) then Exit;
   P := MakeEditorPalette(FEditorDark);
+  sndPlaySoundW(nil, 0);
+  FResPreviewPath := '';
+  if Assigned(PanelResourceMedia) then PanelResourceMedia.Visible := False;
+  if Assigned(ImgResourcePreview) then
+  begin
+    ImgResourcePreview.Visible := False;
+    ImgResourcePreview.Picture := nil;
+  end;
+  if Assigned(LblResourceMediaHint) then LblResourceMediaHint.Visible := False;
+  if Assigned(PanelResourcePlayBar) then PanelResourcePlayBar.Visible := False;
   if (not FHasProject) or (FProject = nil) or (FResName = '') then
   begin
     MemoResourcePreview.Lines.Clear;
@@ -2434,8 +2494,111 @@ begin
       end;
     end;
     MemoResourcePreview.Lines.Assign(sl);
+    if hasFile and Assigned(PanelResourceMedia) then
+    begin
+      FResPreviewPath := path;
+      if IsImageResourceName(string(FResName)) and Assigned(ImgResourcePreview) then
+      begin
+        PanelResourceMedia.Color := P.SurfaceAlt;
+        PanelResourceMedia.Height := 320;
+        PanelResourceMedia.Visible := True;
+        PanelResourcePlayBar.Visible := False;
+        LblResourceMediaHint.Visible := False;
+        ImgResourcePreview.Visible := True;
+        try
+          ImgResourcePreview.Picture.LoadFromFile(path);
+          LblResourceStatus.Caption := '图片预览';
+        except
+          on E: Exception do
+          begin
+            ImgResourcePreview.Visible := False;
+            LblResourceMediaHint.Visible := True;
+            LblResourceMediaHint.Font.Color := P.Danger;
+            LblResourceMediaHint.Caption := '图片无法解码：' + E.Message;
+          end;
+        end;
+      end
+      else if IsAudioResourceName(string(FResName)) then
+      begin
+        PanelResourceMedia.Color := P.SurfaceAlt;
+        PanelResourceMedia.Height := 112;
+        PanelResourceMedia.Visible := True;
+        ImgResourcePreview.Visible := False;
+        PanelResourcePlayBar.Visible := True;
+        BtnResourcePlay.Caption := '▶ 播放音频';
+        BtnResourceStop.Visible := True;
+        LblResourceMediaHint.Visible := True;
+        LblResourceMediaHint.Font.Color := P.TextMuted;
+        LblResourceMediaHint.Caption := '音频文件 · 点击“播放音频”试听（WAV 直接播放）';
+      end
+      else if IsVideoResourceName(string(FResName)) then
+      begin
+        PanelResourceMedia.Color := P.SurfaceAlt;
+        PanelResourceMedia.Height := 140;
+        PanelResourceMedia.Visible := True;
+        ImgResourcePreview.Visible := False;
+        PanelResourcePlayBar.Visible := True;
+        BtnResourcePlay.Caption := '▶ 播放视频';
+        BtnResourceStop.Visible := False;
+        LblResourceMediaHint.Visible := True;
+        LblResourceMediaHint.Font.Color := P.TextMuted;
+        LblResourceMediaHint.Caption := '视频文件 · 点击“播放视频”调用系统播放器预览';
+      end;
+    end;
   finally
     sl.Free;
+  end;
+end;
+
+procedure TMainForm.BtnResourcePlayClick(Sender: TObject);
+var
+  ext: string;
+begin
+  if (FResPreviewPath = '') or (not FileExists(FResPreviewPath)) then
+  begin
+    LblResourceStatus.Caption := '资源文件不存在，无法预览';
+    LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
+    Exit;
+  end;
+  ext := LowerCase(ExtractFileExt(FResPreviewPath));
+  if (ext = '.wav') then
+  begin
+    if sndPlaySoundW(PWideChar(WideString(FResPreviewPath)),
+      SND_ASYNC or SND_FILENAME or SND_NODEFAULT) then
+    begin
+      LblResourceStatus.Caption := '正在播放音频…';
+      LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Success;
+    end
+    else
+    begin
+      LblResourceStatus.Caption := '音频播放失败（请检查 WAV 文件）';
+      LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
+    end;
+  end
+  else if IsVideoResourceName(FResPreviewPath) or IsAudioResourceName(FResPreviewPath) then
+  begin
+    if OpenDocument(FResPreviewPath) then
+    begin
+      LblResourceStatus.Caption := '已调用系统播放器打开';
+      LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Success;
+    end
+    else
+    begin
+      LblResourceStatus.Caption := '无法调用系统播放器';
+      LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).Danger;
+    end;
+  end
+  else
+    LblResourceStatus.Caption := '该类型资源不支持播放预览';
+end;
+
+procedure TMainForm.BtnResourceStopClick(Sender: TObject);
+begin
+  sndPlaySoundW(nil, 0);
+  if LblResourceStatus <> nil then
+  begin
+    LblResourceStatus.Caption := '已停止播放';
+    LblResourceStatus.Font.Color := MakeEditorPalette(FEditorDark).TextMuted;
   end;
 end;
 

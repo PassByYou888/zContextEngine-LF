@@ -12,8 +12,9 @@ program zcontext_web;
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, SyncObjs, fpjson, jsonparser, httpdefs, fphttpserver,
-  Z.ContextRunner.Session, Z.ContextRunner.Combat;
+  Z.ContextRunner.Session, Z.ContextRunner.Combat, Z.ContextRunner.Embedded;
 
 const
   DefaultPort = 8090;
@@ -36,6 +37,7 @@ var
   FSaveRoot: string = '';
   FPort: Integer = DefaultPort;
   FBind: string = DefaultBind;
+  FEmbeddedRoot: string = '';
   FRevision: Integer = 1;
   FLastTickTime: TDateTime = 0;
   FLock: TCriticalSection = nil;
@@ -95,10 +97,13 @@ begin
        FileExists(cand + '\games\a-dark-room\project.json') then
       Exit(cand);
   end;
-  Result := ExcludedDir(ExtractFileDir(ExcludedDir(exeDir)));
+  // 独立打包运行时 exe 所在目录就是根目录（游戏包与 web 页面与 exe 同放）。
+  Result := ExcludedDir(exeDir);
 end;
 
 function ResolvePath(const ARoot, APath: string): string;
+var
+  exeCand: string;
 begin
   if APath = '' then Exit('');
   if (Length(APath) >= 2) and (APath[2] = ':') then
@@ -106,7 +111,123 @@ begin
   else if (Length(APath) >= 2) and (APath[1] = '\') and (APath[2] = '\') then
     Result := ExpandFileName(APath)
   else
-    Result := ExpandFileName(ARoot + '\' + APath);
+  begin
+    // 便携包：优先在 exe 同目录查找相对路径（如 wuxia.ctxpkg / web）。
+    exeCand := ExcludedDir(ExtractFileDir(ParamStr(0))) + '\' + APath;
+    if FileExists(exeCand) or DirectoryExists(exeCand) then
+      Result := ExpandFileName(exeCand)
+    else
+      Result := ExpandFileName(ARoot + '\' + APath);
+  end;
+end;
+
+{$IFDEF WINDOWS}
+type
+  PIP_ADDR_STRING_W = ^IP_ADDR_STRING_W;
+  IP_ADDR_STRING_W = record
+    Next: PIP_ADDR_STRING_W;
+    IpAddress: array[0..15] of AnsiChar;
+    IpMask: array[0..15] of AnsiChar;
+    Context: DWORD;
+  end;
+  PIP_ADAPTER_INFO_W = ^IP_ADAPTER_INFO_W;
+  IP_ADAPTER_INFO_W = record
+    Next: PIP_ADAPTER_INFO_W;
+    ComboIndex: DWORD;
+    AdapterName: array[0..260] of AnsiChar;
+    Description: array[0..132] of AnsiChar;
+    AddressLength: UINT;
+    Address: array[0..7] of Byte;
+    Index: DWORD;
+    Typ: UINT;
+    DhcpEnabled: UINT;
+    CurrentIpAddress: PIP_ADDR_STRING_W;
+    IpAddressList: IP_ADDR_STRING_W;
+    GatewayList: IP_ADDR_STRING_W;
+    DhcpServer: IP_ADDR_STRING_W;
+    HaveWins: BOOL;
+    PrimaryWinsServer: IP_ADDR_STRING_W;
+    SecondaryWinsServer: IP_ADDR_STRING_W;
+    LeaseObtained: Longint;
+    LeaseExpires: Longint;
+  end;
+function GetAdaptersInfo(AdapterInfo: PIP_ADAPTER_INFO_W; var Size: Cardinal): DWORD;
+  stdcall; external 'iphlpapi.dll';
+{$ENDIF}
+
+function LocalIPv4List: TStringList;
+{$IFDEF WINDOWS}
+var
+  size: Cardinal;
+  buf: PByte;
+  p: PIP_ADAPTER_INFO_W;
+  ip, gw: AnsiString;
+  s: string;
+  hasGw: Boolean;
+begin
+  Result := TStringList.Create;
+  try
+    size := 0;
+    if GetAdaptersInfo(nil, size) <> 111 {ERROR_BUFFER_OVERFLOW} then Exit;
+    if size = 0 then Exit;
+    GetMem(buf, size);
+    try
+      if GetAdaptersInfo(PIP_ADAPTER_INFO_W(buf), size) <> 0 then Exit;
+      p := PIP_ADAPTER_INFO_W(buf);
+      while p <> nil do
+      begin
+        ip := AnsiString(PAnsiChar(@p^.IpAddressList.IpAddress[0]));
+        gw := AnsiString(PAnsiChar(@p^.GatewayList.IpAddress[0]));
+        s := Trim(string(ip));
+        hasGw := (Trim(string(gw)) <> '') and (Trim(string(gw)) <> '0.0.0.0');
+        if (s <> '') and (Copy(s, 1, 4) <> '127.') and (Copy(s, 1, 8) <> '169.254.') and
+           (s <> '0.0.0.0') and hasGw and (Result.IndexOf(s) < 0) then
+          Result.Add(s);
+        p := p^.Next;
+      end;
+    finally
+      FreeMem(buf);
+    end;
+  except
+  end;
+end;
+{$ELSE}
+begin
+  Result := TStringList.Create;
+end;
+{$ENDIF}
+
+procedure PrintAccessURLs;
+var
+  ips: TStringList;
+  i: Integer;
+  any: Boolean;
+begin
+  WriteLn('------------------------------------------------------------');
+  WriteLn('  zContext Web Runner is ready.');
+  Flush(Output);
+  if FBind = '0.0.0.0' then
+  begin
+    any := False;
+    ips := LocalIPv4List;
+    try
+      for i := 0 to ips.Count - 1 do
+      begin
+        WriteLn('  Phone / LAN URL : http://', ips[i], ':', FPort, '/');
+        any := True;
+      end;
+    finally
+      ips.Free;
+    end;
+    if not any then
+      WriteLn('  Phone / LAN URL : http://<this-PC-IP>:', FPort, '/');
+    WriteLn('  Local URL       : http://127.0.0.1:', FPort, '/');
+  end
+  else
+    WriteLn('  Listen URL      : http://', FBind, ':', FPort, '/');
+  WriteLn('  Keep this window open. Press Ctrl+C to stop.');
+  WriteLn('------------------------------------------------------------');
+  Flush(Output);
 end;
 
 procedure ResetClock;
@@ -881,8 +1002,17 @@ var
   a: string;
 begin
   FRepoRoot := DetectRepoRoot;
-  FWebDir := FRepoRoot + '\apps\zcontext-web\web';
-  FSourcePath := FRepoRoot + '\' + DefaultGame;
+  if FEmbeddedRoot <> '' then
+  begin
+    FRepoRoot := FEmbeddedRoot;
+    FWebDir := IncludeTrailingPathDelimiter(FEmbeddedRoot) + 'web';
+    FSourcePath := IncludeTrailingPathDelimiter(FEmbeddedRoot) + 'wuxia.ctxpkg';
+  end
+  else
+  begin
+    FWebDir := FRepoRoot + '\apps\zcontext-web\web';
+    FSourcePath := FRepoRoot + '\' + DefaultGame;
+  end;
   for i := 1 to ParamCount do
   begin
     a := ParamStr(i);
@@ -910,7 +1040,14 @@ end;
 var
   Srv: TFPHTTPServer;
   Handler: TWebHandler;
+  embDir, embPkg: string;
 begin
+  if EnsureEmbeddedPayloadExtracted(embDir, embPkg) then
+  begin
+    FEmbeddedRoot := embDir;
+    // 优先使用载荷里的实测路径（文件名约定 wuxia.ctxpkg）
+    if FileExists(embPkg) then FSourcePath := embPkg;
+  end;
   ParseArgs;
   if not FileExists(FWebDir + '\index.html') then
   begin
@@ -949,6 +1086,10 @@ begin
     Srv.QueueSize := 32;
     Srv.Threaded := True;
     Srv.OnRequest := Handler.OnRequest;
+    WriteLn('zcontext-web listening on http://', FBind, ':', FPort, '/');
+    WriteLn('game: ', FSourcePath);
+    WriteLn('web : ', FWebDir);
+    PrintAccessURLs;
     try
       Srv.Active := True;
     except
@@ -958,12 +1099,6 @@ begin
         Halt(5);
       end;
     end;
-    WriteLn('zcontext-web listening on http://', FBind, ':', FPort, '/');
-    WriteLn('game: ', FSourcePath);
-    WriteLn('web : ', FWebDir);
-    WriteLn('Press Ctrl+C to stop.');
-    while True do
-      Sleep(500);
   finally
     Srv.Active := False;
     Srv.Free;

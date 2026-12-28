@@ -133,6 +133,14 @@ type
     MemoHover: TMemo;
     TimerLint: TTimer;
     TimerCompletion: TTimer;
+    PnlMessageOverlay: TPanel;
+    PnlMessageCard: TPanel;
+    PnlMessageHead: TPanel;
+    LblMessageBadge: TLabel;
+    LblMessageTitle: TLabel;
+    PnlMessageFoot: TPanel;
+    BtnMessageOk: TButton;
+    MemoMessageBody: TMemo;
 
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -157,6 +165,8 @@ type
     procedure BtnApplyClick(Sender: TObject);
     procedure BtnCancelClick(Sender: TObject);
     procedure BtnCheckDataClick(Sender: TObject);
+    procedure BtnMessageOkClick(Sender: TObject);
+    procedure PnlMessageOverlayResize(Sender: TObject);
     procedure BtnExpandScriptClick(Sender: TObject);
     procedure BtnCompletionClick(Sender: TObject);
     procedure BtnCheckSyntaxClick(Sender: TObject);
@@ -268,6 +278,7 @@ type
     procedure ScrollPropsMouseWheel(Sender: TObject; Shift: TShiftState;
       WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
     procedure CollectDataIssues(AList: TStrings; var AHasError: Boolean);
+    procedure ShowModernMessage(const ATitle, AText: string; AError: Boolean);
     function ValidateCurrentData(AShowDialog: Boolean): Boolean;
     procedure SetRow(AIndex: Integer; const ALabel, AValue: string);
     procedure ConfigureNode;
@@ -553,6 +564,15 @@ end;
 
 procedure TItemEditorDialog.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
+  if Assigned(PnlMessageOverlay) and PnlMessageOverlay.Visible then
+  begin
+    if (Key = VK_ESCAPE) or (Key = VK_RETURN) then
+    begin
+      PnlMessageOverlay.Visible := False;
+      Key := 0;
+    end;
+    Exit;
+  end;
   if (Key = VK_RETURN) and (ActiveControl is TEdit) then
   begin
     BtnOKClick(Sender);
@@ -3296,11 +3316,12 @@ begin
     hasErr := False;
     CollectDataIssues(issues, hasErr);
     Result := not hasErr;
-    if not AShowDialog then Exit;
     if issues.Count = 0 then
     begin
       LblDialogStatus.Caption := '数据检查通过：当前对象字段、引用与脚本均未发现问题。';
-      ShowMessage('数据检查通过：当前对象未发现数据问题。');
+      if AShowDialog then
+        ShowModernMessage('数据检查通过',
+          '当前对象字段、引用与脚本均未发现问题。', False);
       Exit;
     end;
     msg := '数据检查发现 ' + IntToStr(issues.Count) + ' 项问题：' + LineEnding + LineEnding;
@@ -3315,7 +3336,10 @@ begin
     else
       msg := msg + LineEnding + '以上为提示项，可继续编辑。';
     LblDialogStatus.Caption := '数据检查发现 ' + IntToStr(issues.Count) + ' 项问题。';
-    ShowMessage(msg);
+    if hasErr then
+      ShowModernMessage('数据检查发现 ' + IntToStr(issues.Count) + ' 项问题', msg, True)
+    else if AShowDialog then
+      ShowModernMessage('数据检查提示（' + IntToStr(issues.Count) + ' 项）', msg, False);
   finally
     issues.Free;
   end;
@@ -3324,6 +3348,53 @@ end;
 procedure TItemEditorDialog.BtnCheckDataClick(Sender: TObject);
 begin
   ValidateCurrentData(True);
+end;
+
+procedure TItemEditorDialog.BtnMessageOkClick(Sender: TObject);
+begin
+  if Assigned(PnlMessageOverlay) then
+    PnlMessageOverlay.Visible := False;
+end;
+
+procedure TItemEditorDialog.PnlMessageOverlayResize(Sender: TObject);
+var
+  l, t: Integer;
+begin
+  if (not Assigned(PnlMessageOverlay)) or (not Assigned(PnlMessageCard)) then Exit;
+  l := (PnlMessageOverlay.ClientWidth - PnlMessageCard.Width) div 2;
+  t := (PnlMessageOverlay.ClientHeight - PnlMessageCard.Height) div 2;
+  if l < 0 then l := 0;
+  if t < 0 then t := 0;
+  PnlMessageCard.Left := l;
+  PnlMessageCard.Top := t;
+end;
+
+procedure TItemEditorDialog.ShowModernMessage(const ATitle, AText: string; AError: Boolean);
+begin
+  if not Assigned(PnlMessageOverlay) then
+  begin
+    ShowMessage(AText);
+    Exit;
+  end;
+  PnlMessageOverlay.Visible := False;
+  if AError then
+  begin
+    PnlMessageHead.Color := $002D2DCC; { 错误：红色 }
+    LblMessageBadge.Caption := '!';
+  end
+  else
+  begin
+    PnlMessageHead.Color := $003F8A15; { 通过：绿色 }
+    LblMessageBadge.Caption := '✓';
+  end;
+  LblMessageTitle.Caption := ATitle;
+  MemoMessageBody.Text := AText;
+  PnlMessageOverlay.SetBounds(0, 0, ClientWidth, ClientHeight);
+  PnlMessageOverlayResize(nil);
+  PnlMessageOverlay.Visible := True;
+  PnlMessageOverlay.BringToFront;
+  if CanFocus then
+    BtnMessageOk.SetFocus;
 end;
 
 function TItemEditorDialog.ApplyEdits: Boolean;
@@ -3491,7 +3562,7 @@ begin
     on E: Exception do
     begin
       LblDialogStatus.Caption := '应用失败：' + E.Message;
-      ShowMessage('应用修改失败：' + E.Message);
+      ShowModernMessage('应用修改失败', E.Message, True);
       Result := False;
     end;
   end;
@@ -3499,13 +3570,13 @@ end;
 
 procedure TItemEditorDialog.BtnApplyClick(Sender: TObject);
 begin
-  if ValidateCurrentData(True) then
+  if ValidateCurrentData(False) then
     ApplyEdits;
 end;
 
 procedure TItemEditorDialog.BtnOKClick(Sender: TObject);
 begin
-  if not ValidateCurrentData(True) then
+  if not ValidateCurrentData(False) then
     Exit;
   if ApplyEdits then
     Close;
