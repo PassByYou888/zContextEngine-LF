@@ -7,7 +7,7 @@
 ## 《武侠江湖》独立运行包（Windows 64 位，免安装）
 
 - 本地交付目录：`dist/武侠江湖-独立运行包/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
-- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.0>（附件 `武侠江湖-独立运行包-v1.0.0-win64.zip`）。
+- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.0>（附件 `wuxia-jianghu-v1.0.0-win64.zip`）。
 - 桌面版：双击 `武侠江湖-桌面版.exe` 直接进入游戏，无需安装、无需命令行。
 - 手机 Web 版：双击 `武侠江湖-Web服务.exe`，控制台窗口会打印 `Phone / LAN URL: http://<本机局域网IP>:8090/`，手机连同一 Wi-Fi 直接打开即可；8090 被占用时自动顺延 8091、8092……；不需要命令行。
 

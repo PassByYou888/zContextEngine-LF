@@ -7,7 +7,7 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 ## Standalone Windows build (Wuxia Jianghu)
 
 - Local package folder: `dist/武侠江湖-独立运行包/` with `武侠江湖-桌面版.exe`, `武侠江湖-Web服务.exe`, `使用说明.txt`, and `SHA256SUMS.txt`.
-- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.0> (`武侠江湖-独立运行包-v1.0.0-win64.zip`).
+- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.0> (`wuxia-jianghu-v1.0.0-win64.zip`).
 - Desktop build: double-click `武侠江湖-桌面版.exe` to start playing; no installer or command line is required.
 - Mobile Web build: double-click `武侠江湖-Web服务.exe`; the console prints `Phone / LAN URL: http://<LAN-IP>:8090/`. Open that URL on a phone on the same Wi-Fi. If port 8090 is busy, the server automatically tries 8091, 8092, and so on.
 
