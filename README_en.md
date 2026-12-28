@@ -4,6 +4,13 @@ A Z-framework reimplementation of a text-adventure / dialogue engine: **reusable
 
 The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each title generated 200+ Pascal units. The new model keeps the proven `Z.ContextEngine.*` core (nodes, interactive nodes, tasks, number modules, data engines) and replaces paxCompiler with **Z.PascalScript**, loading UTF-8 JSON projects or packed `.ctxpkg` packages in one generic runner.
 
+## Standalone Windows build (Wuxia Jianghu)
+
+- Local package folder: `dist/武侠江湖-独立运行包/` with `武侠江湖-桌面版.exe`, `武侠江湖-Web服务.exe`, `使用说明.txt`, and `SHA256SUMS.txt`.
+- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.0> (`武侠江湖-独立运行包-v1.0.0-win64.zip`).
+- Desktop build: double-click `武侠江湖-桌面版.exe` to start playing; no installer or command line is required.
+- Mobile Web build: double-click `武侠江湖-Web服务.exe`; the console prints `Phone / LAN URL: http://<LAN-IP>:8090/`. Open that URL on a phone on the same Wi-Fi. If port 8090 is busy, the server automatically tries 8091, 8092, and so on.
+
 ## Status
 
 - [x] Core engine units in `src/core/` with FPC 3.2.2 / Lazarus build and `tests/core_smoke`
@@ -18,7 +25,7 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - [x] A Dark Room style button-loop demo (`demos/darkroom`) verified across CLI, MCP, GUI runner and editor
 - [x] Script text pipeline fixing Chinese literals, `const` strings, host boundaries, click `OnJump`, and script error logging
 - [x] License and compliance files: `LICENSE` (MIT for original work), `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `README_en.md`, `llms.txt`
-- [ ] Remote repository creation and push (pending repository name and push confirmation)
+- [x] Public GitHub repository and v1.0.0 Release published (including the Wuxia Jianghu standalone package)
 
 ## Repository layout
 

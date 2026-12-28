@@ -10,22 +10,18 @@
 
 `project.json` 中任意节点可附加：
 
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `images` | 字符串数组 | 进入节点时展示的图片，每项为 `resources` 下相对路径（如 `img/inn.png`），可多张 |
-| `videos` | 字符串数组 | 节点内嵌视频消息（如 `video/road_intro.mp4`），在信息流中显示为可播放视频卡片 |
-| `bgm` | 字符串 | 进入节点时切换的背景音乐：资源路径或 `audio.sounds` 的音效 key |
-| `sound` | 字符串 | 进入节点时触发一次的音效：资源路径或音效 key |
-| `menu` | 字符串 | 进入节点时自动弹出的项目子菜单 id |
-| `battle` | 字符串 | 进入节点时自动开始的战斗 id |
+- `images`（字符串数组）：进入节点时展示的图片，每项为 `resources` 下相对路径（如 `img/inn.png`），可多张。
+- `videos`（字符串数组）：节点内嵌视频消息（如 `video/road_intro.mp4`），在信息流中显示为可播放视频卡片。
+- `bgm`（字符串）：进入节点时切换的背景音乐，可为资源路径或 `audio.sounds` 的音效 key。
+- `sound`（字符串）：进入节点时触发一次的音效，可为资源路径或音效 key。
+- `menu`（字符串）：进入节点时自动弹出的项目子菜单 id。
+- `battle`（字符串）：进入节点时自动开始的战斗 id。
 
 ### 1.2 项目级 `meta` 扩展
 
-| 字段 | 结构 | 说明 |
-| --- | --- | --- |
-| `audio` | `{ "bgm": "...", "click": "...", "sounds": { "key": "资源路径", ... } }` | 默认 BGM、按钮音效与音效别名表 |
-| `menus` | 数组 | 屏幕弹出式子菜单定义，每项含 `id/title/subtitle/items`；条目支持 `action = callback / jump / menu / battle / close / sound`，以及 `callback/value/jump/menu/battle/sound/icon/detail/disabled` |
-| `battles` | 数组 | 战斗定义，每项含 `id/title/mode/description/intro/seed/maxRounds/allowFlee/winCallback/loseCallback/fleeCallback/texts/player/enemy` |
+- `audio`（对象）：默认 BGM、按钮音效与音效别名表，结构为 `{ "bgm": "...", "click": "...", "sounds": { "key": "资源路径" } }`。
+- `menus`（数组）：屏幕弹出式子菜单定义，每项含 `id/title/subtitle/items`；条目支持 `action = callback / jump / menu / battle / close / sound`，以及 `callback/value/jump/menu/battle/sound/icon/detail/disabled`。
+- `battles`（数组）：战斗定义，每项含 `id/title/mode/description/intro/seed/maxRounds/allowFlee/winCallback/loseCallback/fleeCallback/texts/player/enemy`。
 
 战斗 `mode` 支持三种确定性模式（随机数由 `seed` 的 LCG 驱动，可复现）：
 
@@ -55,7 +51,7 @@
 
 ```powershell
 # 编译
-C:\lazarus\lazbuild.exe apps\zcontext-web\zcontext_web.lpi
+lazbuild apps/zcontext-web/zcontext_web.lpi
 
 # 启动（同一个 v2 工程目录或 .ctxpkg，手机浏览器可直接访问）
 bin\zcontext_web.exe --game=games\wuxia-jianghu --port=8090
@@ -120,14 +116,12 @@ LCL 运行端（442×792）：
 
 ## 5. 验证结果（本机 Windows，2026-12-28）
 
-| 入口 | 验证内容 | 结果 |
-| --- | --- | --- |
-| `zcontext_cli validate games\wuxia-jianghu` | 工程结构 + 新资源/菜单/战斗/音频校验 | `ok=true`，errors/warnings 为空 |
-| `tests\wuxia_probe` / Web API 全流程 | 客栈→子菜单→山道→duel→山寨→tactical→古井→破庙→quick→终章，含音频与图片/视频资源校验 | 全部通过，`calls=507 audioSeq=53` |
-| Web 手机尺寸 E2E（CDP 390×844@2x） | 图片/视频加载、lightbox、子菜单、三模式战斗、终章 | `errors: []`、`finalOverflow: 0`、图片 `ok:true`、视频 `ready:4` |
-| Web 全屏沉浸模式 E2E（390×844 与 360×740） | 隐藏 topbar/dock、信息流高度扩展、行动抽屉开关与执行后自动收起、悬浮菜单/退出、浅色主题、360 宽无横向溢出 | 全部通过，`errors: []`；`feedH 462→844`，顶栏 `scrollWidth=360` |
-| Web 新手引导 / 标题 / 结局闭环 E2E（CDP 390×844@2x） | 页面标题跟随游戏、首次引导自动弹出与关闭持久化、选项说明可见、图片/视频提示、终章结局卡片自动滚入并可重新开始、菜单“玩法帮助”、沉浸抽屉选项说明 | 全部通过，`errors: []`；API 全流程 520 calls 后 7 个任务均已完成，结局卡片可重开并回到 3 个客栈选项 |
-| LCL 运行端实机点击 | 客栈子菜单关闭、duel 战斗胜利、山道视频卡片与战后选项 | 无崩溃，界面刷新正确 |
-| `zcontext_editor.exe --smoke games\wuxia-jianghu --smoke-save` | 节点富字段往返、扩展对话框应用/回滚、保存重载保留字段与扩展 | `RESULT: PASS project=wuxia-jianghu tree=24 summary=错误 0 项，提示 0 项` |
-| 编辑器保存副本 → `zcontext_cli validate` / Web `/api/state` | 编辑器保存产物可被运行端读取（含节点图片、BGM、菜单/战斗字段） | 校验通过；初始状态含 `img/inn.png`、`audio/theme.wav` |
-| `lazbuild` 重编 CLI / MCP / Editor | 改动后的核心库与工具链兼容 | 编译/链接成功 |
+- `zcontext_cli validate games\wuxia-jianghu`：工程结构 + 新资源/菜单/战斗/音频校验，`ok=true`，errors/warnings 为空。
+- `tests\wuxia_probe` / Web API 全流程：客栈→子菜单→山道→duel→山寨→tactical→古井→破庙→quick→终章，含音频与图片/视频资源校验，全部通过，`calls=507 audioSeq=53`。
+- Web 手机尺寸 E2E（CDP 390×844@2x）：图片/视频加载、lightbox、子菜单、三模式战斗、终章，`errors: []`、`finalOverflow: 0`、图片 `ok:true`、视频 `ready:4`。
+- Web 全屏沉浸模式 E2E（390×844 与 360×740）：隐藏 topbar/dock、信息流高度扩展、行动抽屉开关与执行后自动收起、悬浮菜单/退出、浅色主题、360 宽无横向溢出，全部通过，`errors: []`；`feedH 462→844`，顶栏 `scrollWidth=360`。
+- Web 新手引导 / 标题 / 结局闭环 E2E（CDP 390×844@2x）：页面标题跟随游戏、首次引导自动弹出与关闭持久化、选项说明可见、图片/视频提示、终章结局卡片自动滚入并可重新开始、菜单“玩法帮助”、沉浸抽屉选项说明，全部通过，`errors: []`；API 全流程 520 calls 后 7 个任务均已完成，结局卡片可重开并回到 3 个客栈选项。
+- LCL 运行端实机点击：客栈子菜单关闭、duel 战斗胜利、山道视频卡片与战后选项，无崩溃，界面刷新正确。
+- `zcontext_editor.exe --smoke games\wuxia-jianghu --smoke-save`：节点富字段往返、扩展对话框应用/回滚、保存重载保留字段与扩展，`RESULT: PASS project=wuxia-jianghu tree=24 summary=错误 0 项，提示 0 项`。
+- 编辑器保存副本 → `zcontext_cli validate` / Web `/api/state`：编辑器保存产物可被运行端读取（含节点图片、BGM、菜单/战斗字段），校验通过；初始状态含 `img/inn.png`、`audio/theme.wav`。
+- `lazbuild` 重编 CLI / MCP / Editor：改动后的核心库与工具链兼容，编译/链接成功。

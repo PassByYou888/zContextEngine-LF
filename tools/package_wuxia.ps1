@@ -3,7 +3,7 @@
   [string]$OutDir = ''
 )
 $ErrorActionPreference = 'Stop'
-if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'dist' }
+if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'dist\武侠江湖-独立运行包' }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
 $gameDir = Join-Path $RepoRoot 'games\wuxia-jianghu'
@@ -13,7 +13,7 @@ $web = Join-Path $RepoRoot 'bin\zcontext_web.exe'
 $webIndex = Join-Path $RepoRoot 'apps\zcontext-web\web\index.html'
 $pkg = Join-Path $RepoRoot 'out\wuxia-jianghu.ctxpkg'
 
-Write-Host '[1/3] 打包游戏工程为 .ctxpkg ...'
+Write-Host '[1/4] 打包游戏工程为 .ctxpkg ...'
 Push-Location $RepoRoot
 & $cli pack $gameDir $pkg | Out-Null
 Pop-Location
@@ -44,7 +44,7 @@ function Build-EmbeddedExe([string]$StubPath, [string]$OutPath, $Files) {
   $bw.Dispose(); $ms.Dispose()
 }
 
-Write-Host '[2/3] 生成内置单文件载荷的 EXE ...'
+Write-Host '[2/4] 生成内置单文件载荷的 EXE ...'
 $deskOut = Join-Path $OutDir '武侠江湖-桌面版.exe'
 $webOut = Join-Path $OutDir '武侠江湖-Web服务.exe'
 Build-EmbeddedExe $runner $deskOut @(
@@ -57,7 +57,52 @@ Build-EmbeddedExe $web $webOut @(
   @{ Name = 'web/index.html'; Path = $webIndex }
 ) | Out-Null
 
-Write-Host '[3/3] 完成：'
+$readmePath = Join-Path $OutDir '使用说明.txt'
+$readmeText = @'
+《武侠江湖 · 独立运行包》使用说明（Windows 64 位）
+
+一、目录里有什么
+- 武侠江湖-桌面版.exe：电脑上直接玩，双击即可。
+- 武侠江湖-Web服务.exe：在本机启动 Web 服务，手机连同一 Wi-Fi 后用浏览器玩。
+- SHA256SUMS.txt：文件校验值。
+
+二、桌面版怎么玩
+1. 双击“武侠江湖-桌面版.exe”。
+2. 会直接进入游戏，不需要安装，不需要命令行，也不需要手动解压资源。
+3. 关闭游戏窗口即退出。
+
+三、手机 Web 版怎么玩
+1. 先把手机和电脑连接到同一个局域网 / Wi-Fi。
+2. 双击“武侠江湖-Web服务.exe”，会弹出一个黑色控制台窗口，这是正常的。
+3. 保持这个黑窗口不要关闭；窗口里会显示：
+   Phone / LAN URL : http://192.168.x.x:8090/   ← 手机浏览器打开这个地址
+   Local URL       : http://127.0.0.1:8090/     ← 电脑浏览器打开这个地址
+4. 手机浏览器输入窗口里的 Phone / LAN URL 即可开玩。
+5. 如果 8090 端口已被占用，程序会自动改用 8091、8092……，以窗口实际打印的端口为准。
+6. Windows 防火墙首次询问时，请选择“允许访问”（专用网络）。
+7. 玩完关闭黑窗口即可停止服务；也可以在窗口内按 Ctrl+C。
+
+四、常见问题
+- 双击后被 Windows SmartScreen 提示：点“更多信息 → 仍要运行”；这是因为未做商业代码签名。
+- 手机打不开：确认手机和电脑在同一 Wi-Fi；确认黑窗口还在；确认防火墙已允许；使用窗口里最新的 Phone / LAN URL。
+- 不需要命令行；只有想手动指定端口时，才使用 --port=8090 这类可选参数。
+- 首次运行会在 %LOCALAPPDATA%\ZContextEngine\embedded\ 释放内嵌资源，属于正常现象。
+
+五、版本
+v1.0.0 · 2026-12-28
+'@
+[System.IO.File]::WriteAllText($readmePath, $readmeText, (New-Object System.Text.UTF8Encoding($true)))
+
+Write-Host '[3/4] 写入使用说明与校验值 ...'
+$sumLines = @()
+Get-ChildItem $OutDir -Filter '武侠江湖-*.exe' | Sort-Object Name | ForEach-Object {
+  $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+  $sumLines += ("{0}  {1}" -f $hash, $_.Name)
+}
+[System.IO.File]::WriteAllText((Join-Path $OutDir 'SHA256SUMS.txt'), ($sumLines -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($true)))
+
+Write-Host '[4/4] 完成：'
 Get-ChildItem $OutDir -Filter '武侠江湖-*.exe' | ForEach-Object {
   Write-Host ("  {0}  ({1:N1} MB)" -f $_.FullName, ($_.Length / 1MB))
 }
+Write-Host ("  使用说明: {0}" -f $readmePath)

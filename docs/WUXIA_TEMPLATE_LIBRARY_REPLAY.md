@@ -5,7 +5,7 @@
 ## 玩法入口
 
 ```powershell
-cd R:\zContextEngine-LF
+cd <仓库目录>
 bin\zcontext_web.exe --game=games\wuxia-jianghu --port=8090 --bind=0.0.0.0
 # 手机同局域网访问 http://<本机局域网IP>:8090/
 ```
@@ -21,17 +21,15 @@ bin\zcontext_editor.exe --smoke games\wuxia-jianghu
 
 ## 剧情主线（20 个根场景）
 
-| 章节 | 场景 | 接入的模板/玩法 |
-| --- | --- | --- |
-| 1 | 临安客栈 | 店小二菜单、后院擂台切磋（回合对决模板）、石头剪刀布、数字心算、点数字 |
-| 2 | 江湖山道 | 拦路小贼（回合对决模板）、山贼伏兵（快速推演模板·强攻） |
-| 3 | 黑风寨入口 | 见招拆招黑风高手（战术模板）、寨门猜数字 |
-| 4 | 黑风寨聚义厅 | 高压见招拆招守关首领（战术 Boss 模板） |
-| 5 | 古井村口 | 古井探井、猜谜、井字棋、打地鼠 |
-| 6 | 荒野破庙 | 调查壁画/剑痕、生死决战（极难快速推演模板·搏命） |
-| 7 | 终章 · 名动江湖 | 动态履历、结局卡片、重返客栈 |
-| 8~13 | 模板战斗章节 | `tpl_battle_duel_sparring` / `duel_bandit` / `quick_ambush` / `tactical_chief` / `tactical_boss` / `quick_deathmatch` |
-| 14~20 | 模板小游戏章节 | `menu_mg_clicknum` / `math` / `guess` / `riddle` / `tictactoe` / `whack` / `rps` |
+- 临安客栈：店小二菜单、后院擂台切磋（回合对决模板）、石头剪刀布、数字心算、点数字。
+- 江湖山道：拦路小贼（回合对决模板）、山贼伏兵（快速推演模板·强攻）。
+- 黑风寨入口：见招拆招黑风高手（战术模板）、寨门猜数字。
+- 黑风寨聚义厅：高压见招拆招守关首领（战术 Boss 模板）。
+- 古井村口：古井探井、猜谜、井字棋、打地鼠。
+- 荒野破庙：调查壁画/剑痕、生死决战（极难快速推演模板·搏命）。
+- 终章 · 名动江湖：动态履历、结局卡片、重返客栈。
+- 模板战斗章节：`tpl_battle_duel_sparring` / `duel_bandit` / `quick_ambush` / `tactical_chief` / `tactical_boss` / `quick_deathmatch`。
+- 模板小游戏章节：`menu_mg_clicknum` / `math` / `guess` / `riddle` / `tictactoe` / `whack` / `rps`。
 
 ## 关键提示
 
@@ -43,8 +41,8 @@ bin\zcontext_editor.exe --smoke games\wuxia-jianghu
 ## 验证记录（2026-12-28）
 
 - `bin\zcontext_editor.exe --smoke games\wuxia-jianghu`：exit 0。
-- `D:\Temp\test_web_play.py`：HTTP API 全流程自动通关，输出 `ALL PASS`。
-- `D:\Temp\wuxia_web_v2_e2e.mjs`：无头 Edge 390×844 手机视口，通过真实 DOM 点击完成整局通关（含 6 个战斗模板、7 个小游戏菜单、图片/视频加载、无横向溢出、动态标题），输出 `UI E2E PASS; shots=29`，浏览器控制台 0 错误。
+- HTTP API 自动通关脚本：全流程 `ALL PASS`。
+- 无头 Edge 390×844 手机视口 E2E：真实 DOM 点击完成整局通关（含 6 个战斗模板、7 个小游戏菜单、图片/视频加载、无横向溢出、动态标题），输出 `UI E2E PASS; shots=29`，浏览器控制台 0 错误。
 - 关键截图归档：`docs/screenshots/web_wuxia_v2_inn.png`、`web_wuxia_v2_clicknum_menu.png`、`web_wuxia_v2_battle_deathmatch.png`、`web_wuxia_v2_temple.png`、`web_wuxia_v2_finale.png`。
 ## 本轮增强：即时响应 + 全屏选完即退出 + 模板一键闭环（2026-12-28）
 
@@ -65,7 +63,7 @@ bin\zcontext_editor.exe --smoke games\wuxia-jianghu
 ### 验证记录
 
 - `tests\template_smoke\template_smoke.exe`：`PASS templates=15 fails=0`（6 战斗 + 7 小游戏 + 2 即时响应，全部按入口→玩法→结束返回→再次进入的闭环模拟点击跑通）。
-- `D:\Temp\probe_timing.mjs`：普通模式点击“向店小二打听消息”约 50ms 出现子菜单；全屏模式约 47ms 出现子菜单，抽屉 20ms 内收起。
-- `D:\Temp\probe_fs_flow.mjs`：`FS FLOW E2E PASS`（全屏抽屉点选立即收起、子菜单 28ms 出现、子菜单项 48ms 响应并自动重开、慢网显示“处理中…”且响应不丢、断网失败提示并复位、联网后重试成功）。
-- `D:\Temp\wuxia_web_v2_e2e.mjs`：`UI E2E PASS; shots=29`（整局手机视口回归通过）。
+- 响应时序探针：普通模式点击“向店小二打听消息”约 50ms 出现子菜单；全屏模式约 47ms 出现子菜单，抽屉 20ms 内收起。
+- 全屏流程探针：`FS FLOW E2E PASS`（全屏抽屉点选立即收起、子菜单 28ms 出现、子菜单项 48ms 响应并自动重开、慢网显示“处理中…”且响应不丢、断网失败提示并复位、联网后重试成功）。
+- 手机视口整局 E2E：`UI E2E PASS; shots=29`（整局手机视口回归通过）。
 - 验收截图归档：`docs/screenshots/web_wuxia_instant_submenu.png`、`docs/screenshots/web_wuxia_instant_busy.png`。

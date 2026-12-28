@@ -4,6 +4,13 @@
 
 本仓库由 2023 年的旧 TextGame 工程（Delphi VCL/FMX，内容即代码）改造而来：保留已经验证过的 `Z.ContextEngine.*` 核心库（节点 / 交互节点 / 任务 / 数值模块 / 数据引擎），把“每个作品生成 200+ 个 Pascal 单元再用 Delphi 编成 exe”的旧模型，改为“**一个通用运行器加载数据包**”。
 
+## 《武侠江湖》独立运行包（Windows 64 位，免安装）
+
+- 本地交付目录：`dist/武侠江湖-独立运行包/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
+- GitHub Release 下载：<https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.0>（附件 `武侠江湖-独立运行包-v1.0.0-win64.zip`）。
+- 桌面版：双击 `武侠江湖-桌面版.exe` 直接进入游戏，无需安装、无需命令行。
+- 手机 Web 版：双击 `武侠江湖-Web服务.exe`，控制台窗口会打印 `Phone / LAN URL: http://<本机局域网IP>:8090/`，手机连同一 Wi-Fi 直接打开即可；8090 被占用时自动顺延 8091、8092……；不需要命令行。
+
 ## 现状（进行中）
 
 - [x] 核心库 `Z.ContextEngine.*` 6 个单元引入仓库 `src/core/`
@@ -29,7 +36,7 @@
 - [x] 运行端富交互：LCL 运行端与 Web 端（`apps/zcontext-web`，纯 Pascal HTTP + 手机端页面）均支持多图/视频/音频、屏幕弹出式子菜单、双方战斗面板与结算
 - [x] 编辑器扩展：节点属性弹窗支持图片/视频/BGM/音效/子菜单/战斗字段，新增“工程扩展配置（音频 / 子菜单 / 战斗）”对话框；校验、保存重载与 `--smoke` 覆盖（`Z.ContextEditor.Core` / `Z.ContextEngine.V2` 配套校验助手）
 - [x] 《武侠仿真 · 江湖行》模板库重做版（`games/wuxia-jianghu`）：20 个根场景、11 个子菜单、6 场固定规则战斗、7 个内置小游戏、8 个任务、19 个数值、29 个复用资源；6 个战斗模板、7 个小游戏模板与 2 个即时响应模板均已闭环并可一键插入场景（入口/返回用下拉选择），全屏点选立即收起行动抽屉并显示“处理中…”，已通过 API 通关、模板闭环模拟点击及 390×844 手机视口 UI 全流程实机验证（详见 `docs/WUXIA_TEMPLATE_LIBRARY_REPLAY.md`、`docs/WUXIA_RICH_INTERACTION.md`）
-- [ ] 远端仓库创建与推送（待确认仓库名与推送指令）
+- [x] GitHub 公开仓库与 v1.0.0 Release 发布（含《武侠江湖》独立运行包）
 
 ## 目录
 

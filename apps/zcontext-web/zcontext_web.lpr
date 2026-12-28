@@ -36,6 +36,7 @@ var
   FWebDir: string = '';
   FSaveRoot: string = '';
   FPort: Integer = DefaultPort;
+  FPortExplicit: Boolean = False;
   FBind: string = DefaultBind;
   FEmbeddedRoot: string = '';
   FRevision: Integer = 1;
@@ -1025,6 +1026,7 @@ begin
     begin
       FPort := StrToIntDef(Copy(a, 8, MaxInt), DefaultPort);
       if (FPort <= 0) or (FPort > 65535) then FPort := DefaultPort;
+      FPortExplicit := True;
     end
     else if Copy(a, 1, 7) = '--bind=' then
       FBind := Copy(a, 8, MaxInt)
@@ -1041,6 +1043,7 @@ var
   Srv: TFPHTTPServer;
   Handler: TWebHandler;
   embDir, embPkg: string;
+  Bound: Boolean;
 begin
   if EnsureEmbeddedPayloadExtracted(embDir, embPkg) then
   begin
@@ -1080,30 +1083,50 @@ begin
 
   FLock := TCriticalSection.Create;
   Handler := TWebHandler.Create;
-  Srv := TFPHTTPServer.Create(nil);
+  Srv := nil;
+  Bound := False;
   try
-    Srv.Port := FPort;
-    Srv.QueueSize := 32;
-    Srv.Threaded := True;
-    Srv.OnRequest := Handler.OnRequest;
-    WriteLn('zcontext-web listening on http://', FBind, ':', FPort, '/');
-    WriteLn('game: ', FSourcePath);
-    WriteLn('web : ', FWebDir);
-    PrintAccessURLs;
-    try
-      Srv.Active := True;
-    except
-      on E: Exception do
-      begin
-        WriteLn('ERROR: cannot listen on ', FBind, ':', FPort, ': ', E.Message);
-        Halt(5);
+    repeat
+      Srv := TFPHTTPServer.Create(nil);
+      try
+        Srv.QueueSize := 32;
+        Srv.Threaded := True;
+        Srv.OnRequest := Handler.OnRequest;
+        Srv.Port := FPort;
+        Srv.Active := True;
+        Bound := True;
+      except
+        on E: Exception do
+        begin
+          FreeAndNil(Srv);
+          if FPortExplicit or (FPort >= DefaultPort + 19) then
+          begin
+            WriteLn('ERROR: cannot listen on ', FBind, ':', FPort, ': ', E.Message);
+            Break;
+          end;
+          Inc(FPort);
+        end;
       end;
+    until Bound;
+    if Bound then
+    begin
+      WriteLn('zcontext-web listening on http://', FBind, ':', FPort, '/');
+      WriteLn('game: ', FSourcePath);
+      WriteLn('web : ', FWebDir);
+      PrintAccessURLs;
     end;
   finally
-    Srv.Active := False;
-    Srv.Free;
+    if Srv <> nil then
+    begin
+      try
+        Srv.Active := False;
+      except
+      end;
+      Srv.Free;
+    end;
     Handler.Free;
     if FSession <> nil then FSession.Free;
     FLock.Free;
   end;
+  if not Bound then Halt(5);
 end.

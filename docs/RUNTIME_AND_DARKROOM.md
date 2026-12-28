@@ -24,12 +24,10 @@ bin\zcontext_runner.exe --smoke games\a-dark-room --steps=6 --save=out\darkroom.
 
 ## 3. 界面结构与点击路径
 
-| 页面 | 用途 | 点击路径 |
-| --- | --- | --- |
-| 启动器 | 选择内置/最近作品，或打开工程/游戏包 | 启动运行端 → 在“内置与最近作品”列表单击《小黑屋》→ 点击 **开始选中的作品**；或点击 **打开工程…** / **打开游戏包…**；右上角 **深色主题** 可切换主题 |
-| 游戏页 | 手机式单列信息流 + 固定状态/行动区 | 顶部左侧 **菜单** 打开系统选单；中央可滚动信息流展示场景卡、任务卡、系统消息与可点击高亮行（点击高亮行触发回调）；底部左侧“状态”列按分组显示数值（点击数值可触发其点击脚本）；底部右侧“行动”区为当前可选项，点击即执行 |
-| 系统选单 | 作品信息与全局操作 | 游戏页 → **菜单** → **重新开始** / **保存进度** / **读取进度** / **显示所有任务** / **清屏并回到当前场景** / **深色主题** / **退出游戏** / 底部 **继续游戏** |
-| 四槽存读档 | 4 个存档位的保存与读取 | **保存进度** → 点击存档位（空位直接保存；已有进度先询问覆盖）→ 顶部提示“进度已经保存到存档位 N” → **返回**；**读取进度** → 点击已有存档位 → 自动返回游戏并提示“进度已经读取完成” |
+- **启动器**：选择内置/最近作品，或打开工程/游戏包。路径：启动运行端 → 在“内置与最近作品”列表单击《小黑屋》→ 点击 **开始选中的作品**；也可点击 **打开工程…** / **打开游戏包…**；右上角 **深色主题** 可切换主题。
+- **游戏页**：手机式单列信息流 + 固定状态/行动区。路径：顶部左侧 **菜单** 打开系统选单；中央可滚动信息流展示场景卡、任务卡、系统消息与可点击高亮行（点击高亮行触发回调）；底部左侧“状态”列按分组显示数值（点击数值可触发其点击脚本）；底部右侧“行动”区为当前可选项，点击即执行。
+- **系统选单**：作品信息与全局操作。路径：游戏页 → **菜单** → **重新开始** / **保存进度** / **读取进度** / **显示所有任务** / **清屏并回到当前场景** / **深色主题** / **退出游戏** / 底部 **继续游戏**。
+- **四槽存读档**：4 个存档位的保存与读取。路径：**保存进度** → 点击存档位（空位直接保存；已有进度先询问覆盖）→ 顶部提示“进度已经保存到存档位 N” → **返回**；**读取进度** → 点击已有存档位 → 自动返回游戏并提示“进度已经读取完成”。
 
 界面正文最小 12pt（`Font.Height = -16` 即 12pt）；菜单页正文按可用宽度自动换行，并预留纵向滚动条宽度，长文本不会与状态行重叠或被裁切。
 
@@ -86,20 +84,18 @@ bin\zcontext_runner.exe --smoke games\a-dark-room --steps=6 --save=out\darkroom.
 
 ## 7. 验证矩阵（本机 Windows，2026-12-28）
 
-| 入口 | 验证内容 | 结果 |
-| --- | --- | --- |
-| `zcontext_cli validate games\a-dark-room` | v2 工程结构校验 | ok，errors=[]，warnings=[] |
-| `zcontext_cli pack games\a-dark-room <out>` | 打包并携带 v2 trailer | ok |
-| `zcontext_cli play <pkg> --steps=1 --choice=0` | 包加载与第一步游玩 | 中文场景/选项/任务正常 |
-| `zcontext_mcp` JSON-RPC | open/choose/scene/open_number_click/slot_save/slot_load/close；fixture 的 feed_click | 中文输出正确、数值变化与回调生效 |
-| `zcontext_runner --smoke tests\runtime_fixture --steps=4` | GUI smoke：载入/推进/数值点击/日志点击/存档读档 | `RESULT: PASS fails=0` |
-| `zcontext_runner --smoke games\a-dark-room --steps=6` | GUI smoke：《小黑屋》载入/推进/存档读档 | `RESULT: PASS fails=0` |
-| `tests\runtime_probe\runtime_probe.exe tests\runtime_fixture` | 无头会话层回归 | `RESULT: PASS` |
-| `tests\darkroom_probe\darkroom_probe.exe games\a-dark-room` | 《小黑屋》全流程（含火灭重生、建筑、回调、胜利、存读档） | `RESULT: PASS iter=126` |
-| `tests\darkroom_probe\darkroom_probe.exe <pkg>` | 打包版全流程 | `RESULT: PASS iter=126` |
-| `tests\script_smoke\script_smoke.exe games\a-dark-room --run` | 26 个脚本全部编译并首屏运行 | compiled=26 errors=0 calls=77 |
-| `tests\runner_smoke\runner_smoke.exe games\a-dark-room --steps=6` | 无头 runner 回归 | `RESULT: PASS fails=0` |
-| GUI 实机（启动器 → 开始作品 → 生火 → 菜单 → 深色主题 → 保存到空槽 → 读取进度 → 读档返回游戏） | 真实鼠标/消息点击与截图核对 | 中文、字号、换行、滚动与存读档显示正常 |
+- `zcontext_cli validate games\a-dark-room`：v2 工程结构校验，`ok`，errors=[]，warnings=[]。
+- `zcontext_cli pack games\a-dark-room <out>`：打包并携带 v2 trailer，`ok`。
+- `zcontext_cli play <pkg> --steps=1 --choice=0`：包加载与第一步游玩，中文场景/选项/任务正常。
+- `zcontext_mcp` JSON-RPC：open/choose/scene/open_number_click/slot_save/slot_load/close，fixture 的 feed_click；中文输出正确、数值变化与回调生效。
+- `zcontext_runner --smoke tests\runtime_fixture --steps=4`：GUI smoke 载入/推进/数值点击/日志点击/存档读档，`RESULT: PASS fails=0`。
+- `zcontext_runner --smoke games\a-dark-room --steps=6`：GUI smoke《小黑屋》载入/推进/存档读档，`RESULT: PASS fails=0`。
+- `tests\runtime_probe\runtime_probe.exe tests\runtime_fixture`：无头会话层回归，`RESULT: PASS`。
+- `tests\darkroom_probe\darkroom_probe.exe games\a-dark-room`：《小黑屋》全流程（含火灭重生、建筑、回调、胜利、存读档），`RESULT: PASS iter=126`。
+- `tests\darkroom_probe\darkroom_probe.exe <pkg>`：打包版全流程，`RESULT: PASS iter=126`。
+- `tests\script_smoke\script_smoke.exe games\a-dark-room --run`：26 个脚本全部编译并首屏运行，compiled=26 errors=0 calls=77。
+- `tests\runner_smoke\runner_smoke.exe games\a-dark-room --steps=6`：无头 runner 回归，`RESULT: PASS fails=0`。
+- GUI 实机（启动器 → 开始作品 → 生火 → 菜单 → 深色主题 → 保存到空槽 → 读取进度 → 读档返回游戏）：真实鼠标/消息点击与截图核对，中文、字号、换行、滚动与存读档显示正常。
 
 ## 8. 富交互扩展与《武侠仿真 · 江湖行》（2026-12-28）
 
