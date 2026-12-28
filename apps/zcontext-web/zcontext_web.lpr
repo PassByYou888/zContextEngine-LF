@@ -35,6 +35,7 @@ var
   FRepoRoot: string = '';
   FWebDir: string = '';
   FSaveRoot: string = '';
+  FSaveDir: string = '';
   FPort: Integer = DefaultPort;
   FPortExplicit: Boolean = False;
   FBind: string = DefaultBind;
@@ -86,7 +87,7 @@ var
   i: Integer;
   candidates: array[0..3] of string;
 begin
-  exeDir := ExtractFilePath(ParamStr(0));
+  exeDir := ExtractFilePath(ExecutablePathUtf8);
   candidates[0] := ExcludedDir(ExtractFileDir(ExcludedDir(exeDir)));
   candidates[1] := GetCurrentDir;
   candidates[2] := ExcludedDir(ExtractFileDir(ExcludedDir(exeDir))) + '\..';
@@ -114,12 +115,128 @@ begin
   else
   begin
     // 便携包：优先在 exe 同目录查找相对路径（如 wuxia.ctxpkg / web）。
-    exeCand := ExcludedDir(ExtractFileDir(ParamStr(0))) + '\' + APath;
+    exeCand := ExcludedDir(ExtractFileDir(ExecutablePathUtf8)) + '\' + APath;
     if FileExists(exeCand) or DirectoryExists(exeCand) then
       Result := ExpandFileName(exeCand)
     else
       Result := ExpandFileName(ARoot + '\' + APath);
   end;
+end;
+
+function SanitizeSaveName(const ARaw: string): string;
+var
+  s: string;
+  i: Integer;
+  ch: Char;
+begin
+  s := Trim(ARaw);
+  if LowerCase(Copy(s, Length(s) - 10, 11)) = '.zctxsave' then
+    s := Copy(s, 1, Length(s) - 11);
+  Result := '';
+  for i := 1 to Length(s) do
+  begin
+    ch := s[i];
+    if (ch in ['\', '/', ':', '*', '?', '"', '<', '>', '|']) or (Ord(ch) < 32) then
+      Continue;
+    Result := Result + ch;
+  end;
+  Result := Trim(Result);
+  while (Length(Result) > 0) and (Result[Length(Result)] = '.') do
+    SetLength(Result, Length(Result) - 1);
+  if Length(Result) > 60 then
+    Result := Copy(Result, 1, 60);
+  if (Result = '') or (Result = '.') or (Result = '..') then Result := '';
+end;
+
+{$IFDEF WINDOWS}
+// 控制台程序与 RTL 文件 API 使用系统 ANSI 代码页，而界面/JSON 使用 UTF-8。
+// 存档名允许中文，这里在 UTF-8 与系统代码页之间做显式转换。
+function ConvertTextCP(const S: string; AFromCP, AToCP: DWORD): string;
+var
+  w: UnicodeString;
+  n: Integer;
+begin
+  Result := '';
+  if S = '' then Exit;
+  n := MultiByteToWideChar(AFromCP, 0, PAnsiChar(S), Length(S), nil, 0);
+  if n <= 0 then Exit;
+  SetLength(w, n);
+  MultiByteToWideChar(AFromCP, 0, PAnsiChar(S), Length(S), PWideChar(w), n);
+  n := WideCharToMultiByte(AToCP, 0, PWideChar(w), Length(w), nil, 0, nil, nil);
+  if n <= 0 then Exit;
+  SetLength(Result, n);
+  WideCharToMultiByte(AToCP, 0, PWideChar(w), Length(w), PAnsiChar(Result), n, nil, nil);
+end;
+
+function Utf8NameToFs(const S: string): string;
+begin
+  // 程序统一使用 UTF-8 代码页，RTL 文件 API 会自行完成到 Windows 宽字符路径的转换。
+  Result := S;
+end;
+
+function FsNameToUtf8(const S: string): string;
+begin
+  Result := S;
+end;
+{$ELSE}
+function Utf8NameToFs(const S: string): string;
+begin
+  Result := S;
+end;
+
+function FsNameToUtf8(const S: string): string;
+begin
+  Result := S;
+end;
+{$ENDIF}
+
+function SaveFilePathForName(const ACleanName: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(FSaveDir) + ACleanName + '.zctxsave';
+end;
+
+function BuildWebSavesObj: TJSONArray;
+var
+  sr: TSearchRec;
+  arr: TJSONArray;
+  o: TJSONObject;
+  base, full: string;
+  dt: TDateTime;
+begin
+  arr := TJSONArray.Create;
+  Result := arr;
+  if (FSaveDir = '') or not DirectoryExists(FSaveDir) then Exit;
+  if FindFirst(IncludeTrailingPathDelimiter(FSaveDir) + '*.zctxsave', faAnyFile, sr) = 0 then
+  begin
+    try
+      repeat
+        if (sr.Name = '.') or (sr.Name = '..') or ((sr.Attr and faDirectory) <> 0) then
+          Continue;
+        full := IncludeTrailingPathDelimiter(FSaveDir) + sr.Name;
+        base := FsNameToUtf8(sr.Name);
+        if LowerCase(Copy(base, Length(base) - 8, 9)) = '.zctxsave' then
+          base := Copy(base, 1, Length(base) - 9);
+        o := TJSONObject.Create;
+        o.Add('name', S8(base));
+        o.Add('size', Integer(sr.Size));
+        if FileAge(full) <> -1 then
+        begin
+          dt := FileDateToDateTime(FileAge(full));
+          o.Add('time', S8(FormatDateTime('yyyy-mm-dd hh:nn', dt)));
+        end
+        else
+          o.Add('time', S8(''));
+        arr.Add(o);
+      until FindNext(sr) <> 0;
+    finally
+      FindClose(sr);
+    end;
+  end;
+end;
+
+function ResolveLocaleDisplayPath(const APath: string): string;
+begin
+  Result := APath;
 end;
 
 {$IFDEF WINDOWS}
@@ -548,9 +665,19 @@ begin
     o.Add('value', S8(FSession.OpenNumberValue(i)));
     o.Add('desc', S8(FSession.OpenNumberDesc(i)));
     o.Add('clickable', FSession.OpenNumberClickable(i));
+    o.Add('display', S8(FSession.OpenNumberDisplay(i)));
+    o.Add('min', FSession.OpenNumberRangeMin(i));
+    o.Add('max', FSession.OpenNumberRangeMax(i));
+    o.Add('ratio', FSession.OpenNumberRatio(i));
+    o.Add('isOn', FSession.OpenNumberIsOn(i));
+    o.Add('imageOn', S8(FSession.OpenNumberImageOn(i)));
+    o.Add('imageOff', S8(FSession.OpenNumberImageOff(i)));
+    o.Add('onText', S8(FSession.OpenNumberOnText(i)));
+    o.Add('offText', S8(FSession.OpenNumberOffText(i)));
     arr.Add(o);
   end;
   Result.Add('openNumbers', arr);
+  Result.Add('webSaves', BuildWebSavesObj);
 
   arr := TJSONArray.Create;
   for i := 0 to FSession.TaskCount - 1 do
@@ -914,6 +1041,7 @@ procedure HandleRequestLocked(Sender: TObject;
   var AResponse: TFPHTTPConnectionResponse);
 var
   path, rawPath, method, kind, msg: string;
+  saveNameRaw, saveClean, savePath: string;
   q: Integer;
   body: TJSONObject;
   idx, slot, n: Integer;
@@ -1175,8 +1303,62 @@ begin
     begin
       body := ParseBodyObj(ARequest);
       try
-        slot := BodyInt(body, 'slot', 1);
+        saveNameRaw := BodyStr(body, 'name', '');
+        saveClean := SanitizeSaveName(saveNameRaw);
         ok := False;
+        if (Trim(saveNameRaw) <> '') and (saveClean = '') then
+        begin
+          SendJson(AResponse, MessageJson(U8('存档名称无效，请换一个名称（不能包含 \\ / : * ? " < > |）'), False));
+          Exit;
+        end;
+        if saveClean <> '' then
+        begin
+          savePath := SaveFilePathForName(Utf8NameToFs(saveClean));
+          if path = '/api/save' then
+          begin
+            if (FSession <> nil) and (not DirectoryExists(FSaveDir)) then
+              ForceDirectories(FSaveDir);
+            if FSession <> nil then
+              ok := FSession.SaveState(savePath);
+          end
+          else
+          begin
+            if (FSession <> nil) and FileExists(savePath) then
+              ok := FSession.LoadState(savePath)
+            else if FSession <> nil then
+              msg := U8('未找到存档：') + saveClean + U8('.zctxsave');
+          end;
+          ResetClock;
+          if ok then
+          begin
+            Inc(FRevision);
+            if path = '/api/save' then
+              msg := U8('进度已保存到 Web 服务同目录：') + saveClean + U8('.zctxsave')
+            else
+              msg := U8('已读取存档：') + saveClean;
+            SendJson(AResponse, MessageJson(msg));
+          end
+          else
+          begin
+            if msg = '' then
+            begin
+              if FSession <> nil then msg := FSession.LastError;
+              if msg = '' then
+              begin
+                if path = '/api/save' then msg := U8('保存失败') else msg := U8('读取失败');
+              end;
+            end;
+            SendJson(AResponse, MessageJson(msg, False));
+          end;
+          Exit;
+        end;
+        // 兼容旧接口：未提供 name 时仍按固定存档位处理。
+        slot := BodyInt(body, 'slot', 0);
+        if slot <= 0 then
+        begin
+          SendJson(AResponse, MessageJson(U8('请输入存档名称'), False));
+          Exit;
+        end;
         if FSession <> nil then
         begin
           if path = '/api/save' then
@@ -1330,6 +1512,9 @@ var
   embDir, embPkg: string;
   Bound: Boolean;
 begin
+  SetMultiByteConversionCodePage(CP_UTF8);
+  SetMultiByteFileSystemCodePage(CP_UTF8);
+  SetMultiByteRTLFileSystemCodePage(CP_UTF8);
   if EnsureEmbeddedPayloadExtracted(embDir, embPkg) then
   begin
     FEmbeddedRoot := embDir;
@@ -1349,13 +1534,17 @@ begin
   end;
 
   FSession := TContextRunnerSession.Create;
+  if FSaveRoot <> '' then
+    FSaveDir := ExcludeTrailingPathDelimiter(FSaveRoot)
+  else
+    FSaveDir := ExcludeTrailingPathDelimiter(ExtractFilePath(ExecutablePathUtf8));
   if FSaveRoot = '' then
   begin
     FSaveRoot := GetEnvironmentVariable('LOCALAPPDATA');
     if FSaveRoot <> '' then
       FSaveRoot := IncludeTrailingPathDelimiter(FSaveRoot) + 'ZContextRunner\saves-web'
     else
-      FSaveRoot := FRepoRoot + '\apps\zcontext-web\saves';
+      FSaveRoot := FSaveDir + '\saves-web';
   end;
   FSession.SaveRootDir := FSaveRoot;
   if not FSession.LoadPath(FSourcePath) then
@@ -1398,6 +1587,7 @@ begin
       WriteLn('zcontext-web listening on http://', FBind, ':', FPort, '/');
       WriteLn('game: ', FSourcePath);
       WriteLn('web : ', FWebDir);
+      WriteLn('saves: ', FSaveDir, ' (Web 存档与服务器同目录)');
       PrintAccessURLs;
     end;
   finally

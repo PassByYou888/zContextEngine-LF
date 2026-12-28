@@ -77,6 +77,21 @@ type
     EdF3: TEdit;
     LblF4: TLabel;
     EdF4: TEdit;
+    LblNumberDisplay: TLabel;
+    CbNumberDisplay: TComboBox;
+    LblNumberRange: TLabel;
+    EdNumberMin: TEdit;
+    EdNumberMax: TEdit;
+    LblNumberImageOn: TLabel;
+    EdNumberImageOn: TEdit;
+    BtnNumberImageOn: TBitBtn;
+    LblNumberImageOff: TLabel;
+    EdNumberImageOff: TEdit;
+    BtnNumberImageOff: TBitBtn;
+    LblNumberStateText: TLabel;
+    EdNumberOnText: TEdit;
+    EdNumberOffText: TEdit;
+    LblNumberTip: TLabel;
     ChkVisibledTitle: TCheckBox;
     ChkPrintTrigger: TCheckBox;
     ChkVisible: TCheckBox;
@@ -176,6 +191,8 @@ type
     procedure BtnPickVideosClick(Sender: TObject);
     procedure BtnPickBgmClick(Sender: TObject);
     procedure BtnPickSoundClick(Sender: TObject);
+    procedure BtnNumberImageOnClick(Sender: TObject);
+    procedure BtnNumberImageOffClick(Sender: TObject);
     procedure BtnScriptTemplateClick(Sender: TObject);
     procedure BtnRefLibraryClick(Sender: TObject);
     procedure RefLibraryUnitClick(Sender: TObject);
@@ -1594,6 +1611,21 @@ begin
   LblF2.Visible := False; EdF2.Visible := False;
   LblF3.Visible := False; EdF3.Visible := False;
   LblF4.Visible := False; EdF4.Visible := False;
+  if LblNumberDisplay <> nil then LblNumberDisplay.Visible := False;
+  if CbNumberDisplay <> nil then CbNumberDisplay.Visible := False;
+  if LblNumberRange <> nil then LblNumberRange.Visible := False;
+  if EdNumberMin <> nil then EdNumberMin.Visible := False;
+  if EdNumberMax <> nil then EdNumberMax.Visible := False;
+  if LblNumberImageOn <> nil then LblNumberImageOn.Visible := False;
+  if EdNumberImageOn <> nil then EdNumberImageOn.Visible := False;
+  if BtnNumberImageOn <> nil then BtnNumberImageOn.Visible := False;
+  if LblNumberImageOff <> nil then LblNumberImageOff.Visible := False;
+  if EdNumberImageOff <> nil then EdNumberImageOff.Visible := False;
+  if BtnNumberImageOff <> nil then BtnNumberImageOff.Visible := False;
+  if LblNumberStateText <> nil then LblNumberStateText.Visible := False;
+  if EdNumberOnText <> nil then EdNumberOnText.Visible := False;
+  if EdNumberOffText <> nil then EdNumberOffText.Visible := False;
+  if LblNumberTip <> nil then LblNumberTip.Visible := False;
   ChkVisibledTitle.Visible := False;
   ChkPrintTrigger.Visible := False;
   ChkVisible.Visible := False;
@@ -2066,6 +2098,38 @@ begin
     PlacePair(LblF2, EdF2);
     PlacePair(LblF3, EdF3);
     PlacePair(LblF4, EdF4);
+    if FKind = ikNumber then
+    begin
+      PlacePair(LblNumberDisplay, CbNumberDisplay);
+      if (LblNumberRange <> nil) and LblNumberRange.Visible then
+      begin
+        LblNumberRange.Left := 12; LblNumberRange.Top := y + 4;
+        LblNumberRange.Width := 120; LblNumberRange.Height := 22;
+        EdNumberMin.Left := 138; EdNumberMin.Top := y;
+        EdNumberMin.Width := (innerW - 138 - 8) div 2; EdNumberMin.Height := 26;
+        EdNumberMax.Left := 138 + EdNumberMin.Width + 8; EdNumberMax.Top := y;
+        EdNumberMax.Width := EdNumberMin.Width; EdNumberMax.Height := 26;
+        EdNumberMin.Visible := True; EdNumberMax.Visible := True;
+        Inc(y, 36);
+      end;
+      if (LblNumberImageOn <> nil) and LblNumberImageOn.Visible then
+        PlacePicker(LblNumberImageOn, EdNumberImageOn, BtnNumberImageOn);
+      if (LblNumberImageOff <> nil) and LblNumberImageOff.Visible then
+        PlacePicker(LblNumberImageOff, EdNumberImageOff, BtnNumberImageOff);
+      if (LblNumberStateText <> nil) and LblNumberStateText.Visible then
+      begin
+        LblNumberStateText.Left := 12; LblNumberStateText.Top := y + 4;
+        LblNumberStateText.Width := 120; LblNumberStateText.Height := 22;
+        EdNumberOnText.Left := 138; EdNumberOnText.Top := y;
+        EdNumberOnText.Width := (innerW - 138 - 8) div 2; EdNumberOnText.Height := 26;
+        EdNumberOffText.Left := 138 + EdNumberOnText.Width + 8; EdNumberOffText.Top := y;
+        EdNumberOffText.Width := EdNumberOnText.Width; EdNumberOffText.Height := 26;
+        EdNumberOnText.Visible := True; EdNumberOffText.Visible := True;
+        Inc(y, 36);
+      end;
+      if (LblNumberTip <> nil) and LblNumberTip.Visible then
+        PlaceWideLabel(LblNumberTip, 40);
+    end;
     PlaceCheck(ChkVisibledTitle);
     PlaceCheck(ChkPrintTrigger);
     PlaceCheck(ChkVisible);
@@ -2420,6 +2484,12 @@ begin
   SetRow(2, '当前值', '');
   LblMain.Visible := True; LblMain.Caption := '说明'; MemoMain.Visible := True;
   LblDetailMemo.Visible := True; LblDetailMemo.Caption := '详细说明'; MemoDetail.Visible := True;
+  LblNumberDisplay.Visible := True; CbNumberDisplay.Visible := True;
+  LblNumberRange.Visible := True; EdNumberMin.Visible := True; EdNumberMax.Visible := True;
+  LblNumberImageOn.Visible := True; EdNumberImageOn.Visible := True; BtnNumberImageOn.Visible := True;
+  LblNumberImageOff.Visible := True; EdNumberImageOff.Visible := True; BtnNumberImageOff.Visible := True;
+  LblNumberStateText.Visible := True; EdNumberOnText.Visible := True; EdNumberOffText.Visible := True;
+  LblNumberTip.Visible := True;
   ApplyScriptPaneLayout;
 end;
 
@@ -2726,6 +2796,9 @@ begin
 end;
 
 procedure TItemEditorDialog.LoadNumberValues;
+var
+  disp: string;
+  idx: Integer;
 begin
   EdSymbol.Text := LclText(FNumber.SymbolName);
   EdText.Text := LclText(FNumber.Name);
@@ -2734,6 +2807,19 @@ begin
   EdF3.Text := ''; EdF4.Text := '';
   MemoMain.Text := LclText(FNumber.Description);
   MemoDetail.Text := LclText(FNumber.DetailDescription);
+  disp := LowerCase(Trim(string(FNumber.DisplayMode)));
+  if disp = 'progress' then idx := 1
+  else if disp = 'pie' then idx := 2
+  else if disp = 'toggle' then idx := 3
+  else if disp = 'image' then idx := 4
+  else idx := 0;
+  if CbNumberDisplay <> nil then CbNumberDisplay.ItemIndex := idx;
+  if EdNumberMin <> nil then EdNumberMin.Text := FormatFloat('0.####', FNumber.RangeMin);
+  if EdNumberMax <> nil then EdNumberMax.Text := FormatFloat('0.####', FNumber.RangeMax);
+  if EdNumberImageOn <> nil then EdNumberImageOn.Text := LclText(FNumber.ImageOn);
+  if EdNumberImageOff <> nil then EdNumberImageOff.Text := LclText(FNumber.ImageOff);
+  if EdNumberOnText <> nil then EdNumberOnText.Text := LclText(FNumber.OnText);
+  if EdNumberOffText <> nil then EdNumberOffText.Text := LclText(FNumber.OffText);
 end;
 
 procedure TItemEditorDialog.BindNode(ANode: TV2Node; const ADesc: string);
@@ -2934,7 +3020,7 @@ var
   cls, rel, ext, cue, report, shortReport, planPath, unitName: string;
   i, idVal, idx, k, p: Integer;
   id64: Int64;
-  d: Double;
+  d, d2: Double;
   vt: Integer;
   path, targetPath: string;
   sl: TStringList;
@@ -3257,6 +3343,15 @@ begin
             AddWarn('数值模块尚未填写显示名称');
           CheckNumberText(EdF1.Text, '初始值', FNumber.Origin);
           CheckNumberText(EdF2.Text, '当前值', FNumber.Current);
+          if not TryStrToFloat(Trim(StringReplace(EdNumberMin.Text, ',', '.', [rfReplaceAll])), d) then
+            AddErr('数值范围下限不是有效数字：' + EdNumberMin.Text)
+          else if not TryStrToFloat(Trim(StringReplace(EdNumberMax.Text, ',', '.', [rfReplaceAll])), d2) then
+            AddErr('数值范围上限不是有效数字：' + EdNumberMax.Text)
+          else if d2 <= d then
+            AddWarn('数值范围上限应大于下限（当前 ' + EdNumberMin.Text + ' ~ ' + EdNumberMax.Text + '）');
+          if (CbNumberDisplay.ItemIndex = 4) and
+            (Trim(EdNumberImageOn.Text) = '') and (Trim(EdNumberImageOff.Text) = '') then
+            AddWarn('自定义图片呈现模式尚未选择任何状态图片');
           if FScript <> nil then
             CheckScriptData(eskLegacyFragment, 'ZEditorCheck');
         end;
@@ -3318,10 +3413,13 @@ begin
     Result := not hasErr;
     if issues.Count = 0 then
     begin
-      LblDialogStatus.Caption := '数据检查通过：当前对象字段、引用与脚本均未发现问题。';
+      // 点击“确定 / 应用”时静默通过，不弹任何提示；只有点击“数据检查”按钮才返回对话框。
       if AShowDialog then
-        ShowModernMessage('数据检查通过',
-          '当前对象字段、引用与脚本均未发现问题。', False);
+      begin
+        LblDialogStatus.Caption := '检查通过：当前对象字段、引用与脚本均未发现问题。';
+        ShowModernMessage('检查通过',
+          '当前对象的字段、引用与脚本均未发现问题，可以放心应用。', False);
+      end;
       Exit;
     end;
     msg := '数据检查发现 ' + IntToStr(issues.Count) + ' 项问题：' + LineEnding + LineEnding;
@@ -3540,6 +3638,26 @@ begin
           FNumber.Current := VariantFromDialogText(EdF2.Text, FNumber.Current);
           FNumber.Description := U8Text(MemoMain.Text);
           FNumber.DetailDescription := U8Text(MemoDetail.Text);
+          case CbNumberDisplay.ItemIndex of
+            1: FNumber.DisplayMode := 'progress';
+            2: FNumber.DisplayMode := 'pie';
+            3: FNumber.DisplayMode := 'toggle';
+            4: FNumber.DisplayMode := 'image';
+          else
+            FNumber.DisplayMode := 'value';
+          end;
+          if TryStrToFloat(Trim(StringReplace(EdNumberMin.Text, ',', '.', [rfReplaceAll])), d) then
+            FNumber.RangeMin := d;
+          if TryStrToFloat(Trim(StringReplace(EdNumberMax.Text, ',', '.', [rfReplaceAll])), d) then
+            FNumber.RangeMax := d;
+          if FNumber.RangeMax <= FNumber.RangeMin then
+            FNumber.RangeMax := FNumber.RangeMin + 100;
+          FNumber.ImageOn := U8Text(EdNumberImageOn.Text);
+          FNumber.ImageOff := U8Text(EdNumberImageOff.Text);
+          if Trim(EdNumberOnText.Text) = '' then FNumber.OnText := '开'
+          else FNumber.OnText := U8Text(EdNumberOnText.Text);
+          if Trim(EdNumberOffText.Text) = '' then FNumber.OffText := '关'
+          else FNumber.OffText := U8Text(EdNumberOffText.Text);
           if FScript <> nil then
           begin
             FScript.Active := ChkScriptActive.Checked;
@@ -3643,6 +3761,48 @@ begin
       for i := 0 to sel.Count - 1 do
         MemoImages.Lines.Add(sel[i]);
       MarkPropertyChanged('已选择附加图片（' + IntToStr(sel.Count) + ' 张）；点击“应用”写入模型。');
+    end;
+  finally
+    sel.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.BtnNumberImageOnClick(Sender: TObject);
+var
+  sel: TStringList;
+begin
+  if FProject = nil then Exit;
+  sel := TStringList.Create;
+  try
+    if Trim(EdNumberImageOn.Text) <> '' then sel.Add(Trim(EdNumberImageOn.Text));
+    if TResourcePickerDialog.PickResources(FProject, FProjectDir,
+      '选择“开启 / 高值”状态图片',
+      '自定义图片呈现模式下，数值处于开启或偏高状态时显示的图片',
+      rpkImage, False, sel) and (sel.Count > 0) then
+    begin
+      EdNumberImageOn.Text := sel[0];
+      MarkPropertyChanged('已选择开启状态图片；点击“应用”写入模型。');
+    end;
+  finally
+    sel.Free;
+  end;
+end;
+
+procedure TItemEditorDialog.BtnNumberImageOffClick(Sender: TObject);
+var
+  sel: TStringList;
+begin
+  if FProject = nil then Exit;
+  sel := TStringList.Create;
+  try
+    if Trim(EdNumberImageOff.Text) <> '' then sel.Add(Trim(EdNumberImageOff.Text));
+    if TResourcePickerDialog.PickResources(FProject, FProjectDir,
+      '选择“关闭 / 低值”状态图片',
+      '自定义图片呈现模式下，数值处于关闭或偏低状态时显示的图片',
+      rpkImage, False, sel) and (sel.Count > 0) then
+    begin
+      EdNumberImageOff.Text := sel[0];
+      MarkPropertyChanged('已选择关闭状态图片；点击“应用”写入模型。');
     end;
   finally
     sel.Free;

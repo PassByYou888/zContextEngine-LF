@@ -524,10 +524,10 @@ object MainForm: TMainForm
       end
       object SubMenuOverlay: TPanel
         Left = 0
-        Top = 0
+        Top = 420
         Width = 1180
-        Height = 780
-        Align = alClient
+        Height = 360
+        Align = alBottom
         BevelOuter = bvNone
         TabOrder = 2
         Visible = False
@@ -571,7 +571,7 @@ object MainForm: TMainForm
               Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
-              Caption = '关闭'
+              Caption = '✕ 退出'
               TabOrder = 1
               OnClick = BtnSubMenuCloseClick
             end
@@ -602,10 +602,10 @@ object MainForm: TMainForm
       end
       object BattleOverlay: TPanel
         Left = 0
-        Top = 0
+        Top = 400
         Width = 1180
-        Height = 780
-        Align = alClient
+        Height = 380
+        Align = alBottom
         BevelOuter = bvNone
         TabOrder = 3
         Visible = False
@@ -627,13 +627,13 @@ object MainForm: TMainForm
             TabOrder = 0
             object LblBattleTitle: TLabel
               Left = 20
-              Top = 14
-              Width = 664
-              Height = 30
+              Top = 5
+              Width = 676
+              Height = 46
               Anchors = [akLeft, akTop, akRight]
               AutoSize = False
               Caption = '战斗'
-              Font.Height = -21
+              Font.Height = -17
               Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               Font.Style = [fsBold]
@@ -649,7 +649,7 @@ object MainForm: TMainForm
               Font.Quality = fqCleartypeNatural
               Font.Name = 'Microsoft YaHei UI'
               ParentFont = False
-              Caption = '返回剧情'
+              Caption = '退出战斗'
               TabOrder = 1
               Visible = False
               OnClick = BtnBattleCloseClick

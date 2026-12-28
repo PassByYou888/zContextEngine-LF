@@ -6,11 +6,11 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 
 ## Standalone Windows build (Wuxia Jianghu)
 
-- Local v1.0.2 package folder: `dist/武侠江湖-独立运行包-v1.0.3/` with `武侠江湖-桌面版.exe`, `武侠江湖-Web服务.exe`, `使用说明.txt`, and `SHA256SUMS.txt`.
-- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.3> (`wuxia-jianghu-v1.0.3-win64.zip`).
-- Desktop build: double-click `武侠江湖-桌面版.exe` to start playing; no installer or command line is required. It uses a 1180x780 widescreen desktop layout (status sidebar, scene and task area, action column), with light/dark theme switching and multi-channel BGM + sound-effect mixing plus a one-click sound on/off toggle.
+- Local v1.0.5 package folder: `dist/武侠江湖-独立运行包-v1.0.5/` with `武侠江湖-桌面版.exe`, `武侠江湖-Web服务.exe`, `使用说明.txt`, and `SHA256SUMS.txt`.
+- GitHub Release download: <https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.5> (`wuxia-jianghu-v1.0.5-win64.zip`).
+- Desktop build: double-click `武侠江湖-桌面版.exe` to start playing; no installer or command line is required. It uses a 1180x780 widescreen desktop layout (status sidebar, scene and task area, action column), with 5 switchable UI skins and multi-channel BGM + sound-effect mixing plus a one-click sound on/off toggle.
 - Mobile Web build: double-click `武侠江湖-Web服务.exe`; the console prints `Phone / LAN URL: http://<LAN-IP>:8090/`. Open that URL on a phone on the same Wi-Fi. If port 8090 is busy, the server automatically tries 8091, 8092, and so on.
-- v1.0.3 update: hard cap of 6 menu choices (5 recommended), clear question/answer/media per mini-game, per-question timeout defaults with notices, real-time turn battles with automatic default action and 42-second match cap, and 60-second chapter timeout; Wuxia Jianghu fully rebuilt on these rules; Web polling sped up to 450ms while overlays are open; both executables still embed all 29 media resources and the Web server supports HTTP Range.
+- v1.0.5 update: silent OK/Apply validation with a modern borderless check dialog only on the explicit “Check data” button; numbers render as value / progress bar / pie / toggle / custom image on both desktop and Web; templates and battles use a bottom sheet that keeps the scene text visible and adds an exit button; immediate click feedback; Web saves named files in the server directory while desktop keeps a fixed slot; skin switching fixed; clean media cards without overlay controls; robust UTF-8 paths for copied standalone Web EXE; all v1.0.3 interaction rules retained.
 
 ## Status
 
@@ -26,7 +26,7 @@ The project evolves from a 2023 Delphi VCL/FMX TextGame codebase where each titl
 - [x] A Dark Room style button-loop demo (`demos/darkroom`) verified across CLI, MCP, GUI runner and editor
 - [x] Script text pipeline fixing Chinese literals, `const` strings, host boundaries, click `OnJump`, and script error logging
 - [x] License and compliance files: `LICENSE` (MIT for original work), `THIRD_PARTY_NOTICES.md`, `LICENSES/`, `README_en.md`, `llms.txt`
-- [x] Public GitHub repository and v1.0.3 Release published (including the Wuxia Jianghu standalone package with widescreen desktop UI, light/dark themes, BGM/SFX mixing, embedded media resources and Web Range playback; v1.0.3 adds 5/6 option caps, default answers, real-time battles and 60-second chapter timeout)
+- [x] Public GitHub repository and v1.0.5 Release published (including the Wuxia Jianghu standalone package with widescreen desktop UI, 5 switchable UI skins, BGM/SFX mixing, five number display modes, bottom-sheet templates/battles, named Web saves and clean media cards, embedded media resources and Web Range playback; retains 5/6 option caps, default answers, real-time battles and 60-second chapter timeout)
 
 ## Repository layout
 

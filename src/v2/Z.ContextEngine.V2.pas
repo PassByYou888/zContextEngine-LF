@@ -132,6 +132,13 @@ type
     DetailDescription: UTF8String;
     Origin: Variant;
     Current: Variant;
+    DisplayMode: UTF8String; // value | progress | pie | toggle | image
+    RangeMin: Double;
+    RangeMax: Double;
+    ImageOn: UTF8String;
+    ImageOff: UTF8String;
+    OnText: UTF8String;
+    OffText: UTF8String;
     Script: TV2Script;
     constructor Create;
     destructor Destroy; override;
@@ -956,6 +963,13 @@ begin
   DetailDescription := '';
   Origin := 0;
   Current := 0;
+  DisplayMode := 'value';
+  RangeMin := 0;
+  RangeMax := 100;
+  ImageOn := '';
+  ImageOff := '';
+  OnText := '开';
+  OffText := '关';
   Script := TV2Script.Create;
 end;
 
@@ -975,6 +989,14 @@ begin
   O.Add('detailDescription', TJSONString.Create(N.DetailDescription));
   O.Add('origin', VariantToJson(N.Origin));
   O.Add('current', VariantToJson(N.Current));
+  if Trim(string(N.DisplayMode)) <> '' then
+    O.Add('displayMode', TJSONString.Create(N.DisplayMode));
+  O.Add('rangeMin', TJSONFloatNumber.Create(N.RangeMin));
+  O.Add('rangeMax', TJSONFloatNumber.Create(N.RangeMax));
+  if Trim(string(N.ImageOn)) <> '' then O.Add('imageOn', TJSONString.Create(N.ImageOn));
+  if Trim(string(N.ImageOff)) <> '' then O.Add('imageOff', TJSONString.Create(N.ImageOff));
+  if Trim(string(N.OnText)) <> '' then O.Add('onText', TJSONString.Create(N.OnText));
+  if Trim(string(N.OffText)) <> '' then O.Add('offText', TJSONString.Create(N.OffText));
   if N.Script.Active or (N.Script.Code.Count > 0) then
   begin
     so := TJSONObject.Create;
@@ -991,6 +1013,20 @@ begin
   N.DetailDescription := JsonStr(O, 'detailDescription', '');
   N.Origin := JsonToVariant(JsonGet(O, 'origin'));
   N.Current := JsonToVariant(JsonGet(O, 'current'));
+  N.DisplayMode := LowerCase(Trim(string(JsonStr(O, 'displayMode', 'value'))));
+  if N.DisplayMode = '' then N.DisplayMode := 'value';
+  if (N.DisplayMode <> 'value') and (N.DisplayMode <> 'progress') and
+     (N.DisplayMode <> 'pie') and (N.DisplayMode <> 'toggle') and
+     (N.DisplayMode <> 'image') then N.DisplayMode := 'value';
+  N.RangeMin := 0;
+  N.RangeMax := 100;
+  if JsonGet(O, 'rangeMin') <> nil then N.RangeMin := JsonGet(O, 'rangeMin').AsFloat;
+  if JsonGet(O, 'rangeMax') <> nil then N.RangeMax := JsonGet(O, 'rangeMax').AsFloat;
+  if N.RangeMax <= N.RangeMin then N.RangeMax := N.RangeMin + 100;
+  N.ImageOn := JsonStr(O, 'imageOn', '');
+  N.ImageOff := JsonStr(O, 'imageOff', '');
+  N.OnText := JsonStr(O, 'onText', '开');
+  N.OffText := JsonStr(O, 'offText', '关');
   ScriptFromJson(N.Script, JsonObj(O, 'script'));
 end;
 

@@ -16,8 +16,34 @@ uses
   TargetDir 为释放目录，PkgPath 为其中 .ctxpkg 的绝对路径。 }
 function EnsureEmbeddedPayloadExtracted(out TargetDir, PkgPath: string): Boolean;
 function HasSelfEmbeddedPayload: Boolean;
+function ExecutablePathUtf8: string;
 
 implementation
+
+uses
+  {$IFDEF WINDOWS}Windows{$ELSE}BaseUnix{$ENDIF};
+
+function ExecutablePathUtf8: string;
+{$IFDEF WINDOWS}
+var
+  buf: array[0..32767] of WideChar;
+  n: DWORD;
+  u: UnicodeString;
+begin
+  n := GetModuleFileNameW(0, @buf[0], Length(buf));
+  if n = 0 then
+  begin
+    Result := ParamStr(0);
+    Exit;
+  end;
+  SetString(u, PWideChar(@buf[0]), n);
+  Result := UTF8Encode(u);
+end;
+{$ELSE}
+begin
+  Result := ParamStr(0);
+end;
+{$ENDIF}
 
 const
   KEndMagic = 'ZCTXEMB1';
@@ -33,9 +59,9 @@ begin
   Result := False;
   AStart := 0;
   ASize := 0;
-  if not FileExists(ParamStr(0)) then Exit;
+  if not FileExists(ExecutablePathUtf8) then Exit;
   try
-    fs := TFileStream.Create(ParamStr(0), fmOpenRead or fmShareDenyNone);
+    fs := TFileStream.Create(ExecutablePathUtf8, fmOpenRead or fmShareDenyNone);
     try
       if fs.Size < KTrailerSize then Exit;
       fs.Position := fs.Size - KTrailerSize;
@@ -80,9 +106,9 @@ end;
 
 function CacheBaseDir: string;
 begin
-  Result := GetEnvironmentVariable('LOCALAPPDATA');
+  Result := SysUtils.GetEnvironmentVariable('LOCALAPPDATA');
   if Trim(Result) = '' then
-    Result := GetEnvironmentVariable('TEMP');
+    Result := SysUtils.GetEnvironmentVariable('TEMP');
   if Trim(Result) = '' then
     Result := GetTempDir;
   Result := IncludeTrailingPathDelimiter(Result) + 'ZContextEngine\embedded';
@@ -111,7 +137,7 @@ begin
   ForceDirectories(TargetDir);
   ok := False;
   try
-    fs := TFileStream.Create(ParamStr(0), fmOpenRead or fmShareDenyNone);
+    fs := TFileStream.Create(ExecutablePathUtf8, fmOpenRead or fmShareDenyNone);
     try
       fs.Position := startPos;
       SetLength(magic, 8);

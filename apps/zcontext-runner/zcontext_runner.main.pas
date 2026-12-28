@@ -1,4 +1,4 @@
-﻿unit zcontext_runner.main;
+unit zcontext_runner.main;
 
 { Mobile-style desktop front-end for the generic context engine runner.
 
@@ -140,6 +140,25 @@ type
     property Tag;
     property Font;
     property ParentFont;
+  end;
+
+  TNumberTile = class(TPanel)
+  private
+    FTheme: TUiTheme;
+    FMode, FName, FValue, FOnText, FOffText, FDesc: string;
+    FRatio: Double;
+    FIsOn, FClickable: Boolean;
+    FPic: TPicture;
+    FImageFile: string;
+  protected
+    procedure Paint; override;
+  public
+    ImageRoot: string;
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Configure(const ATheme: TUiTheme; const AMode, AName, AValue: string;
+      ARatio: Double; AIsOn: Boolean; const AOnText, AOffText, AImageOn, AImageOff, ADesc: string;
+      AClickable: Boolean);
   end;
 
   TMainForm = class(TForm)
@@ -326,6 +345,7 @@ type
     procedure SyncThemeChecks(ADark: Boolean);
     procedure ApplyCardTheme(ACard: TCardPanel; AColor: TColor; AStroke: TColor);
     procedure CenterOverlay(ACard: TCardPanel; AOverlay: TPanel; AWidth, AHeight: Integer);
+    procedure BottomSheetOverlay(ACard: TCardPanel; AOverlay: TPanel; AWidth, AHeight: Integer);
     procedure RelayoutOverlayContents(ACard: TCardPanel);
     procedure PlayUiClick;
     procedure BuildLauncherList;
@@ -1336,6 +1356,217 @@ begin
   end;
 end;
 
+constructor TNumberTile.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  BevelOuter := bvNone;
+  ParentBackground := False;
+  DoubleBuffered := True;
+  FPic := TPicture.Create;
+  FMode := 'value';
+end;
+
+destructor TNumberTile.Destroy;
+begin
+  FPic.Free;
+  inherited Destroy;
+end;
+
+procedure TNumberTile.Configure(const ATheme: TUiTheme; const AMode, AName, AValue: string;
+  ARatio: Double; AIsOn: Boolean; const AOnText, AOffText, AImageOn, AImageOff, ADesc: string;
+  AClickable: Boolean);
+var
+  imgRel, full: string;
+begin
+  FTheme := ATheme;
+  FMode := LowerCase(Trim(AMode));
+  if (FMode <> 'progress') and (FMode <> 'pie') and (FMode <> 'toggle') and (FMode <> 'image') then
+    FMode := 'value';
+  FName := AName;
+  FValue := AValue;
+  FRatio := ARatio;
+  if FRatio < 0 then FRatio := 0;
+  if FRatio > 1 then FRatio := 1;
+  FIsOn := AIsOn;
+  FOnText := AOnText;
+  FOffText := AOffText;
+  if FOnText = '' then FOnText := L('开');
+  if FOffText = '' then FOffText := L('关');
+  FClickable := AClickable;
+  FDesc := ADesc;
+  FPic.Graphic := nil;
+  FImageFile := '';
+  imgRel := '';
+  if FIsOn then imgRel := AImageOn else imgRel := AImageOff;
+  if Trim(imgRel) = '' then
+  begin
+    if FIsOn then imgRel := AImageOff else imgRel := AImageOn;
+  end;
+  if Trim(imgRel) <> '' then
+  begin
+    full := IncludeTrailingPathDelimiter(ImageRoot) + 'resources' + PathDelim +
+      StringReplace(StringReplace(Trim(imgRel), '/', PathDelim, [rfReplaceAll]), '\', PathDelim, [rfReplaceAll]);
+    if FileExists(full) then
+    begin
+      try
+        FPic.LoadFromFile(full);
+        FImageFile := full;
+      except
+        FPic.Graphic := nil;
+      end;
+    end;
+  end;
+  if FClickable then Cursor := crHandPoint else Cursor := crDefault;
+  if FDesc <> '' then
+  begin
+    ShowHint := True;
+    Hint := FDesc;
+  end;
+  Invalidate;
+end;
+
+procedure TNumberTile.Paint;
+var
+  W, H, cx, cy, rr, x, y, kn: Integer;
+  bgc, bdc, fgc: TColor;
+  bar: TRect;
+  ts: TTextStyle;
+
+  procedure Txt(const AR: TRect; const AText: string; AColor: TColor; ASize: Integer;
+    ABold: Boolean; AAlign: TAlignment; ACenterV: Boolean = True);
+  var
+    r2: TRect;
+  begin
+    if Trim(AText) = '' then Exit;
+    Canvas.Font.Name := UiFontName;
+    Canvas.Font.Height := -Max(9, ASize);
+    if ABold then Canvas.Font.Style := [fsBold] else Canvas.Font.Style := [];
+    Canvas.Font.Color := AColor;
+    FillChar(ts, SizeOf(ts), 0);
+    ts.WordBreak := False;
+    ts.SingleLine := True;
+    ts.EndEllipsis := True;
+    ts.Clipping := True;
+    ts.ShowPrefix := False;
+    ts.Alignment := AAlign;
+    if ACenterV then ts.Layout := tlCenter else ts.Layout := tlTop;
+    r2 := AR;
+    Canvas.Brush.Style := bsClear;
+    Canvas.TextRect(r2, r2.Left, r2.Top, AText, ts);
+  end;
+
+begin
+  inherited Paint;
+  W := ClientWidth;
+  H := ClientHeight;
+  if (W <= 2) or (H <= 2) then Exit;
+  bgc := FTheme.StateBg;
+  bdc := FTheme.Border;
+  if FClickable then
+  begin
+    bgc := FTheme.HighlightBg;
+    bdc := FTheme.Accent;
+  end;
+  fgc := FTheme.Text;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := bgc;
+  Canvas.Pen.Style := psSolid;
+  Canvas.Pen.Color := bdc;
+  Canvas.Pen.Width := 1;
+  Canvas.RoundRect(1, 1, W - 1, H - 1, 12, 12);
+
+  if FMode = 'progress' then
+  begin
+    Txt(Rect(10, 5, W - 76, 27), FName, fgc, 14, False, taLeftJustify);
+    Txt(Rect(W - 78, 5, W - 10, 27), FValue, FTheme.Accent, 15, True, taRightJustify);
+    bar := Rect(10, H - 19, W - 10, H - 9);
+    Canvas.Brush.Style := bsSolid;
+    Canvas.Brush.Color := FTheme.Border;
+    Canvas.Pen.Style := psClear;
+    Canvas.RoundRect(bar.Left, bar.Top, bar.Right, bar.Bottom, 9, 9);
+    x := bar.Left + Round((bar.Right - bar.Left) * FRatio);
+    if x > bar.Left then
+    begin
+      Canvas.Brush.Color := FTheme.Accent;
+      if x < bar.Left + 9 then x := bar.Left + 9;
+      Canvas.RoundRect(bar.Left, bar.Top, x, bar.Bottom, 9, 9);
+    end;
+  end
+  else if FMode = 'pie' then
+  begin
+    cx := 38;
+    cy := H div 2;
+    rr := 23;
+    if rr > (H div 2) - 6 then rr := (H div 2) - 6;
+    if rr < 8 then rr := 8;
+    Canvas.Pen.Style := psClear;
+    Canvas.Brush.Color := FTheme.Border;
+    Canvas.Ellipse(cx - rr, cy - rr, cx + rr, cy + rr);
+    if FRatio > 0 then
+    begin
+      Canvas.Brush.Color := FTheme.Accent;
+      if FRatio >= 0.999 then
+        Canvas.Ellipse(cx - rr, cy - rr, cx + rr, cy + rr)
+      else
+        Canvas.Pie(cx - rr, cy - rr, cx + rr, cy + rr, cx, cy - rr,
+          cx + Round(rr * Cos(FRatio * 2 * Pi - Pi / 2)),
+          cy + Round(rr * Sin(FRatio * 2 * Pi - Pi / 2)));
+    end;
+    Canvas.Brush.Color := bgc;
+    Canvas.Ellipse(cx - Round(rr * 0.56), cy - Round(rr * 0.56),
+      cx + Round(rr * 0.56), cy + Round(rr * 0.56));
+    Txt(Rect(cx - rr, cy - 11, cx + rr, cy + 11), FValue, fgc, 12, True, taCenter);
+    Txt(Rect(72, 3, W - 8, H div 2 + 2), FName, fgc, 14, False, taLeftJustify);
+    if FClickable then
+      Txt(Rect(72, H div 2 - 1, W - 8, H - 4), L('点击互动 ›'), FTheme.Link, 12, False, taLeftJustify);
+  end
+  else if FMode = 'toggle' then
+  begin
+    Txt(Rect(10, 4, W - 130, H - 4), FName, fgc, 14, False, taLeftJustify);
+    if FClickable then
+      Txt(Rect(W - 136, 4, W - 64, H - 4), FValue, FTheme.Muted, 12, False, taRightJustify);
+    if FIsOn then
+      Txt(Rect(W - 104, 4, W - 62, H - 4), FOnText, fgc, 13, True, taRightJustify)
+    else
+      Txt(Rect(W - 104, 4, W - 62, H - 4), FOffText, fgc, 13, True, taRightJustify);
+    x := W - 58;
+    y := (H - 26) div 2;
+    Canvas.Pen.Style := psClear;
+    Canvas.Brush.Color := FTheme.Border;
+    if FIsOn then Canvas.Brush.Color := FTheme.Accent;
+    Canvas.RoundRect(x, y, x + 46, y + 26, 24, 24);
+    Canvas.Brush.Color := clWhite;
+    if FIsOn then kn := x + 23 else kn := x + 4;
+    Canvas.Ellipse(kn, y + 4, kn + 18, y + 22);
+  end
+  else if FMode = 'image' then
+  begin
+    Txt(Rect(10, 4, W - 68, H - 4), FName, fgc, 14, False, taLeftJustify);
+    if FClickable then
+      Txt(Rect(10, H div 2 + 1, W - 68, H - 4), FValue, FTheme.Accent, 12, True, taLeftJustify);
+    x := W - 58;
+    y := (H - 46) div 2;
+    Canvas.Brush.Style := bsSolid;
+    Canvas.Brush.Color := FTheme.Card2;
+    Canvas.Pen.Style := psSolid;
+    Canvas.Pen.Color := FTheme.Border;
+    Canvas.RoundRect(x, y, x + 46, y + 46, 10, 10);
+    if (FPic <> nil) and (FPic.Width > 0) and (FPic.Graphic <> nil) then
+      Canvas.StretchDraw(Rect(x + 2, y + 2, x + 44, y + 44), FPic.Graphic)
+    else
+    begin
+      Canvas.Brush.Color := FTheme.Border;
+      Canvas.Pen.Style := psClear;
+      Canvas.Ellipse(x + 11, y + 11, x + 35, y + 35);
+    end;
+  end
+  else
+  begin
+    Txt(Rect(10, 2, W - 76, H - 2), FName, fgc, 14, False, taLeftJustify);
+    Txt(Rect(W - 78, 2, W - 10, H - 2), FValue, FTheme.Accent, 15, True, taRightJustify);
+  end;
+end;
+
 function TMainForm.SlotButton(N: Integer): TFlatButton;
 begin
   case N of
@@ -1585,6 +1816,17 @@ begin
   w := Min(AWidth, Max(520, AOverlay.ClientWidth - 80));
   h := Min(AHeight, Max(420, AOverlay.ClientHeight - 60));
   ACard.SetBounds((AOverlay.ClientWidth - w) div 2, (AOverlay.ClientHeight - h) div 2, w, h);
+  RelayoutOverlayContents(ACard);
+end;
+
+procedure TMainForm.BottomSheetOverlay(ACard: TCardPanel; AOverlay: TPanel; AWidth, AHeight: Integer);
+var
+  w, h: Integer;
+begin
+  if (ACard = nil) or (AOverlay = nil) then Exit;
+  w := Min(AWidth, Max(480, AOverlay.ClientWidth - 24));
+  h := Min(AHeight, Max(220, AOverlay.ClientHeight - 12));
+  ACard.SetBounds((AOverlay.ClientWidth - w) div 2, AOverlay.ClientHeight - h - 6, w, h);
   RelayoutOverlayContents(ACard);
 end;
 
@@ -2004,8 +2246,8 @@ end;
 procedure TMainForm.FormResize(Sender: TObject);
 begin
   if (FSession = nil) or (not PageGame.Visible) then Exit;
-  if SubMenuOverlay.Visible then CenterOverlay(SubMenuCard, SubMenuOverlay, 760, 630);
-  if BattleOverlay.Visible then CenterOverlay(BattleCard, BattleOverlay, 860, 650);
+  if SubMenuOverlay.Visible then BottomSheetOverlay(SubMenuCard, SubMenuOverlay, 780, 350);
+  if BattleOverlay.Visible then BottomSheetOverlay(BattleCard, BattleOverlay, 900, 370);
   RefreshFeed(False);
 end;
 
@@ -2238,8 +2480,8 @@ begin
   else
     TimerPulse.Enabled := False;
   RefreshUI(True);
-  if SubMenuOverlay.Visible then CenterOverlay(SubMenuCard, SubMenuOverlay, 760, 630);
-  if BattleOverlay.Visible then CenterOverlay(BattleCard, BattleOverlay, 860, 650);
+  if SubMenuOverlay.Visible then BottomSheetOverlay(SubMenuCard, SubMenuOverlay, 780, 350);
+  if BattleOverlay.Visible then BottomSheetOverlay(BattleCard, BattleOverlay, 900, 370);
 end;
 
 procedure TMainForm.OpenMenuPage;
@@ -2636,12 +2878,41 @@ end;
 
 procedure TMainForm.BtnMenuSaveClick(Sender: TObject);
 begin
-  OpenSlots(True);
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  // PC 端固定使用 1 号存档直接保存，不再弹出存档位页面。
+  if FSession.SlotExists(1) then
+  begin
+    if MessageDlg(L('固定存档已有进度：') + LineEnding + FSession.SlotInfo(1) +
+      LineEnding + LineEnding + L('确定要覆盖这个固定存档吗？'),
+      mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
+  end;
+  if FSession.SaveSlot(1) then
+  begin
+    ShowGamePage;
+    MessageDlg(L('进度已保存到固定存档。'), mtInformation, [mbOK], 0);
+  end
+  else
+    MessageDlg(L('保存进度失败') + LineEnding + FSession.LastError,
+      mtError, [mbOK], 0);
 end;
 
 procedure TMainForm.BtnMenuLoadClick(Sender: TObject);
 begin
-  OpenSlots(False);
+  if (FSession = nil) or (FSession.Engine = nil) then Exit;
+  // PC 端直接从固定存档读取，不再弹出存档位页面。
+  if not FSession.SlotExists(1) then
+  begin
+    MessageDlg(L('还没有固定存档，请先保存一次进度。'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if FSession.LoadSlot(1) then
+  begin
+    InvalidateUiSignatures;
+    ShowGamePage;
+  end
+  else
+    MessageDlg(L('读取进度失败') + LineEnding + FSession.LastError,
+      mtError, [mbOK], 0);
 end;
 
 procedure TMainForm.BtnMenuTasksClick(Sender: TObject);
@@ -2817,12 +3088,14 @@ end;
 
 procedure TMainForm.RefreshState;
 var
-  sig, group, name, val, lastGroup: string;
-  i, y, w, rowH, lineH: Integer;
-  p: TPanel;
-  lblName, lblVal: TLabel;
+  sig, group, name, val, lastGroup, mode: string;
+  i, y, w, rowH: Integer;
+  tile: TNumberTile;
+  lblName: TLabel;
   f, fBold: TFont;
   clickable: Boolean;
+  ratio: Double;
+  isOn: Boolean;
 begin
   if (FSession = nil) or (FSession.Engine = nil) then
   begin
@@ -2834,7 +3107,12 @@ begin
   sig := '';
   for i := 0 to FSession.OpenNumberCount - 1 do
     sig := sig + FSession.OpenNumberGroup(i) + #1 + FSession.OpenNumberName(i) + #1 +
-      FSession.OpenNumberValue(i) + #1;
+      FSession.OpenNumberValue(i) + #1 + FSession.OpenNumberDisplay(i) + #1 +
+      FloatToStr(FSession.OpenNumberRatio(i)) + #1 +
+      BoolToStr(FSession.OpenNumberIsOn(i), True) + #1 +
+      FSession.OpenNumberImageOn(i) + #1 + FSession.OpenNumberImageOff(i) + #1 +
+      FSession.OpenNumberOnText(i) + #1 + FSession.OpenNumberOffText(i) + #1 +
+      BoolToStr(FSession.OpenNumberClickable(i), True) + #1;
   if sig = FLastStateSig then Exit;
   FLastStateSig := sig;
 
@@ -2862,58 +3140,28 @@ begin
     clickable := FSession.OpenNumberClickable(i);
     name := FSession.OpenNumberName(i);
     val := FSession.OpenNumberValue(i);
-    f := MakeFont(12, False, False, False, FTheme.Text);
-    try
-      fBold := MakeFont(12, clickable, False, clickable, FTheme.Link);
-      if not clickable then
-      begin
-        fBold.Free;
-        fBold := MakeFont(12, False, False, False, FTheme.Danger);
-      end;
-      try
-        rowH := LineHeightFor(f) + 12;
-        p := TPanel.Create(ScrollState);
-        p.Parent := ScrollState;
-        p.BevelOuter := bvNone;
-        p.ParentBackground := False;
-        p.Color := FTheme.StateBg;
-        p.Anchors := [akLeft, akTop, akRight];
-        p.SetBounds(0, y, w, rowH);
-        p.Tag := i;
-        if clickable then
-        begin
-          p.Cursor := crHandPoint;
-          p.OnClick := StateNumberClick;
-        end;
+    mode := FSession.OpenNumberDisplay(i);
+    ratio := FSession.OpenNumberRatio(i);
+    isOn := FSession.OpenNumberIsOn(i);
+    if mode = 'progress' then rowH := 52
+    else if mode = 'pie' then rowH := 66
+    else if mode = 'toggle' then rowH := 42
+    else if mode = 'image' then rowH := 58
+    else rowH := 32;
 
-        lblName := MakeWrappedLabel(p, 8, 6, w - 72, name, f, FTheme.Text);
-        lblName.Tag := i;
-        if clickable then
-        begin
-          lblName.Cursor := crHandPoint;
-          lblName.OnClick := StateNumberClick;
-        end;
-        lblName.ShowHint := True;
-        lblName.Hint := FSession.OpenNumberDesc(i);
-
-        lblVal := MakeWrappedLabel(p, w - 66, 6, 60, val, fBold, fBold.Color, taRightJustify);
-        lblVal.Anchors := [akTop, akRight];
-        lblVal.Tag := i;
-        if clickable then
-        begin
-          lblVal.Cursor := crHandPoint;
-          lblVal.OnClick := StateNumberClick;
-        end;
-        lblVal.ShowHint := True;
-        lblVal.Hint := FSession.OpenNumberDesc(i);
-
-        Inc(y, rowH + 2);
-      finally
-        fBold.Free;
-      end;
-    finally
-      f.Free;
-    end;
+    tile := TNumberTile.Create(ScrollState);
+    tile.Parent := ScrollState;
+    tile.Anchors := [akLeft, akTop, akRight];
+    tile.SetBounds(0, y, w, rowH);
+    tile.Tag := i;
+    if FSession <> nil then tile.ImageRoot := FSession.ProjectDir;
+    tile.Configure(FTheme, mode, name, val, ratio, isOn,
+      FSession.OpenNumberOnText(i), FSession.OpenNumberOffText(i),
+      FSession.OpenNumberImageOn(i), FSession.OpenNumberImageOff(i),
+      FSession.OpenNumberDesc(i), clickable);
+    if clickable then
+      tile.OnClick := StateNumberClick;
+    Inc(y, rowH + 3);
   end;
   if FSession.OpenNumberCount = 0 then
   begin
@@ -3656,7 +3904,12 @@ end;
 procedure TMainForm.BtnBattleCloseClick(Sender: TObject);
 begin
   if (FSession <> nil) and (FSession.Battle <> nil) then
-    FSession.BattleAction('close');
+  begin
+    if FSession.Battle.Finished then
+      FSession.BattleAction('close')
+    else
+      FSession.BattleAction('exit');
+  end;
   Application.QueueAsyncCall(AsyncRefresh, 0);
 end;
 
@@ -3724,7 +3977,7 @@ begin
   if h < 30 then h := 30;
   if h > 120 then h := 120;
   LblSubMenuSubtitle.Height := h;
-  CenterOverlay(SubMenuCard, SubMenuOverlay, 760, 630);
+  BottomSheetOverlay(SubMenuCard, SubMenuOverlay, 780, 350);
 
   ClearChildren(ScrollSubMenu);
   ScrollSubMenu.VertScrollBar.Position := 0;
@@ -3908,7 +4161,7 @@ end;
 procedure TMainForm.RefreshBattle;
 var
   b: TCombatEngine;
-  sig, line, logText: string;
+  sig, line, subline, logText: string;
   i, j, y, w, sideW, lines, lh: Integer;
   p: TCardPanel;
   barBg, barFill: TPanel;
@@ -4053,17 +4306,25 @@ begin
     Exit;
   end;
   line := b.Title + ' · ' + b.ModeName;
+  subline := '';
   if (not b.Finished) and (FSession.BattleTurnSeconds > 0) then
   begin
-    line := line + Format(L('  ·  ⏳%d 秒后默认：'), [FSession.BattleTurnRemainingSeconds]);
+    subline := Format(L('⏳ %d 秒后默认：'), [FSession.BattleTurnRemainingSeconds]);
     if Trim(FSession.BattleDefaultActionText) <> '' then
-      line := line + FSession.BattleDefaultActionText
+      subline := subline + FSession.BattleDefaultActionText
     else
-      line := line + FSession.BattleDefaultActionID;
+      subline := subline + FSession.BattleDefaultActionID;
   end;
   if (not b.Finished) and (FSession.BattleTotalRemainingSeconds > 0) then
-    line := line + Format(L('  ·  总时限 %d 秒'), [FSession.BattleTotalRemainingSeconds]);
-  LblBattleTitle.Caption := line;
+  begin
+    if subline <> '' then subline := subline + '  ·  ';
+    subline := subline + Format(L('总时限 %d 秒'), [FSession.BattleTotalRemainingSeconds]);
+  end;
+  if subline <> '' then
+    LblBattleTitle.Caption := line + LineEnding + subline
+  else
+    LblBattleTitle.Caption := line;
+  LblBattleTitle.Hint := line + ' · ' + subline;
   sig := 'b|' + b.ID + '|' + IntToStr(b.Round) + '|' + IntToStr(b.Player.Hp) + '|' +
     IntToStr(b.Player.Qi) + '|' + IntToStr(b.Enemy.Hp) + '|' + IntToStr(b.Enemy.Qi) + '|' +
     IntToStr(b.LogCount) + '|' + BoolToStr(b.Finished, True) + '|' + IntToStr(Ord(b.Outcome));
@@ -4075,8 +4336,8 @@ begin
 
   BattleOverlay.Visible := True;
   BattleOverlay.BringToFront;
-  CenterOverlay(BattleCard, BattleOverlay, 860, 650);
-  BtnBattleClose.Visible := b.Finished;
+  BottomSheetOverlay(BattleCard, BattleOverlay, 900, 370);
+  BtnBattleClose.Visible := True;
 
   ClearChildren(ScrollBattle);
   ScrollBattle.VertScrollBar.Position := 0;

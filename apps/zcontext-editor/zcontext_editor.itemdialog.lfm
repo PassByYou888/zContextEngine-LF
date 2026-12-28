@@ -377,6 +377,171 @@ object ItemEditorDialog: TItemEditorDialog
         TabOrder = 9
         OnChange = ControlChanged
       end
+      object LblNumberDisplay: TLabel
+        Left = 18
+        Top = 416
+        Width = 150
+        Height = 20
+        Caption = '呈现方式'
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        Visible = False
+      end
+      object CbNumberDisplay: TComboBox
+        Left = 176
+        Top = 413
+        Width = 230
+        Height = 28
+        ItemHeight = 0
+        Style = csDropDownList
+        Items.Strings = (
+          '数值（经典名称 + 数值）'
+          '进度条（横向进度条）'
+          '大圆饼（环形饼图）'
+          '开关（布尔 / 有值即开）'
+          '自定义图片（开 / 关两张图）')
+        TabOrder = 10
+        Visible = False
+        OnChange = ControlChanged
+      end
+      object LblNumberRange: TLabel
+        Left = 18
+        Top = 456
+        Width = 150
+        Height = 20
+        Caption = '进度条 / 圆饼范围'
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        Visible = False
+      end
+      object EdNumberMin: TEdit
+        Left = 176
+        Top = 453
+        Width = 108
+        Height = 26
+        TabOrder = 11
+        Visible = False
+        OnChange = ControlChanged
+      end
+      object EdNumberMax: TEdit
+        Left = 292
+        Top = 453
+        Width = 114
+        Height = 26
+        TabOrder = 12
+        Visible = False
+        OnChange = ControlChanged
+      end
+      object LblNumberImageOn: TLabel
+        Left = 18
+        Top = 496
+        Width = 150
+        Height = 20
+        Caption = '图片（开 / 有值）'
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        Visible = False
+      end
+      object EdNumberImageOn: TEdit
+        Left = 176
+        Top = 493
+        Width = 230
+        Height = 26
+        TabOrder = 13
+        Visible = False
+        OnChange = ControlChanged
+      end
+      object BtnNumberImageOn: TBitBtn
+        Left = 338
+        Top = 492
+        Width = 68
+        Height = 28
+        Caption = '选择...'
+        TabOrder = 14
+        Visible = False
+        OnClick = BtnNumberImageOnClick
+      end
+      object LblNumberImageOff: TLabel
+        Left = 18
+        Top = 536
+        Width = 150
+        Height = 20
+        Caption = '图片（关 / 零值）'
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        Visible = False
+      end
+      object EdNumberImageOff: TEdit
+        Left = 176
+        Top = 533
+        Width = 230
+        Height = 26
+        TabOrder = 15
+        Visible = False
+        OnChange = ControlChanged
+      end
+      object BtnNumberImageOff: TBitBtn
+        Left = 338
+        Top = 532
+        Width = 68
+        Height = 28
+        Caption = '选择...'
+        TabOrder = 16
+        Visible = False
+        OnClick = BtnNumberImageOffClick
+      end
+      object LblNumberStateText: TLabel
+        Left = 18
+        Top = 576
+        Width = 150
+        Height = 20
+        Caption = '开关文字（开 / 关）'
+        Font.Height = -14
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        Visible = False
+      end
+      object EdNumberOnText: TEdit
+        Left = 176
+        Top = 573
+        Width = 108
+        Height = 26
+        TabOrder = 17
+        Visible = False
+        OnChange = ControlChanged
+      end
+      object EdNumberOffText: TEdit
+        Left = 292
+        Top = 573
+        Width = 114
+        Height = 26
+        TabOrder = 18
+        Visible = False
+        OnChange = ControlChanged
+      end
+      object LblNumberTip: TLabel
+        Left = 18
+        Top = 616
+        Width = 390
+        Height = 34
+        AutoSize = False
+        Caption = '提示：进度条 / 圆饼按“最小值 ~ 最大值”换算填充比例；开关模式数值非 0 即显示“开”；自定义图片模式优先显示对应图片，缺图时自动回退为数值。'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        WordWrap = True
+        Visible = False
+      end
       object ChkVisibledTitle: TCheckBox
         Left = 18
         Top = 416

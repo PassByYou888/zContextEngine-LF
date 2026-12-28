@@ -58,6 +58,15 @@ type
     Caption: string;
     LastValue: string;
     ChangeTimePostInfo: Boolean;
+    DisplayMode: string;
+    RangeMin: Double;
+    RangeMax: Double;
+    ImageOn: string;
+    ImageOff: string;
+    OnText: string;
+    OffText: string;
+    IsOn: Boolean;
+    Ratio: Double;
   end;
 
   TContextClickEvent = class
@@ -303,6 +312,15 @@ type
     function OpenNumberValue(AIndex: Integer): string;
     function OpenNumberDesc(AIndex: Integer): string;
     function OpenNumberClickable(AIndex: Integer): Boolean;
+    function OpenNumberDisplay(AIndex: Integer): string;
+    function OpenNumberRangeMin(AIndex: Integer): Double;
+    function OpenNumberRangeMax(AIndex: Integer): Double;
+    function OpenNumberRatio(AIndex: Integer): Double;
+    function OpenNumberIsOn(AIndex: Integer): Boolean;
+    function OpenNumberImageOn(AIndex: Integer): string;
+    function OpenNumberImageOff(AIndex: Integer): string;
+    function OpenNumberOnText(AIndex: Integer): string;
+    function OpenNumberOffText(AIndex: Integer): string;
     function TaskCount: Integer;
     function TaskText(AIndex: Integer): string;
     function TaskDetail(AIndex: Integer): string;
@@ -1818,10 +1836,28 @@ begin
   if FBattle = nil then Exit;
   act := LowerCase(Trim(AActionID));
   if act = '' then Exit;
+  // 模板退出按钮：允许玩家在战斗进行中主动离场，按“自动收场”结算触发回调。
+  if act = 'exit' then
+  begin
+    if not FBattle.Finished then
+      FBattle.ForceTimeoutFinish;
+    if not FBattleCallbacksDone then
+      NotifyBattleFinished;
+    if FEngine <> nil then
+    begin
+      FEngine.Progress(0.05);
+      FEngine.Update;
+    end;
+    act := 'close';
+  end;
   battleID := FBattle.ID;
   battleTitle := FBattle.Title;
   actText := FindActionText(act);
-  if actText = '' then actText := act;
+  if actText = '' then
+  begin
+    if act = 'close' then actText := U8Lit('退出战斗')
+    else actText := act;
+  end;
   actDetail := battleTitle + U8Lit(' · 第 ') + IntToStr(FBattle.Round) + U8Lit(' 回合');
   ev := BeginClickEvent('battle', battleID + '/' + act, actText, actDetail, -1);
   ClickDefaultSound;
@@ -2021,9 +2057,61 @@ var
     Result := False;
   end;
 
+function ParseDisplayFloat(const S: string): Double;
+  begin
+    if not TryStrToFloat(Trim(StringReplace(S, ',', '.', [rfReplaceAll])), Result) then
+      Result := 0;
+  end;
+
+  procedure ApplyNumberDisplayMeta(ARec: TOpenNumberState; Nm: TNumberModule);
+  var
+    j: Integer;
+    vn: TV2Number;
+    d: Double;
+    sym: string;
+  begin
+    ARec.DisplayMode := 'value';
+    ARec.RangeMin := 0;
+    ARec.RangeMax := 100;
+    ARec.ImageOn := '';
+    ARec.ImageOff := '';
+    ARec.OnText := U8Lit('开');
+    ARec.OffText := U8Lit('关');
+    if (FProject <> nil) and (FProject.Numbers <> nil) and (Nm <> nil) then
+    begin
+      sym := Trim(RunnerSysToUtf8(Nm.SymbolName));
+      for j := 0 to FProject.Numbers.Count - 1 do
+      begin
+        vn := TV2Number(FProject.Numbers[j]);
+        if vn = nil then Continue;
+        if (Trim(string(vn.SymbolName)) = sym) or
+           ((sym = '') and (Trim(string(vn.Name)) = Trim(ARec.Caption))) then
+        begin
+          if Trim(string(vn.DisplayMode)) <> '' then
+            ARec.DisplayMode := LowerCase(Trim(string(vn.DisplayMode)));
+          ARec.RangeMin := vn.RangeMin;
+          ARec.RangeMax := vn.RangeMax;
+          if ARec.RangeMax <= ARec.RangeMin then ARec.RangeMax := ARec.RangeMin + 100;
+          ARec.ImageOn := string(vn.ImageOn);
+          ARec.ImageOff := string(vn.ImageOff);
+          if Trim(string(vn.OnText)) <> '' then ARec.OnText := string(vn.OnText);
+          if Trim(string(vn.OffText)) <> '' then ARec.OffText := string(vn.OffText);
+          Break;
+        end;
+      end;
+    end;
+    d := ParseDisplayFloat(ARec.LastValue);
+    ARec.IsOn := d <> 0;
+    if ARec.RangeMax > ARec.RangeMin then
+      ARec.Ratio := (d - ARec.RangeMin) / (ARec.RangeMax - ARec.RangeMin)
+    else
+      ARec.Ratio := 0;
+    if ARec.Ratio < 0 then ARec.Ratio := 0;
+    if ARec.Ratio > 1 then ARec.Ratio := 1;
+  end;
+
 begin
   if FEngine = nil then Exit;
-  // Remove records for numbers that were closed.
   i := 0;
   while i < FOpenNumbers.Count do
   begin
@@ -2052,6 +2140,7 @@ begin
       rec.Caption := caption;
       rec.LastValue := val;
       rec.ChangeTimePostInfo := FEngine.NumberCanPostInfo(n);
+      ApplyNumberDisplayMeta(rec, n);
       FOpenNumbers.Add(rec);
       Inc(FVersion);
     end
@@ -2065,11 +2154,12 @@ begin
         rec.LastValue := val;
         if rec.ChangeTimePostInfo and FEngine.NumberChangedTimeInfo then
         begin
-          msg := Format(U8Lit('%s 从 %s 变为: %s'), [caption, oldVal, val]);
+          msg := caption + U8Lit(' 从 ') + oldVal + U8Lit(' 变为: ') + val;
           AppendLog(msg);
           AddTextFeed(msg, cfsNumberInfo);
         end;
       end;
+      ApplyNumberDisplayMeta(rec, n);
     end;
   end;
 end;
@@ -2408,8 +2498,8 @@ begin
         if defIdx >= 0 then
         begin
           it := TV2MenuItem(m.Items[defIdx]);
-          msg := Format(U8Lit('【限时默认】%d 秒内未选择，已自动选择：%s'),
-            [m.TimeoutSeconds, RawToStr(it.Text)]);
+          msg := U8Lit('【限时默认】') + IntToStr(m.TimeoutSeconds) +
+            U8Lit(' 秒内未选择，已自动选择：') + RawToStr(it.Text);
           AppendLog(msg);
           AddTextFeed(msg, cfsSystem);
           SetAutoNotice(msg);
@@ -2467,8 +2557,8 @@ begin
         begin
           defText := FindActionText(defAct);
           if defText = '' then defText := defAct;
-          msg := Format(U8Lit('【限时默认】%d 秒内未操作，已自动选择：%s'),
-            [FBattleTurnSeconds, defText]);
+          msg := U8Lit('【限时默认】') + IntToStr(FBattleTurnSeconds) +
+            U8Lit(' 秒内未操作，已自动选择：') + defText;
           AppendLog(msg);
           AddTextFeed(msg, cfsSystem);
           SetAutoNotice(msg);
@@ -2576,7 +2666,7 @@ begin
       if Trim(detail) <> '' then
       begin
         SplitNumberDescription(RunnerSysToUtf8(n.Description), groupName, caption);
-        detail := Format('%s:'#13#10'%s'#13#10, [caption, detail]);
+        detail := caption + ':'#13#10 + detail + #13#10;
         AppendLog(detail);
         AddTextFeed(detail, cfsNumberInfo);
       end;
@@ -2619,7 +2709,7 @@ begin
       detail := RunnerSysToUtf8(rec.Number.DetailDescription);
       if Trim(detail) <> '' then
       begin
-        detail := Format('%s:'#13#10'%s'#13#10, [rec.Caption, detail]);
+        detail := rec.Caption + ':'#13#10 + detail + #13#10;
         AppendLog(detail);
         AddTextFeed(detail, cfsNumberInfo);
       end;
@@ -3329,6 +3419,64 @@ begin
   if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Exit;
   rec := TOpenNumberState(FOpenNumbers[AIndex]);
   Result := (rec.Number <> nil) and rec.Number.ScriptIsActivted;
+end;
+
+function TContextRunnerSession.OpenNumberDisplay(AIndex: Integer): string;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := 'value'
+  else
+  begin
+    Result := TOpenNumberState(FOpenNumbers[AIndex]).DisplayMode;
+    if Result = '' then Result := 'value';
+  end;
+end;
+
+function TContextRunnerSession.OpenNumberRangeMin(AIndex: Integer): Double;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := 0
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).RangeMin;
+end;
+
+function TContextRunnerSession.OpenNumberRangeMax(AIndex: Integer): Double;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := 100
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).RangeMax;
+end;
+
+function TContextRunnerSession.OpenNumberRatio(AIndex: Integer): Double;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := 0
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).Ratio;
+end;
+
+function TContextRunnerSession.OpenNumberIsOn(AIndex: Integer): Boolean;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := False
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).IsOn;
+end;
+
+function TContextRunnerSession.OpenNumberImageOn(AIndex: Integer): string;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := ''
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).ImageOn;
+end;
+
+function TContextRunnerSession.OpenNumberImageOff(AIndex: Integer): string;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := ''
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).ImageOff;
+end;
+
+function TContextRunnerSession.OpenNumberOnText(AIndex: Integer): string;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := ''
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).OnText;
+end;
+
+function TContextRunnerSession.OpenNumberOffText(AIndex: Integer): string;
+begin
+  if (AIndex < 0) or (AIndex >= FOpenNumbers.Count) then Result := ''
+  else Result := TOpenNumberState(FOpenNumbers[AIndex]).OffText;
 end;
 
 function TContextRunnerSession.TaskCount: Integer;

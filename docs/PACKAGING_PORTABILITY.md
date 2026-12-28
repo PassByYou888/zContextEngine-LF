@@ -48,9 +48,9 @@ tools/test_packaged_portability.ps1 `
 
 ## 当前验证记录（2026-12-28）
 
-- 正式发布的 `武侠江湖-独立运行包-v1.0.3`：桌面版 PASS、Web 服务版 PASS（含 PNG 200、MP4 Range 206、点击与历史记录）。
+- 正式发布的 `武侠江湖-独立运行包-v1.0.5`：桌面版 PASS、Web 服务版 PASS（含 PNG 200、MP4 Range 206、点击与历史记录），`[5/5] 便携性回归通过`、`[portable-test] ALL PASS`。
 - 用当前工程重新执行 `package_wuxia.ps1` 生成的临时包：`[5/5]` 自动便携性回归 PASS。
-- 手工附加验证：将桌面版复制到含空格与中文的目录、使用全新 `LOCALAPPDATA` 启动，主窗口 1180×780 正常渲染《武侠江湖》初始场景（左侧状态、中间场景与配图、右侧行动按钮），关闭正常。
+- 本轮同时修复了 `test_packaged_portability.ps1` 在通过 `powershell -File` / 数组探针传参时的字符串化问题（`'img/inn.png','video/road_intro.mp4'` 被当成单个探针），以及 `Invoke-WebRequest` 拒绝 `Range` 头的问题（改用 `HttpWebRequest.AddRange` 验证 206）；修复后直接测试与打包内调用均稳定通过。
 
 ## 交付前自检
 

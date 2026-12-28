@@ -1061,6 +1061,99 @@ body {
   min-height: 48px;
 }
 .menu-skin-note { font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; line-height: 1.45; }
+/* ---------- template panels: dock-style bottom sheet, keep the feed readable above ---------- */
+.overlay.template-sheet {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+  z-index: 48;
+}
+.overlay.template-sheet .sheet {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 520px;
+  max-height: 44vh;
+  max-height: 44dvh;
+  border-radius: 20px 20px 0 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  background: var(--panel);
+  box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.32);
+}
+body.template-open .dock { visibility: hidden; }
+.overlay.template-sheet .sheet-head { padding: 6px 10px 6px 14px; }
+.overlay.template-sheet .sheet-head h2 { font-size: 18px; }
+.overlay.template-sheet .close-btn {
+  width: auto;
+  min-width: 58px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.overlay.template-sheet .sheet-body,
+.battle-sheet .battle-body { padding: 4px 12px calc(10px + env(safe-area-inset-bottom)); }
+.overlay.template-sheet .sub-subtitle { padding-bottom: 6px; font-size: 14px; }
+.overlay.template-sheet .sub-question-media img,
+.overlay.template-sheet .sub-question-media video { max-height: 130px; }
+.overlay.template-sheet .sub-item { margin-bottom: 7px; padding: 9px 10px; }
+.overlay.template-sheet .sub-text { font-size: 15.5px; }
+.overlay.template-sheet .sub-item.chosen { outline: 2px solid var(--accent); filter: brightness(1.15); transform: scale(0.98); }
+.overlay.template-sheet .battle-sides { gap: 6px; }
+.overlay.template-sheet .battle-log { max-height: 72px; }
+.overlay.template-sheet .battle-act { min-height: 42px; }
+.overlay.template-sheet .battle-act.chosen { outline: 2px solid var(--accent); filter: brightness(1.15); transform: scale(0.98); }
+/* ---------- numeric presentation modes ---------- */
+.status-row.mode-progress, .status-row.mode-pie, .status-row.mode-toggle, .status-row.mode-image {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  margin: 4px 0;
+}
+.status-row.mode-progress.action, .status-row.mode-pie.action, .status-row.mode-toggle.action, .status-row.mode-image.action {
+  background: var(--accent-soft);
+  border-color: var(--system-border);
+}
+.status-head { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; width: 100%; }
+.status-bar-track { width: 100%; height: 9px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.status-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-strong)); transition: width 0.25s ease; }
+.status-pie-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.status-pie {
+  position: relative;
+  width: 48px; height: 48px; flex: 0 0 48px; border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--ratio, 0) * 1turn), var(--border) 0);
+  display: flex; align-items: center; justify-content: center;
+}
+.status-pie::after {
+  content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--card);
+}
+.status-row.action .status-pie::after { background: var(--card); }
+.status-pie-val { position: relative; z-index: 1; font-size: 11px; font-weight: 800; color: var(--text); max-width: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-pie-info { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; }
+.status-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+.status-switch { width: 46px; height: 25px; border-radius: 99px; background: var(--border); position: relative; flex: 0 0 46px; transition: background 0.2s ease; }
+.status-switch.on { background: var(--accent); }
+.status-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; transition: transform 0.2s ease; box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
+.status-switch.on::after { transform: translateX(21px); }
+.status-img-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+.status-img { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; border: 1px solid var(--border); background: var(--card-2); flex: 0 0 42px; }
+.status-img-fallback { font-size: 12px; color: var(--muted); }
+/* ---------- skin swatches & save name ---------- */
+.skin-swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 4px 0 8px; }
+.skin-swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border-radius: 11px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.skin-swatch.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--accent-soft); }
+.skin-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); }
+.save-name-row { display: flex; gap: 8px; margin: 2px 0 12px; }
+.save-name-row input { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 16px; outline: none; }
+.save-name-row input:focus { border-color: var(--accent); }
+.save-name-row .menu-item { width: auto; flex: 0 0 auto; min-width: 82px; min-height: 46px; padding: 8px 12px; }
+.save-dir-note { font-size: 12.5px; color: var(--muted); margin: -6px 0 10px; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -1115,6 +1208,7 @@ body {
           <button class="menu-item" id="btnTasks" type="button">展开所有任务</button>
           <button class="menu-item" id="btnClear" type="button">清空屏幕</button>
           <button class="menu-item full" id="btnSkin2" type="button">切换界面皮肤</button>
+          <div class="skin-swatches" id="skinSwatches" aria-label="界面皮肤"></div>
           <button class="menu-item full" id="btnTheme2" type="button">切换浅色 / 深色</button>
           <button class="menu-item full" id="btnFullscreen" type="button">进入全屏沉浸阅读</button>
           <button class="menu-item full" id="btnHistory2" type="button">点击历史记录</button>
@@ -1132,18 +1226,22 @@ body {
       </div>
       <div class="sheet-body">
         <div class="slots-hint" id="slotsHint"></div>
+        <div class="save-dir-note" id="saveDirNote"></div>
+        <div class="save-name-row" id="saveNameRow">
+          <input id="saveNameInput" type="text" maxlength="40" placeholder="输入存档名称，例如：我的江湖" autocomplete="off" enterkeyhint="done">
+          <button class="menu-item primary" id="saveNameConfirm" type="button">保存</button>
+        </div>
         <div class="slot-list" id="slotList"></div>
         <button class="menu-item primary full" id="slotsBack" type="button">返回系统选单</button>
       </div>
     </section>
   </div>
 
-  <div id="subMenuMask" class="overlay hidden" aria-hidden="true">
+  <div id="subMenuMask" class="overlay template-sheet hidden" aria-hidden="true">
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="subMenuTitle">
-      <div class="sheet-handle"></div>
       <div class="sheet-head">
         <h2 id="subMenuTitle">子菜单</h2>
-        <button class="close-btn" id="subMenuClose" type="button" aria-label="关闭子菜单">✕</button>
+        <button class="close-btn" id="subMenuClose" type="button" aria-label="退出模板">✕ 退出</button>
       </div>
       <div class="sheet-body">
         <div class="sub-subtitle" id="subMenuSubtitle"></div>
@@ -1154,12 +1252,11 @@ body {
     </section>
   </div>
 
-  <div id="battleMask" class="overlay hidden" aria-hidden="true">
+  <div id="battleMask" class="overlay template-sheet hidden" aria-hidden="true">
     <section class="sheet battle-sheet" role="dialog" aria-modal="true" aria-labelledby="battleTitle">
-      <div class="sheet-handle"></div>
       <div class="sheet-head">
         <h2 id="battleTitle">战斗</h2>
-        <button class="close-btn hidden" id="battleHide" type="button" aria-label="收剑离场">✕</button>
+        <button class="close-btn" id="battleHide" type="button" aria-label="退出战斗">✕ 退出</button>
       </div>
       <div class="battle-countdown hidden" id="battleCountdown"></div>
       <div class="battle-body" id="battleBody"></div>
@@ -1278,6 +1375,11 @@ body {
   const slotsHeading = document.getElementById('slotsHeading');
   const slotsHint = document.getElementById('slotsHint');
   const slotList = document.getElementById('slotList');
+  const saveDirNote = document.getElementById('saveDirNote');
+  const saveNameRow = document.getElementById('saveNameRow');
+  const saveNameInput = document.getElementById('saveNameInput');
+  const saveNameConfirm = document.getElementById('saveNameConfirm');
+  const skinSwatches = document.getElementById('skinSwatches');
   const soundBtn = document.getElementById('soundBtn');
   const subMenuMask = document.getElementById('subMenuMask');
   const subMenuTitle = document.getElementById('subMenuTitle');
@@ -1364,6 +1466,7 @@ body {
   const SKIN_ORDER = ['ink-dark', 'paper-light', 'jade', 'crimson', 'ocean'];
   let currentAppearance = null;
   let runtimeSkin = null;
+  try { runtimeSkin = localStorage.getItem('zctx_runtime_skin') || null; } catch (e) {}
   let lastServerSkinSig = '';
 
   function hexToRgb(hex) {
@@ -1457,6 +1560,7 @@ body {
     }
     const cur = SKIN_PRESETS[skinId] ? SKIN_PRESETS[skinId].caption : '自定义';
     if (btnSkin2) btnSkin2.textContent = '切换界面皮肤（当前：' + cur + '）';
+    renderSkinSwatches(skinId);
     themeBtn.textContent = isLight ? '☾' : '☀';
     if (fsThemeBtn) fsThemeBtn.textContent = themeBtn.textContent;
     btnTheme2.textContent = isLight ? '切换为深色主题' : '切换为浅色主题';
@@ -1464,10 +1568,35 @@ body {
     if (meta) meta.setAttribute('content', pal.bg);
     applyChoiceDensity((state && state.choices) ? state.choices.length : 0);
   }
+  function renderSkinSwatches(activeId) {
+    if (!skinSwatches) return;
+    skinSwatches.innerHTML = '';
+    SKIN_ORDER.forEach(function (id) {
+      const p = SKIN_PRESETS[id];
+      if (!p) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'skin-swatch' + (id === activeId ? ' active' : '');
+      b.title = '切换为' + p.caption;
+      const dot = document.createElement('span');
+      dot.className = 'skin-dot';
+      dot.style.background = 'linear-gradient(135deg, ' + p.bg + ' 0 46%, ' + p.accent + ' 46% 100%)';
+      const lab = document.createElement('span');
+      lab.textContent = p.caption;
+      b.appendChild(dot);
+      b.appendChild(lab);
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        selectRuntimeSkin(id);
+      });
+      skinSwatches.appendChild(b);
+    });
+  }
   function selectRuntimeSkin(id) {
     if (!SKIN_PRESETS[id]) return;
     runtimeSkin = id;
     applyAppearance(currentAppearance || {}, false);
+    try { localStorage.setItem('zctx_runtime_skin', id); } catch (e) {}
     showToast('界面皮肤：' + SKIN_PRESETS[id].caption, 1200);
   }
   function cycleSkin() {
@@ -2109,6 +2238,9 @@ body {
         });
         b.addEventListener('click', function () {
           if (b._suppressClickUntil && performance.now() < b._suppressClickUntil) return;
+          if (actionPending) return;
+          b.classList.add('chosen');
+          showToast('已选择：' + String(item.text || '').replace(/\s+/g, ' ').slice(0, 18), 1000);
           runAction('/api/menu', { index: item.index });
         });
       } else {
@@ -2118,6 +2250,9 @@ body {
         if (item.detail) main.appendChild(el('span', 'sub-detail', normalizeText(item.detail)));
         b.appendChild(main);
         b.addEventListener('click', function () {
+          if (actionPending) return;
+          b.classList.add('chosen');
+          showToast('已选择：' + String(item.text || '').replace(/\s+/g, ' ').slice(0, 18), 1000);
           runAction('/api/menu', { index: item.index });
         });
       }
@@ -2205,7 +2340,7 @@ body {
       return;
     }
     battleTitle.textContent = b.title || '战斗';
-    battleHide.classList.toggle('hidden', !b.finished);
+    battleHide.classList.remove('hidden');
     battleBody.innerHTML = '';
 
     const head = el('div', 'battle-headline');
@@ -2245,13 +2380,19 @@ body {
           onMain: function () { runAction('/api/battle', { action: a.id }); }
         });
         btn.addEventListener('click', function () {
+          if (actionPending) return;
           if (btn._suppressClickUntil && performance.now() < btn._suppressClickUntil) return;
+          btn.classList.add('chosen');
+          showToast('已出招：' + String(a.text || a.id || ''), 900);
           runAction('/api/battle', { action: a.id });
         });
       } else {
         btn.appendChild(el('span', '', a.text || a.id));
         if (a.detail) btn.appendChild(el('small', '', a.detail));
         btn.addEventListener('click', function () {
+          if (actionPending) return;
+          btn.classList.add('chosen');
+          showToast('已出招：' + String(a.text || a.id || ''), 900);
           runAction('/api/battle', { action: a.id });
         });
       }
@@ -2417,7 +2558,6 @@ body {
           openLightbox(img.src);
         });
         frame.appendChild(img);
-        frame.appendChild(el('span', 'media-tap-hint', '🔍 点击放大'));
         card.appendChild(frame);
       } else {
         card.appendChild(el('div', 'image-title', '[图片] ' + (item.image || '')));
@@ -2432,16 +2572,28 @@ body {
       const card = el('div', 'image-card' + (clickableByCallback ? ' clickable' : ''));
       const topText = normalizeText(item.top || '').trim();
       card.appendChild(el('div', 'video-title', topText || '🎬 剧情视频'));
-      card.appendChild(el('div', 'media-tip', '🎬 点画面上的 ▶ 播放视频'));
       if (item.video) {
         const frame = el('div', 'video-frame');
         const video = document.createElement('video');
         video.className = 'feed-video';
-        video.controls = true;
+        video.controls = false;
         video.playsInline = true;
-        video.preload = 'metadata';
+        video.loop = true;
+        video.muted = true;
+        video.autoplay = true;
+        video.preload = 'auto';
         video.setAttribute('playsinline', '');
+        video.setAttribute('muted', '');
         video.src = resUrl(item.video);
+        video.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (video.paused) {
+            video.muted = false;
+            video.play().catch(function () { video.muted = true; video.play().catch(function () {}); });
+          } else {
+            video.pause();
+          }
+        });
         frame.appendChild(video);
         card.appendChild(frame);
       } else {
@@ -2622,11 +2774,70 @@ body {
       const box = el('div', 'status-group');
       box.appendChild(el('div', 'status-group-title', g.name));
       g.items.forEach(function (n) {
-        const row = el('button', 'status-row' + (n.clickable ? ' action' : ''));
+        const rawMode = String(n.display || 'value').toLowerCase();
+        const mode = ['progress', 'pie', 'toggle', 'image'].indexOf(rawMode) >= 0 ? rawMode : 'value';
+        const valText = n.value !== undefined ? String(n.value) : '';
+        const ratio = Math.max(0, Math.min(1, Number(n.ratio) || 0));
+        const isOn = !!n.isOn;
+        const row = el('button', 'status-row mode-' + mode + (n.clickable ? ' action' : ''));
         row.type = 'button';
         if (n.desc) row.title = n.desc;
-        row.appendChild(el('span', 'status-name', n.name || ''));
-        row.appendChild(el('span', 'status-value', n.value !== undefined ? String(n.value) : ''));
+        if (mode === 'value') {
+          row.appendChild(el('span', 'status-name', n.name || ''));
+          row.appendChild(el('span', 'status-value', valText));
+        } else if (mode === 'progress') {
+          const head = el('div', 'status-head');
+          head.appendChild(el('span', 'status-name', n.name || ''));
+          head.appendChild(el('span', 'status-value', valText));
+          row.appendChild(head);
+          const track = el('div', 'status-bar-track');
+          const fill = el('div', 'status-bar-fill');
+          fill.style.width = Math.round(ratio * 100) + '%';
+          track.appendChild(fill);
+          row.appendChild(track);
+        } else if (mode === 'pie') {
+          const pr = el('div', 'status-pie-row');
+          const pie = el('div', 'status-pie');
+          pie.style.setProperty('--ratio', String(ratio));
+          pie.appendChild(el('span', 'status-pie-val', valText));
+          const info = el('div', 'status-pie-info');
+          info.appendChild(el('span', 'status-name', n.name || ''));
+          info.appendChild(el('span', 'status-value', (n.min !== undefined ? n.min : 0) + '–' + (n.max !== undefined ? n.max : 100)));
+          pr.appendChild(pie);
+          pr.appendChild(info);
+          row.appendChild(pr);
+        } else if (mode === 'toggle') {
+          const tr = el('div', 'status-toggle-row');
+          tr.appendChild(el('span', 'status-name', n.name || ''));
+          const right = el('span', 'status-toggle-right');
+          right.style.display = 'inline-flex';
+          right.style.alignItems = 'center';
+          right.style.gap = '6px';
+          right.appendChild(el('span', 'status-value', isOn ? (n.onText || '开') : (n.offText || '关')));
+          const sw = el('span', 'status-switch' + (isOn ? ' on' : ''));
+          right.appendChild(sw);
+          tr.appendChild(right);
+          row.appendChild(tr);
+        } else if (mode === 'image') {
+          const ir = el('div', 'status-img-row');
+          const imgPath = isOn ? (n.imageOn || n.imageOff || '') : (n.imageOff || n.imageOn || '');
+          if (imgPath) {
+            const img = document.createElement('img');
+            img.className = 'status-img';
+            img.src = resUrl(imgPath);
+            img.alt = n.name || '';
+            img.loading = 'lazy';
+            img.onerror = function () { img.style.display = 'none'; };
+            ir.appendChild(img);
+          } else {
+            ir.appendChild(el('span', 'status-img-fallback', '🖼'));
+          }
+          const info = el('div', 'status-pie-info');
+          info.appendChild(el('span', 'status-name', n.name || ''));
+          info.appendChild(el('span', 'status-value', valText));
+          ir.appendChild(info);
+          row.appendChild(ir);
+        }
         row.addEventListener('click', function () {
           runAction('/api/click', { type: 'openNumber', index: n.index });
         });
@@ -2838,42 +3049,66 @@ body {
     showToast(ok ? '点击历史 JSON 已复制' : '复制失败，请使用“导出 JSON”', 2200);
   }
 
+  function closeSlotsAndMenu() {
+    slotsOpen = false;
+    slotsMask.classList.add('hidden');
+    slotsMask.setAttribute('aria-hidden', 'true');
+    menuOpen = false;
+    menuMask.classList.add('hidden');
+    menuMask.setAttribute('aria-hidden', 'true');
+    forceScroll = true;
+  }
+
+  async function doWebSave(name, askOverwrite) {
+    name = String(name || '').trim();
+    if (!name) { showToast('请先输入存档名称', 1600); if (saveNameInput) saveNameInput.focus(); return; }
+    if (askOverwrite && !window.confirm('存档「' + name + '」已存在，确定覆盖吗？')) return;
+    const data = await runAction('/api/save', { name: name });
+    if (data && data.ok) {
+      if (saveNameInput) saveNameInput.value = '';
+      closeSlotsAndMenu();
+    }
+  }
+
+  async function doWebLoad(name) {
+    if (!name || actionPending) return;
+    const data = await runAction('/api/load', { name: name });
+    if (data && data.ok) closeSlotsAndMenu();
+  }
+
   function renderSlots() {
+    if (!slotsHeading) return;
     slotsHeading.textContent = slotsMode === 'save' ? '保存进度' : '读取进度';
-    slotsHint.textContent = slotsMode === 'save'
-      ? '选择一个存档位保存当前进度。覆盖已有存档时会再次确认。'
-      : '选择一个已有存档位读取进度。空存档位不可读取。';
-    slotList.innerHTML = '';
-    const slots = (state && state.slots) ? state.slots : [];
-    slots.forEach(function (slot) {
-      const empty = !slot.exists;
+    const isSave = slotsMode === 'save';
+    slotsHint.textContent = isSave
+      ? '输入一个存档名称，点击“保存”即可把当前进度写到 Web 服务同目录。'
+      : '选择一份保存在 Web 服务同目录的存档读取进度。';
+    if (saveDirNote) saveDirNote.textContent = '保存位置：Web 服务器所在文件夹（*.zctxsave 文件，可直接复制备份）';
+    if (saveNameRow) saveNameRow.classList.toggle('hidden', !isSave);
+    if (slotList) slotList.innerHTML = '';
+    const saves = (state && state.webSaves) ? state.webSaves.slice() : [];
+    if (!saves.length) {
+      slotList.appendChild(el('div', 'slots-hint', isSave ? '还没有存档，输入名称保存第一份吧。' : '还没有可读取的存档。'));
+      return;
+    }
+    saves.forEach(function (sv) {
       const b = el('button', 'slot-btn');
       b.type = 'button';
-      const disabled = (slotsMode === 'load' && empty) || (slotsMode === 'save' && state && state.canSave === false);
-      b.disabled = !!disabled;
+      if (isSave && state && state.canSave === false) b.disabled = true;
       const left = el('div', 'slot-left');
-      left.appendChild(el('div', 'slot-name', '存档位 ' + slot.slot));
-      left.appendChild(el('div', 'slot-info', empty ? '空存档位' : (slot.info || '已有进度')));
+      left.appendChild(el('div', 'slot-name', sv.name || '未命名'));
+      const meta = (sv.time ? sv.time + ' · ' : '') + Math.max(1, Math.round((Number(sv.size) || 0) / 1024)) + ' KB';
+      left.appendChild(el('div', 'slot-info', meta));
       const act = el('div', 'slot-action');
-      if (slotsMode === 'save') act.textContent = empty ? '保存' : '覆盖保存';
-      else act.textContent = empty ? '空' : '读取';
+      act.textContent = isSave ? '覆盖保存' : '读取';
       b.appendChild(left);
       b.appendChild(act);
-      b.addEventListener('click', async function () {
+      b.addEventListener('click', function () {
         if (actionPending) return;
-        if (slotsMode === 'save' && !empty) {
-          if (!window.confirm('存档位 ' + slot.slot + ' 已有进度，确定覆盖吗？')) return;
-        }
-        const path = slotsMode === 'save' ? '/api/save' : '/api/load';
-        const data = await runAction(path, { slot: slot.slot });
-        if (data && data.ok) {
-          slotsOpen = false;
-          slotsMask.classList.add('hidden');
-          slotsMask.setAttribute('aria-hidden', 'true');
-          menuOpen = false;
-          menuMask.classList.add('hidden');
-          menuMask.setAttribute('aria-hidden', 'true');
-          forceScroll = true;
+        if (isSave) {
+          doWebSave(sv.name, true);
+        } else {
+          doWebLoad(sv.name);
         }
       });
       slotList.appendChild(b);
@@ -2890,6 +3125,9 @@ body {
     slotsMask.setAttribute('aria-hidden', 'false');
     if (state) getState(true);
     renderSlots();
+    if (mode === 'save' && saveNameInput) {
+      setTimeout(function () { try { saveNameInput.focus(); } catch (e) {} }, 60);
+    }
   }
 
   function closeSlots(returnToMenu) {
@@ -2935,7 +3173,7 @@ body {
 
     const openNumbers = data.openNumbers || [];
     const newStatusSig = JSON.stringify(openNumbers.map(function (n) {
-      return [n.group, n.name, n.value, n.clickable, n.desc];
+      return [n.group, n.name, n.value, n.clickable, n.desc, n.display, n.ratio, n.isOn, n.imageOn, n.imageOff, n.onText, n.offText];
     }));
     if (newStatusSig !== statusSig) {
       statusSig = newStatusSig;
@@ -2954,6 +3192,7 @@ body {
       }
     }
     processAudio(data.audio);
+    document.body.classList.toggle('template-open', !!(data.menu || data.battle));
     renderSubMenu(data.menu || null);
     renderBattle(data.battle || null);
     syncImmersiveUi();
@@ -3002,7 +3241,8 @@ body {
     runAction('/api/menu', { action: 'close' });
   });
   battleHide.addEventListener('click', function () {
-    runAction('/api/battle', { action: 'close' });
+    const finished = !!(state && state.battle && state.battle.finished);
+    runAction('/api/battle', { action: finished ? 'close' : 'exit' });
   });
   lightbox.addEventListener('click', function () {
     lightbox.classList.add('hidden');
@@ -3039,6 +3279,17 @@ body {
   });
   btnSave.addEventListener('click', function () { openSlots('save'); });
   btnLoad.addEventListener('click', function () { openSlots('load'); });
+  if (saveNameConfirm) saveNameConfirm.addEventListener('click', function () {
+    const nm = saveNameInput ? saveNameInput.value.trim() : '';
+    const exists = ((state && state.webSaves) || []).some(function (s) { return s.name === nm; });
+    doWebSave(nm, exists);
+  });
+  if (saveNameInput) saveNameInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (saveNameConfirm) saveNameConfirm.click();
+    }
+  });
   if (btnSkin2) btnSkin2.addEventListener('click', cycleSkin);
   btnTheme2.addEventListener('click', toggleTheme);
   attachTapScroll(actionsPane);

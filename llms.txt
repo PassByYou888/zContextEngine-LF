@@ -9,7 +9,7 @@ zContextEngine-LF is a Z-framework text-adventure / dialogue engine rebuilt with
 ## Key facts
 
 - Repository: `https://github.com/PassByYou888/zContextEngine-LF`
-- Release: `https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.3` (Windows standalone package for Wuxia Jianghu; widescreen desktop UI with light/dark themes and multi-channel BGM/SFX mixing; 5/6-choice menus, clear mini-game questions with default-answer timeouts, real-time battles and 60-second chapter timeout; embeds image/video/audio resources)
+- Release: `https://github.com/PassByYou888/zContextEngine-LF/releases/tag/v1.0.5` (Windows standalone package for Wuxia Jianghu; 5 UI skins, widescreen desktop UI with light/dark themes and multi-channel BGM/SFX mixing; five number display modes; bottom-sheet templates and battles; 5/6-choice menus, clear mini-game questions with default-answer timeouts, real-time battles and 60-second chapter timeout; embedded image/video/audio resources; robust UTF-8 paths for copied standalone Web builds)
 - Language/toolchain: Object Pascal, FPC 3.2.2, Lazarus 4.x LCL; Windows verified
 - Data formats: v2 UTF-8 JSON project (`project.json` + `resources/`) and packed `.ctxpkg`
 - Script runtime: Z.PascalScript with a legacy script rewriter and host bridge

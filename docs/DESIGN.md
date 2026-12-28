@@ -296,3 +296,13 @@ project.json
 - 最终 Debug/Release 均经真实窗口截图逐屏目检：启动器、深色游戏页、浅色游戏页、系统选单、子菜单、战斗弹层；修复了行动按钮裁切、战斗弹层崩溃、深色白色滚动条、启动器副标题乱码/多圆点、系统选单简介孤行标点。
 - `tools/package_wuxia.ps1` 输出 `dist/武侠江湖-独立运行包-v1.0.2/`，重新生成 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`；打包后的桌面版 EXE 实机启动直接进入游戏页，截图与 Release 版一致。
 - 新截图归档：`docs/screenshots/runner_desktop_launcher_dark.png`、`runner_desktop_game_dark.png`、`runner_desktop_game_light.png`、`runner_desktop_battle_dark.png`、`runner_desktop_menu_dark.png`。
+
+## 4.11 v1.0.5 体验修复：数值呈现、模板底部面板、现代校验对话框与 Web 存档
+
+- 编辑器属性弹窗：`ValidateCurrentData(AShowDialog)` 在点击“确定/应用”且数据无误时静默通过，不再弹“数据检查通过”；只有显式点击“数据检查”按钮才显示 `PnlMessageOverlay` 现代校验对话框（无系统标题栏），错误项在确定/应用时仍会拦截提示。
+- 数值模块新增“呈现方式”：经典值 / 进度条 / 大圆饼 / 开关布尔 / 自定义图片（开/关图与文字、进度条/圆饼最小值与最大值）；编辑器可配置字段并校验，V2 引擎、会话层、JSON API、桌面色块 `TNumberTile` 与 Web `index.html` 全链路支持。《武侠江湖》初始 6 个可见数值覆盖 5 种模式。
+- 桌面与 Web 模板/战斗均改为底部面板（Bottom Sheet）：不遮暗上方正文，正文仍可滚动阅读；提供醒目的 `✕ 退出` / `退出战斗` 按钮；按钮点击后立即高亮并给出结果提示；战斗标题改为两行显示完整回合倒计时、默认动作与总时限。
+- Web 端：命名存档直接写入 Web 服务同目录并列出/读取；中文路径与中文文件名通过 `SetMultiByteConversionCodePage(CP_UTF8)`、`ExecutablePathUtf8`（`GetModuleFileNameW`）修复；皮肤切换修复并持久化到 `localStorage`；图片/视频卡片移除放大、音量、全屏等辅助按钮，视频点击画面切换播放/暂停。
+- 桌面端：皮肤按钮与系统选单“界面皮肤”均可在墨夜 / 宣纸 / 青玉 / 朱砂 / 沧澜间循环切换并同步全局配色；系统选单保存/读取使用固定存档槽。
+- 打包与回归：`tools/test_packaged_portability.ps1` 修复 PowerShell 数组探针传参与 Range 请求头处理；`tools/package_wuxia.ps1` 重新生成 `dist/武侠江湖-独立运行包-v1.0.5/` 与 `dist/wuxia-jianghu-v1.0.5-win64.zip`，`[5/5]` 便携性回归 `ALL PASS`。
+- 实机截图归档：`docs/screenshots/editor_number_display_dialog.png`、`runner_v105_skins.jpg`、`runner_v105_battle_sheet.png`、`web_v105_initial.jpg`、`web_v105_menu.jpg`。

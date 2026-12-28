@@ -6905,7 +6905,10 @@
       "description": "少侠.气血",
       "detailDescription": "闯荡江湖的根本。战败或撤退后会调养恢复，客栈休整也可回满。",
       "origin": 0,
-      "current": 100
+      "current": 100,
+      "displayMode": "progress",
+      "rangeMin": 0,
+      "rangeMax": 100
     },
     {
       "name": "NM_MaxHP",
@@ -6921,7 +6924,10 @@
       "description": "少侠.内力",
       "detailDescription": "施展绝招与调息都会消耗内力，每回合自动回复少量。",
       "origin": 0,
-      "current": 60
+      "current": 60,
+      "displayMode": "pie",
+      "rangeMin": 0,
+      "rangeMax": 100
     },
     {
       "name": "NM_Silver",
@@ -6937,7 +6943,10 @@
       "description": "行囊.金疮药",
       "detailDescription": "客栈出售的伤药，可在战斗中应急使用。",
       "origin": 0,
-      "current": 0
+      "current": 0,
+      "displayMode": "toggle",
+      "onText": "有药",
+      "offText": "无药"
     },
     {
       "name": "NM_Fame",
@@ -6945,7 +6954,14 @@
       "description": "江湖.声望",
       "detailDescription": "行侠仗义积累的名声，击败强敌、参透古庙隐秘都会增加。",
       "origin": 0,
-      "current": 0
+      "current": 0,
+      "displayMode": "image",
+      "rangeMin": 0,
+      "rangeMax": 100,
+      "imageOn": "img/hero.png",
+      "imageOff": "img/inn.png",
+      "onText": "名动江湖",
+      "offText": "初出茅庐"
     },
     {
       "name": "NM_RumorBandit",
@@ -6969,7 +6985,10 @@
       "description": "隐藏.壮行酒",
       "detailDescription": "",
       "origin": 0,
-      "current": 0
+      "current": 0,
+      "displayMode": "toggle",
+      "onText": "已饮",
+      "offText": "未饮"
     },
     {
       "name": "NM_ElderSword",
@@ -6977,7 +6996,10 @@
       "description": "隐藏.老者剑法",
       "detailDescription": "",
       "origin": 0,
-      "current": 0
+      "current": 0,
+      "displayMode": "toggle",
+      "onText": "已习得",
+      "offText": "未习得"
     },
     {
       "name": "NM_SparBeaten",
@@ -7025,7 +7047,12 @@
       "description": "隐藏.已探古井",
       "detailDescription": "",
       "origin": 0,
-      "current": 0
+      "current": 0,
+      "displayMode": "image",
+      "imageOn": "img/well_glow.png",
+      "imageOff": "img/well.png",
+      "onText": "已探古井",
+      "offText": "古井未探"
     },
     {
       "name": "NM_SwordDueled",
@@ -7041,7 +7068,10 @@
       "description": "隐藏.已悟壁画",
       "detailDescription": "",
       "origin": 0,
-      "current": 0
+      "current": 0,
+      "displayMode": "toggle",
+      "onText": "已悟壁画",
+      "offText": "未悟"
     },
     {
       "name": "NM_End",
@@ -7049,7 +7079,10 @@
       "description": "隐藏.终章",
       "detailDescription": "",
       "origin": 0,
-      "current": 0
+      "current": 0,
+      "displayMode": "toggle",
+      "onText": "终章已至",
+      "offText": "闯荡中"
     }
   ],
   "resources": [

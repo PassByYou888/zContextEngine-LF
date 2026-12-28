@@ -17,6 +17,9 @@ $script:webProc = $null
 $script:deskProc = $null
 $script:tempRoot = ''
 
+# 兼容通过 powershell -File 传入时数组被整段字符串化（如 "'a','b'"）的情况
+$ResourceProbe = @($ResourceProbe | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Trim("'`"") } | Where-Object { $_ -ne '' })
+
 function Write-Step([string]$msg) { Write-Host ("[portable-test] " + $msg) }
 function Throw-Test([string]$msg) { throw $msg }
 
@@ -114,10 +117,26 @@ try {
     $url = "http://127.0.0.1:$port/res/$encoded"
     $isVideo = $probe.ToLowerInvariant().EndsWith('.mp4')
     if ($isVideo) {
-      $resp = Invoke-WebRequest $url -Headers @{ Range = 'bytes=0-99' } -UseBasicParsing -TimeoutSec 10
-      if ($resp.StatusCode -ne 206) { Throw-Test ("web video range failed: " + $probe) }
+      # HttpWebRequest.AddRange 可正确设置受保护 Range 请求头（Invoke-WebRequest 会拒绝 Range 键）
+      $req = [System.Net.HttpWebRequest]::Create($url)
+      $req.AddRange(0, 99)
+      $req.Timeout = 10000
+      $resp = $null
+      try {
+        $resp = $req.GetResponse()
+        $code = [int]$resp.StatusCode
+      } catch {
+        Throw-Test ("web video range request failed: " + $probe + " url=" + $url + " err=" + $_.Exception.Message)
+      } finally {
+        if ($null -ne $resp) { $resp.Close() }
+      }
+      if ($code -ne 206) { Throw-Test ("web video range failed: " + $probe + " code=" + $code) }
     } else {
-      $resp = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 10
+      try {
+        $resp = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 10
+      } catch {
+        Throw-Test ("web resource request failed: " + $probe + " url=" + $url + " err=" + $_.Exception.Message)
+      }
       if ($resp.StatusCode -ne 200) { Throw-Test ("web resource failed: " + $probe) }
     }
   }
