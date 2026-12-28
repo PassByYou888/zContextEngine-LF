@@ -3,7 +3,7 @@
   [string]$OutDir = ''
 )
 $ErrorActionPreference = 'Stop'
-if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'dist\武侠江湖-独立运行包-v1.0.3' }
+if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'dist\武侠江湖-独立运行包-v1.0.4' }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
 $gameDir = Join-Path $RepoRoot 'games\wuxia-jianghu'
@@ -83,6 +83,7 @@ $readmeText = @'
 4. 背景音乐（BGM）与动作音效分开混音，可同时播放；点击“♪ 音效开/关”可一键静音或恢复。
 5. 关闭游戏窗口即退出。
 6. 本轮玩法规则：所有选择界面最多 6 项（推荐 ≤5 项）；小游戏每题都有明确题干与固定答案按钮，15 秒（打地鼠 10 秒）未操作会自动采用默认答案并提示；战斗为实时回合制（每回合 8 秒，超时自动执行默认动作，整场 42 秒强制收场）；每个战斗/小游戏章节 60 秒总时限，到点自动返回出发场景。
+7. 顶栏可切换「浅色/深色」主题与 5 套界面皮肤；「历史」按钮可开启点击历史，记录每次点击并导出 JSON，用于专家系统或交给 AI 分析。
 
 三、手机 Web 版怎么玩
 1. 先把手机和电脑连接到同一个局域网 / Wi-Fi。
@@ -93,6 +94,7 @@ $readmeText = @'
 4. 手机浏览器输入窗口里的 Phone / LAN URL 即可开玩。
 5. 如果 8090 端口已被占用，程序会自动改用 8091、8092……，以窗口实际打印的端口为准。
 5.1 手机端推荐点右上角“全屏沉浸阅读”；全屏模式下顶部和底部栏自动隐藏，点选后立即收起选择层并反馈结果。
+5.2 右上角「史」可开关/查看/导出点击历史；页面菜单可切换皮肤，全屏按钮与紧凑按钮适配手机触控。
 6. Windows 防火墙首次询问时，请选择“允许访问”（专用网络）。
 7. 玩完关闭黑窗口即可停止服务；也可以在窗口内按 Ctrl+C。
 
@@ -103,7 +105,7 @@ $readmeText = @'
 - 首次运行会在 %LOCALAPPDATA%\ZContextEngine\embedded\ 释放内嵌资源，属于正常现象。
 
 五、版本
-v1.0.3 · 2026-12-28（选择项上限 5/6、小游戏明确题干与题目媒体、单题超时默认、实时战斗默认动作、60 秒总时限自动退出；《武侠江湖》全流程重做与 Web 轮询提速）
+v1.0.4 · 2026-12-28（基于最新引擎重新打包：界面皮肤与 Canvas 按钮、点击历史记录/导出、资源实时预览、桌面/Web 双端一体；保留选择上限 5/6、小游戏题面媒体与超时默认、实时战斗默认动作、60 秒总时限自动退出）
 '@
 [System.IO.File]::WriteAllText($readmePath, $readmeText, (New-Object System.Text.UTF8Encoding($true)))
 
