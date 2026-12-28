@@ -137,6 +137,7 @@ type
 
 function EditorNormalizeLF(const S: string): string;
 function EditorLineHasMemberDot(const ALineText: string; ACharCol: Integer): Boolean;
+function EditorLineCharBeforeCaret(const ALineText: string; ACharCol: Integer): Char;
 function EditorWordAt(const ALineText: string; ACharCol: Integer): string;
 
 implementation
@@ -260,6 +261,16 @@ begin
   byteCol := CharColToByteCol(ALineText, ACharCol);
   Result := (byteCol >= 2) and (byteCol - 1 <= Length(ALineText)) and
     (ALineText[byteCol - 1] = '.');
+end;
+
+function EditorLineCharBeforeCaret(const ALineText: string; ACharCol: Integer): Char;
+var
+  byteCol: Integer;
+begin
+  Result := #0;
+  byteCol := CharColToByteCol(ALineText, ACharCol);
+  if (byteCol >= 2) and (byteCol - 1 <= Length(ALineText)) then
+    Result := ALineText[byteCol - 1];
 end;
 
 function GetSourceLine(const S: string; ALine: Integer; out AStart: Integer): string;

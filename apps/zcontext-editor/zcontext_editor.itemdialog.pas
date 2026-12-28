@@ -234,6 +234,7 @@ type
     procedure RefLibraryUnitClick(Sender: TObject);
     procedure TimerLintTimer(Sender: TObject);
     procedure TimerCompletionTimer(Sender: TObject);
+    procedure TimerSignatureTimer(Sender: TObject);
     procedure TimerHoverTimer(Sender: TObject);
     procedure EditorScriptKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure EditorScriptKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -275,6 +276,8 @@ type
     FProjectUnits: TStringList;
     FLastLintOk: Boolean;
     FShowingSignature: Boolean;
+    FSignatureBusy: Boolean;
+    TimerSignature: TTimer;
     FHighlighter: TSynFreePascalSyn;
     FCompletion: TSynCompletion;
     FSignHint: TSignHintForm;
@@ -305,6 +308,7 @@ type
     function CompletionPaintItem(const AKey: string; ACanvas: TCanvas;
       X, Y: Integer; Selected: Boolean; Index: Integer): Boolean;
     procedure ScheduleCompletion;
+    procedure ScheduleSignatureHint;
     procedure HideSignatureHint;
     procedure UpdateSignatureHint;
     procedure ShowScriptCompletion;
@@ -583,6 +587,11 @@ begin
   TimerCompletion.Interval := 30;
   TimerCompletion.Enabled := False;
   TimerCompletion.OnTimer := TimerCompletionTimer;
+  FSignatureBusy := False;
+  TimerSignature := TTimer.Create(Self);
+  TimerSignature.Interval := 90;
+  TimerSignature.Enabled := False;
+  TimerSignature.OnTimer := TimerSignatureTimer;
   EditorScript.OnKeyUp := EditorScriptKeyUp;
   EditorScript.OnKeyDown := EditorScriptKeyDown;
   EditorScript.OnMouseDown := EditorScriptMouseDown;
@@ -639,6 +648,12 @@ procedure TItemEditorDialog.FormDestroy(Sender: TObject);
 begin
   if Assigned(FSignHint) then
     FSignHint.HideSignature;
+  if Assigned(TimerSignature) then
+  begin
+    TimerSignature.Enabled := False;
+    TimerSignature.Free;
+    TimerSignature := nil;
+  end;
   if Assigned(FHoverTimer) then
   begin
     FHoverTimer.Enabled := False;
@@ -1038,13 +1053,25 @@ begin
 end;
 
 procedure TItemEditorDialog.EditorScriptChange(Sender: TObject);
+var
+  lastCh: Char;
 begin
   if FLoading then Exit;
   HideHover;
   SetModified(True);
   LblDialogStatus.Caption := '脚本已修改，尚未写入内存。';
+  { 键入任何字符后旧签名已过期，立即收起，避免用旧提示误导；
+    新签名由 OnChange 字符上下文/防抖计时器统一调度，不能每次按键都同步解析。 }
+  if (not FShowingSignature) and FHasSignature then
+    HideSignatureHint;
   UpdateCallHint;
-  UpdateSignatureHint;
+  if (not FShowingSignature) and
+     (not (Assigned(FCompletion) and FCompletion.IsActive)) then
+  begin
+    lastCh := EditorLineCharBeforeCaret(EditorScript.LineText, EditorScript.CaretX);
+    if (lastCh = '(') or (lastCh = ',') then
+      ScheduleSignatureHint;
+  end;
   if (not FInCompletion) and (not FCompletion.IsActive) and
      EditorLineHasMemberDot(EditorScript.LineText, EditorScript.CaretX) then
     ScheduleCompletion;
@@ -1325,7 +1352,15 @@ begin
 
   SetSyntaxStatus('语法状态：正在检查…', 0);
   Application.ProcessMessages;
-  Result := CheckPascalScriptSource(src, kind, unitName, FProjectUnits, report);
+  try
+    Result := CheckPascalScriptSource(src, kind, unitName, FProjectUnits, report);
+  except
+    on E: Exception do
+    begin
+      Result := False;
+      report := '检查过程发生异常，已安全恢复：' + E.Message;
+    end;
+  end;
   FLastLintOk := Result;
   if Result then
   begin
@@ -1603,10 +1638,15 @@ begin
     VK_DECIMAL(110)，不是字符 Ord('.')；同时 OnChange 也会触发补全。 }
   if (Key = $BE) or (Key = $6E) or (Key = Ord('.')) then
     ScheduleCompletion
-  else if (Key in [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_HOME, VK_END,
-    VK_PRIOR, VK_NEXT, VK_ESCAPE]) or (Key = Ord('(')) or (Key = Ord(',')) or
-    (Key = Ord(')')) then
-    UpdateSignatureHint;
+  else if (Key = Ord(')')) or
+    (Key in [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_HOME, VK_END,
+    VK_PRIOR, VK_NEXT, VK_ESCAPE]) then
+  begin
+    if FHasSignature then
+      HideSignatureHint
+    else
+      UpdateCallHint;
+  end;
 end;
 
 procedure TItemEditorDialog.EditorScriptExit(Sender: TObject);
@@ -1619,6 +1659,27 @@ procedure TItemEditorDialog.ScheduleCompletion;
 begin
   TimerCompletion.Enabled := False;
   TimerCompletion.Enabled := True;
+end;
+
+procedure TItemEditorDialog.ScheduleSignatureHint;
+begin
+  if FLoading or EditorScript.ReadOnly then Exit;
+  if not Assigned(TimerSignature) then Exit;
+  TimerSignature.Enabled := False;
+  TimerSignature.Enabled := True;
+end;
+
+procedure TItemEditorDialog.TimerSignatureTimer(Sender: TObject);
+begin
+  TimerSignature.Enabled := False;
+  if FLoading or EditorScript.ReadOnly or FSignatureBusy then Exit;
+  if not EditorScript.Focused then Exit;
+  if Assigned(FCompletion) and FCompletion.IsActive then
+  begin
+    HideSignatureHint;
+    Exit;
+  end;
+  UpdateSignatureHint;
 end;
 
 procedure TItemEditorDialog.TimerCompletionTimer(Sender: TObject);
@@ -1648,39 +1709,58 @@ var
   mon: TMonitor;
   r: TRect;
 begin
-  FHasSignature := False;
-  if (not Assigned(FSignHint)) or FLoading or EditorScript.ReadOnly then
-  begin
-    HideSignatureHint;
-    UpdateCallHint;
-    Exit;
-  end;
-  src := CurrentScriptSource;
-  FillChar(sig, SizeOf(sig), 0);
-  if not FIntelliSense.QuerySignature(src, EditorScript.CaretY,
-    EditorScript.CaretX, sig) then
-  begin
-    HideSignatureHint;
-    UpdateCallHint;
-    Exit;
-  end;
-  FLastSignature := sig;
-  FHasSignature := True;
-  pt := EditorScript.ClientToScreen(Point(EditorScript.CaretXPix, EditorScript.CaretYPix));
-  mon := Screen.MonitorFromPoint(pt);
-  if mon <> nil then
-    r := mon.WorkAreaRect
-  else
-    r := Screen.WorkAreaRect;
-  FShowingSignature := True;
+  if FSignatureBusy then Exit;
+  FSignatureBusy := True;
   try
-    FSignHint.ShowSignature(sig, pt.X, pt.Y + EditorScript.LineHeight + 4, pt.Y, r);
-    if not EditorScript.Focused then
-      EditorScript.SetFocus;
+    try
+      FHasSignature := False;
+      if (not Assigned(FSignHint)) or FLoading or EditorScript.ReadOnly then
+      begin
+        HideSignatureHint;
+        Exit;
+      end;
+      src := CurrentScriptSource;
+      FillChar(sig, SizeOf(sig), 0);
+      if not FIntelliSense.QuerySignature(src, EditorScript.CaretY,
+        EditorScript.CaretX, sig) then
+      begin
+        HideSignatureHint;
+        Exit;
+      end;
+      FLastSignature := sig;
+      FHasSignature := True;
+      pt := EditorScript.ClientToScreen(Point(EditorScript.CaretXPix, EditorScript.CaretYPix));
+      mon := Screen.MonitorFromPoint(pt);
+      if mon <> nil then
+        r := mon.WorkAreaRect
+      else
+        r := Screen.WorkAreaRect;
+      FShowingSignature := True;
+      try
+        FSignHint.ShowSignature(sig, pt.X, pt.Y + EditorScript.LineHeight + 4, pt.Y, r);
+        if not EditorScript.Focused then
+          EditorScript.SetFocus;
+      finally
+        FShowingSignature := False;
+      end;
+    except
+      on E: Exception do
+      begin
+        FShowingSignature := False;
+        FHasSignature := False;
+        try
+          if Assigned(FSignHint) then
+            FSignHint.HideSignature;
+        except
+        end;
+        if Assigned(LblDialogStatus) then
+          LblDialogStatus.Caption := '调用提示已安全取消：' + E.Message;
+      end;
+    end;
   finally
-    FShowingSignature := False;
+    FSignatureBusy := False;
+    UpdateCallHint;
   end;
-  UpdateCallHint;
 end;
 
 procedure TItemEditorDialog.UpdateCallHint;

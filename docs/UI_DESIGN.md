@@ -199,3 +199,9 @@
 - **问题**：`ScrollProps` 关闭 `AutoScroll` 后改用 LCL `VertScrollBar` 手动范围；LCL 垂直滚动条的 `Tracking` 默认为 `False`，Windows 拖动滑块持续发出的 `SB_THUMBTRACK` 被 `TControlScrollBar.ScrollHandler` 忽略，表现为拖动条在动、左侧 `Edit`/按钮不跟动。
 - **修复**：`TItemEditorDialog.FormCreate` 中设置 `ScrollProps.VertScrollBar.Tracking := True`，让拖动过程实时处理 `SB_THUMBTRACK`，通过 `ScrollBy` 同步移动 `ScrollProps` 内全部子控件；滚轮 `ScrollPropsMouseWheel` 与 `LayoutProps` 手动 `Page/Range` 保持不变。节点、任务、数值、脚本库属性弹窗共用此窗体，均同步生效。
 - **实测（2026-12-28，Windows 实机）**：打开 `wuxia-jianghu` 节点属性弹窗，鼠标按住垂直滚动条滑块从 y=360 拖到 y=480，拖动中 `VertScrollBar.Position` 由 0 实时变为 218、左侧首个字段控件顶边 `editTop` 由 223 变为 5，未松开即已跟随；释放后保持 pos=218。`zcontext_editor --smoke games/wuxia-jianghu` 返回 0。截图归档：`docs/screenshots/editor_scroll_track_before.png`、`editor_scroll_track_after.png`。
+## 6.12 脚本编辑器点号/括号防卡死与防抖修复（2026-12-29）
+
+- **引擎层**：`dep/ScriptEngine/Z.PascalScript.PascalStruct.pas`、`dep/CoreLibrary/Z.Parsing.pas`、`dep/MediaKit/Z.Parsing.pas` 同步 `X:\ScriptEngine` 防卡死补丁；错误恢复扫描字符串/注释不再回跳死循环。
+- **编辑器层**：`TimerSignature` 90ms 防抖、`FSignatureBusy` 防重入、`UpdateSignatureHint` 全程异常兜底；`EditorScriptChange` 用新增的 `EditorLineCharBeforeCaret` 仅在 `(`/`,` 后调度签名；`EditorScriptKeyUp` 移除与 `VK_DOWN` 冲突的 `Ord('(')` 误触发；`RunSyntaxCheck` 增加异常恢复。
+- **关联单元**：`zcontext_editor.intellisense.pas` 新增 `EditorLineCharBeforeCaret`；`zcontext_editor.itemdialog.pas` 调整触发链路。
+- **回归与证据**：`tests/syntax_stress/syntax_stress.exe --stress X:\ScriptEngine\Scripts\ab12_bst_traversal.zps 4` -> `RESULT total=1279 finished=1279 slow=0 exceptions=0 max_ms=500`；真机节点脚本窗口 `Node.` → 选成员 → `.` 连续补全无报错，`IntToStr(` 弹出签名“调用提示”；`zcontext_editor --smoke` 退出 0，`editor_smoke` PASS，`script_smoke` 52/52 编译通过。截图见 `docs/screenshots/editor_script_*_20261229.png`。
