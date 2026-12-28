@@ -1,4 +1,4 @@
-unit zcontext_runner.main;
+﻿unit zcontext_runner.main;
 
 { Mobile-style desktop front-end for the generic context engine runner.
 
@@ -13,15 +13,17 @@ unit zcontext_runner.main;
 interface
 
 uses
-  Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
-  ComCtrls, LCLIntf, MMSystem,
-  Z.ContextRunner.Combat, Z.ContextRunner.Session, Z.ContextRunner.Embedded;
+  Classes, SysUtils, StrUtils, Math, Types, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
+  ComCtrls, LCLIntf, LCLType, LMessages,
+  Z.ContextRunner.Combat, Z.ContextRunner.Session, Z.ContextRunner.Embedded, Z.Ui.Sound;
 
 type
   TUiTheme = record
     Bg: TColor;
     Panel: TColor;
+    TopBar: TColor;
     Card: TColor;
+    Card2: TColor;
     FeedBg: TColor;
     StateBg: TColor;
     TaskBg: TColor;
@@ -31,79 +33,169 @@ type
     Text: TColor;
     Muted: TColor;
     Accent: TColor;
+    AccentStrong: TColor;
     Link: TColor;
     Danger: TColor;
     ButtonBg: TColor;
+    ButtonHover: TColor;
+    ButtonBorder: TColor;
     ButtonFg: TColor;
+    PrimaryBg: TColor;
+    PrimaryText: TColor;
+    HeroBg: TColor;
+    HeroText: TColor;
+    HeroMuted: TColor;
+  end;
+
+  TCardPanel = class(TPanel)
+  private
+    FCornerRadius: Integer;
+    FStrokeColor: TColor;
+    procedure SetCornerRadius(AValue: Integer);
+    procedure SetStrokeColor(AValue: TColor);
+  protected
+    procedure Paint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure ApplyTheme(const ATheme: TUiTheme);
+  published
+    property CornerRadius: Integer read FCornerRadius write SetCornerRadius default 14;
+    property StrokeColor: TColor read FStrokeColor write SetStrokeColor default clNone;
+  end;
+
+  TFlatButton = class(TCustomControl)
+  private
+    FTheme: TUiTheme;
+    FCaption: string;
+    FDetail: string;
+    FPrimary: Boolean;
+    FQuiet: Boolean;
+    FDanger: Boolean;
+    FHover: Boolean;
+    FPressed: Boolean;
+    procedure SetCaption(const AValue: string);
+    procedure SetDetail(const AValue: string);
+    procedure SetPrimary(AValue: Boolean);
+    procedure SetQuiet(AValue: Boolean);
+    procedure SetDanger(AValue: Boolean);
+  protected
+    procedure Paint; override;
+    procedure MouseEnter; override;
+    procedure MouseLeave; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure WMLButtonUp(var Message: TLMLButtonUp); message LM_LBUTTONUP;
+  public
+    CaptionAreaHeight: Integer;
+    constructor Create(AOwner: TComponent); override;
+    procedure ApplyTheme(const ATheme: TUiTheme);
+  published
+    property Caption: string read FCaption write SetCaption;
+    property Detail: string read FDetail write SetDetail;
+    property Primary: Boolean read FPrimary write SetPrimary default False;
+    property Quiet: Boolean read FQuiet write SetQuiet default False;
+    property Danger: Boolean read FDanger write SetDanger default False;
+    property Anchors;
+    property AutoSize;
+    property ParentBackground;
+    property Color;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+    property Enabled;
+    property OnClick;
+    property Tag;
+    property Font;
+    property ParentFont;
   end;
 
   TMainForm = class(TForm)
     BgPanel: TPanel;
     PageLauncher: TPanel;
-    LauncherHeader: TPanel;
+    HeroPanel: TCardPanel;
+    HeroAccent: TPanel;
     LblLauncherBadge: TLabel;
     LblLauncherTitle: TLabel;
-    LblLauncherSub: TLabel;
-    ChkLauncherDark: TCheckBox;
-    LauncherFooter: TPanel;
-    BtnLauncherPlay: TButton;
-    BtnLauncherOpenProject: TButton;
-    BtnLauncherOpenPackage: TButton;
+    LblHeroSub: TLabel;
+    LblHeroFeat1: TLabel;
+    LblHeroFeat2: TLabel;
+    LblHeroFeat3: TLabel;
+    LblHeroFeat4: TLabel;
+    LblLauncherHeroFoot: TLabel;
     LauncherBody: TPanel;
     LblLauncherList: TLabel;
-    LblLauncherHint: TLabel;
+    LblLauncherBodySub: TLabel;
+    BtnLauncherTheme: TFlatButton;
     ListLauncher: TListBox;
+    LblLauncherHint: TLabel;
+    BtnLauncherPlay: TFlatButton;
+    BtnLauncherOpenProject: TFlatButton;
+    BtnLauncherOpenPackage: TFlatButton;
     PageGame: TPanel;
     GameHeader: TPanel;
+    LblHeaderBrand: TLabel;
+    LblHeaderGame: TLabel;
+    TaskPill: TCardPanel;
     LblCurrentTask: TLabel;
-    BtnMenu: TButton;
-    OpPanel: TPanel;
-    StatePanel: TPanel;
+    BtnSound: TFlatButton;
+    BtnTheme: TFlatButton;
+    BtnMenu: TFlatButton;
+    GameBody: TPanel;
+    LeftDock: TPanel;
+    StatePanel: TCardPanel;
     LblStateTitle: TLabel;
+    LblStateSub: TLabel;
     ScrollState: TScrollBox;
-    ChoicePanel: TPanel;
+    RightDock: TPanel;
+    ChoicePanel: TCardPanel;
     LblChoiceTitle: TLabel;
+    LblChoiceSub: TLabel;
     ScrollChoice: TScrollBox;
     FeedPanel: TPanel;
     ScrollFeed: TScrollBox;
     SubMenuOverlay: TPanel;
-    SubMenuHeader: TPanel;
+    SubMenuCard: TCardPanel;
+    SubMenuHeader: TCardPanel;
     LblSubMenuTitle: TLabel;
-    BtnSubMenuClose: TButton;
+    BtnSubMenuClose: TFlatButton;
     LblSubMenuSubtitle: TLabel;
     ScrollSubMenu: TScrollBox;
     BattleOverlay: TPanel;
-    BattleHeader: TPanel;
+    BattleCard: TCardPanel;
+    BattleHeader: TCardPanel;
     LblBattleTitle: TLabel;
-    BtnBattleClose: TButton;
+    BtnBattleClose: TFlatButton;
     ScrollBattle: TScrollBox;
     PageMenu: TPanel;
     MenuHeader: TPanel;
     LblMenuTitle: TLabel;
-    MenuFooter: TPanel;
-    BtnMenuBack: TButton;
-    MenuBody: TScrollBox;
+    BtnMenuTheme: TFlatButton;
+    MenuBody: TPanel;
+    MenuInfoCard: TCardPanel;
     LblGameTitle: TLabel;
     LblGameMeta: TLabel;
     LblGameStatus: TLabel;
-    BtnMenuRestart: TButton;
-    BtnMenuSave: TButton;
-    BtnMenuLoad: TButton;
-    BtnMenuTasks: TButton;
-    BtnMenuClear: TButton;
-    ChkMenuDark: TCheckBox;
-    BtnMenuQuit: TButton;
+    MenuActionCard: TCardPanel;
+    BtnMenuRestart: TFlatButton;
+    BtnMenuSave: TFlatButton;
+    BtnMenuLoad: TFlatButton;
+    BtnMenuTasks: TFlatButton;
+    BtnMenuClear: TFlatButton;
+    BtnMenuQuit: TFlatButton;
+    MenuFooter: TPanel;
+    BtnMenuBack: TFlatButton;
     PageSlots: TPanel;
     SlotsHeader: TPanel;
     LblSlotsTitle: TLabel;
-    SlotsFooter: TPanel;
-    BtnSlotsBack: TButton;
     SlotsBody: TPanel;
     LblSlotsHint: TLabel;
-    SlotBtn1: TButton;
-    SlotBtn2: TButton;
-    SlotBtn3: TButton;
-    SlotBtn4: TButton;
+    SlotsCard: TCardPanel;
+    SlotBtn1: TFlatButton;
+    SlotBtn2: TFlatButton;
+    SlotBtn3: TFlatButton;
+    SlotBtn4: TFlatButton;
+    SlotsFooter: TPanel;
+    BtnSlotsBack: TFlatButton;
     DlgOpenProject: TSelectDirectoryDialog;
     DlgOpenPackage: TOpenDialog;
     TimerPulse: TTimer;
@@ -114,9 +206,12 @@ type
     procedure FormShow(Sender: TObject);
     procedure BtnLauncherPlayClick(Sender: TObject);
     procedure ListLauncherDblClick(Sender: TObject);
+    procedure ListLauncherDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
     procedure BtnOpenProjectClick(Sender: TObject);
     procedure BtnOpenPackageClick(Sender: TObject);
     procedure BtnMenuClick(Sender: TObject);
+    procedure BtnThemeClick(Sender: TObject);
+    procedure BtnSoundClick(Sender: TObject);
     procedure LblCurrentTaskClick(Sender: TObject);
     procedure BtnMenuBackClick(Sender: TObject);
     procedure BtnMenuRestartClick(Sender: TObject);
@@ -125,7 +220,6 @@ type
     procedure BtnMenuTasksClick(Sender: TObject);
     procedure BtnMenuClearClick(Sender: TObject);
     procedure BtnMenuQuitClick(Sender: TObject);
-    procedure ChkDarkChange(Sender: TObject);
     procedure BtnSlotsBackClick(Sender: TObject);
     procedure SlotBtnClick(Sender: TObject);
     procedure ChoiceBtnClick(Sender: TObject);
@@ -145,6 +239,7 @@ type
     FRecentPaths: TStringList;
     FLauncherPaths: TStringList;
     FLauncherTitles: TStringList;
+    FLauncherKinds: TStringList;
     FLastChoiceSig: string;
     FLastStateSig: string;
     FLastHeaderSig: string;
@@ -158,6 +253,11 @@ type
     FLastMenuSig: string;
     FLastBattleSig: string;
     FLastAudioSeq: Integer;
+    FDarkTheme: Boolean;
+    FSoundEnabled: Boolean;
+    FCurrentBgm: string;
+    FDesiredBgm: string;
+    FAudio: TUiSoundEngine;
     FSmokeMode: Boolean;
     FSmokePath: string;
     FSmokeSaveFile: string;
@@ -175,6 +275,10 @@ type
     procedure InvalidateUiSignatures;
     procedure ApplyTheme;
     procedure SyncThemeChecks(ADark: Boolean);
+    procedure ApplyCardTheme(ACard: TCardPanel; AColor: TColor; AStroke: TColor);
+    procedure CenterOverlay(ACard: TCardPanel; AOverlay: TPanel; AWidth, AHeight: Integer);
+    procedure RelayoutOverlayContents(ACard: TCardPanel);
+    procedure PlayUiClick;
     procedure BuildLauncherList;
     procedure AddRecent(const APath: string);
     procedure LoadRecent;
@@ -200,7 +304,7 @@ type
     function ResourceFullPath(const ARel: string): string;
     function BuildFeedRow(AIndex, ATop, AWidth: Integer): Integer;
     procedure LoadPathAndStart(const APath: string);
-    function SlotButton(N: Integer): TButton;
+    function SlotButton(N: Integer): TFlatButton;
     procedure RunSmoke;
     procedure SmokeLog(const S: string);
   public
@@ -215,6 +319,373 @@ implementation
 
 const
   UiFontName = 'Microsoft YaHei UI';
+
+type
+  TSetPreferredAppModeFn = function(AMode: Integer): Integer; stdcall;
+
+function GetModuleHandleW(lpModuleName: PWideChar): Pointer; stdcall; external 'kernel32.dll' name 'GetModuleHandleW';
+function LoadLibraryW(lpLibFileName: PWideChar): Pointer; stdcall; external 'kernel32.dll' name 'LoadLibraryW';
+function GetProcAddress(hModule: Pointer; lpProcName: PAnsiChar): Pointer; stdcall; external 'kernel32.dll' name 'GetProcAddress';
+function SetWindowTheme(hwnd: Pointer; pszSubAppName: PWideChar; pszSubIdList: PWideChar): LongInt; stdcall; external 'uxtheme.dll' name 'SetWindowTheme';
+
+procedure ApplyNativeAppTheme(AWindow: PtrUInt; ADark: Boolean);
+var
+  ux: Pointer;
+  pMode: TSetPreferredAppModeFn;
+  themeName: WideString;
+begin
+  { Windows 10 1809+ 提供未公开的 uxtheme 导出（序号 135），用于让原生滚动条跟随深色模式。
+    旧版 Windows 取不到导出时静默跳过，不影响界面功能。}
+  ux := GetModuleHandleW('uxtheme.dll');
+  if ux = nil then ux := LoadLibraryW('uxtheme.dll');
+  if ux <> nil then
+  begin
+    pMode := TSetPreferredAppModeFn(GetProcAddress(ux, PAnsiChar(135)));
+    if Assigned(pMode) then
+      try
+        if ADark then pMode(2) else pMode(3);
+      except
+      end;
+  end;
+  if AWindow <> 0 then
+  begin
+    if ADark then themeName := 'DarkMode_Explorer' else themeName := '';
+    SetWindowTheme(Pointer(AWindow), PWideChar(themeName), nil);
+  end;
+end;
+
+function DarkUiTheme: TUiTheme;
+begin
+  Result.Bg := RGBToColor(8, 7, 6);
+  Result.Panel := RGBToColor(23, 19, 15);
+  Result.TopBar := RGBToColor(24, 19, 15);
+  Result.Card := RGBToColor(30, 26, 21);
+  Result.Card2 := RGBToColor(36, 31, 24);
+  Result.FeedBg := RGBToColor(16, 14, 12);
+  Result.StateBg := RGBToColor(25, 21, 17);
+  Result.TaskBg := RGBToColor(42, 33, 20);
+  Result.SystemBg := RGBToColor(38, 29, 18);
+  Result.HighlightBg := RGBToColor(27, 39, 31);
+  Result.Border := RGBToColor(59, 48, 38);
+  Result.Text := RGBToColor(243, 232, 214);
+  Result.Muted := RGBToColor(185, 167, 144);
+  Result.Accent := RGBToColor(245, 158, 11);
+  Result.AccentStrong := RGBToColor(255, 176, 32);
+  Result.Link := RGBToColor(255, 198, 97);
+  Result.Danger := RGBToColor(255, 122, 107);
+  Result.ButtonBg := RGBToColor(42, 31, 18);
+  Result.ButtonHover := RGBToColor(58, 42, 22);
+  Result.ButtonBorder := RGBToColor(124, 89, 40);
+  Result.ButtonFg := RGBToColor(255, 228, 176);
+  Result.PrimaryBg := RGBToColor(245, 158, 11);
+  Result.PrimaryText := RGBToColor(26, 19, 11);
+  Result.HeroBg := RGBToColor(21, 17, 13);
+  Result.HeroText := RGBToColor(255, 243, 221);
+  Result.HeroMuted := RGBToColor(201, 182, 156);
+end;
+
+function LightUiTheme: TUiTheme;
+begin
+  Result.Bg := RGBToColor(233, 224, 210);
+  Result.Panel := RGBToColor(255, 249, 239);
+  Result.TopBar := RGBToColor(255, 249, 239);
+  Result.Card := RGBToColor(255, 250, 240);
+  Result.Card2 := RGBToColor(241, 231, 213);
+  Result.FeedBg := RGBToColor(247, 240, 228);
+  Result.StateBg := RGBToColor(243, 234, 219);
+  Result.TaskBg := RGBToColor(253, 241, 220);
+  Result.SystemBg := RGBToColor(251, 233, 207);
+  Result.HighlightBg := RGBToColor(230, 242, 233);
+  Result.Border := RGBToColor(215, 199, 176);
+  Result.Text := RGBToColor(46, 37, 27);
+  Result.Muted := RGBToColor(116, 97, 78);
+  Result.Accent := RGBToColor(180, 83, 9);
+  Result.AccentStrong := RGBToColor(194, 65, 12);
+  Result.Link := RGBToColor(154, 52, 18);
+  Result.Danger := RGBToColor(185, 28, 28);
+  Result.ButtonBg := RGBToColor(255, 247, 232);
+  Result.ButtonHover := RGBToColor(247, 236, 217);
+  Result.ButtonBorder := RGBToColor(205, 161, 105);
+  Result.ButtonFg := RGBToColor(90, 52, 16);
+  Result.PrimaryBg := RGBToColor(217, 119, 6);
+  Result.PrimaryText := RGBToColor(255, 250, 240);
+  Result.HeroBg := RGBToColor(45, 34, 23);
+  Result.HeroText := RGBToColor(255, 247, 234);
+  Result.HeroMuted := RGBToColor(215, 195, 168);
+end;
+
+constructor TCardPanel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  BevelOuter := bvNone;
+  ParentBackground := False;
+  FCornerRadius := 14;
+  FStrokeColor := clNone;
+  DoubleBuffered := True;
+end;
+
+procedure TCardPanel.SetCornerRadius(AValue: Integer);
+begin
+  if FCornerRadius = AValue then Exit;
+  FCornerRadius := AValue;
+  Invalidate;
+end;
+
+procedure TCardPanel.SetStrokeColor(AValue: TColor);
+begin
+  if FStrokeColor = AValue then Exit;
+  FStrokeColor := AValue;
+  Invalidate;
+end;
+
+procedure TCardPanel.ApplyTheme(const ATheme: TUiTheme);
+begin
+  FStrokeColor := ATheme.Border;
+  Invalidate;
+end;
+
+procedure TCardPanel.Paint;
+begin
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := Color;
+  if FStrokeColor = clNone then
+    Canvas.Pen.Style := psClear
+  else
+  begin
+    Canvas.Pen.Style := psSolid;
+    Canvas.Pen.Width := 1;
+    Canvas.Pen.Color := FStrokeColor;
+  end;
+  if FCornerRadius > 0 then
+    Canvas.RoundRect(0, 0, ClientWidth, ClientHeight, FCornerRadius * 2, FCornerRadius * 2)
+  else
+    Canvas.FillRect(ClientRect);
+end;
+
+constructor TFlatButton.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FTheme := DarkUiTheme;
+  ControlStyle := ControlStyle + [csOpaque];
+  DoubleBuffered := True;
+  Font.Name := UiFontName;
+  Font.Height := -16;
+  Cursor := crHandPoint;
+  TabStop := True;
+  FPrimary := False;
+  FQuiet := False;
+  FDanger := False;
+  FHover := False;
+  FPressed := False;
+  FCaption := '';
+  FDetail := '';
+  CaptionAreaHeight := 0;
+end;
+
+procedure TFlatButton.SetCaption(const AValue: string);
+begin
+  if FCaption = AValue then Exit;
+  FCaption := AValue;
+  Invalidate;
+end;
+
+procedure TFlatButton.SetDetail(const AValue: string);
+begin
+  if FDetail = AValue then Exit;
+  FDetail := AValue;
+  Invalidate;
+end;
+
+procedure TFlatButton.SetPrimary(AValue: Boolean);
+begin
+  if FPrimary = AValue then Exit;
+  FPrimary := AValue;
+  Invalidate;
+end;
+
+procedure TFlatButton.SetQuiet(AValue: Boolean);
+begin
+  if FQuiet = AValue then Exit;
+  FQuiet := AValue;
+  Invalidate;
+end;
+
+procedure TFlatButton.SetDanger(AValue: Boolean);
+begin
+  if FDanger = AValue then Exit;
+  FDanger := AValue;
+  Invalidate;
+end;
+
+procedure TFlatButton.ApplyTheme(const ATheme: TUiTheme);
+begin
+  FTheme := ATheme;
+  Invalidate;
+end;
+
+procedure TFlatButton.MouseEnter;
+begin
+  FHover := True;
+  Invalidate;
+  inherited MouseEnter;
+end;
+
+procedure TFlatButton.MouseLeave;
+begin
+  FHover := False;
+  FPressed := False;
+  Invalidate;
+  inherited MouseLeave;
+end;
+
+procedure TFlatButton.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  if Button = mbLeft then
+  begin
+    FPressed := True;
+    Invalidate;
+  end;
+end;
+
+procedure TFlatButton.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseUp(Button, Shift, X, Y);
+  FPressed := False;
+  Invalidate;
+end;
+
+procedure TFlatButton.WMLButtonUp(var Message: TLMLButtonUp);
+var
+  wasPressed: Boolean;
+begin
+  { LCL 默认在 Click 之后还会调用 DoMouseUp；若 OnClick 中重建了按钮列表，
+    按钮对象已被释放，后续访问会触发 Access violation。这里先完成 MouseUp，
+    把 Click 放到最后，触发后立即返回，不再访问 Self。 }
+  if (csCaptureMouse in ControlStyle) and (mbLeft in CaptureMouseButtons) then
+    MouseCapture := False;
+  wasPressed := FPressed;
+  DoMouseUp(Message, mbLeft);
+  if wasPressed and (Message.Pos.X >= 0) and (Message.Pos.Y >= 0) and
+     (Message.Pos.X < ClientWidth) and (Message.Pos.Y < ClientHeight) then
+  begin
+    Exclude(FControlState, csClicked);
+    Click;
+  end;
+end;
+
+procedure TFlatButton.Paint;
+var
+  bg, fg, bd: TColor;
+  r, r2: TRect;
+  radius: Integer;
+  ts: TTextStyle;
+begin
+  if not Enabled then
+  begin
+    bg := FTheme.StateBg;
+    fg := FTheme.Muted;
+    bd := FTheme.Border;
+  end
+  else if FPrimary then
+  begin
+    bg := FTheme.PrimaryBg;
+    fg := FTheme.PrimaryText;
+    bd := FTheme.PrimaryBg;
+    if FHover then bg := FTheme.AccentStrong;
+    if FPressed then bg := FTheme.Accent;
+  end
+  else if FDanger then
+  begin
+    bg := FTheme.ButtonBg;
+    fg := FTheme.Danger;
+    bd := FTheme.Danger;
+    if FHover then bg := FTheme.SystemBg;
+  end
+  else if FQuiet then
+  begin
+    bg := FTheme.TopBar;
+    fg := FTheme.Text;
+    bd := FTheme.TopBar;
+    if FHover then
+    begin
+      bg := FTheme.ButtonHover;
+      bd := FTheme.Border;
+    end;
+    if FPressed then bg := FTheme.Card2;
+  end
+  else
+  begin
+    bg := FTheme.ButtonBg;
+    fg := FTheme.ButtonFg;
+    bd := FTheme.ButtonBorder;
+    if FHover then
+    begin
+      bg := FTheme.ButtonHover;
+      bd := FTheme.Accent;
+    end;
+    if FPressed then bg := FTheme.Card2;
+  end;
+
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := bg;
+  Canvas.Pen.Style := psSolid;
+  Canvas.Pen.Width := 1;
+  Canvas.Pen.Color := bd;
+  radius := 10;
+  if Height <= 34 then radius := 8;
+  Canvas.RoundRect(0, 0, ClientWidth, ClientHeight, radius * 2, radius * 2);
+
+  if Focused and Enabled then
+  begin
+    Canvas.Brush.Style := bsClear;
+    Canvas.Pen.Style := psDot;
+    Canvas.Pen.Color := FTheme.Accent;
+    Canvas.RoundRect(2, 2, ClientWidth - 2, ClientHeight - 2, radius * 2 - 4, radius * 2 - 4);
+  end;
+
+  Canvas.Brush.Style := bsClear;
+  Canvas.Font.Assign(Font);
+  Canvas.Font.Color := fg;
+  FillChar(ts, SizeOf(ts), 0);
+  ts.WordBreak := True;
+  ts.SingleLine := False;
+  ts.Clipping := True;
+  ts.ShowPrefix := False;
+  if FDetail = '' then
+  begin
+    r := ClientRect;
+    InflateRect(r, -12, -3);
+    ts.Alignment := taCenter;
+    ts.Layout := tlCenter;
+    Canvas.TextRect(r, r.Left, r.Top, FCaption, ts);
+  end
+  else
+  begin
+    r := ClientRect;
+    InflateRect(r, -14, 0);
+    r.Top := 8;
+    if CaptionAreaHeight > 0 then
+      r.Bottom := 8 + CaptionAreaHeight
+    else
+      r.Bottom := 8 + Max(22, Abs(Font.Height) + 4);
+    ts.Alignment := taLeftJustify;
+    ts.Layout := tlTop;
+    Canvas.TextRect(r, r.Left, r.Top, FCaption, ts);
+    Canvas.Font.Height := -14;
+    Canvas.Font.Style := [];
+    if FPrimary then
+      Canvas.Font.Color := FTheme.PrimaryText
+    else
+      Canvas.Font.Color := FTheme.Muted;
+    r2 := ClientRect;
+    InflateRect(r2, -14, 0);
+    r2.Top := r.Bottom + 1;
+    r2.Bottom := Height - 6;
+    ts.Layout := tlTop;
+    Canvas.TextRect(r2, r2.Left, r2.Top, FDetail, ts);
+  end;
+end;
 
 function L(const S: UTF8String): string;
 begin
@@ -253,7 +724,7 @@ begin
   end;
 end;
 
-function TMainForm.SlotButton(N: Integer): TButton;
+function TMainForm.SlotButton(N: Integer): TFlatButton;
 begin
   case N of
     1: Result := SlotBtn1;
@@ -446,139 +917,201 @@ procedure TMainForm.SyncThemeChecks(ADark: Boolean);
 begin
   FSyncingTheme := True;
   try
-    ChkLauncherDark.Checked := ADark;
-    ChkMenuDark.Checked := ADark;
+    if BtnLauncherTheme <> nil then
+    begin
+      if ADark then BtnLauncherTheme.Caption := L('浅色主题')
+      else BtnLauncherTheme.Caption := L('深色主题');
+      BtnLauncherTheme.Hint := L('切换浅色 / 深色主题');
+    end;
+    if BtnTheme <> nil then
+    begin
+      if ADark then BtnTheme.Caption := L('浅色')
+      else BtnTheme.Caption := L('深色');
+      BtnTheme.Hint := L('切换浅色 / 深色主题');
+    end;
+    if BtnMenuTheme <> nil then
+    begin
+      if ADark then BtnMenuTheme.Caption := L('切换到浅色主题')
+      else BtnMenuTheme.Caption := L('切换到深色主题');
+      BtnMenuTheme.Hint := L('切换浅色 / 深色主题');
+    end;
+    if BtnSound <> nil then
+    begin
+      if FSoundEnabled then BtnSound.Caption := L('♪ 音效开')
+      else BtnSound.Caption := L('音效关');
+      BtnSound.Hint := L('打开 / 关闭音乐与音效');
+    end;
   finally
     FSyncingTheme := False;
   end;
 end;
 
+procedure TMainForm.ApplyCardTheme(ACard: TCardPanel; AColor: TColor; AStroke: TColor);
+begin
+  if ACard = nil then Exit;
+  ACard.Color := AColor;
+  ACard.StrokeColor := AStroke;
+  ACard.Invalidate;
+end;
+
+procedure TMainForm.PlayUiClick;
+var
+  full: string;
+begin
+  if (not FSoundEnabled) or (FAudio = nil) or (FSession = nil) then Exit;
+  full := ResourceFullPath('audio/click.wav');
+  if FileExists(full) then
+    FAudio.PlaySound(full);
+end;
+
+procedure TMainForm.CenterOverlay(ACard: TCardPanel; AOverlay: TPanel;
+  AWidth, AHeight: Integer);
+var
+  w, h: Integer;
+begin
+  if (ACard = nil) or (AOverlay = nil) then Exit;
+  w := Min(AWidth, Max(520, AOverlay.ClientWidth - 80));
+  h := Min(AHeight, Max(420, AOverlay.ClientHeight - 60));
+  ACard.SetBounds((AOverlay.ClientWidth - w) div 2, (AOverlay.ClientHeight - h) div 2, w, h);
+  RelayoutOverlayContents(ACard);
+end;
+
+procedure TMainForm.RelayoutOverlayContents(ACard: TCardPanel);
+var
+  top: Integer;
+begin
+  if ACard = SubMenuCard then
+  begin
+    SubMenuHeader.SetBounds(20, 16, ACard.ClientWidth - 40, 58);
+    LblSubMenuSubtitle.SetBounds(24, 82, ACard.ClientWidth - 48, LblSubMenuSubtitle.Height);
+    top := 82 + LblSubMenuSubtitle.Height + 8;
+    ScrollSubMenu.SetBounds(16, top, ACard.ClientWidth - 32, Max(80, ACard.ClientHeight - top - 16));
+  end
+  else if ACard = BattleCard then
+  begin
+    BattleHeader.SetBounds(20, 16, ACard.ClientWidth - 40, 58);
+    ScrollBattle.SetBounds(16, 86, ACard.ClientWidth - 32, Max(80, ACard.ClientHeight - 86 - 16));
+  end;
+end;
+
 procedure TMainForm.ApplyTheme;
 var
-  dark: Boolean;
   i: Integer;
 begin
-  dark := ChkMenuDark.Checked;
-  if dark then
-  begin
-    FTheme.Bg := RGBToColor(20, 18, 16);
-    FTheme.Panel := RGBToColor(30, 27, 24);
-    FTheme.Card := RGBToColor(40, 36, 31);
-    FTheme.FeedBg := RGBToColor(24, 22, 19);
-    FTheme.StateBg := RGBToColor(28, 25, 22);
-    FTheme.TaskBg := RGBToColor(48, 40, 30);
-    FTheme.SystemBg := RGBToColor(46, 36, 24);
-    FTheme.HighlightBg := RGBToColor(32, 38, 35);
-    FTheme.Border := RGBToColor(76, 64, 54);
-    FTheme.Text := RGBToColor(239, 231, 220);
-    FTheme.Muted := RGBToColor(168, 156, 143);
-    FTheme.Accent := RGBToColor(245, 176, 86);
-    FTheme.Link := RGBToColor(132, 211, 178);
-    FTheme.Danger := RGBToColor(238, 124, 101);
-    FTheme.ButtonBg := RGBToColor(238, 230, 218);
-    FTheme.ButtonFg := RGBToColor(36, 30, 24);
-  end
-  else
-  begin
-    FTheme.Bg := RGBToColor(246, 242, 234);
-    FTheme.Panel := RGBToColor(255, 252, 246);
-    FTheme.Card := RGBToColor(255, 255, 255);
-    FTheme.FeedBg := RGBToColor(247, 243, 235);
-    FTheme.StateBg := RGBToColor(250, 246, 239);
-    FTheme.TaskBg := RGBToColor(253, 244, 226);
-    FTheme.SystemBg := RGBToColor(253, 241, 220);
-    FTheme.HighlightBg := RGBToColor(235, 246, 241);
-    FTheme.Border := RGBToColor(214, 204, 190);
-    FTheme.Text := RGBToColor(38, 32, 26);
-    FTheme.Muted := RGBToColor(112, 102, 90);
-    FTheme.Accent := RGBToColor(172, 93, 24);
-    FTheme.Link := RGBToColor(18, 112, 88);
-    FTheme.Danger := RGBToColor(178, 52, 38);
-    FTheme.ButtonBg := RGBToColor(233, 223, 208);
-    FTheme.ButtonFg := RGBToColor(42, 34, 26);
-  end;
+  if FDarkTheme then FTheme := DarkUiTheme
+  else FTheme := LightUiTheme;
+  SyncThemeChecks(FDarkTheme);
 
   Color := FTheme.Bg;
   BgPanel.Color := FTheme.Bg;
   BgPanel.ParentBackground := False;
 
+  { Launcher }
   PageLauncher.Color := FTheme.Bg;
-  LauncherHeader.Color := FTheme.Panel;
-  LauncherHeader.ParentBackground := False;
-  LauncherFooter.Color := FTheme.Bg;
   LauncherBody.Color := FTheme.Bg;
+  ApplyCardTheme(HeroPanel, FTheme.HeroBg, FTheme.Border);
+  HeroAccent.Color := FTheme.Accent;
   LblLauncherBadge.Font.Color := FTheme.Accent;
-  LblLauncherTitle.Font.Color := FTheme.Text;
-  LblLauncherSub.Font.Color := FTheme.Muted;
+  LblLauncherTitle.Font.Color := FTheme.HeroText;
+  LblHeroSub.Font.Color := FTheme.HeroMuted;
+  LblHeroFeat1.Font.Color := FTheme.HeroText;
+  LblHeroFeat2.Font.Color := FTheme.HeroText;
+  LblHeroFeat3.Font.Color := FTheme.HeroText;
+  LblHeroFeat4.Font.Color := FTheme.HeroText;
+  LblLauncherHeroFoot.Font.Color := FTheme.HeroMuted;
   LblLauncherList.Font.Color := FTheme.Text;
+  LblLauncherBodySub.Font.Color := FTheme.Muted;
   LblLauncherHint.Font.Color := FTheme.Muted;
-  ChkLauncherDark.Font.Color := FTheme.Text;
   ListLauncher.Color := FTheme.Card;
   ListLauncher.Font.Color := FTheme.Text;
   ListLauncher.Font.Name := UiFontName;
-  ListLauncher.Font.Height := -17;
+  ListLauncher.Font.Height := -16;
 
+  { Game }
   PageGame.Color := FTheme.Bg;
-  GameHeader.Color := FTheme.Panel;
+  GameBody.Color := FTheme.Bg;
+  GameHeader.Color := FTheme.TopBar;
   GameHeader.ParentBackground := False;
+  LblHeaderBrand.Font.Color := FTheme.Accent;
+  LblHeaderGame.Font.Color := FTheme.Text;
   LblCurrentTask.Font.Color := FTheme.Text;
-  OpPanel.Color := FTheme.Bg;
-  StatePanel.Color := FTheme.StateBg;
-  StatePanel.ParentBackground := False;
-  ScrollState.Color := FTheme.StateBg;
-  ChoicePanel.Color := FTheme.Bg;
-  ChoicePanel.ParentBackground := False;
-  ScrollChoice.Color := FTheme.Bg;
+  ApplyCardTheme(TaskPill, FTheme.Card2, FTheme.Border);
+  LeftDock.Color := FTheme.Bg;
+  RightDock.Color := FTheme.Bg;
+  ApplyCardTheme(StatePanel, FTheme.Card, FTheme.Border);
   LblStateTitle.Font.Color := FTheme.Accent;
+  LblStateSub.Font.Color := FTheme.Muted;
+  ScrollState.Color := FTheme.Card;
+  ApplyCardTheme(ChoicePanel, FTheme.Card, FTheme.Border);
   LblChoiceTitle.Font.Color := FTheme.Accent;
+  LblChoiceSub.Font.Color := FTheme.Muted;
+  ScrollChoice.Color := FTheme.Card;
   FeedPanel.Color := FTheme.FeedBg;
   FeedPanel.ParentBackground := False;
   ScrollFeed.Color := FTheme.FeedBg;
 
   SubMenuOverlay.Color := FTheme.Bg;
-  SubMenuHeader.Color := FTheme.Panel;
+  ApplyCardTheme(SubMenuCard, FTheme.Card, FTheme.Border);
+  SubMenuHeader.Color := FTheme.Card2;
   SubMenuHeader.ParentBackground := False;
   LblSubMenuTitle.Font.Color := FTheme.Text;
   LblSubMenuSubtitle.Font.Color := FTheme.Muted;
   ScrollSubMenu.Color := FTheme.FeedBg;
   BattleOverlay.Color := FTheme.Bg;
-  BattleHeader.Color := FTheme.Panel;
+  ApplyCardTheme(BattleCard, FTheme.Card, FTheme.Border);
+  BattleHeader.Color := FTheme.Card2;
   BattleHeader.ParentBackground := False;
   LblBattleTitle.Font.Color := FTheme.Text;
-  ScrollBattle.Color := FTheme.Bg;
+  ScrollBattle.Color := FTheme.FeedBg;
 
   PageMenu.Color := FTheme.Bg;
-  MenuHeader.Color := FTheme.Panel;
+  MenuHeader.Color := FTheme.TopBar;
   MenuHeader.ParentBackground := False;
-  MenuFooter.Color := FTheme.Bg;
   MenuBody.Color := FTheme.Bg;
+  MenuFooter.Color := FTheme.Bg;
   LblMenuTitle.Font.Color := FTheme.Text;
+  ApplyCardTheme(MenuInfoCard, FTheme.Card, FTheme.Border);
+  ApplyCardTheme(MenuActionCard, FTheme.Card, FTheme.Border);
   LblGameTitle.Font.Color := FTheme.Text;
   LblGameMeta.Font.Color := FTheme.Muted;
   LblGameStatus.Font.Color := FTheme.Accent;
-  ChkMenuDark.Font.Color := FTheme.Text;
 
   PageSlots.Color := FTheme.Bg;
-  SlotsHeader.Color := FTheme.Panel;
+  SlotsHeader.Color := FTheme.TopBar;
   SlotsHeader.ParentBackground := False;
-  SlotsFooter.Color := FTheme.Bg;
   SlotsBody.Color := FTheme.Bg;
+  SlotsFooter.Color := FTheme.Bg;
   LblSlotsTitle.Font.Color := FTheme.Text;
   LblSlotsHint.Font.Color := FTheme.Muted;
+  ApplyCardTheme(SlotsCard, FTheme.Card, FTheme.Border);
 
   for i := 0 to ComponentCount - 1 do
-    if Components[i] is TButton then
-    begin
-      TButton(Components[i]).Font.Name := UiFontName;
-      if TButton(Components[i]).Font.Height > -16 then
-        TButton(Components[i]).Font.Height := -16;
-      TButton(Components[i]).Color := FTheme.ButtonBg;
-      TButton(Components[i]).Font.Color := FTheme.ButtonFg;
-    end;
-  BtnLauncherPlay.Font.Height := -17;
-  BtnLauncherPlay.Font.Style := [fsBold];
-  BtnMenuBack.Font.Style := [fsBold];
+  begin
+    if Components[i] is TFlatButton then
+      TFlatButton(Components[i]).ApplyTheme(FTheme)
+    else if Components[i] is TCardPanel then
+      TCardPanel(Components[i]).ApplyTheme(FTheme);
+  end;
+  if BtnLauncherPlay <> nil then
+  begin
+    BtnLauncherPlay.Font.Height := -18;
+    BtnLauncherPlay.Font.Style := [fsBold];
+  end;
+  if BtnLauncherTheme <> nil then
+  begin
+    BtnLauncherTheme.Font.Height := -14;
+  end;
+  if BtnMenuBack <> nil then BtnMenuBack.Font.Style := [fsBold];
+  if BtnMenuQuit <> nil then BtnMenuQuit.Danger := True;
 
+  ApplyNativeAppTheme(PtrUInt(Handle), FDarkTheme);
+  if ScrollChoice <> nil then ApplyNativeAppTheme(PtrUInt(ScrollChoice.Handle), FDarkTheme);
+  if ScrollState <> nil then ApplyNativeAppTheme(PtrUInt(ScrollState.Handle), FDarkTheme);
+  if ScrollFeed <> nil then ApplyNativeAppTheme(PtrUInt(ScrollFeed.Handle), FDarkTheme);
+  if ScrollSubMenu <> nil then ApplyNativeAppTheme(PtrUInt(ScrollSubMenu.Handle), FDarkTheme);
+  if ScrollBattle <> nil then ApplyNativeAppTheme(PtrUInt(ScrollBattle.Handle), FDarkTheme);
+  if ListLauncher <> nil then ApplyNativeAppTheme(PtrUInt(ListLauncher.Handle), FDarkTheme);
+  ListLauncher.Invalidate;
   InvalidateUiSignatures;
   if (FSession <> nil) and PageGame.Visible then
     RefreshUI(True);
@@ -587,40 +1120,47 @@ end;
 procedure TMainForm.FormCreate(Sender: TObject);
 begin
   FSession := TContextRunnerSession.Create;
-  FMeasureBmp := TBitmap.Create;
+  FMeasureBmp := Graphics.TBitmap.Create;
   FMeasureBmp.SetSize(8, 8);
   FRecentPaths := TStringList.Create;
   FLauncherPaths := TStringList.Create;
   FLauncherTitles := TStringList.Create;
+  FLauncherKinds := TStringList.Create;
   FSmokeOutput := TStringList.Create;
   FLastChoiceSig := #1;
   FLastStateSig := #1;
   FLastHeaderSig := #1;
   FLastFeedVersion := -1;
   FLastFeedWidth := -1;
-  FSyncingTheme := True;
-  ChkLauncherDark.Checked := False;
-  ChkMenuDark.Checked := False;
-  FSyncingTheme := False;
+  FDarkTheme := True;
+  FSoundEnabled := True;
+  FCurrentBgm := '';
+  FDesiredBgm := '';
+  FAudio := TUiSoundEngine.Create;
   LoadRecent;
   ApplyTheme;
   ShowLauncherPage;
   BuildLauncherList;
+  SyncThemeChecks(FDarkTheme);
 end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
 begin
+  FreeAndNil(FAudio);
   FreeAndNil(FSession);
   FreeAndNil(FMeasureBmp);
   FreeAndNil(FRecentPaths);
   FreeAndNil(FLauncherPaths);
   FreeAndNil(FLauncherTitles);
+  FreeAndNil(FLauncherKinds);
   FreeAndNil(FSmokeOutput);
 end;
 
 procedure TMainForm.FormResize(Sender: TObject);
 begin
   if (FSession = nil) or (not PageGame.Visible) then Exit;
+  if SubMenuOverlay.Visible then CenterOverlay(SubMenuCard, SubMenuOverlay, 760, 630);
+  if BattleOverlay.Visible then CenterOverlay(BattleCard, BattleOverlay, 860, 650);
   RefreshFeed(False);
 end;
 
@@ -769,6 +1309,7 @@ var
     if FLauncherPaths.IndexOf(key) >= 0 then Exit;
     FLauncherPaths.Add(key);
     FLauncherTitles.Add(t);
+    FLauncherKinds.Add(kind);
     if ARecent then
       ListLauncher.Items.Add(L('最近 · ') + t + '  [' + kind + ']')
     else
@@ -779,6 +1320,7 @@ begin
   ListLauncher.Items.BeginUpdate;
   FLauncherPaths.Clear;
   FLauncherTitles.Clear;
+  FLauncherKinds.Clear;
   ListLauncher.Items.Clear;
   try
     bases[0] := IncludeTrailingPathDelimiter(RepoRoot) + 'games';
@@ -837,14 +1379,22 @@ begin
   if FSession <> nil then
   begin
     if FSession.Title <> '' then
-      Caption := 'Z Context 运行端 - ' + FSession.Title
+    begin
+      Caption := FSession.Title + ' · Z Context 运行端';
+      if LblHeaderGame <> nil then LblHeaderGame.Caption := FSession.Title;
+    end
     else
+    begin
       Caption := 'Z Context 运行端';
+      if LblHeaderGame <> nil then LblHeaderGame.Caption := '运行端';
+    end;
     TimerPulse.Enabled := (FSession.Engine <> nil) and (not FSmokeMode);
   end
   else
     TimerPulse.Enabled := False;
   RefreshUI(True);
+  if SubMenuOverlay.Visible then CenterOverlay(SubMenuCard, SubMenuOverlay, 760, 630);
+  if BattleOverlay.Visible then CenterOverlay(BattleCard, BattleOverlay, 860, 650);
 end;
 
 procedure TMainForm.OpenMenuPage;
@@ -875,17 +1425,7 @@ end;
 procedure TMainForm.RefreshMenuInfo;
 var
   meta, s, wrappedMeta, wrappedStatus: string;
-  metaLines, statusLines, y, wrapW: Integer;
-  function LineH: Integer;
-  begin
-    Result := LineHeightFor(LblGameMeta.Font);
-  end;
-  procedure PlaceButton(btn: TButton; AHeight: Integer);
-  begin
-    btn.Top := y;
-    btn.Height := AHeight;
-    Inc(y, AHeight + 8);
-  end;
+  metaLines, statusLines, wrapW: Integer;
 begin
   if (FSession = nil) or (FSession.Engine = nil) then Exit;
   if FSession.Title <> '' then
@@ -907,14 +1447,12 @@ begin
   end;
   if meta = '' then
     meta := L('这是一个由 v2 数据与 Pascal 脚本驱动的文字对话作品。');
-  // Reserve the vertical scrollbar width so wrapped text is never clipped by it.
-  wrapW := MenuBody.Width - 36 - 22;
-  if wrapW < 160 then
-    wrapW := 160;
+  wrapW := MenuInfoCard.ClientWidth - 64;
+  if wrapW < 220 then wrapW := 220;
   wrappedMeta := WrapText(meta, LblGameMeta.Font, wrapW, metaLines);
   LblGameMeta.WordWrap := False;
   LblGameMeta.Caption := wrappedMeta;
-  LblGameMeta.Height := metaLines * LineH + 2;
+  LblGameMeta.Height := metaLines * LineHeightFor(LblGameMeta.Font) + 4;
 
   s := Format(L('选项 %d ｜ 数值 %d ｜ 任务 %d ｜ 脚本调用 %d'),
     [FSession.ChoiceCount, FSession.OpenNumberCount, FSession.TaskCount,
@@ -922,36 +1460,19 @@ begin
   wrappedStatus := WrapText(s, LblGameStatus.Font, wrapW, statusLines);
   LblGameStatus.WordWrap := False;
   LblGameStatus.Caption := wrappedStatus;
-  LblGameStatus.Height := statusLines * LineH + 2;
-
-  y := 44;
-  LblGameMeta.Top := y;
-  Inc(y, LblGameMeta.Height + 6);
-  LblGameStatus.Top := y;
-  Inc(y, LblGameStatus.Height + 10);
-
-  PlaceButton(BtnMenuRestart, 38);
-  PlaceButton(BtnMenuSave, 38);
-  PlaceButton(BtnMenuLoad, 38);
-  PlaceButton(BtnMenuTasks, 38);
-  PlaceButton(BtnMenuClear, 38);
-  ChkMenuDark.Top := y;
-  Inc(y, 28 + 8);
-  PlaceButton(BtnMenuQuit, 38);
+  LblGameStatus.Height := statusLines * LineHeightFor(LblGameStatus.Font) + 4;
+  LblGameStatus.Top := LblGameMeta.Top + LblGameMeta.Height + 18;
 
   BtnMenuSave.Enabled := FSession.CanSave;
   BtnMenuLoad.Enabled := FSession.CanSave;
-  if y + 12 > MenuBody.ClientHeight then
-    MenuBody.VertScrollBar.Range := y + 12
-  else
-    MenuBody.VertScrollBar.Range := MenuBody.ClientHeight;
-  MenuBody.VertScrollBar.Position := 0;
+  BtnMenuSave.Invalidate;
+  BtnMenuLoad.Invalidate;
 end;
 
 procedure TMainForm.RefreshSlots;
 var
   i: Integer;
-  btn: TButton;
+  btn: TFlatButton;
   exists: Boolean;
   cap: string;
   info: string;
@@ -979,6 +1500,7 @@ begin
         cap := Format(L('[%d] 覆盖保存 · '), [i]) + info
       else
         cap := Format(L('[%d] 保存到空存档位 · 空存档'), [i]);
+      btn.Primary := exists;
     end
     else
     begin
@@ -986,11 +1508,12 @@ begin
         cap := Format(L('[%d] 读取进度 · '), [i]) + info
       else
         cap := Format(L('[%d] 空存档'), [i]);
+      btn.Primary := exists;
+      btn.Enabled := exists;
     end;
+    if FSlotModeSave then btn.Enabled := True;
     btn.Caption := cap;
-    btn.Font.Height := -16;
-    btn.Font.Color := FTheme.ButtonFg;
-    btn.Color := FTheme.ButtonBg;
+    btn.Invalidate;
   end;
 end;
 
@@ -1029,6 +1552,128 @@ end;
 procedure TMainForm.ListLauncherDblClick(Sender: TObject);
 begin
   BtnLauncherPlayClick(Sender);
+end;
+
+procedure TMainForm.ListLauncherDrawItem(Control: TWinControl; Index: Integer;
+  ARect: TRect; State: TOwnerDrawState);
+var
+  lb: TListBox;
+  raw, title, kind, prefix: string;
+  r, tr: TRect;
+  bg, bd, fg, subFg: TColor;
+  p: Integer;
+  ts: TTextStyle;
+begin
+  if (Control = nil) or (Index < 0) or (Index >= TListBox(Control).Items.Count) then Exit;
+  lb := TListBox(Control);
+  raw := lb.Items[Index];
+  if Index < FLauncherTitles.Count then
+    title := FLauncherTitles[Index]
+  else
+    title := raw;
+
+  if Pos('  [', raw) > 0 then
+    prefix := L('最近打开')
+  else
+    prefix := L('本地作品');
+  kind := '';
+  if Index < FLauncherKinds.Count then
+    kind := FLauncherKinds[Index]
+  else
+    p := Pos('  [', raw);
+  if Trim(kind) = '' then kind := L('作品');
+
+  if odSelected in State then
+  begin
+    bg := FTheme.SystemBg;
+    bd := FTheme.Accent;
+    fg := FTheme.Accent;
+    subFg := FTheme.Muted;
+  end
+  else
+  begin
+    bg := FTheme.Card;
+    bd := FTheme.Border;
+    fg := FTheme.Text;
+    subFg := FTheme.Muted;
+  end;
+
+  lb.Canvas.Brush.Style := bsSolid;
+  lb.Canvas.Brush.Color := FTheme.Card;
+  lb.Canvas.FillRect(ARect);
+
+  r := ARect;
+  InflateRect(r, -4, -5);
+  lb.Canvas.Brush.Color := bg;
+  lb.Canvas.Pen.Style := psSolid;
+  lb.Canvas.Pen.Width := 1;
+  lb.Canvas.Pen.Color := bd;
+  lb.Canvas.RoundRect(r.Left, r.Top, r.Right, r.Bottom, 22, 22);
+
+  if odSelected in State then
+  begin
+    lb.Canvas.Brush.Style := bsSolid;
+    lb.Canvas.Brush.Color := FTheme.Accent;
+    lb.Canvas.Pen.Style := psClear;
+    lb.Canvas.RoundRect(r.Left + 12, r.Top + 18, r.Left + 16, r.Bottom - 18, 4, 4);
+  end;
+
+  lb.Canvas.Brush.Style := bsClear;
+  lb.Canvas.Font.Name := UiFontName;
+  lb.Canvas.Font.Height := -20;
+  lb.Canvas.Font.Style := [fsBold];
+  lb.Canvas.Font.Color := fg;
+  tr := Rect(r.Left + 28, r.Top + 10, r.Right - 18, r.Top + 42);
+  FillChar(ts, SizeOf(ts), 0);
+  ts.Alignment := taLeftJustify;
+  ts.Layout := tlCenter;
+  ts.SingleLine := True;
+  ts.EndEllipsis := True;
+  ts.Clipping := True;
+  ts.WordBreak := False;
+  lb.Canvas.TextRect(tr, tr.Left, tr.Top, title, ts);
+
+  lb.Canvas.Font.Height := -14;
+  lb.Canvas.Font.Style := [];
+  lb.Canvas.Font.Color := subFg;
+  tr := Rect(r.Left + 28, r.Top + 42, r.Right - 18, r.Bottom - 8);
+  lb.Canvas.TextRect(tr, tr.Left, tr.Top, prefix + '  ·  ' + kind, ts);
+end;
+
+procedure TMainForm.BtnThemeClick(Sender: TObject);
+begin
+  if FSyncingTheme then Exit;
+  FDarkTheme := not FDarkTheme;
+  PlayUiClick;
+  ApplyTheme;
+  if PageLauncher.Visible then
+    ListLauncher.Invalidate;
+  if PageMenu.Visible then
+    RefreshMenuInfo;
+  if PageSlots.Visible then
+    RefreshSlots;
+end;
+
+procedure TMainForm.BtnSoundClick(Sender: TObject);
+begin
+  FSoundEnabled := not FSoundEnabled;
+  if FAudio <> nil then
+    FAudio.SetEnabled(FSoundEnabled);
+  if not FSoundEnabled then
+  begin
+    FCurrentBgm := '';
+  end
+  else
+  begin
+    if (FDesiredBgm <> '') and (FAudio <> nil) and FileExists(FDesiredBgm) then
+    begin
+      FAudio.PlayMusic(FDesiredBgm);
+      FCurrentBgm := FDesiredBgm;
+    end;
+    PlayUiClick;
+  end;
+  SyncThemeChecks(FDarkTheme);
+  if BtnSound <> nil then BtnSound.Invalidate;
 end;
 
 procedure TMainForm.BtnOpenProjectClick(Sender: TObject);
@@ -1136,8 +1781,8 @@ var
   info: string;
 begin
   if (FSession = nil) or (FSession.Engine = nil) then Exit;
-  if Sender is TButton then
-    n := TButton(Sender).Tag
+  if Sender is TControl then
+    n := TControl(Sender).Tag
   else
     Exit;
   if (n < 1) or (n > ContextRunnerSlotCount) then Exit;
@@ -1178,22 +1823,6 @@ begin
   end;
 end;
 
-procedure TMainForm.ChkDarkChange(Sender: TObject);
-begin
-  if FSyncingTheme then Exit;
-  if Sender = ChkLauncherDark then
-    SyncThemeChecks(ChkLauncherDark.Checked)
-  else
-    SyncThemeChecks(ChkMenuDark.Checked);
-  ApplyTheme;
-  if PageLauncher.Visible then
-    BuildLauncherList;
-  if PageMenu.Visible then
-    RefreshMenuInfo;
-  if PageSlots.Visible then
-    RefreshSlots;
-end;
-
 procedure TMainForm.RefreshUI(AForceFeed: Boolean);
 begin
   if FSession = nil then Exit;
@@ -1226,6 +1855,8 @@ begin
   begin
     FLastHeaderSig := s;
     LblCurrentTask.Caption := s;
+    LblCurrentTask.Hint := s;
+    LblCurrentTask.ShowHint := True;
     LblCurrentTask.Cursor := crHandPoint;
   end;
 end;
@@ -1295,21 +1926,30 @@ begin
         p.Anchors := [akLeft, akTop, akRight];
         p.SetBounds(0, y, w, rowH);
         p.Tag := i;
-        p.Cursor := crHandPoint;
-        p.OnClick := StateNumberClick;
+        if clickable then
+        begin
+          p.Cursor := crHandPoint;
+          p.OnClick := StateNumberClick;
+        end;
 
-        lblName := MakeWrappedLabel(p, 8, 6, w - 62, name, f, FTheme.Text);
+        lblName := MakeWrappedLabel(p, 8, 6, w - 72, name, f, FTheme.Text);
         lblName.Tag := i;
-        lblName.Cursor := crHandPoint;
-        lblName.OnClick := StateNumberClick;
+        if clickable then
+        begin
+          lblName.Cursor := crHandPoint;
+          lblName.OnClick := StateNumberClick;
+        end;
         lblName.ShowHint := True;
         lblName.Hint := FSession.OpenNumberDesc(i);
 
-        lblVal := MakeWrappedLabel(p, w - 54, 6, 48, val, fBold, fBold.Color, taRightJustify);
+        lblVal := MakeWrappedLabel(p, w - 66, 6, 60, val, fBold, fBold.Color, taRightJustify);
         lblVal.Anchors := [akTop, akRight];
         lblVal.Tag := i;
-        lblVal.Cursor := crHandPoint;
-        lblVal.OnClick := StateNumberClick;
+        if clickable then
+        begin
+          lblVal.Cursor := crHandPoint;
+          lblVal.OnClick := StateNumberClick;
+        end;
         lblVal.ShowHint := True;
         lblVal.Hint := FSession.OpenNumberDesc(i);
 
@@ -1340,10 +1980,10 @@ end;
 procedure TMainForm.RefreshChoices;
 var
   sig, cap, detail: string;
-  i, y, w, h: Integer;
-  b: TButton;
+  i, y, w, h, availW, capLines, detLines, capH, detH: Integer;
+  b: TFlatButton;
   lbl: TLabel;
-  f: TFont;
+  f, df: TFont;
 begin
   if (FSession = nil) or (FSession.Engine = nil) then
   begin
@@ -1353,36 +1993,63 @@ begin
   end;
   sig := '';
   for i := 0 to FSession.ChoiceCount - 1 do
-    sig := sig + FSession.ChoiceText(i) + #1;
+    sig := sig + FSession.ChoiceText(i) + #1 + FSession.ChoiceDetail(i) + #1;
   if sig = FLastChoiceSig then Exit;
   FLastChoiceSig := sig;
 
   ClearChildren(ScrollChoice);
-  w := ScrollChoice.ClientWidth - 16;
+  w := ScrollChoice.ClientWidth - 12;
   if w < 100 then w := 100;
-  y := 6;
+  y := 4;
   for i := 0 to FSession.ChoiceCount - 1 do
   begin
     cap := Trim(FSession.ChoiceText(i));
     if cap = '' then
       cap := L('（继续）');
     detail := Trim(FSession.ChoiceDetail(i));
-    b := TButton.Create(ScrollChoice);
+    b := TFlatButton.Create(ScrollChoice);
     b.Parent := ScrollChoice;
     b.Anchors := [akLeft, akTop, akRight];
-    b.AutoSize := False;
-    b.SetBounds(8, y, w, 46);
-    b.Font.Name := UiFontName;
-    b.Font.Height := -16;
-    b.Font.Color := FTheme.ButtonFg;
-    b.Color := FTheme.ButtonBg;
+    availW := w - 28;
+    if availW < 60 then availW := 60;
+    b.Font.Height := -18;
+    b.Font.Style := [fsBold];
+    WrapText(cap, b.Font, availW, capLines);
+    capH := capLines * LineHeightFor(b.Font);
+    if detail <> '' then
+    begin
+      df := MakeFont(11, False, False, False, FTheme.Muted);
+      df.Height := -14;
+      try
+        WrapText(detail, df, availW, detLines);
+        detH := detLines * LineHeightFor(df);
+        { LCL 的 TextRect 换行遵循标点避头尾规则，多行详情实际可能比逐字估算多一行，预留一行避免裁切 }
+        if detLines >= 2 then detH := detH + LineHeightFor(df);
+      finally
+        df.Free;
+      end;
+      b.CaptionAreaHeight := capH + 2;
+      h := 8 + capH + 2 + 1 + detH + 8;
+      if h < 60 then h := 60;
+    end
+    else
+    begin
+      b.CaptionAreaHeight := 0;
+      h := 18 + capH;
+      if h < 48 then h := 48;
+    end;
+    b.SetBounds(4, y, w, h);
+    b.ApplyTheme(FTheme);
+    b.Primary := FSession.ChoiceCount = 1;
     b.Caption := cap;
+    b.Detail := detail;
     b.Tag := i;
     b.ShowHint := detail <> '';
     b.Hint := detail;
     b.TabOrder := i;
     b.OnClick := ChoiceBtnClick;
-    Inc(y, 52);
+    h := b.Height;
+    Inc(y, h + 8);
   end;
   if FSession.ChoiceCount = 0 then
   begin
@@ -1409,8 +2076,9 @@ const
   Pad = 12;
 var
   it: TContextFeedItem;
-  p, accentBar, barBg, barFill: TPanel;
-  lbl, lbl2, lbl3: TLabel;
+  p: TCardPanel;
+  accentBar, barBg, barFill: TPanel;
+  lbl, lbl2, lbl3, lblPlay: TLabel;
   img: TImage;
   f, f2: TFont;
   txt, title, body, norm, full: string;
@@ -1419,12 +2087,14 @@ var
   y, innerW, h, prog, barW, imgW, imgH, imgX: Integer;
   clickable, isImageClick: Boolean;
 
-  procedure StylePanel(APanel: TPanel; AColor: TColor);
+  procedure StylePanel(APanel: TCardPanel; AColor: TColor);
   begin
     APanel.BevelOuter := bvNone;
     APanel.ParentBackground := False;
     APanel.Color := AColor;
     APanel.Anchors := [akLeft, akTop, akRight];
+    APanel.CornerRadius := 14;
+    APanel.StrokeColor := FTheme.Border;
   end;
 
   procedure MakeClickable(AControl: TControl);
@@ -1465,8 +2135,8 @@ begin
         title := Copy(norm, 1, y - 1);
         body := Copy(norm, y + 1, MaxInt);
       end;
-      f := MakeFont(12, False, False, False, FTheme.Text);
-      f2 := MakeFont(16, True, False, False, FTheme.Text);
+      f := MakeFont(13, False, False, False, FTheme.Text);
+      f2 := MakeFont(18, True, False, False, FTheme.Text);
       try
         h := Pad;
         if title <> '' then
@@ -1484,7 +2154,7 @@ begin
         h := h + Pad;
         if h < 44 then h := 44;
 
-        p := TPanel.Create(ScrollFeed);
+        p := TCardPanel.Create(ScrollFeed);
         p.Parent := ScrollFeed;
         StylePanel(p, FTheme.Card);
         p.SetBounds(8, ATop, AWidth, h);
@@ -1494,19 +2164,19 @@ begin
         accentBar.BevelOuter := bvNone;
         accentBar.ParentBackground := False;
         accentBar.Color := FTheme.Accent;
-        accentBar.SetBounds(0, 0, 4, h);
+        accentBar.SetBounds(16, 16, 4, h - 32);
         accentBar.Anchors := [akLeft, akTop, akBottom];
 
         y := Pad;
         if title <> '' then
         begin
-          lbl := MakeWrappedLabel(p, Pad + 4, y, innerW - 4, title, f2, FTheme.Text);
+          lbl := MakeWrappedLabel(p, Pad + 14, y, innerW - 14, title, f2, FTheme.Text);
           lbl.Tag := -1;
           Inc(y, lbl.Height + 6);
         end;
         if Trim(body) <> '' then
         begin
-          lbl := MakeWrappedLabel(p, Pad + 4, y, innerW - 4, body, f, FTheme.Text);
+          lbl := MakeWrappedLabel(p, Pad + 14, y, innerW - 14, body, f, FTheme.Text);
           lbl.Tag := -1;
         end;
         Result := h + 10;
@@ -1553,7 +2223,7 @@ begin
         txt := StringReplace(norm, #10, #13#10, [rfReplaceAll]);
         WrapText(txt, f, innerW, y);
         h := Pad + y * LineHeightFor(f) + 2 + Pad;
-        p := TPanel.Create(ScrollFeed);
+        p := TCardPanel.Create(ScrollFeed);
         p.Parent := ScrollFeed;
         StylePanel(p, FTheme.Card);
         p.SetBounds(8, ATop, AWidth, h);
@@ -1574,7 +2244,7 @@ begin
         txt := StringReplace(norm, #10, #13#10, [rfReplaceAll]);
         WrapText(txt, f, innerW, y);
         h := Pad + y * LineHeightFor(f) + 2 + Pad - 2;
-        p := TPanel.Create(ScrollFeed);
+        p := TCardPanel.Create(ScrollFeed);
         p.Parent := ScrollFeed;
         StylePanel(p, FTheme.SystemBg);
         p.SetBounds(8, ATop, AWidth, h);
@@ -1593,7 +2263,7 @@ begin
       txt := StringReplace(norm, #10, #13#10, [rfReplaceAll]);
       WrapText(txt, f, AWidth - 16, y);
       h := y * LineHeightFor(f) + 4;
-      p := TPanel.Create(ScrollFeed);
+      p := TCardPanel.Create(ScrollFeed);
       p.Parent := ScrollFeed;
       StylePanel(p, FTheme.FeedBg);
       p.SetBounds(8, ATop, AWidth, h);
@@ -1621,9 +2291,9 @@ begin
       WrapText(txt, f, innerW, y);
       h := Pad + y * LineHeightFor(f) + 2 + Pad - 4;
       if clickable then
-        p := TPanel.Create(ScrollFeed)
+        p := TCardPanel.Create(ScrollFeed)
       else
-        p := TPanel.Create(ScrollFeed);
+        p := TCardPanel.Create(ScrollFeed);
       p.Parent := ScrollFeed;
       if clickable then
         StylePanel(p, FTheme.HighlightBg)
@@ -1668,9 +2338,9 @@ begin
           imgH := (imgW * img.Picture.Height) div img.Picture.Width
         else
           imgH := 160;
-        if imgH > 230 then
+        if imgH > 340 then
         begin
-          imgH := 230;
+          imgH := 340;
           if img.Picture.Height > 0 then
             imgW := (imgH * img.Picture.Width) div img.Picture.Height;
         end;
@@ -1683,7 +2353,7 @@ begin
     end;
     if (title = '') and (img = nil) then
       title := L('[图片] ') + it.ImageFile;
-    p := TPanel.Create(ScrollFeed);
+    p := TCardPanel.Create(ScrollFeed);
     p.Parent := ScrollFeed;
     StylePanel(p, FTheme.Card);
     p.SetBounds(8, ATop, AWidth, 10);
@@ -1730,41 +2400,58 @@ begin
   begin
     title := Trim(it.TopText);
     if title = '' then title := L('视频消息');
-    body := '▶ ' + it.VideoFile;
-    if Trim(it.BottomText) <> '' then
-      body := body + #13#10 + Trim(it.BottomText);
-    p := TPanel.Create(ScrollFeed);
+    p := TCardPanel.Create(ScrollFeed);
     p.Parent := ScrollFeed;
     StylePanel(p, FTheme.SystemBg);
     p.SetBounds(8, ATop, AWidth, 10);
-    y := Pad;
-    f := MakeFont(13, True, False, False, FTheme.Accent);
+
+    f := MakeFont(24, True, False, False, FTheme.Accent);
     try
-      lbl := MakeWrappedLabel(p, Pad, y, innerW, title, f, FTheme.Accent);
-      lbl.Tag := AIndex;
-      lbl.Cursor := crHandPoint;
-      lbl.OnClick := VideoCardClick;
-      Inc(y, lbl.Height + 4);
+      lblPlay := MakeWrappedLabel(p, Pad + 4, Pad + 12, 58, '▶', f, FTheme.Accent, taCenter);
     finally
       f.Free;
     end;
-    f2 := MakeFont(12, False, False, False, FTheme.Text);
+    lblPlay.Tag := AIndex;
+    lblPlay.Cursor := crHandPoint;
+    lblPlay.OnClick := VideoCardClick;
+
+    f := MakeFont(15, True, False, False, FTheme.Text);
     try
-      lbl2 := MakeWrappedLabel(p, Pad, y, innerW, body, f2, FTheme.Text);
+      lbl := MakeWrappedLabel(p, Pad + 74, Pad + 2, innerW - 74, title, f, FTheme.Text);
+      lbl.Tag := AIndex;
+      lbl.Cursor := crHandPoint;
+      lbl.OnClick := VideoCardClick;
+      y := Pad + 2 + lbl.Height + 4;
+    finally
+      f.Free;
+    end;
+    f2 := MakeFont(11, False, False, False, FTheme.Muted);
+    try
+      body := L('点击播放视频  ·  ') + it.VideoFile;
+      lbl2 := MakeWrappedLabel(p, Pad + 74, y, innerW - 74, body, f2, FTheme.Muted);
       lbl2.Tag := AIndex;
       lbl2.Cursor := crHandPoint;
       lbl2.OnClick := VideoCardClick;
-      Inc(y, lbl2.Height + 4);
+      Inc(y, lbl2.Height + 2);
+      if Trim(it.BottomText) <> '' then
+      begin
+        lbl3 := MakeWrappedLabel(p, Pad + 74, y, innerW - 74, Trim(it.BottomText), f2, FTheme.Muted);
+        lbl3.Tag := AIndex;
+        lbl3.Cursor := crHandPoint;
+        lbl3.OnClick := VideoCardClick;
+        Inc(y, lbl3.Height + 2);
+      end;
     finally
       f2.Free;
     end;
-    p.Height := y + Pad;
+    if y + 2 < Pad + 64 then y := Pad + 62;
+    p.Height := y + Pad - 2;
     p.Tag := AIndex;
     p.Cursor := crHandPoint;
     p.ShowHint := True;
     p.Hint := L('点击用系统播放器播放视频');
     p.OnClick := VideoCardClick;
-    Result := p.Height + 8;
+    Result := p.Height + 10;
     Exit;
   end;
 
@@ -1788,7 +2475,7 @@ begin
       h := h + y * LineHeightFor(f) + 2;
     end;
     h := h + Pad - 2;
-    p := TPanel.Create(ScrollFeed);
+    p := TCardPanel.Create(ScrollFeed);
     p.Parent := ScrollFeed;
     StylePanel(p, FTheme.TaskBg);
     p.SetBounds(8, ATop, AWidth, h);
@@ -1865,8 +2552,8 @@ var
   idx: Integer;
 begin
   if (FSession = nil) or (FSession.Engine = nil) then Exit;
-  if not (Sender is TButton) then Exit;
-  idx := TButton(Sender).Tag;
+  if not (Sender is TControl) then Exit;
+  idx := TControl(Sender).Tag;
   if not FSession.ClickChoice(idx) then
   begin
     if FSession.LastError <> '' then
@@ -1995,7 +2682,7 @@ procedure TMainForm.RefreshSubMenu;
 var
   i, y, w, h, lines, gap: Integer;
   sig, cap, detail, subtitle, icon: string;
-  p: TPanel;
+  p: TCardPanel;
   lbl, lblDetail: TLabel;
   fTitle, fDetail: TFont;
 begin
@@ -2022,20 +2709,15 @@ begin
   LblSubMenuTitle.Caption := FSession.MenuTitle;
   subtitle := Trim(FSession.MenuSubtitle);
   if subtitle = '' then
-  begin
-    LblSubMenuSubtitle.Caption := '';
-    LblSubMenuSubtitle.Visible := False;
-  end
-  else
-  begin
-    LblSubMenuSubtitle.Visible := True;
-    LblSubMenuSubtitle.Caption := subtitle;
-    WrapText(subtitle, LblSubMenuSubtitle.Font, Max(120, SubMenuOverlay.ClientWidth - 24), lines);
-    h := 12 + lines * LineHeightFor(LblSubMenuSubtitle.Font);
-    if h < 36 then h := 36;
-    if h > 140 then h := 140;
-    LblSubMenuSubtitle.Height := h;
-  end;
+    subtitle := L('请选择接下来要进行的操作');
+  LblSubMenuSubtitle.Visible := True;
+  LblSubMenuSubtitle.Caption := subtitle;
+  WrapText(subtitle, LblSubMenuSubtitle.Font, Max(120, SubMenuCard.ClientWidth - 72), lines);
+  h := 8 + lines * LineHeightFor(LblSubMenuSubtitle.Font);
+  if h < 30 then h := 30;
+  if h > 120 then h := 120;
+  LblSubMenuSubtitle.Height := h;
+  CenterOverlay(SubMenuCard, SubMenuOverlay, 760, 630);
 
   ClearChildren(ScrollSubMenu);
   ScrollSubMenu.VertScrollBar.Position := 0;
@@ -2062,15 +2744,20 @@ begin
       end;
       if h < 48 then h := 48;
 
-      p := TPanel.Create(ScrollSubMenu);
+      p := TCardPanel.Create(ScrollSubMenu);
       p.Parent := ScrollSubMenu;
-      p.BevelOuter := bvNone;
-      p.ParentBackground := False;
       p.Anchors := [akLeft, akTop, akRight];
+      p.CornerRadius := 12;
       if FSession.MenuItemDisabled(i) then
-        p.Color := RGBToColor(96, 92, 86)
+      begin
+        p.Color := FTheme.Card2;
+        p.StrokeColor := FTheme.Border;
+      end
       else
+      begin
         p.Color := FTheme.Card;
+        p.StrokeColor := FTheme.Border;
+      end;
       p.SetBounds(8, y, w, h);
       p.Tag := i;
 
@@ -2127,19 +2814,22 @@ var
   b: TCombatEngine;
   sig, line, logText: string;
   i, j, y, w, sideW, lines, lh: Integer;
-  p, barBg, barFill: TPanel;
+  p: TCardPanel;
+  barBg, barFill: TPanel;
   lbl, lbl2: TLabel;
   img: TImage;
-  btn: TButton;
+  btn: TFlatButton;
   f, fBold: TFont;
   side: TCombatSideState;
   act: TCombatActionInfo;
   entry: TCombatLogEntry;
-  full: string;
+  full, bcap, bdet: string;
+  bavailW, bcapLines, bdetLines, bcapH, bdetH, bh: Integer;
+  bdf: TFont;
 
   procedure AddSide(ALeft: Integer; ASide: TCombatSideState; AEnemy: Boolean);
   var
-    sp: TPanel;
+    sp: TCardPanel;
     sl, sl2: TLabel;
     sb, sf: TPanel;
     si: TImage;
@@ -2147,11 +2837,11 @@ var
     sW: Integer;
   begin
     if ASide = nil then Exit;
-    sp := TPanel.Create(ScrollBattle);
+    sp := TCardPanel.Create(ScrollBattle);
     sp.Parent := ScrollBattle;
-    sp.BevelOuter := bvNone;
-    sp.ParentBackground := False;
     sp.Color := FTheme.Card;
+    sp.StrokeColor := FTheme.Border;
+    sp.CornerRadius := 14;
     sp.Anchors := [akLeft, akTop, akRight];
     sp.SetBounds(8 + ALeft, y, sideW, 166);
 
@@ -2274,6 +2964,7 @@ begin
 
   BattleOverlay.Visible := True;
   BattleOverlay.BringToFront;
+  CenterOverlay(BattleCard, BattleOverlay, 860, 650);
   LblBattleTitle.Caption := b.Title + ' · ' + b.ModeName;
   BtnBattleClose.Visible := b.Finished;
 
@@ -2327,22 +3018,46 @@ begin
   begin
     act := b.ActionAt(i);
     if act = nil then Continue;
-    btn := TButton.Create(ScrollBattle);
+    btn := TFlatButton.Create(ScrollBattle);
     btn.Parent := ScrollBattle;
     btn.Anchors := [akLeft, akTop, akRight];
-    btn.AutoSize := False;
-    btn.SetBounds(10, y, w - 4, 46);
-    btn.Font.Name := UiFontName;
-    btn.Font.Height := -16;
-    btn.Font.Color := FTheme.ButtonFg;
-    btn.Color := FTheme.ButtonBg;
-    btn.Caption := act.Text;
+    bcap := Trim(act.Text);
+    bdet := Trim(act.Detail);
+    bavailW := w - 4 - 28;
+    if bavailW < 60 then bavailW := 60;
+    btn.Font.Height := -18;
+    btn.Font.Style := [fsBold];
+    WrapText(bcap, btn.Font, bavailW, bcapLines);
+    bcapH := bcapLines * LineHeightFor(btn.Font);
+    if bdet <> '' then
+    begin
+      bdf := MakeFont(11, False, False, False, FTheme.Muted);
+      bdf.Height := -14;
+      try
+        WrapText(bdet, bdf, bavailW, bdetLines);
+        bdetH := bdetLines * LineHeightFor(bdf);
+        if bdetLines >= 2 then bdetH := bdetH + LineHeightFor(bdf);
+      finally
+        bdf.Free;
+      end;
+      btn.CaptionAreaHeight := bcapH + 2;
+      bh := 8 + bcapH + 2 + 1 + bdetH + 8;
+      if bh < 58 then bh := 58;
+    end
+    else
+    begin
+      btn.CaptionAreaHeight := 0;
+      bh := 18 + bcapH;
+      if bh < 46 then bh := 46;
+    end;
+    btn.SetBounds(8, y, w - 4, bh);
+    btn.ApplyTheme(FTheme);
+    btn.Caption := bcap;
+    btn.Detail := bdet;
     btn.Enabled := act.Enabled;
     btn.Tag := i;
-    btn.ShowHint := Trim(act.Detail) <> '';
-    btn.Hint := act.Detail;
     btn.OnClick := BattleActionBtnClick;
-    Inc(y, 52);
+    Inc(y, btn.Height + 8);
   end;
   Inc(y, 4);
 
@@ -2361,11 +3076,11 @@ begin
     f := MakeFont(12, False, False, False, FTheme.Text);
     try
       WrapText(logText, f, w - 24, lines);
-      p := TPanel.Create(ScrollBattle);
+      p := TCardPanel.Create(ScrollBattle);
       p.Parent := ScrollBattle;
-      p.BevelOuter := bvNone;
-      p.ParentBackground := False;
-      p.Color := FTheme.FeedBg;
+      p.Color := FTheme.Card;
+      p.StrokeColor := FTheme.Border;
+      p.CornerRadius := 12;
       p.Anchors := [akLeft, akTop, akRight];
       lh := lines * LineHeightFor(f);
       p.SetBounds(8, y, w, lh + 20);
@@ -2385,13 +3100,16 @@ end;
 procedure TMainForm.ProcessAudioCues;
 var
   i, seq: Integer;
-  kind, cueFile, full: string;
+  kind, cueFile, full, low: string;
 begin
   if (FSession = nil) or FSmokeMode then Exit;
+  if FAudio = nil then Exit;
   if FSession.AudioSeq < FLastAudioSeq then
   begin
     FLastAudioSeq := 0;
-    sndPlaySound(nil, 0);
+    FCurrentBgm := '';
+    FDesiredBgm := '';
+    FAudio.StopAll;
   end;
   if FSession.AudioSeq = FLastAudioSeq then Exit;
   for i := 0 to FSession.AudioCueCount - 1 do
@@ -2399,24 +3117,37 @@ begin
     seq := FSession.AudioCueSeq(i);
     if seq <= FLastAudioSeq then Continue;
     kind := LowerCase(FSession.AudioCueKind(i));
-    cueFile := FSession.AudioCueFile(i);
+    cueFile := Trim(FSession.AudioCueFile(i));
     full := ResourceFullPath(cueFile);
     if kind = 'bgm' then
     begin
-      if (Trim(cueFile) = '') or (not FileExists(full)) then
-        sndPlaySound(nil, 0)
+      if (cueFile = '') or (not FileExists(full)) then
+      begin
+        FDesiredBgm := '';
+        FCurrentBgm := '';
+        FAudio.StopMusic;
+      end
       else
-        sndPlaySound(PChar(full), SND_ASYNC or SND_LOOP or SND_NODEFAULT);
+      begin
+        FDesiredBgm := full;
+        if FSoundEnabled then
+        begin
+          if FCurrentBgm <> full then
+          begin
+            FAudio.PlayMusic(full);
+            FCurrentBgm := full;
+          end;
+        end;
+      end;
     end
     else if kind = 'sound' then
     begin
-      if FileExists(full) then
-        sndPlaySound(PChar(full), SND_ASYNC or SND_NODEFAULT);
+      if FileExists(full) and FSoundEnabled then
+        FAudio.PlaySound(full);
     end;
   end;
   FLastAudioSeq := FSession.AudioSeq;
 end;
-
 procedure TMainForm.TimerPulseTimer(Sender: TObject);
 begin
   if FSmokeMode then Exit;

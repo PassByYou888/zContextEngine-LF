@@ -2,12 +2,12 @@ object MainForm: TMainForm
   Left = 0
   Top = 0
   Caption = 'Z Context 运行端'
-  ClientHeight = 760
-  ClientWidth = 440
-  Color = 16448250
-  Constraints.MinHeight = 600
-  Constraints.MinWidth = 380
-  Font.Height = -16
+  ClientHeight = 780
+  ClientWidth = 1180
+  Color = 1315860
+  Constraints.MinHeight = 700
+  Constraints.MinWidth = 1040
+  Font.Height = -15
   Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei UI'
   Position = poScreenCenter
@@ -18,187 +18,255 @@ object MainForm: TMainForm
   object BgPanel: TPanel
     Left = 0
     Top = 0
-    Width = 440
-    Height = 760
+    Width = 1180
+    Height = 780
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
     object PageLauncher: TPanel
       Left = 0
       Top = 0
-      Width = 440
-      Height = 760
+      Width = 1180
+      Height = 780
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      object LauncherHeader: TPanel
-        Left = 0
-        Top = 0
-        Width = 440
-        Height = 150
-        Align = alTop
-        BevelOuter = bvNone
+      object HeroPanel: TCardPanel
+        Left = 20
+        Top = 20
+        Width = 372
+        Height = 740
+        Anchors = [akLeft, akTop, akBottom]
+        Color = 1380365
+        CornerRadius = 22
         TabOrder = 0
+        object HeroAccent: TPanel
+          Left = 34
+          Top = 42
+          Width = 48
+          Height = 4
+          BevelOuter = bvNone
+          Color = 1085003
+          ParentBackground = False
+          TabOrder = 0
+        end
         object LblLauncherBadge: TLabel
-          Left = 22
-          Top = 16
-          Width = 220
-          Height = 20
-          Caption = 'Z CONTEXT ENGINE'
-          Font.Height = -16
+          Left = 34
+          Top = 60
+          Width = 280
+          Height = 22
+          Caption = 'Z  CONTEXT  ENGINE'
+          Font.Height = -15
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           ParentFont = False
         end
         object LblLauncherTitle: TLabel
-          Left = 22
-          Top = 44
-          Width = 380
-          Height = 34
+          Left = 34
+          Top = 96
+          Width = 306
+          Height = 58
           Caption = '文字对话运行端'
-          Font.Height = -27
+          Font.Height = -38
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object LblLauncherSub: TLabel
-          Left = 22
-          Top = 88
-          Width = 396
-          Height = 44
-          Anchors = [akTop, akLeft, akRight]
+        object LblHeroSub: TLabel
+          Left = 34
+          Top = 168
+          Width = 302
+          Height = 92
           AutoSize = False
-          Caption = '数据 + Pascal 脚本驱动的手机式运行界面，与旧版 Delphi 运行端保持同一套信息流、状态与存读档语义。'
+          Caption = '把数据、脚本与富媒体串成一部可以随身打开的互动故事。桌面版与 Web 版共享同一套剧情、存档与战斗规则。'
+          Font.Height = -17
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+        end
+        object LblHeroFeat1: TLabel
+          Left = 34
+          Top = 292
+          Width = 302
+          Height = 30
+          Caption = '◆  多分支剧情与状态数值'
           Font.Height = -16
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
-          WordWrap = True
         end
-        object ChkLauncherDark: TCheckBox
-          Left = 326
-          Top = 12
-          Width = 96
-          Height = 26
-          Anchors = [akTop, akRight]
-          Caption = '深色主题'
+        object LblHeroFeat2: TLabel
+          Left = 34
+          Top = 334
+          Width = 302
+          Height = 30
+          Caption = '◆  图片、视频与专属配乐'
           Font.Height = -16
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
-          TabOrder = 0
-          OnChange = ChkDarkChange
         end
-      end
-      object LauncherFooter: TPanel
-        Left = 0
-        Top = 622
-        Width = 440
-        Height = 138
-        Align = alBottom
-        BevelOuter = bvNone
-        TabOrder = 2
-        object LblLauncherHint: TLabel
-          Left = 18
-          Top = 6
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
+        object LblHeroFeat3: TLabel
+          Left = 34
+          Top = 376
+          Width = 302
+          Height = 30
+          Caption = '◆  回合对决 / 见招拆招战斗'
+          Font.Height = -16
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+        end
+        object LblHeroFeat4: TLabel
+          Left = 34
+          Top = 418
+          Width = 302
+          Height = 30
+          Caption = '◆  子菜单选择与四槽存读档'
+          Font.Height = -16
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+        end
+        object LblLauncherHeroFoot: TLabel
+          Left = 34
+          Top = 650
+          Width = 304
+          Height = 54
+          Anchors = [akLeft, akBottom]
           AutoSize = False
-          Caption = '选择作品后开始；游戏内可从左上角打开系统选单。'
-          Font.Height = -16
+          Caption = 'Z Context Engine  ·  离线桌面客户端'
+          Font.Height = -14
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
-          WordWrap = True
-        end
-        object BtnLauncherPlay: TButton
-          Left = 18
-          Top = 48
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '开始选中的作品'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          Font.Style = [fsBold]
-          ParentFont = False
-          TabOrder = 0
-          OnClick = BtnLauncherPlayClick
-        end
-        object BtnLauncherOpenProject: TButton
-          Left = 18
-          Top = 94
-          Width = 194
-          Height = 34
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '打开工程…'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 1
-          OnClick = BtnOpenProjectClick
-        end
-        object BtnLauncherOpenPackage: TButton
-          Left = 224
-          Top = 94
-          Width = 198
-          Height = 34
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '打开游戏包…'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 2
-          OnClick = BtnOpenPackageClick
         end
       end
       object LauncherBody: TPanel
-        Left = 18
-        Top = 150
-        Width = 404
-        Height = 472
-        Align = alClient
+        Left = 412
+        Top = 20
+        Width = 748
+        Height = 740
+        Anchors = [akLeft, akTop, akRight, akBottom]
         BevelOuter = bvNone
         TabOrder = 1
         object LblLauncherList: TLabel
           Left = 4
-          Top = 4
-          Width = 380
-          Height = 24
-          Caption = '内置与最近作品'
-          Font.Height = -16
+          Top = 2
+          Width = 500
+          Height = 36
+          Caption = '选择一部作品'
+          Font.Height = -26
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object ListLauncher: TListBox
-          Left = 0
-          Top = 34
-          Width = 404
-          Height = 438
-          Align = alClient
-          ItemHeight = 30
-          Font.Height = -16
+        object LblLauncherBodySub: TLabel
+          Left = 6
+          Top = 43
+          Width = 560
+          Height = 22
+          Caption = '点击卡片选中作品，再按“开始选中作品”；游戏内可从右上角打开系统选单。'
+          Font.Height = -15
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
-          TabOrder = 0
+        end
+        object BtnLauncherTheme: TFlatButton
+          Left = 606
+          Top = 8
+          Width = 130
+          Height = 38
+          Anchors = [akTop, akRight]
+          Font.Height = -15
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Caption = '浅色主题'
+          TabOrder = 1
+          OnClick = BtnThemeClick
+        end
+        object ListLauncher: TListBox
+          Left = 0
+          Top = 84
+          Width = 744
+          Height = 544
+          Anchors = [akLeft, akTop, akRight, akBottom]
+          BorderStyle = bsNone
+          Style = lbOwnerDrawFixed
+          IntegralHeight = False
+          ItemHeight = 86
+          TabOrder = 2
           OnDblClick = ListLauncherDblClick
+          OnDrawItem = ListLauncherDrawItem
+        end
+        object LblLauncherHint: TLabel
+          Left = 8
+          Top = 638
+          Width = 728
+          Height = 24
+          Anchors = [akLeft, akRight, akBottom]
+          AutoSize = False
+          Caption = '选择作品后开始；游戏内可从右上角打开系统选单。'
+          Font.Height = -15
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+        end
+        object BtnLauncherPlay: TFlatButton
+          Left = 8
+          Top = 674
+          Width = 348
+          Height = 56
+          Anchors = [akLeft, akBottom]
+          Font.Height = -18
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+          Caption = '开始选中作品'
+          Primary = True
+          TabOrder = 3
+          OnClick = BtnLauncherPlayClick
+        end
+        object BtnLauncherOpenProject: TFlatButton
+          Left = 372
+          Top = 674
+          Width = 176
+          Height = 56
+          Anchors = [akLeft, akBottom]
+          Font.Height = -15
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Caption = '打开工程目录'
+          TabOrder = 4
+          OnClick = BtnOpenProjectClick
+        end
+        object BtnLauncherOpenPackage: TFlatButton
+          Left = 564
+          Top = 674
+          Width = 176
+          Height = 56
+          Anchors = [akLeft, akBottom]
+          Font.Height = -15
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Caption = '打开游戏包'
+          TabOrder = 5
+          OnClick = BtnOpenPackageClick
         end
       end
     end
     object PageGame: TPanel
       Left = 0
       Top = 0
-      Width = 440
-      Height = 760
+      Width = 1180
+      Height = 780
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
@@ -206,266 +274,390 @@ object MainForm: TMainForm
       object GameHeader: TPanel
         Left = 0
         Top = 0
-        Width = 440
-        Height = 56
+        Width = 1180
+        Height = 68
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
-        object LblCurrentTask: TLabel
-          Left = 104
-          Top = 6
-          Width = 326
-          Height = 44
-          Anchors = [akTop, akLeft, akRight]
-          Alignment = taCenter
-          AutoSize = False
-          Caption = '暂无任务'
-          Font.Height = -16
+        object LblHeaderBrand: TLabel
+          Left = 24
+          Top = 20
+          Width = 150
+          Height = 26
+          Caption = 'Z CONTEXT'
+          Font.Height = -18
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
-          Layout = tlCenter
           ParentFont = False
-          WordWrap = False
-          OnClick = LblCurrentTaskClick
         end
-        object BtnMenu: TButton
-          Left = 10
-          Top = 9
-          Width = 86
-          Height = 38
-          Caption = '菜单'
-          Font.Height = -16
+        object LblHeaderGame: TLabel
+          Left = 178
+          Top = 17
+          Width = 190
+          Height = 32
+          AutoSize = False
+          Caption = '武侠江湖'
+          Font.Height = -23
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+          ParentShowHint = False
+          ShowHint = True
+        end
+        object TaskPill: TCardPanel
+          Left = 382
+          Top = 14
+          Width = 430
+          Height = 40
+          Anchors = [akLeft, akTop, akRight]
+          Color = 1379887
+          CornerRadius = 20
+          TabOrder = 0
+          object LblCurrentTask: TLabel
+            Left = 16
+            Top = 9
+            Width = 396
+            Height = 22
+            Anchors = [akLeft, akTop, akRight]
+            AutoSize = False
+            Caption = '暂无任务'
+            Font.Height = -15
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            OnClick = LblCurrentTaskClick
+          end
+        end
+        object BtnSound: TFlatButton
+          Left = 834
+          Top = 16
+          Width = 118
+          Height = 36
+          Anchors = [akTop, akRight]
+          Font.Height = -15
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
-          TabOrder = 0
+          Caption = '♪ 音效开'
+          Quiet = True
+          TabOrder = 1
+          OnClick = BtnSoundClick
+        end
+        object BtnTheme: TFlatButton
+          Left = 960
+          Top = 16
+          Width = 92
+          Height = 36
+          Anchors = [akTop, akRight]
+          Font.Height = -15
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Caption = '浅色'
+          Quiet = True
+          TabOrder = 2
+          OnClick = BtnThemeClick
+        end
+        object BtnMenu: TFlatButton
+          Left = 1060
+          Top = 16
+          Width = 96
+          Height = 36
+          Anchors = [akTop, akRight]
+          Font.Height = -15
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Caption = '菜单'
+          TabOrder = 3
           OnClick = BtnMenuClick
         end
       end
-      object OpPanel: TPanel
+      object GameBody: TPanel
         Left = 0
-        Top = 474
-        Width = 440
-        Height = 286
-        Align = alBottom
+        Top = 68
+        Width = 1180
+        Height = 712
+        Anchors = [akLeft, akTop, akRight, akBottom]
         BevelOuter = bvNone
         TabOrder = 1
-        object StatePanel: TPanel
+        object LeftDock: TPanel
           Left = 0
           Top = 0
-          Width = 150
-          Height = 286
+          Width = 264
+          Height = 712
           Align = alLeft
           BevelOuter = bvNone
           TabOrder = 0
-          object LblStateTitle: TLabel
-            Left = 0
-            Top = 0
-            Width = 150
-            Height = 28
-            Align = alTop
-            Alignment = taCenter
-            AutoSize = False
-            Caption = '状态'
-            Font.Height = -16
-            Font.Quality = fqCleartypeNatural
-            Font.Name = 'Microsoft YaHei UI'
-            Font.Style = [fsBold]
-            Layout = tlCenter
-            ParentFont = False
-          end
-          object ScrollState: TScrollBox
-            Left = 0
-            Top = 28
-            Width = 150
-            Height = 258
-            Align = alClient
-            BorderStyle = bsNone
+          object StatePanel: TCardPanel
+            Left = 18
+            Top = 14
+            Width = 238
+            Height = 684
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            Color = 1649702
+            CornerRadius = 18
             TabOrder = 0
+            object LblStateTitle: TLabel
+              Left = 20
+              Top = 18
+              Width = 198
+              Height = 28
+              Caption = '状态'
+              Font.Height = -19
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object LblStateSub: TLabel
+              Left = 20
+              Top = 50
+              Width = 198
+              Height = 20
+              Caption = '角色当前数值'
+              Font.Height = -13
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+            end
+            object ScrollState: TScrollBox
+              Left = 12
+              Top = 82
+              Width = 214
+              Height = 590
+              Anchors = [akLeft, akTop, akRight, akBottom]
+              BorderStyle = bsNone
+              HorzScrollBar.Visible = False
+              TabOrder = 0
+            end
           end
         end
-        object ChoicePanel: TPanel
-          Left = 150
+        object RightDock: TPanel
+          Left = 844
           Top = 0
-          Width = 290
-          Height = 286
-          Align = alClient
+          Width = 336
+          Height = 712
+          Align = alRight
+          BevelOuter = bvNone
+          TabOrder = 2
+          object ChoicePanel: TCardPanel
+            Left = 8
+            Top = 14
+            Width = 314
+            Height = 684
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            Color = 1649702
+            CornerRadius = 18
+            TabOrder = 0
+            object LblChoiceTitle: TLabel
+              Left = 20
+              Top = 18
+              Width = 274
+              Height = 28
+              Caption = '行动'
+              Font.Height = -19
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object LblChoiceSub: TLabel
+              Left = 20
+              Top = 50
+              Width = 274
+              Height = 20
+              Caption = '选择下一步要做什么'
+              Font.Height = -13
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+            end
+            object ScrollChoice: TScrollBox
+              Left = 14
+              Top = 82
+              Width = 286
+              Height = 590
+              Anchors = [akLeft, akTop, akRight, akBottom]
+              BorderStyle = bsNone
+              HorzScrollBar.Visible = False
+              TabOrder = 0
+            end
+          end
+        end
+        object FeedPanel: TPanel
+          Left = 264
+          Top = 0
+          Width = 580
+          Height = 712
+          Anchors = [akLeft, akTop, akRight, akBottom]
           BevelOuter = bvNone
           TabOrder = 1
-          object LblChoiceTitle: TLabel
-            Left = 0
-            Top = 0
-            Width = 290
-            Height = 28
-            Align = alTop
-            Alignment = taCenter
-            AutoSize = False
-            Caption = '行动'
-            Font.Height = -16
-            Font.Quality = fqCleartypeNatural
-            Font.Name = 'Microsoft YaHei UI'
-            Font.Style = [fsBold]
-            Layout = tlCenter
-            ParentFont = False
-          end
-          object ScrollChoice: TScrollBox
-            Left = 0
-            Top = 28
-            Width = 290
-            Height = 258
-            Align = alClient
+          object ScrollFeed: TScrollBox
+            Left = 18
+            Top = 14
+            Width = 546
+            Height = 684
+            Anchors = [akLeft, akTop, akRight, akBottom]
             BorderStyle = bsNone
+            HorzScrollBar.Visible = False
             TabOrder = 0
           end
         end
       end
-      object FeedPanel: TPanel
-        Left = 0
-        Top = 56
-        Width = 440
-        Height = 418
-        Align = alClient
-        BevelOuter = bvNone
-        TabOrder = 2
-        object ScrollFeed: TScrollBox
-          Left = 0
-          Top = 0
-          Width = 440
-          Height = 418
-          Align = alClient
-          BorderStyle = bsNone
-          TabOrder = 0
-        end
-      end
-    end
       object SubMenuOverlay: TPanel
         Left = 0
         Top = 0
-        Width = 440
-        Height = 760
+        Width = 1180
+        Height = 780
         Align = alClient
         BevelOuter = bvNone
-        TabOrder = 3
+        TabOrder = 2
         Visible = False
-        object SubMenuHeader: TPanel
-          Left = 0
-          Top = 0
-          Width = 440
-          Height = 56
-          Align = alTop
-          BevelOuter = bvNone
+        object SubMenuCard: TCardPanel
+          Left = 210
+          Top = 75
+          Width = 760
+          Height = 630
+          Color = 1649702
+          CornerRadius = 20
           TabOrder = 0
-          object LblSubMenuTitle: TLabel
-            Left = 12
-            Top = 6
-            Width = 330
-            Height = 44
+          object SubMenuHeader: TCardPanel
+            Left = 20
+            Top = 16
+            Width = 720
+            Height = 58
+            Color = 1649702
+            CornerRadius = 12
+            TabOrder = 0
+            object LblSubMenuTitle: TLabel
+              Left = 20
+              Top = 14
+              Width = 568
+              Height = 30
+              Anchors = [akLeft, akTop, akRight]
+              AutoSize = False
+              Caption = '子菜单'
+              Font.Height = -21
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object BtnSubMenuClose: TFlatButton
+              Left = 612
+              Top = 11
+              Width = 92
+              Height = 36
+              Anchors = [akTop, akRight]
+              Font.Height = -15
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Caption = '关闭'
+              TabOrder = 1
+              OnClick = BtnSubMenuCloseClick
+            end
+          end
+          object LblSubMenuSubtitle: TLabel
+            Left = 24
+            Top = 82
+            Width = 712
+            Height = 30
             AutoSize = False
-            Caption = '子菜单'
-            Font.Height = -18
+            Caption = ''
+            Font.Height = -15
             Font.Quality = fqCleartypeNatural
             Font.Name = 'Microsoft YaHei UI'
-            Font.Style = [fsBold]
-            Layout = tlCenter
             ParentFont = False
           end
-          object BtnSubMenuClose: TButton
-            Left = 350
-            Top = 9
-            Width = 80
-            Height = 38
-            Caption = '关闭'
-            Font.Height = -16
-            Font.Name = 'Microsoft YaHei UI'
-            ParentFont = False
+          object ScrollSubMenu: TScrollBox
+            Left = 16
+            Top = 120
+            Width = 728
+            Height = 494
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            BorderStyle = bsNone
+            HorzScrollBar.Visible = False
             TabOrder = 0
-            OnClick = BtnSubMenuCloseClick
           end
-        end
-        object LblSubMenuSubtitle: TLabel
-          Left = 0
-          Top = 56
-          Width = 440
-          Height = 52
-          Align = alTop
-          AutoSize = False
-          Caption = ''
-          Font.Height = -15
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          WordWrap = True
-        end
-        object ScrollSubMenu: TScrollBox
-          Left = 0
-          Top = 108
-          Width = 440
-          Height = 652
-          Align = alClient
-          BorderStyle = bsNone
-          TabOrder = 0
         end
       end
       object BattleOverlay: TPanel
         Left = 0
         Top = 0
-        Width = 440
-        Height = 760
+        Width = 1180
+        Height = 780
         Align = alClient
         BevelOuter = bvNone
-        TabOrder = 4
+        TabOrder = 3
         Visible = False
-        object BattleHeader: TPanel
-          Left = 0
-          Top = 0
-          Width = 440
-          Height = 56
-          Align = alTop
-          BevelOuter = bvNone
+        object BattleCard: TCardPanel
+          Left = 160
+          Top = 65
+          Width = 860
+          Height = 650
+          Color = 1649702
+          CornerRadius = 20
           TabOrder = 0
-          object LblBattleTitle: TLabel
-            Left = 12
-            Top = 6
-            Width = 330
-            Height = 44
-            AutoSize = False
-            Caption = '战斗'
-            Font.Height = -18
-            Font.Quality = fqCleartypeNatural
-            Font.Name = 'Microsoft YaHei UI'
-            Font.Style = [fsBold]
-            Layout = tlCenter
-            ParentFont = False
-          end
-          object BtnBattleClose: TButton
-            Left = 350
-            Top = 9
-            Width = 80
-            Height = 38
-            Caption = '离场'
-            Font.Height = -16
-            Font.Name = 'Microsoft YaHei UI'
-            ParentFont = False
+          object BattleHeader: TCardPanel
+            Left = 20
+            Top = 16
+            Width = 820
+            Height = 58
+            Color = 1649702
+            CornerRadius = 12
             TabOrder = 0
-            Visible = False
-            OnClick = BtnBattleCloseClick
+            object LblBattleTitle: TLabel
+              Left = 20
+              Top = 14
+              Width = 664
+              Height = 30
+              Anchors = [akLeft, akTop, akRight]
+              AutoSize = False
+              Caption = '战斗'
+              Font.Height = -21
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object BtnBattleClose: TFlatButton
+              Left = 708
+              Top = 11
+              Width = 96
+              Height = 36
+              Anchors = [akTop, akRight]
+              Font.Height = -15
+              Font.Quality = fqCleartypeNatural
+              Font.Name = 'Microsoft YaHei UI'
+              ParentFont = False
+              Caption = '返回剧情'
+              TabOrder = 1
+              Visible = False
+              OnClick = BtnBattleCloseClick
+            end
           end
-        end
-        object ScrollBattle: TScrollBox
-          Left = 0
-          Top = 56
-          Width = 440
-          Height = 704
-          Align = alClient
-          BorderStyle = bsNone
-          TabOrder = 0
+          object ScrollBattle: TScrollBox
+            Left = 16
+            Top = 86
+            Width = 828
+            Height = 548
+            Anchors = [akLeft, akTop, akRight, akBottom]
+            BorderStyle = bsNone
+            HorzScrollBar.Visible = False
+            TabOrder = 0
+          end
         end
       end
+    end
     object PageMenu: TPanel
       Left = 0
       Top = 0
-      Width = 440
-      Height = 760
+      Width = 1180
+      Height = 780
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 2
@@ -473,203 +665,216 @@ object MainForm: TMainForm
       object MenuHeader: TPanel
         Left = 0
         Top = 0
-        Width = 440
-        Height = 58
+        Width = 1180
+        Height = 68
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
         object LblMenuTitle: TLabel
-          Left = 20
-          Top = 14
-          Width = 360
-          Height = 30
+          Left = 28
+          Top = 18
+          Width = 500
+          Height = 32
           Caption = '系统选单'
-          Font.Height = -22
+          Font.Height = -24
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           ParentFont = False
+        end
+        object BtnMenuTheme: TFlatButton
+          Left = 1004
+          Top = 16
+          Width = 152
+          Height = 36
+          Anchors = [akTop, akRight]
+          Font.Height = -15
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Caption = '切换到浅色主题'
+          TabOrder = 0
+          OnClick = BtnThemeClick
         end
       end
       object MenuFooter: TPanel
         Left = 0
-        Top = 688
-        Width = 440
+        Top = 708
+        Width = 1180
         Height = 72
         Align = alBottom
         BevelOuter = bvNone
         TabOrder = 2
-        object BtnMenuBack: TButton
-          Left = 18
-          Top = 12
-          Width = 404
-          Height = 46
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '继续游戏'
+        object BtnMenuBack: TFlatButton
+          Left = 36
+          Top = 14
+          Width = 190
+          Height = 44
           Font.Height = -16
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
           ParentFont = False
+          Caption = '返回游戏'
           TabOrder = 0
           OnClick = BtnMenuBackClick
         end
       end
-      object MenuBody: TScrollBox
+      object MenuBody: TPanel
         Left = 0
-        Top = 58
-        Width = 440
-        Height = 630
-        Align = alClient
-        BorderStyle = bsNone
+        Top = 68
+        Width = 1180
+        Height = 640
+        Anchors = [akLeft, akTop, akRight, akBottom]
+        BevelOuter = bvNone
         TabOrder = 1
-        object LblGameTitle: TLabel
-          Left = 18
-          Top = 8
-          Width = 404
-          Height = 34
-          Anchors = [akTop, akLeft, akRight]
-          AutoSize = False
-          Caption = '作品标题'
-          Font.Height = -22
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object LblGameMeta: TLabel
-          Left = 18
-          Top = 44
-          Width = 404
-          Height = 92
-          Anchors = [akTop, akLeft, akRight]
-          AutoSize = False
-          Caption = ''
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          WordWrap = True
-        end
-        object LblGameStatus: TLabel
-          Left = 18
-          Top = 140
-          Width = 404
-          Height = 28
-          Anchors = [akTop, akLeft, akRight]
-          AutoSize = False
-          Caption = ''
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          WordWrap = True
-        end
-        object BtnMenuRestart: TButton
-          Left = 18
-          Top = 174
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '重新开始'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
+        object MenuInfoCard: TCardPanel
+          Left = 36
+          Top = 28
+          Width = 610
+          Height = 580
+          Anchors = [akLeft, akTop, akRight, akBottom]
+          Color = 1649702
+          CornerRadius = 20
           TabOrder = 0
-          OnClick = BtnMenuRestartClick
+          object LblGameTitle: TLabel
+            Left = 32
+            Top = 30
+            Width = 546
+            Height = 42
+            Anchors = [akLeft, akTop, akRight]
+            AutoSize = False
+            Caption = '作品标题'
+            Font.Height = -28
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object LblGameMeta: TLabel
+            Left = 32
+            Top = 92
+            Width = 546
+            Height = 180
+            Anchors = [akLeft, akTop, akRight]
+            AutoSize = False
+            Caption = ''
+            Font.Height = -17
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+          end
+          object LblGameStatus: TLabel
+            Left = 32
+            Top = 320
+            Width = 546
+            Height = 64
+            Anchors = [akLeft, akTop, akRight]
+            AutoSize = False
+            Caption = ''
+            Font.Height = -16
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
         end
-        object BtnMenuSave: TButton
-          Left = 18
-          Top = 214
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '保存进度'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
+        object MenuActionCard: TCardPanel
+          Left = 684
+          Top = 28
+          Width = 456
+          Height = 436
+          Anchors = [akTop, akRight]
+          Color = 1649702
+          CornerRadius = 20
           TabOrder = 1
-          OnClick = BtnMenuSaveClick
-        end
-        object BtnMenuLoad: TButton
-          Left = 18
-          Top = 254
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '读取进度'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 2
-          OnClick = BtnMenuLoadClick
-        end
-        object BtnMenuTasks: TButton
-          Left = 18
-          Top = 294
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '显示所有任务'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 3
-          OnClick = BtnMenuTasksClick
-        end
-        object BtnMenuClear: TButton
-          Left = 18
-          Top = 334
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '清屏并回到当前场景'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 4
-          OnClick = BtnMenuClearClick
-        end
-        object ChkMenuDark: TCheckBox
-          Left = 18
-          Top = 378
-          Width = 404
-          Height = 26
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '深色主题'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 5
-          OnChange = ChkDarkChange
-        end
-        object BtnMenuQuit: TButton
-          Left = 18
-          Top = 408
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '退出游戏'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 6
-          OnClick = BtnMenuQuitClick
+          object BtnMenuRestart: TFlatButton
+            Left = 28
+            Top = 26
+            Width = 400
+            Height = 48
+            Font.Height = -17
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Caption = '重新开始作品'
+            TabOrder = 0
+            OnClick = BtnMenuRestartClick
+          end
+          object BtnMenuSave: TFlatButton
+            Left = 28
+            Top = 84
+            Width = 400
+            Height = 48
+            Font.Height = -17
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Caption = '保存进度'
+            TabOrder = 1
+            OnClick = BtnMenuSaveClick
+          end
+          object BtnMenuLoad: TFlatButton
+            Left = 28
+            Top = 142
+            Width = 400
+            Height = 48
+            Font.Height = -17
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Caption = '读取进度'
+            TabOrder = 2
+            OnClick = BtnMenuLoadClick
+          end
+          object BtnMenuTasks: TFlatButton
+            Left = 28
+            Top = 200
+            Width = 400
+            Height = 48
+            Font.Height = -17
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Caption = '查看全部任务'
+            TabOrder = 3
+            OnClick = BtnMenuTasksClick
+          end
+          object BtnMenuClear: TFlatButton
+            Left = 28
+            Top = 258
+            Width = 400
+            Height = 48
+            Font.Height = -17
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Caption = '清屏并返回游戏'
+            TabOrder = 4
+            OnClick = BtnMenuClearClick
+          end
+          object BtnMenuQuit: TFlatButton
+            Left = 28
+            Top = 330
+            Width = 400
+            Height = 48
+            Font.Height = -17
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            ParentFont = False
+            Caption = '退出作品'
+            Danger = True
+            TabOrder = 5
+            OnClick = BtnMenuQuitClick
+          end
         end
       end
     end
     object PageSlots: TPanel
       Left = 0
       Top = 0
-      Width = 440
-      Height = 760
+      Width = 1180
+      Height = 780
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 3
@@ -677,18 +882,18 @@ object MainForm: TMainForm
       object SlotsHeader: TPanel
         Left = 0
         Top = 0
-        Width = 440
-        Height = 58
+        Width = 1180
+        Height = 68
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
         object LblSlotsTitle: TLabel
-          Left = 20
-          Top = 14
-          Width = 360
-          Height = 30
+          Left = 28
+          Top = 18
+          Width = 500
+          Height = 32
           Caption = '保存进度'
-          Font.Height = -22
+          Font.Height = -24
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           Font.Style = [fsBold]
@@ -697,133 +902,138 @@ object MainForm: TMainForm
       end
       object SlotsFooter: TPanel
         Left = 0
-        Top = 688
-        Width = 440
+        Top = 708
+        Width = 1180
         Height = 72
         Align = alBottom
         BevelOuter = bvNone
         TabOrder = 2
-        object BtnSlotsBack: TButton
-          Left = 18
-          Top = 12
-          Width = 404
-          Height = 46
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '返回'
+        object BtnSlotsBack: TFlatButton
+          Left = 36
+          Top = 14
+          Width = 190
+          Height = 44
           Font.Height = -16
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
+          Caption = '返回系统选单'
           TabOrder = 0
           OnClick = BtnSlotsBackClick
         end
       end
       object SlotsBody: TPanel
         Left = 0
-        Top = 58
-        Width = 440
-        Height = 630
-        Align = alClient
+        Top = 68
+        Width = 1180
+        Height = 640
+        Anchors = [akLeft, akTop, akRight, akBottom]
         BevelOuter = bvNone
         TabOrder = 1
         object LblSlotsHint: TLabel
-          Left = 18
-          Top = 8
-          Width = 404
-          Height = 38
-          Anchors = [akTop, akLeft, akRight]
+          Left = 36
+          Top = 26
+          Width = 1100
+          Height = 28
+          Anchors = [akLeft, akTop, akRight]
           AutoSize = False
-          Caption = '点击一个存档位。'
+          Caption = ''
           Font.Height = -16
           Font.Quality = fqCleartypeNatural
           Font.Name = 'Microsoft YaHei UI'
           ParentFont = False
-          WordWrap = True
         end
-        object SlotBtn1: TButton
-          Tag = 1
-          Left = 18
-          Top = 58
-          Width = 404
-          Height = 68
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '[1] 空存档'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
+        object SlotsCard: TCardPanel
+          Left = 36
+          Top = 74
+          Width = 1108
+          Height = 540
+          Anchors = [akLeft, akTop, akRight, akBottom]
+          Color = 1649702
+          CornerRadius = 20
           TabOrder = 0
-          OnClick = SlotBtnClick
-        end
-        object SlotBtn2: TButton
-          Tag = 2
-          Left = 18
-          Top = 136
-          Width = 404
-          Height = 68
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '[2] 空存档'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 1
-          OnClick = SlotBtnClick
-        end
-        object SlotBtn3: TButton
-          Tag = 3
-          Left = 18
-          Top = 214
-          Width = 404
-          Height = 68
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '[3] 空存档'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 2
-          OnClick = SlotBtnClick
-        end
-        object SlotBtn4: TButton
-          Tag = 4
-          Left = 18
-          Top = 292
-          Width = 404
-          Height = 68
-          Anchors = [akTop, akLeft, akRight]
-          Caption = '[4] 空存档'
-          Font.Height = -16
-          Font.Quality = fqCleartypeNatural
-          Font.Name = 'Microsoft YaHei UI'
-          ParentFont = False
-          TabOrder = 3
-          OnClick = SlotBtnClick
+          object SlotBtn1: TFlatButton
+            Left = 26
+            Top = 20
+            Width = 1056
+            Height = 82
+            Anchors = [akLeft, akTop, akRight]
+            Font.Height = -18
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Caption = '[1] 空存档'
+            TabOrder = 0
+            Tag = 1
+            OnClick = SlotBtnClick
+          end
+          object SlotBtn2: TFlatButton
+            Left = 26
+            Top = 112
+            Width = 1056
+            Height = 82
+            Anchors = [akLeft, akTop, akRight]
+            Font.Height = -18
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Caption = '[2] 空存档'
+            TabOrder = 1
+            Tag = 2
+            OnClick = SlotBtnClick
+          end
+          object SlotBtn3: TFlatButton
+            Left = 26
+            Top = 204
+            Width = 1056
+            Height = 82
+            Anchors = [akLeft, akTop, akRight]
+            Font.Height = -18
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Caption = '[3] 空存档'
+            TabOrder = 2
+            Tag = 3
+            OnClick = SlotBtnClick
+          end
+          object SlotBtn4: TFlatButton
+            Left = 26
+            Top = 296
+            Width = 1056
+            Height = 82
+            Anchors = [akLeft, akTop, akRight]
+            Font.Height = -18
+            Font.Quality = fqCleartypeNatural
+            Font.Name = 'Microsoft YaHei UI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            Caption = '[4] 空存档'
+            TabOrder = 3
+            Tag = 4
+            OnClick = SlotBtnClick
+          end
         end
       end
     end
   end
   object DlgOpenProject: TSelectDirectoryDialog
-    Left = 24
-    Top = 24
+    Options = [ofEnableSizing]
   end
   object DlgOpenPackage: TOpenDialog
-    Filter = 'zContext 游戏包 (*.ctxpkg)|*.ctxpkg|所有文件 (*.*)|*.*'
-    Left = 88
-    Top = 24
+    Filter = '游戏包|*.zcp;*.zip;*.pkg;*.json|所有文件|*.*'
+    Options = [ofEnableSizing]
   end
   object TimerPulse: TTimer
-    Enabled = False
     Interval = 100
-    Left = 152
-    Top = 24
     OnTimer = TimerPulseTimer
   end
   object TimerSmoke: TTimer
     Enabled = False
-    Interval = 20
-    Left = 216
-    Top = 24
+    Interval = 150
     OnTimer = TimerSmokeTimer
   end
 end
