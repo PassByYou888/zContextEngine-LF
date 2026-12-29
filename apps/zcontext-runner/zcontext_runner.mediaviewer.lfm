@@ -1,0 +1,125 @@
+object MediaViewerForm: TMediaViewerForm
+  Left = 0
+  Top = 0
+  BorderStyle = bsNone
+  Caption = '媒体查看'
+  ClientHeight = 900
+  ClientWidth = 1440
+  Color = clBlack
+  DoubleBuffered = True
+  KeyPreview = True
+  Position = poDefault
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnShow = FormShow
+  OnResize = FormResize
+  OnKeyDown = FormKeyDown
+  OnMouseWheel = FormMouseWheel
+  object BgPanel: TPanel
+    Left = 0
+    Top = 0
+    Width = 1440
+    Height = 900
+    Align = alClient
+    BevelOuter = bvNone
+    Color = clBlack
+    TabOrder = 0
+    OnDblClick = BgPanelDblClick
+    OnMouseDown = BgPanelMouseDown
+    OnMouseMove = BgPanelMouseMove
+    OnMouseUp = BgPanelMouseUp
+    object Img: TImage
+      Left = 0
+      Top = 0
+      Width = 1440
+      Height = 900
+      Stretch = True
+      Visible = False
+      OnDblClick = BgPanelDblClick
+      OnMouseDown = BgPanelMouseDown
+      OnMouseMove = BgPanelMouseMove
+      OnMouseUp = BgPanelMouseUp
+    end
+  end
+  object HintLabel: TLabel
+    Left = 440
+    Top = 860
+    Width = 560
+    Height = 22
+    Alignment = taCenter
+    AutoSize = False
+    Caption = '滚轮缩放 · 拖动平移 · 双击还原 · Esc 关闭'
+    Font.Height = -16
+    Font.Color = clWhite
+    Font.Style = [fsBold]
+    ParentFont = False
+    Transparent = True
+  end
+  object BtnOut: TButton
+    Left = 20
+    Top = 16
+    Width = 56
+    Height = 46
+    Caption = '-'
+    Font.Height = -22
+    Font.Style = [fsBold]
+    ParentFont = False
+    TabOrder = 1
+    OnClick = BtnOutClick
+  end
+  object BtnIn: TButton
+    Left = 82
+    Top = 16
+    Width = 56
+    Height = 46
+    Caption = '+'
+    Font.Height = -22
+    Font.Style = [fsBold]
+    ParentFont = False
+    TabOrder = 2
+    OnClick = BtnInClick
+  end
+  object BtnReset: TButton
+    Left = 144
+    Top = 16
+    Width = 96
+    Height = 46
+    Caption = '适应屏幕'
+    Font.Height = -16
+    Font.Style = [fsBold]
+    ParentFont = False
+    TabOrder = 3
+    OnClick = BtnResetClick
+  end
+  object BtnPlay: TButton
+    Left = 246
+    Top = 16
+    Width = 84
+    Height = 46
+    Caption = '暂停'
+    Font.Height = -16
+    Font.Style = [fsBold]
+    ParentFont = False
+    TabOrder = 4
+    OnClick = BtnPlayClick
+  end
+  object BtnClose: TButton
+    Left = 1310
+    Top = 16
+    Width = 110
+    Height = 46
+    Anchors = [akTop, akRight]
+    Caption = '关闭'
+    Font.Height = -16
+    Font.Style = [fsBold]
+    ParentFont = False
+    TabOrder = 5
+    OnClick = BtnCloseClick
+  end
+  object TimerTick: TTimer
+    Interval = 33
+    OnTimer = TimerTickTimer
+    Left = 8
+    Top = 8
+  end
+end

@@ -16,7 +16,8 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, Types, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
   ComCtrls, LCLIntf, LCLType, LMessages, fpjson, jsonparser,
-  Z.ContextEngine.V2, Z.ContextRunner.Combat, Z.ContextRunner.Session, Z.ContextRunner.Embedded, Z.Ui.Sound;
+  Z.ContextEngine.V2, Z.ContextRunner.Combat, Z.ContextRunner.Session, Z.ContextRunner.Embedded,
+  Z.Ui.Sound, zcontext_runner.mediaviewer;
 
 type
   TUiTheme = record
@@ -298,6 +299,8 @@ type
     procedure StateNumberClick(Sender: TObject);
     procedure FeedClickLabelClick(Sender: TObject);
     procedure VideoCardClick(Sender: TObject);
+    procedure MediaCardClick(Sender: TObject);
+    procedure QueueRefresh;
     procedure BtnSubMenuCloseClick(Sender: TObject);
     procedure SubMenuItemClick(Sender: TObject);
     procedure SubMenuQuestionVideoClick(Sender: TObject);
@@ -317,6 +320,9 @@ type
     FLauncherKinds: TStringList;
     FLastChoiceSig: string;
     FLastStateSig: string;
+    FLastStateStructSig: string;
+    FImageCache: TStringList;
+    FRefreshPending: Boolean;
     FLastHeaderSig: string;
     FLastFeedVersion: Integer;
     FLastFeedWidth: Integer;
@@ -394,6 +400,7 @@ type
     procedure ProcessAudioCues;
     procedure AsyncRefresh(Data: PtrInt);
     function ResourceFullPath(const ARel: string): string;
+    function LoadCachedBitmap(const APath: string): Graphics.TBitmap;
     function BuildFeedRow(AIndex, ATop, AWidth: Integer): Integer;
     procedure LoadPathAndStart(const APath: string);
     function SlotButton(N: Integer): TFlatButton;
@@ -1399,7 +1406,8 @@ procedure TNumberTile.Configure(const ATheme: TUiTheme; const AMode, AName, AVal
   ARatio: Double; AIsOn: Boolean; const AOnText, AOffText, AImageOn, AImageOff, ADesc: string;
   AClickable: Boolean);
 var
-  imgRel, full: string;
+  imgRel, full, oldFull: string;
+  keepImage: Boolean;
 begin
   FTheme := ATheme;
   FMode := LowerCase(Trim(AMode));
@@ -1417,19 +1425,26 @@ begin
   if FOffText = '' then FOffText := L('关');
   FClickable := AClickable;
   FDesc := ADesc;
-  FPic.Graphic := nil;
-  FImageFile := '';
+  oldFull := FImageFile;
   imgRel := '';
   if FIsOn then imgRel := AImageOn else imgRel := AImageOff;
   if Trim(imgRel) = '' then
   begin
     if FIsOn then imgRel := AImageOff else imgRel := AImageOn;
   end;
+  full := '';
   if Trim(imgRel) <> '' then
   begin
     full := IncludeTrailingPathDelimiter(ImageRoot) + 'resources' + PathDelim +
       StringReplace(StringReplace(Trim(imgRel), '/', PathDelim, [rfReplaceAll]), '\', PathDelim, [rfReplaceAll]);
-    if FileExists(full) then
+    if not FileExists(full) then full := '';
+  end;
+  keepImage := (full = oldFull);
+  if not keepImage then
+  begin
+    FPic.Graphic := nil;
+    FImageFile := '';
+    if full <> '' then
     begin
       try
         FPic.LoadFromFile(full);
@@ -1774,6 +1789,7 @@ procedure TMainForm.InvalidateUiSignatures;
 begin
   FLastChoiceSig := #1;
   FLastStateSig := #1;
+  FLastStateStructSig := #1;
   FLastHeaderSig := #1;
   FLastFeedVersion := -1;
   FLastFeedWidth := -1;
@@ -2278,8 +2294,11 @@ begin
   FLauncherTitles := TStringList.Create;
   FLauncherKinds := TStringList.Create;
   FSmokeOutput := TStringList.Create;
+  FImageCache := TStringList.Create;
+  FImageCache.CaseSensitive := False;
   FLastChoiceSig := #1;
   FLastStateSig := #1;
+  FLastStateStructSig := #1;
   FLastHeaderSig := #1;
   FLastFeedVersion := -1;
   FLastFeedWidth := -1;
@@ -2326,6 +2345,8 @@ begin
 end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
+var
+  I: Integer;
 begin
   FreeAndNil(FBgPic);
   FreeAndNil(FAppearance);
@@ -2337,6 +2358,12 @@ begin
   FreeAndNil(FLauncherTitles);
   FreeAndNil(FLauncherKinds);
   FreeAndNil(FSmokeOutput);
+  if FImageCache <> nil then
+  begin
+    for I := 0 to FImageCache.Count - 1 do
+      if FImageCache.Objects[I] <> nil then FImageCache.Objects[I].Free;
+    FreeAndNil(FImageCache);
+  end;
 end;
 
 procedure TMainForm.LayoutGamePage;
@@ -3507,8 +3534,8 @@ end;
 
 procedure TMainForm.RefreshState;
 var
-  sig, group, name, val, lastGroup, mode: string;
-  i, x, y, tileW, tileH, tileX, tileY: Integer;
+  sig, structSig, group, name, val, lastGroup, mode: string;
+  i, j, x, y, tileW, tileH, tileX, tileY, tileHits: Integer;
   tile: TNumberTile;
   host: TPanel;
   ownerCtl: TWinControl;
@@ -3528,7 +3555,9 @@ begin
   end;
 
   sig := IntToStr(ScrollState.ClientWidth) + #1 + IntToStr(ScrollState.ClientHeight) + #1;
+  structSig := sig + IntToStr(FSession.OpenNumberCount) + #1;
   for i := 0 to FSession.OpenNumberCount - 1 do
+  begin
     sig := sig + FSession.OpenNumberGroup(i) + #1 + FSession.OpenNumberName(i) + #1 +
       FSession.OpenNumberValue(i) + #1 + FSession.OpenNumberDisplay(i) + #1 +
       FloatToStr(FSession.OpenNumberRatio(i)) + #1 +
@@ -3536,8 +3565,49 @@ begin
       FSession.OpenNumberImageOn(i) + #1 + FSession.OpenNumberImageOff(i) + #1 +
       FSession.OpenNumberOnText(i) + #1 + FSession.OpenNumberOffText(i) + #1 +
       BoolToStr(FSession.OpenNumberClickable(i), True) + #1;
+    structSig := structSig + FSession.OpenNumberGroup(i) + #1 + FSession.OpenNumberName(i) + #1 +
+      FSession.OpenNumberDisplay(i) + #1 +
+      FSession.OpenNumberImageOn(i) + #1 + FSession.OpenNumberImageOff(i) + #1 +
+      FSession.OpenNumberOnText(i) + #1 + FSession.OpenNumberOffText(i) + #1 +
+      FSession.OpenNumberDesc(i) + #1 +
+      BoolToStr(FSession.OpenNumberClickable(i), True) + #1;
+  end;
   if sig = FLastStateSig then Exit;
+  { 高频进度刷新时只更新现有数值瓦片的数值/比例/开关，不销毁重建整块状态区。 }
+  if (structSig = FLastStateStructSig) and (FSession.OpenNumberCount > 0) then
+  begin
+    if FTabletStyle then
+      ownerCtl := FStateHost
+    else
+      ownerCtl := ScrollState;
+    if ownerCtl <> nil then
+    begin
+      tileHits := 0;
+      for j := 0 to ownerCtl.ControlCount - 1 do
+        if ownerCtl.Controls[j] is TNumberTile then
+        begin
+          tile := TNumberTile(ownerCtl.Controls[j]);
+          i := tile.Tag;
+          if (i >= 0) and (i < FSession.OpenNumberCount) then
+          begin
+            tile.Configure(FTheme, FSession.OpenNumberDisplay(i),
+              FSession.OpenNumberName(i), FSession.OpenNumberValue(i),
+              FSession.OpenNumberRatio(i), FSession.OpenNumberIsOn(i),
+              FSession.OpenNumberOnText(i), FSession.OpenNumberOffText(i),
+              FSession.OpenNumberImageOn(i), FSession.OpenNumberImageOff(i),
+              FSession.OpenNumberDesc(i), FSession.OpenNumberClickable(i));
+            Inc(tileHits);
+          end;
+        end;
+      if tileHits = FSession.OpenNumberCount then
+      begin
+        FLastStateSig := sig;
+        Exit;
+      end;
+    end;
+  end;
   FLastStateSig := sig;
+  FLastStateStructSig := structSig;
 
   { 先在旧子控件仍在时把滚动位置归零，避免清空后设置 Position 触发 ScrollBy 把新宿主搬走。 }
   FStateHost := nil;
@@ -4199,12 +4269,20 @@ begin
       try
         img := TImage.Create(ScrollFeed);
         img.Parent := ScrollFeed;
-        img.Picture.LoadFromFile(full);
+        img.Picture.Bitmap.Assign(LoadCachedBitmap(full));
         img.Stretch := True;
         img.Proportional := True;
         img.AutoSize := False;
         imgW := 64;
         imgH := 64;
+        img.Tag := AIndex;
+        img.Cursor := crHandPoint;
+        if it.MediaFullscreen then
+        begin
+          img.Hint := L('点击查看全屏大图');
+          img.ShowHint := True;
+          img.OnClick := MediaCardClick;
+        end;
       except
         FreeAndNil(img);
         imgW := 0;
@@ -4271,7 +4349,7 @@ begin
       try
         img := TImage.Create(ScrollFeed);
         img.Parent := ScrollFeed;
-        img.Picture.LoadFromFile(full);
+        img.Picture.Bitmap.Assign(LoadCachedBitmap(full));
         img.Stretch := True;
         img.Proportional := True;
         img.AutoSize := False;
@@ -4317,8 +4395,16 @@ begin
       imgX := Pad + ((innerW - imgW) div 2);
       if imgX < Pad then imgX := Pad;
       img.SetBounds(imgX, y, imgW, imgH);
+      img.Tag := AIndex;
       img.Cursor := crHandPoint;
-      if isImageClick then MakeClickable(img);
+      if it.MediaFullscreen then
+      begin
+        img.Hint := L('点击全屏查看，支持放大、缩小与拖动');
+        img.ShowHint := True;
+        img.OnClick := MediaCardClick;
+      end
+      else if isImageClick then
+        MakeClickable(img);
       Inc(y, imgH + 8);
     end;
     if body <> '' then
@@ -4370,7 +4456,19 @@ begin
     f2 := MakeFont(11, False, False, False, FTheme.Muted);
     try
       body := L('点击播放视频  ·  ') + it.VideoFile;
-      lbl2 := MakeWrappedLabel(p, Pad + 74, y, innerW - 74, body, f2, FTheme.Muted);
+      if it.MediaFullscreen then
+    begin
+      body := L('点击全屏播放  ·  ') + it.VideoFile;
+      p.ShowHint := True;
+      p.Hint := L('点击全屏播放，支持缩小放大与拖动');
+    end
+    else
+    begin
+      body := L('点击播放视频  ·  ') + it.VideoFile;
+      p.ShowHint := True;
+      p.Hint := L('点击用系统播放器播放视频');
+    end;
+    lbl2 := MakeWrappedLabel(p, Pad + 74, y, innerW - 74, body, f2, FTheme.Muted);
       lbl2.Tag := AIndex;
       lbl2.Cursor := crHandPoint;
       lbl2.OnClick := VideoCardClick;
@@ -4390,8 +4488,6 @@ begin
     p.Height := y + Pad - 2;
     p.Tag := AIndex;
     p.Cursor := crHandPoint;
-    p.ShowHint := True;
-    p.Hint := L('点击用系统播放器播放视频');
     p.OnClick := VideoCardClick;
     Result := p.Height + 16;
     Exit;
@@ -4530,13 +4626,18 @@ begin
   if (FSession = nil) or (FSession.Engine = nil) then Exit;
   if not (Sender is TControl) then Exit;
   idx := TControl(Sender).Tag;
-  if not FSession.ClickChoice(idx) then
-  begin
-    if FSession.LastError <> '' then
-      MessageDlg(L('选项处理失败') + LineEnding + FSession.LastError,
-        mtError, [mbOK], 0);
+  try
+    if not FSession.ClickChoice(idx) then
+    begin
+      if FSession.LastError <> '' then
+        MessageDlg(L('选项处理失败') + LineEnding + FSession.LastError,
+          mtError, [mbOK], 0);
+    end;
+  except
+    on E: Exception do
+      MessageDlg(L('选项处理异常：') + E.Message, mtError, [mbOK], 0);
   end;
-  RefreshUI(False);
+  QueueRefresh;
 end;
 
 procedure TMainForm.StateNumberClick(Sender: TObject);
@@ -4549,13 +4650,18 @@ begin
   else
     Exit;
   if idx < 0 then Exit;
-  if not FSession.ClickOpenNumber(idx) then
-  begin
-    if FSession.LastError <> '' then
-      MessageDlg(L('数值操作失败') + LineEnding + FSession.LastError,
-        mtError, [mbOK], 0);
+  try
+    if not FSession.ClickOpenNumber(idx) then
+    begin
+      if FSession.LastError <> '' then
+        MessageDlg(L('数值操作失败') + LineEnding + FSession.LastError,
+          mtError, [mbOK], 0);
+    end;
+  except
+    on E: Exception do
+      MessageDlg(L('数值操作异常：') + E.Message, mtError, [mbOK], 0);
   end;
-  RefreshUI(False);
+  QueueRefresh;
 end;
 
 procedure TMainForm.FeedClickLabelClick(Sender: TObject);
@@ -4568,13 +4674,18 @@ begin
   else
     Exit;
   if idx < 0 then Exit;
-  if not FSession.ClickFeed(idx) then
-  begin
-    if FSession.LastError <> '' then
-      MessageDlg(L('交互失败') + LineEnding + FSession.LastError,
-        mtError, [mbOK], 0);
+  try
+    if not FSession.ClickFeed(idx) then
+    begin
+      if FSession.LastError <> '' then
+        MessageDlg(L('交互失败') + LineEnding + FSession.LastError,
+          mtError, [mbOK], 0);
+    end;
+  except
+    on E: Exception do
+      MessageDlg(L('交互异常：') + E.Message, mtError, [mbOK], 0);
   end;
-  RefreshUI(False);
+  QueueRefresh;
 end;
 
 function TMainForm.ResourceFullPath(const ARel: string): string;
@@ -4588,6 +4699,71 @@ begin
   Result := IncludeTrailingPathDelimiter(FSession.ProjectDir) + 'resources' + PathDelim + rel;
 end;
 
+function TMainForm.LoadCachedBitmap(const APath: string): Graphics.TBitmap;
+var
+  idx: Integer;
+  bmp: Graphics.TBitmap;
+begin
+  Result := nil;
+  if (Trim(APath) = '') or (not FileExists(APath)) then Exit;
+  if FImageCache = nil then
+  begin
+    bmp := Graphics.TBitmap.Create;
+    try
+      bmp.LoadFromFile(APath);
+      Result := bmp;
+    except
+      bmp.Free;
+    end;
+    Exit;
+  end;
+  idx := FImageCache.IndexOf(APath);
+  if idx >= 0 then
+  begin
+    Result := Graphics.TBitmap(FImageCache.Objects[idx]);
+    Exit;
+  end;
+  bmp := Graphics.TBitmap.Create;
+  try
+    bmp.LoadFromFile(APath);
+  except
+    bmp.Free;
+    Exit;
+  end;
+  FImageCache.AddObject(APath, bmp);
+  Result := bmp;
+end;
+
+procedure TMainForm.MediaCardClick(Sender: TObject);
+var
+  idx: Integer;
+  it: TContextFeedItem;
+  full: string;
+  isVideo: Boolean;
+begin
+  if FSession = nil then Exit;
+  if Sender is TControl then idx := TControl(Sender).Tag else Exit;
+  it := FSession.FeedItem(idx);
+  if it = nil then Exit;
+  isVideo := it.Kind = cfkVideo;
+  if isVideo then full := ResourceFullPath(Trim(it.VideoFile))
+  else full := ResourceFullPath(Trim(it.ImageFile));
+  if (full <> '') and FileExists(full) then
+  begin
+    if not ShowMediaViewer(Self, full, Trim(it.TopText), isVideo) then
+    begin
+      if isVideo then
+        MessageDlg(L('无法打开视频：') + full, mtWarning, [mbOK], 0)
+      else
+        MessageDlg(L('无法打开图片：') + full, mtWarning, [mbOK], 0);
+    end;
+  end
+  else if isVideo then
+    MessageDlg(L('找不到视频文件：') + it.VideoFile, mtWarning, [mbOK], 0)
+  else
+    MessageDlg(L('找不到图片文件：') + it.ImageFile, mtWarning, [mbOK], 0);
+end;
+
 procedure TMainForm.VideoCardClick(Sender: TObject);
 var
   idx: Integer;
@@ -4599,6 +4775,11 @@ begin
   it := FSession.FeedItem(idx);
   if (it = nil) or (Trim(it.VideoFile) = '') then Exit;
   full := ResourceFullPath(it.VideoFile);
+  if it.MediaFullscreen then
+  begin
+    MediaCardClick(Sender);
+    Exit;
+  end;
   if FileExists(full) then
     OpenDocument(full)
   else
@@ -4619,7 +4800,35 @@ end;
 
 procedure TMainForm.AsyncRefresh(Data: PtrInt);
 begin
-  RefreshUI(False);
+  try
+    RefreshUI(False);
+  except
+    on E: Exception do
+    begin
+      FRefreshPending := False;
+      try
+        with TStringList.Create do
+          try
+            Add(FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' RefreshUI: ' + E.Message);
+            if (FSession <> nil) and (FSession.ProjectDir <> '') then
+              SaveToFile(IncludeTrailingPathDelimiter(FSession.ProjectDir) + 'runner_error.log')
+            else
+              SaveToFile(IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'runner_error.log');
+          finally
+            Free;
+          end;
+      except
+      end;
+    end;
+  end;
+  FRefreshPending := False;
+end;
+
+procedure TMainForm.QueueRefresh;
+begin
+  if FRefreshPending then Exit;
+  FRefreshPending := True;
+  Application.QueueAsyncCall(AsyncRefresh, 0);
 end;
 
 procedure TMainForm.BtnSubMenuCloseClick(Sender: TObject);
@@ -4631,7 +4840,7 @@ begin
     SubMenuOverlay.Visible := False;
     SubMenuOverlay.SendToBack;
   end;
-  RefreshUI(False);
+  QueueRefresh;
 end;
 
 procedure TMainForm.SubMenuItemClick(Sender: TObject);
@@ -4654,7 +4863,7 @@ begin
     if FSession.LastError <> '' then
       MessageDlg(L('子菜单操作失败') + LineEnding + FSession.LastError, mtError, [mbOK], 0);
   end;
-  RefreshUI(False);
+  QueueRefresh;
 end;
 
 procedure TMainForm.BtnBattleCloseClick(Sender: TObject);
@@ -4666,7 +4875,7 @@ begin
     else
       FSession.BattleAction('exit');
   end;
-  Application.QueueAsyncCall(AsyncRefresh, 0);
+  QueueRefresh;
 end;
 
 procedure TMainForm.BattleActionBtnClick(Sender: TObject);
@@ -5292,8 +5501,22 @@ begin
   if FSmokeMode then Exit;
   if (FSession = nil) or (FSession.Engine = nil) then Exit;
   if (not PageGame.Visible) or FInMenu or FInSlots then Exit;
-  FSession.Progress(0.1);
-  RefreshUI(False);
+  try
+    FSession.Progress(0.1);
+    RefreshUI(False);
+  except
+    on E: Exception do
+    try
+      with TStringList.Create do
+        try
+          Add(FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ' Progress: ' + E.Message);
+          SaveToFile(IncludeTrailingPathDelimiter(FSession.ProjectDir) + 'runner_error.log');
+        finally
+          Free;
+        end;
+    except
+    end;
+  end;
 end;
 
 procedure TMainForm.TimerSmokeTimer(Sender: TObject);

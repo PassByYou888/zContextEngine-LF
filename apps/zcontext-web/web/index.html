@@ -649,8 +649,19 @@ body.busy .choice-btn, body.busy .menu-item, body.busy .status-row { opacity: 0.
 .feed-video { display: block; width: 100%; max-height: 300px; background: #000; }
 .video-title { color: var(--accent-strong); font-weight: 800; font-size: 15px; margin-bottom: 2px; }
 .media-caption { color: var(--muted); font-size: 14px; line-height: 1.45; padding: 6px 8px; background: var(--card-2); white-space: pre-wrap; }
-.lightbox { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.92); display: flex; align-items: center; justify-content: center; padding: 12px; }
-.lightbox img { max-width: 100%; max-height: 92vh; border-radius: 10px; object-fit: contain; }
+.lightbox { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.96); padding: 0; overflow: hidden; touch-action: none; user-select: none; }
+.media-viewer-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: grab; touch-action: none; }
+.media-viewer-stage.dragging { cursor: grabbing; }
+.media-viewer-stage img, .media-viewer-stage video { max-width: 94vw; max-height: 86vh; width: auto; height: auto; border-radius: 10px; object-fit: contain; transform-origin: center center; will-change: transform; background: #000; }
+.media-viewer-stage img { -webkit-user-drag: none; }
+.media-viewer-stage video.hidden { display: none; }
+.media-viewer-toolbar { position: absolute; z-index: 4; top: calc(12px + env(safe-area-inset-top)); right: 12px; display: flex; gap: 8px; }
+.media-viewer-toolbar button { min-width: 46px; height: 42px; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.28); background: rgba(18,18,20,0.78); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.media-viewer-toolbar button:active { transform: scale(0.96); background: rgba(255,255,255,0.18); }
+.media-viewer-toolbar #mvClose { background: rgba(220,60,60,0.88); border-color: transparent; }
+.media-viewer-scale { position: absolute; z-index: 4; top: calc(16px + env(safe-area-inset-top)); left: 14px; padding: 5px 11px; border-radius: 999px; background: rgba(18,18,20,0.72); color: #fff; font-size: 13px; font-weight: 700; pointer-events: none; }
+.media-fullscreen-tag { position: absolute; right: 8px; top: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,0.62); color: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+.media-frame, .video-frame { position: relative; }
 .sub-title { font-size: 20px; font-weight: 800; margin: 0; color: var(--text); }
 .sub-subtitle { padding: 0 2px 10px; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .sub-item { display: flex; width: 100%; align-items: flex-start; gap: 10px; text-align: left; padding: 12px 12px; margin-bottom: 9px; border-radius: 13px; border: 1px solid var(--button-border); background: var(--button-bg); color: var(--button-text); cursor: pointer; touch-action: manipulation; }
@@ -1482,9 +1493,19 @@ body.template-fullscreen .feed { pointer-events: none; }
     </section>
   </div>
 
-  <div id="lightbox" class="lightbox hidden" role="dialog" aria-label="查看大图">
-    <img id="lightboxImg" alt="大图">
-    <div class="lightbox-hint">点任意处关闭</div>
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="全屏查看媒体">
+    <div class="media-viewer-scale" id="mvScale">适应屏幕</div>
+    <div class="media-viewer-toolbar">
+      <button id="mvZoomOut" type="button" aria-label="缩小">−</button>
+      <button id="mvZoomIn" type="button" aria-label="放大">＋</button>
+      <button id="mvReset" type="button" aria-label="还原">1:1</button>
+      <button id="mvClose" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div id="mvStage" class="media-viewer-stage">
+      <img id="lightboxImg" alt="大图" draggable="false">
+      <video id="lightboxVideo" class="hidden" playsinline controls preload="auto"></video>
+    </div>
+    <div id="lightboxHint" class="lightbox-hint">滚轮 / 双指缩放 · 拖动平移 · 双击还原 · Esc 关闭</div>
   </div>
 
   <div id="immersiveBar" class="hidden" aria-label="全屏阅读控制">
@@ -1558,6 +1579,14 @@ body.template-fullscreen .feed { pointer-events: none; }
   const battleHide = document.getElementById('battleHide');
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxVideo = document.getElementById('lightboxVideo');
+  const mvStage = document.getElementById('mvStage');
+  const mvScale = document.getElementById('mvScale');
+  const mvZoomIn = document.getElementById('mvZoomIn');
+  const mvZoomOut = document.getElementById('mvZoomOut');
+  const mvReset = document.getElementById('mvReset');
+  const mvClose = document.getElementById('mvClose');
+  const lightboxHint = document.getElementById('lightboxHint');
   const fsBtn = document.getElementById('fsBtn');
   const btnFullscreen = document.getElementById('btnFullscreen');
   const immersiveBar = document.getElementById('immersiveBar');
@@ -2249,11 +2278,154 @@ body.template-fullscreen .feed { pointer-events: none; }
     return '/res/' + String(file).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/');
   }
 
-  function openLightbox(src) {
-    if (!src) return;
-    lightboxImg.src = src;
-    lightbox.classList.remove('hidden');
+  const mv = { open: false, kind: 'image', scale: 1, tx: 0, ty: 0, dragging: false, moved: false, sx: 0, sy: 0, baseSx: 0, baseSy: 0, pointers: new Map(), pinchDist: 0, pinchScale: 1 };
+
+  function mvApply() {
+    const el = mv.kind === 'video' ? lightboxVideo : lightboxImg;
+    el.style.transform = 'translate(' + mv.tx.toFixed(1) + 'px,' + mv.ty.toFixed(1) + 'px) scale(' + mv.scale.toFixed(3) + ')';
+    if (mvScale) mvScale.textContent = Math.round(mv.scale * 100) + '%';
   }
+  function mvZoomBy(factor) {
+    const next = Math.max(0.25, Math.min(8, mv.scale * factor));
+    if (next === mv.scale) return;
+    mv.scale = next;
+    mvApply();
+  }
+  function mvResetView() {
+    mv.scale = 1; mv.tx = 0; mv.ty = 0;
+    mvApply();
+  }
+  function closeMediaViewer() {
+    if (!mv.open) return;
+    mv.open = false;
+    lightbox.classList.add('hidden');
+    try { lightboxVideo.pause(); } catch (e) {}
+    lightboxVideo.removeAttribute('src');
+    lightboxVideo.load();
+    lightboxImg.removeAttribute('src');
+    mv.pointers.clear();
+    mv.dragging = false;
+    mvStage.classList.remove('dragging');
+  }
+  function openMediaViewer(kind, src) {
+    if (!src) return;
+    mv.open = true;
+    mv.kind = kind;
+    mv.pointers.clear();
+    mv.dragging = false;
+    lightbox.classList.remove('hidden');
+    if (kind === 'video') {
+      lightboxImg.classList.add('hidden');
+      lightboxImg.removeAttribute('src');
+      lightboxVideo.classList.remove('hidden');
+      lightboxVideo.src = src;
+      mv.scale = 1; mv.tx = 0; mv.ty = 0; mvApply();
+      const p = lightboxVideo.play();
+      if (p && p.catch) p.catch(function () {});
+      if (lightboxHint) lightboxHint.textContent = '点击画面播放 / 暂停 · 滚轮或双指缩放 · 拖动平移 · Esc 关闭';
+    } else {
+      try { lightboxVideo.pause(); } catch (e) {}
+      lightboxVideo.classList.add('hidden');
+      lightboxVideo.removeAttribute('src');
+      lightboxImg.classList.remove('hidden');
+      lightboxImg.src = src;
+      mv.scale = 1; mv.tx = 0; mv.ty = 0; mvApply();
+      if (lightboxHint) lightboxHint.textContent = '滚轮 / 双指缩放 · 拖动平移 · 双击还原 · Esc 关闭';
+    }
+  }
+  function openLightbox(src) {
+    openMediaViewer('image', src);
+  }
+  function mvPointerDistance() {
+    const pts = Array.from(mv.pointers.values());
+    if (pts.length < 2) return 0;
+    const dx = pts[0].x - pts[1].x, dy = pts[0].y - pts[1].y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  if (mvStage) {
+    mvStage.addEventListener('pointerdown', function (e) {
+      if (!mv.open) return;
+      if (e.target === mvClose) return;
+      mv.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { mvStage.setPointerCapture(e.pointerId); } catch (err) {}
+      if (mv.pointers.size === 2) {
+        mv.pinchDist = mvPointerDistance();
+        mv.pinchScale = mv.scale;
+        mv.dragging = false;
+        return;
+      }
+      if (mv.pointers.size === 1) {
+        mv.dragging = true;
+        mv.moved = false;
+        mv.sx = e.clientX; mv.sy = e.clientY;
+        mv.baseSx = mv.tx; mv.baseSy = mv.ty;
+        mvStage.classList.add('dragging');
+      }
+    });
+    mvStage.addEventListener('pointermove', function (e) {
+      if (!mv.open || !mv.pointers.has(e.pointerId)) return;
+      mv.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (mv.pointers.size >= 2) {
+        const d = mvPointerDistance();
+        if (mv.pinchDist > 0) {
+          mv.scale = Math.max(0.25, Math.min(8, mv.pinchScale * (d / mv.pinchDist)));
+          mvApply();
+        }
+        return;
+      }
+      if (!mv.dragging) return;
+      const dx = e.clientX - mv.sx, dy = e.clientY - mv.sy;
+      if (Math.abs(dx) + Math.abs(dy) > 5) mv.moved = true;
+      mv.tx = mv.baseSx + dx; mv.ty = mv.baseSy + dy;
+      mvApply();
+    });
+    function mvPointerEnd(e) {
+      if (!mv.pointers.has(e.pointerId)) return;
+      mv.pointers.delete(e.pointerId);
+      try { mvStage.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (mv.pointers.size < 2) mv.pinchDist = 0;
+      if (mv.pointers.size === 0) {
+        mv.dragging = false;
+        mvStage.classList.remove('dragging');
+      } else if (mv.pointers.size === 1) {
+        const p = Array.from(mv.pointers.values())[0];
+        mv.sx = p.x; mv.sy = p.y; mv.baseSx = mv.tx; mv.baseSy = mv.ty;
+      }
+    }
+    mvStage.addEventListener('pointerup', function (e) {
+      const wasTap = mv.dragging && !mv.moved;
+      mvPointerEnd(e);
+      if (wasTap && mv.kind === 'video' && e.target === lightboxVideo) {
+        if (lightboxVideo.paused) { const p = lightboxVideo.play(); if (p && p.catch) p.catch(function () {}); }
+        else lightboxVideo.pause();
+      } else if (wasTap && e.target === mvStage) {
+        closeMediaViewer();
+      }
+    });
+    mvStage.addEventListener('pointercancel', mvPointerEnd);
+    mvStage.addEventListener('wheel', function (e) {
+      if (!mv.open) return;
+      e.preventDefault();
+      mvZoomBy(e.deltaY < 0 ? 1.16 : 1 / 1.16);
+    }, { passive: false });
+    mvStage.addEventListener('dblclick', function (e) {
+      if (!mv.open) return;
+      e.preventDefault();
+      if (Math.abs(mv.scale - 1) < 0.05) { mv.scale = 2.4; } else { mvResetView(); }
+      mvApply();
+    });
+  }
+  if (mvZoomIn) mvZoomIn.addEventListener('click', function () { mvZoomBy(1.25); });
+  if (mvZoomOut) mvZoomOut.addEventListener('click', function () { mvZoomBy(0.8); });
+  if (mvReset) mvReset.addEventListener('click', function () { mvResetView(); });
+  if (mvClose) mvClose.addEventListener('click', function () { closeMediaViewer(); });
+  document.addEventListener('keydown', function (e) {
+    if (!mv.open) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeMediaViewer(); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); mvZoomBy(1.2); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); mvZoomBy(0.8); }
+    else if (e.key === '0') { e.preventDefault(); mvResetView(); }
+  });
 
   function stopBgm() {
     if (bgmAudio) {
@@ -2757,6 +2929,13 @@ body.template-fullscreen .feed { pointer-events: none; }
         img.src = resUrl(item.image);
         img.alt = topText || '图标';
         img.loading = 'lazy';
+        if (item.fullscreen) {
+          img.style.cursor = 'zoom-in';
+          img.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openMediaViewer('image', img.src);
+          });
+        }
         card.appendChild(img);
       }
       const content = el('div', 'rich-content');
@@ -2779,10 +2958,14 @@ body.template-fullscreen .feed { pointer-events: none; }
         img.src = resUrl(item.image);
         img.alt = topText || '场景图片';
         img.loading = 'lazy';
-        img.addEventListener('click', function (e) {
-          e.stopPropagation();
-          openLightbox(img.src);
-        });
+        if (item.fullscreen) {
+          img.style.cursor = 'zoom-in';
+          frame.appendChild(el('span', 'media-fullscreen-tag', '⛶ 点击全屏'));
+          img.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openMediaViewer('image', img.src);
+          });
+        }
         frame.appendChild(img);
         card.appendChild(frame);
       } else {
@@ -2811,15 +2994,25 @@ body.template-fullscreen .feed { pointer-events: none; }
         video.setAttribute('playsinline', '');
         video.setAttribute('muted', '');
         video.src = resUrl(item.video);
-        video.addEventListener('click', function (e) {
-          e.stopPropagation();
-          if (video.paused) {
-            video.muted = false;
-            video.play().catch(function () { video.muted = true; video.play().catch(function () {}); });
-          } else {
-            video.pause();
-          }
-        });
+        if (item.fullscreen) {
+          video.style.cursor = 'zoom-in';
+          frame.appendChild(el('span', 'media-fullscreen-tag', '⛶ 点击全屏'));
+          video.addEventListener('click', function (e) {
+            e.stopPropagation();
+            try { video.pause(); } catch (err) {}
+            openMediaViewer('video', video.src);
+          });
+        } else {
+          video.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (video.paused) {
+              video.muted = false;
+              video.play().catch(function () { video.muted = true; video.play().catch(function () {}); });
+            } else {
+              video.pause();
+            }
+          });
+        }
         frame.appendChild(video);
         card.appendChild(frame);
       } else {
@@ -3534,9 +3727,8 @@ body.template-fullscreen .feed { pointer-events: none; }
     const finished = !!(state && state.battle && state.battle.finished);
     runAction('/api/battle', { action: finished ? 'close' : 'exit' });
   });
-  lightbox.addEventListener('click', function () {
-    lightbox.classList.add('hidden');
-    lightboxImg.src = '';
+  lightbox.addEventListener('click', function (e) {
+    if (e.target === lightbox) closeMediaViewer();
   });
 
   menuBtn.addEventListener('click', openMenu);
@@ -3615,9 +3807,14 @@ body.template-fullscreen .feed { pointer-events: none; }
   updateFullscreenUi();
   setDockCollapsed(false);
 
+  let queryLayout = '';
+  try { queryLayout = new URLSearchParams(location.search).get('style') || ''; } catch (e) {}
   let savedLayout = '';
   try { savedLayout = localStorage.getItem('zctx_layout_style') || ''; } catch (e) {}
-  if (savedLayout === 'tablet' || savedLayout === 'phone') {
+  if (queryLayout === 'tablet' || queryLayout === 'phone') {
+    layoutUserChosen = true;
+    applyLayoutStyle(queryLayout, false);
+  } else if (savedLayout === 'tablet' || savedLayout === 'phone') {
     layoutUserChosen = true;
     applyLayoutStyle(savedLayout, false);
   } else {

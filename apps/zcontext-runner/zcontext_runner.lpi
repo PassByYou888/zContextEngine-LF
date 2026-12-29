@@ -23,8 +23,8 @@
                         <Filename Value="..\..\bin\zcontext_runner"/>
                     </Target>
                     <SearchPaths>
-                        <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
-                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+                        <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine;..\..\dep\MediaKit"/>
+                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine;..\..\dep\MediaKit"/>
                         <UnitOutputDirectory Value="build\zcontext_runner"/>
                     </SearchPaths>
                     <CodeGeneration>
@@ -54,8 +54,8 @@
                         <Filename Value="..\..\bin\zcontext_runner"/>
                     </Target>
                     <SearchPaths>
-                        <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
-                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+                        <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine;..\..\dep\MediaKit"/>
+                        <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine;..\..\dep\MediaKit"/>
                         <UnitOutputDirectory Value="build\zcontext_runner"/>
                     </SearchPaths>
                     <CodeGeneration>
@@ -101,6 +101,13 @@
                 <Filename Value="..\..\src\runner\Z.ContextRunner.Session.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>
+            <Unit>
+                <Filename Value="zcontext_runner.mediaviewer.pas"/>
+                <ComponentName Value="MediaViewerForm"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
         </Units>
     </ProjectOptions>
     <CompilerOptions>
@@ -111,8 +118,8 @@
             <Filename Value="..\..\bin\zcontext_runner"/>
         </Target>
         <SearchPaths>
-            <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
-            <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine"/>
+            <IncludeFiles Value="$(ProjOutDir);..\..\src;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine;..\..\dep\MediaKit"/>
+            <OtherUnitFiles Value="..\..\src;..\..\src\core;..\..\src\v2;..\..\src\script;..\..\src\runner;..\..\dep\CoreLibrary;..\..\dep\ScriptEngine;..\..\dep\MediaKit"/>
             <UnitOutputDirectory Value="build\zcontext_runner"/>
         </SearchPaths>
         <CodeGeneration>

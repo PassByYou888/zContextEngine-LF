@@ -731,6 +731,7 @@ begin
     o.Add('bottom', S8(it.BottomText));
     o.Add('image', S8(it.ImageFile));
     o.Add('video', S8(it.VideoFile));
+    o.Add('fullscreen', it.MediaFullscreen);
     o.Add('progress', FSession.FeedProgress(i));
     o.Add('click', FSession.FeedHasClick(i));
     o.Add('dynamic', it.Dynamic);
