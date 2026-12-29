@@ -9,7 +9,8 @@
   "welcome": [
    "Z 系互动专家导览：用节点跳转、画像匹配、状态数值、任务页、脚本微课与真实截图，层层了解 Z 系开源工程群。",
    "入口包含 60 秒入门、三道题画像测试、四个项目星区、十张项目详情、四节脚本引擎微课、八个专家问答与三组截图墙。",
-   "所有状态（探索进度、方向匹配度、课程进度、已读数量）都通过 PascalScript 实时更新，并在状态区显示。"
+   "所有状态（探索进度、方向匹配度、课程进度、已读数量）都通过 PascalScript 实时更新，并在状态区显示。",
+   "新增「媒体气泡全屏」体验：发布消息时附带全屏开关，图片与视频气泡点击后全屏展示，可放大缩小与拖动。"
   ]
  },
  "license": {
@@ -9658,6 +9659,57 @@
      {
       "id": 1103,
       "class": "InteractiveSub",
+      "text": "新特性体验：媒体气泡全屏（可缩放）",
+      "expanded": false,
+      "usesPopupJump": false,
+      "jump": "0:45",
+      "visible": true,
+      "detail": "脚本发布带全屏开关的图片/视频气泡，点击进入全屏并缩放、拖动。",
+      "usedPlanJump": false,
+      "planJumpTable": [],
+      "activePlanIndex": -1,
+      "noVisibleTimeCanShowEffect": false,
+      "linkTaskProgress": -1,
+      "script": {
+       "active": true,
+       "style": "pascal",
+       "code": [
+        "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
+        "",
+        "var",
+        "  Node : TContextEngineInteractiveSubNode;",
+        "",
+        "procedure Loaded;",
+        "begin",
+        "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
+        "end;",
+        "",
+        "procedure OnVisible;",
+        "begin",
+        "  Node.Visible := True;",
+        "end;",
+        "",
+        "procedure OnJump;",
+        "begin",
+        "end;",
+        "",
+        "procedure OnDestroy;",
+        "begin",
+        "end;",
+        "",
+        "procedure Progress(deltaTime : Double);",
+        "begin",
+        "end;",
+        "",
+        "begin",
+        "end."
+       ]
+      },
+      "children": []
+     },
+     {
+      "id": 1104,
+      "class": "InteractiveSub",
       "text": "把脚本知识用到项目里：去项目星系",
       "expanded": false,
       "usesPopupJump": false,
@@ -9707,7 +9759,7 @@
       "children": []
      },
      {
-      "id": 1104,
+      "id": 1105,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -9928,7 +9980,7 @@
     },
     "children": [
      {
-      "id": 1105,
+      "id": 1106,
       "class": "InteractiveSub",
       "text": "下一课：编辑器与 IntelliSense",
       "expanded": false,
@@ -9979,7 +10031,7 @@
       "children": []
      },
      {
-      "id": 1106,
+      "id": 1107,
       "class": "InteractiveSub",
       "text": "返回脚本引擎中心",
       "expanded": false,
@@ -10030,7 +10082,7 @@
       "children": []
      },
      {
-      "id": 1107,
+      "id": 1108,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -10250,7 +10302,7 @@
     },
     "children": [
      {
-      "id": 1108,
+      "id": 1109,
       "class": "InteractiveSub",
       "text": "下一课：多端运行与富卡片",
       "expanded": false,
@@ -10301,7 +10353,7 @@
       "children": []
      },
      {
-      "id": 1109,
+      "id": 1110,
       "class": "InteractiveSub",
       "text": "返回脚本引擎中心",
       "expanded": false,
@@ -10352,7 +10404,7 @@
       "children": []
      },
      {
-      "id": 1110,
+      "id": 1111,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -10572,7 +10624,7 @@
     },
     "children": [
      {
-      "id": 1111,
+      "id": 1112,
       "class": "InteractiveSub",
       "text": "下一课：MCP 与专家系统",
       "expanded": false,
@@ -10623,7 +10675,7 @@
       "children": []
      },
      {
-      "id": 1112,
+      "id": 1113,
       "class": "InteractiveSub",
       "text": "返回脚本引擎中心",
       "expanded": false,
@@ -10674,7 +10726,7 @@
       "children": []
      },
      {
-      "id": 1113,
+      "id": 1114,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -10895,7 +10947,7 @@
     },
     "children": [
      {
-      "id": 1114,
+      "id": 1115,
       "class": "InteractiveSub",
       "text": "去项目星系实战",
       "expanded": false,
@@ -10946,7 +10998,7 @@
       "children": []
      },
      {
-      "id": 1115,
+      "id": 1116,
       "class": "InteractiveSub",
       "text": "去 FAQ 常见问答",
       "expanded": false,
@@ -10997,7 +11049,7 @@
       "children": []
      },
      {
-      "id": 1116,
+      "id": 1117,
       "class": "InteractiveSub",
       "text": "返回脚本引擎中心",
       "expanded": false,
@@ -11048,7 +11100,7 @@
       "children": []
      },
      {
-      "id": 1117,
+      "id": 1118,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -11121,6 +11173,326 @@
     ],
     "images": [
      "img/context_web.png"
+    ]
+   },
+   {
+    "id": 45,
+    "class": "Interactive",
+    "text": "新特性体验 · 媒体气泡全屏",
+    "visibledTitle": true,
+    "originText": [
+     "本页演示新的气泡媒体开关：消息发布方在 PostBubbleMedia 里附带 Fullscreen=True，运行端据此把图片/视频气泡变成可全屏查看的媒体。",
+     "图片气泡 · 全屏后放大缩小",
+     "点击截图气泡直接进入全屏；桌面端支持鼠标滚轮、按钮、双击与拖动，Web 端支持双指捏合、滚轮、按钮和拖动。",
+     "视频气泡 · 全屏播放与缩放",
+     "点击视频气泡进入全屏播放，同样可以放大缩小与拖动；Web 端与桌面端行为一致。",
+     "下方信息流里会自动出现两条演示气泡：一条图片、一条视频，点击即可体验。"
+    ],
+    "printTriggerInfo": false,
+    "activeOriginTextIndex": -1,
+    "originTextTable": [],
+    "script": {
+     "active": true,
+     "style": "pascal",
+     "code": [
+      "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
+      "",
+      "var",
+      "  Node : TContextEngineInteractiveNode;",
+      "",
+      "procedure Loaded;",
+      "begin",
+      "  Node := TContextEngineInteractiveNode(Instance.Data);",
+      "end;",
+      "",
+      "procedure OpenStatus;",
+      "begin",
+      "  Game.InterfaceEngine.OpenNumber(Game.NM_Progress, False);",
+      "  Game.InterfaceEngine.OpenNumber(Game.NM_Tools, False);",
+      "  Game.InterfaceEngine.OpenNumber(Game.NM_Vision, False);",
+      "  Game.InterfaceEngine.OpenNumber(Game.NM_Agents, False);",
+      "  Game.InterfaceEngine.OpenNumber(Game.NM_Code, False);",
+      "  Game.InterfaceEngine.OpenNumber(Game.NM_Script, False);",
+      "end;",
+      "",
+      "procedure UpdateProgress;",
+      "var",
+      "  p : Integer;",
+      "begin",
+      "  p := 0;",
+      "  if Game.NM_Quiz.AsInteger >= 100 then",
+      "    p := p + 20;",
+      "  if Game.NM_Tour.AsInteger >= 100 then",
+      "    p := p + 10",
+      "  else if Game.NM_Tour.AsInteger >= 75 then",
+      "    p := p + 8",
+      "  else if Game.NM_Tour.AsInteger >= 50 then",
+      "    p := p + 5",
+      "  else if Game.NM_Tour.AsInteger >= 25 then",
+      "    p := p + 3;",
+      "  p := p + (Game.NM_Script.AsInteger div 5);",
+      "  if Game.NM_Viewed.AsInteger >= 6 then",
+      "    p := p + 20",
+      "  else",
+      "    p := p + Game.NM_Viewed.AsInteger * 3;",
+      "  if Game.NM_Faq.AsInteger >= 3 then",
+      "    p := p + 15",
+      "  else",
+      "    p := p + Game.NM_Faq.AsInteger * 5;",
+      "  if Game.NM_Gallery.AsInteger >= 1 then",
+      "    p := p + 15;",
+      "  if Game.T_Finish.IsFinished then",
+      "    p := 100;",
+      "  if p > 100 then",
+      "    p := 100;",
+      "  Game.NM_Progress.AsInteger := p;",
+      "  if Game.T_Finish.IsFinished then",
+      "    Game.NM_Badge.AsInteger := 3",
+      "  else if p >= 90 then",
+      "    Game.NM_Badge.AsInteger := 3",
+      "  else if p >= 60 then",
+      "    Game.NM_Badge.AsInteger := 2",
+      "  else if p >= 30 then",
+      "    Game.NM_Badge.AsInteger := 1;",
+      "  if ((Game.NM_Tour.AsInteger >= 100) or (Game.NM_Quiz.AsInteger >= 100)) and (not Game.T_Start.IsFinished) then",
+      "  begin",
+      "    if not Game.T_Start.IsOpened then",
+      "      Game.T_Start.Open;",
+      "    Game.T_Start.Finish;",
+      "  end;",
+      "  if (Game.NM_Quiz.AsInteger >= 100) and (not Game.T_Quiz.IsFinished) then",
+      "  begin",
+      "    if not Game.T_Quiz.IsOpened then",
+      "      Game.T_Quiz.Open;",
+      "    Game.T_Quiz.Finish;",
+      "  end;",
+      "  if (Game.NM_Script.AsInteger >= 100) and (not Game.T_Script.IsFinished) then",
+      "  begin",
+      "    if not Game.T_Script.IsOpened then",
+      "      Game.T_Script.Open;",
+      "    Game.T_Script.Finish;",
+      "  end;",
+      "  if (Game.NM_Viewed.AsInteger >= 3) and (not Game.T_Projects.IsFinished) then",
+      "  begin",
+      "    if not Game.T_Projects.IsOpened then",
+      "      Game.T_Projects.Open;",
+      "    Game.T_Projects.Finish;",
+      "  end;",
+      "  if (Game.NM_Faq.AsInteger >= 3) and (not Game.T_Faq.IsFinished) then",
+      "  begin",
+      "    if not Game.T_Faq.IsOpened then",
+      "      Game.T_Faq.Open;",
+      "    Game.T_Faq.Finish;",
+      "  end;",
+      "  if (Game.NM_Gallery.AsInteger >= 1) and (not Game.T_Gallery.IsFinished) then",
+      "  begin",
+      "    if not Game.T_Gallery.IsOpened then",
+      "      Game.T_Gallery.Open;",
+      "    Game.T_Gallery.Finish;",
+      "  end;",
+      "end;",
+      "",
+      "procedure RefreshText;",
+      "begin",
+      "end;",
+      "",
+      "procedure InHere;",
+      "begin",
+      "  OpenStatus;",
+      "  if (Game.NM_MediaDemo.AsInteger < 1) then",
+      "  begin",
+      "    Game.NM_MediaDemo.AsInteger := 1;",
+      "    Game.InterfaceEngine.PostBubbleMedia('新特性演示 · 点击这张截图进入全屏：支持滚轮/双指放大缩小、拖动平移、双击还原或适应屏幕。', 'img/context_desktop.png', False, True);",
+      "    Game.InterfaceEngine.PostBubbleMedia('新特性演示 · 点击这个视频气泡全屏播放：同样支持放大、缩小与拖动，空格可播放/暂停。', 'video/media_demo.mp4', True, True);",
+      "  end;",
+      "  UpdateProgress;",
+      "end;",
+      "",
+      "procedure OutHere;",
+      "begin",
+      "end;",
+      "",
+      "procedure Progress(deltaTime : Double);",
+      "begin",
+      "end;",
+      "",
+      "begin",
+      "end."
+     ]
+    },
+    "children": [
+     {
+      "id": 1119,
+      "class": "InteractiveSub",
+      "text": "返回脚本引擎中心",
+      "expanded": false,
+      "usesPopupJump": false,
+      "jump": "0:40",
+      "visible": true,
+      "detail": "",
+      "usedPlanJump": false,
+      "planJumpTable": [],
+      "activePlanIndex": -1,
+      "noVisibleTimeCanShowEffect": false,
+      "linkTaskProgress": -1,
+      "script": {
+       "active": true,
+       "style": "pascal",
+       "code": [
+        "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
+        "",
+        "var",
+        "  Node : TContextEngineInteractiveSubNode;",
+        "",
+        "procedure Loaded;",
+        "begin",
+        "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
+        "end;",
+        "",
+        "procedure OnVisible;",
+        "begin",
+        "  Node.Visible := True;",
+        "end;",
+        "",
+        "procedure OnJump;",
+        "begin",
+        "end;",
+        "",
+        "procedure OnDestroy;",
+        "begin",
+        "end;",
+        "",
+        "procedure Progress(deltaTime : Double);",
+        "begin",
+        "end;",
+        "",
+        "begin",
+        "end."
+       ]
+      },
+      "children": []
+     },
+     {
+      "id": 1120,
+      "class": "InteractiveSub",
+      "text": "继续：MCP 与专家系统",
+      "expanded": false,
+      "usesPopupJump": false,
+      "jump": "0:44",
+      "visible": true,
+      "detail": "",
+      "usedPlanJump": false,
+      "planJumpTable": [],
+      "activePlanIndex": -1,
+      "noVisibleTimeCanShowEffect": false,
+      "linkTaskProgress": -1,
+      "script": {
+       "active": true,
+       "style": "pascal",
+       "code": [
+        "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
+        "",
+        "var",
+        "  Node : TContextEngineInteractiveSubNode;",
+        "",
+        "procedure Loaded;",
+        "begin",
+        "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
+        "end;",
+        "",
+        "procedure OnVisible;",
+        "begin",
+        "  Node.Visible := True;",
+        "end;",
+        "",
+        "procedure OnJump;",
+        "begin",
+        "end;",
+        "",
+        "procedure OnDestroy;",
+        "begin",
+        "end;",
+        "",
+        "procedure Progress(deltaTime : Double);",
+        "begin",
+        "end;",
+        "",
+        "begin",
+        "end."
+       ]
+      },
+      "children": []
+     },
+     {
+      "id": 1121,
+      "class": "InteractiveSub",
+      "text": "返回导览主厅",
+      "expanded": false,
+      "usesPopupJump": false,
+      "jump": "0:1",
+      "visible": true,
+      "detail": "",
+      "usedPlanJump": false,
+      "planJumpTable": [],
+      "activePlanIndex": -1,
+      "noVisibleTimeCanShowEffect": false,
+      "linkTaskProgress": -1,
+      "script": {
+       "active": true,
+       "style": "pascal",
+       "code": [
+        "uses Bytecode, DataFrameEngine, ContextEngine, CoreClasses, System, Game, Variants;",
+        "",
+        "var",
+        "  Node : TContextEngineInteractiveSubNode;",
+        "",
+        "procedure Loaded;",
+        "begin",
+        "  Node := TContextEngineInteractiveSubNode(Instance.Data);",
+        "end;",
+        "",
+        "procedure OnVisible;",
+        "begin",
+        "  Node.Visible := True;",
+        "end;",
+        "",
+        "procedure OnJump;",
+        "begin",
+        "end;",
+        "",
+        "procedure OnDestroy;",
+        "begin",
+        "end;",
+        "",
+        "procedure Progress(deltaTime : Double);",
+        "begin",
+        "end;",
+        "",
+        "begin",
+        "end."
+       ]
+      },
+      "children": []
+     }
+    ],
+    "originTextStyles": [
+     "normal",
+     "highlight",
+     "muted",
+     "highlight",
+     "muted",
+     "normal"
+    ],
+    "originTextIcons": [
+     "",
+     "img/context_desktop.png",
+     "",
+     "img/context_web.png",
+     "",
+     ""
+    ],
+    "images": [
+     "img/context_desktop.png"
     ]
    },
    {
@@ -11269,7 +11641,7 @@
     },
     "children": [
      {
-      "id": 1118,
+      "id": 1122,
       "class": "InteractiveSub",
       "text": "Z 系是什么？谁在做？",
       "expanded": false,
@@ -11326,7 +11698,7 @@
       "children": []
      },
      {
-      "id": 1119,
+      "id": 1123,
       "class": "InteractiveSub",
       "text": "我不会 Pascal，也能用 Z 系吗？",
       "expanded": false,
@@ -11378,7 +11750,7 @@
       "children": []
      },
      {
-      "id": 1120,
+      "id": 1124,
       "class": "InteractiveSub",
       "text": "Z 系工具之间怎么协作？",
       "expanded": false,
@@ -11430,7 +11802,7 @@
       "children": []
      },
      {
-      "id": 1121,
+      "id": 1125,
       "class": "InteractiveSub",
       "text": "支持哪些平台？",
       "expanded": false,
@@ -11482,7 +11854,7 @@
       "children": []
      },
      {
-      "id": 1122,
+      "id": 1126,
       "class": "InteractiveSub",
       "text": "下一页：离线、参与与专家系统 →",
       "expanded": false,
@@ -11533,7 +11905,7 @@
       "children": []
      },
      {
-      "id": 1123,
+      "id": 1127,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -11740,7 +12112,7 @@
     },
     "children": [
      {
-      "id": 1124,
+      "id": 1128,
       "class": "InteractiveSub",
       "text": "数据和模型能离线吗？",
       "expanded": false,
@@ -11792,7 +12164,7 @@
       "children": []
      },
      {
-      "id": 1125,
+      "id": 1129,
       "class": "InteractiveSub",
       "text": "如何参与开源、反馈问题？",
       "expanded": false,
@@ -11844,7 +12216,7 @@
       "children": []
      },
      {
-      "id": 1126,
+      "id": 1130,
       "class": "InteractiveSub",
       "text": "zContextEngine 和普通聊天框有什么区别？",
       "expanded": false,
@@ -11896,7 +12268,7 @@
       "children": []
      },
      {
-      "id": 1127,
+      "id": 1131,
       "class": "InteractiveSub",
       "text": "为什么它适合做专家系统？",
       "expanded": false,
@@ -11948,7 +12320,7 @@
       "children": []
      },
      {
-      "id": 1128,
+      "id": 1132,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -11999,7 +12371,7 @@
       "children": []
      },
      {
-      "id": 1129,
+      "id": 1133,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -12206,7 +12578,7 @@
     },
     "children": [
      {
-      "id": 1130,
+      "id": 1134,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -12257,7 +12629,7 @@
       "children": []
      },
      {
-      "id": 1131,
+      "id": 1135,
       "class": "InteractiveSub",
       "text": "关于 Z 系与开源入口",
       "expanded": false,
@@ -12308,7 +12680,7 @@
       "children": []
      },
      {
-      "id": 1132,
+      "id": 1136,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -12526,7 +12898,7 @@
     },
     "children": [
      {
-      "id": 1133,
+      "id": 1137,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -12577,7 +12949,7 @@
       "children": []
      },
      {
-      "id": 1134,
+      "id": 1138,
       "class": "InteractiveSub",
       "text": "关于 Z 系与开源入口",
       "expanded": false,
@@ -12628,7 +13000,7 @@
       "children": []
      },
      {
-      "id": 1135,
+      "id": 1139,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -12846,7 +13218,7 @@
     },
     "children": [
      {
-      "id": 1136,
+      "id": 1140,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -12897,7 +13269,7 @@
       "children": []
      },
      {
-      "id": 1137,
+      "id": 1141,
       "class": "InteractiveSub",
       "text": "关于 Z 系与开源入口",
       "expanded": false,
@@ -12948,7 +13320,7 @@
       "children": []
      },
      {
-      "id": 1138,
+      "id": 1142,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -13166,7 +13538,7 @@
     },
     "children": [
      {
-      "id": 1139,
+      "id": 1143,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -13217,7 +13589,7 @@
       "children": []
      },
      {
-      "id": 1140,
+      "id": 1144,
       "class": "InteractiveSub",
       "text": "关于 Z 系与开源入口",
       "expanded": false,
@@ -13268,7 +13640,7 @@
       "children": []
      },
      {
-      "id": 1141,
+      "id": 1145,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -13486,7 +13858,7 @@
     },
     "children": [
      {
-      "id": 1142,
+      "id": 1146,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -13537,7 +13909,7 @@
       "children": []
      },
      {
-      "id": 1143,
+      "id": 1147,
       "class": "InteractiveSub",
       "text": "关于 Z 系与开源入口",
       "expanded": false,
@@ -13588,7 +13960,7 @@
       "children": []
      },
      {
-      "id": 1144,
+      "id": 1148,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -13806,7 +14178,7 @@
     },
     "children": [
      {
-      "id": 1145,
+      "id": 1149,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -13857,7 +14229,7 @@
       "children": []
      },
      {
-      "id": 1146,
+      "id": 1150,
       "class": "InteractiveSub",
       "text": "关于 Z 系与开源入口",
       "expanded": false,
@@ -13908,7 +14280,7 @@
       "children": []
      },
      {
-      "id": 1147,
+      "id": 1151,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -14126,7 +14498,7 @@
     },
     "children": [
      {
-      "id": 1148,
+      "id": 1152,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -14177,7 +14549,7 @@
       "children": []
      },
      {
-      "id": 1149,
+      "id": 1153,
       "class": "InteractiveSub",
       "text": "关于 Z 系与开源入口",
       "expanded": false,
@@ -14228,7 +14600,7 @@
       "children": []
      },
      {
-      "id": 1150,
+      "id": 1154,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -14446,7 +14818,7 @@
     },
     "children": [
      {
-      "id": 1151,
+      "id": 1155,
       "class": "InteractiveSub",
       "text": "返回 FAQ 中心",
       "expanded": false,
@@ -14497,7 +14869,7 @@
       "children": []
      },
      {
-      "id": 1152,
+      "id": 1156,
       "class": "InteractiveSub",
       "text": "关于 Z 系与开源入口",
       "expanded": false,
@@ -14548,7 +14920,7 @@
       "children": []
      },
      {
-      "id": 1153,
+      "id": 1157,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -14769,7 +15141,7 @@
     },
     "children": [
      {
-      "id": 1154,
+      "id": 1158,
       "class": "InteractiveSub",
       "text": "下一组：工具与编辑器截图",
       "expanded": false,
@@ -14820,7 +15192,7 @@
       "children": []
      },
      {
-      "id": 1155,
+      "id": 1159,
       "class": "InteractiveSub",
       "text": "再去：媒体与视觉截图",
       "expanded": false,
@@ -14871,7 +15243,7 @@
       "children": []
      },
      {
-      "id": 1156,
+      "id": 1160,
       "class": "InteractiveSub",
       "text": "去项目星系",
       "expanded": false,
@@ -14922,7 +15294,7 @@
       "children": []
      },
      {
-      "id": 1157,
+      "id": 1161,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -15151,7 +15523,7 @@
     },
     "children": [
      {
-      "id": 1158,
+      "id": 1162,
       "class": "InteractiveSub",
       "text": "上一组：对话系统截图",
       "expanded": false,
@@ -15202,7 +15574,7 @@
       "children": []
      },
      {
-      "id": 1159,
+      "id": 1163,
       "class": "InteractiveSub",
       "text": "下一组：媒体与视觉截图",
       "expanded": false,
@@ -15253,7 +15625,7 @@
       "children": []
      },
      {
-      "id": 1160,
+      "id": 1164,
       "class": "InteractiveSub",
       "text": "去项目星系",
       "expanded": false,
@@ -15304,7 +15676,7 @@
       "children": []
      },
      {
-      "id": 1161,
+      "id": 1165,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -15536,7 +15908,7 @@
     },
     "children": [
      {
-      "id": 1162,
+      "id": 1166,
       "class": "InteractiveSub",
       "text": "上一组：工具与编辑器截图",
       "expanded": false,
@@ -15587,7 +15959,7 @@
       "children": []
      },
      {
-      "id": 1163,
+      "id": 1167,
       "class": "InteractiveSub",
       "text": "回第一组：对话系统截图",
       "expanded": false,
@@ -15638,7 +16010,7 @@
       "children": []
      },
      {
-      "id": 1164,
+      "id": 1168,
       "class": "InteractiveSub",
       "text": "去项目星系",
       "expanded": false,
@@ -15689,7 +16061,7 @@
       "children": []
      },
      {
-      "id": 1165,
+      "id": 1169,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -15922,7 +16294,7 @@
     },
     "children": [
      {
-      "id": 1166,
+      "id": 1170,
       "class": "InteractiveSub",
       "text": "进入终章：领取导览徽章",
       "expanded": false,
@@ -15978,7 +16350,7 @@
       "children": []
      },
      {
-      "id": 1167,
+      "id": 1171,
       "class": "InteractiveSub",
       "text": "回 FAQ 常见问答",
       "expanded": false,
@@ -16029,7 +16401,7 @@
       "children": []
      },
      {
-      "id": 1168,
+      "id": 1172,
       "class": "InteractiveSub",
       "text": "去项目星系",
       "expanded": false,
@@ -16080,7 +16452,7 @@
       "children": []
      },
      {
-      "id": 1169,
+      "id": 1173,
       "class": "InteractiveSub",
       "text": "看真实截图墙",
       "expanded": false,
@@ -16131,7 +16503,7 @@
       "children": []
      },
      {
-      "id": 1170,
+      "id": 1174,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -16356,7 +16728,7 @@
     },
     "children": [
      {
-      "id": 1171,
+      "id": 1175,
       "class": "InteractiveSub",
       "text": "去做画像测试",
       "expanded": false,
@@ -16407,7 +16779,7 @@
       "children": []
      },
      {
-      "id": 1172,
+      "id": 1176,
       "class": "InteractiveSub",
       "text": "去脚本引擎中心",
       "expanded": false,
@@ -16458,7 +16830,7 @@
       "children": []
      },
      {
-      "id": 1173,
+      "id": 1177,
       "class": "InteractiveSub",
       "text": "去项目星系",
       "expanded": false,
@@ -16509,7 +16881,7 @@
       "children": []
      },
      {
-      "id": 1174,
+      "id": 1178,
       "class": "InteractiveSub",
       "text": "去 FAQ",
       "expanded": false,
@@ -16560,7 +16932,7 @@
       "children": []
      },
      {
-      "id": 1175,
+      "id": 1179,
       "class": "InteractiveSub",
       "text": "去截图墙",
       "expanded": false,
@@ -16611,7 +16983,7 @@
       "children": []
      },
      {
-      "id": 1176,
+      "id": 1180,
       "class": "InteractiveSub",
       "text": "返回导览主厅",
       "expanded": false,
@@ -16977,6 +17349,14 @@
    "rangeMax": 100
   },
   {
+   "name": "NM_MediaDemo",
+   "symbolName": "NM_MediaDemo",
+   "description": "导览.媒体气泡体验",
+   "detailDescription": "是否已在脚本引擎中心打开过「媒体气泡全屏」新特性演示。",
+   "origin": 0,
+   "current": 0
+  },
+  {
    "name": "NM_Gallery",
    "symbolName": "NM_Gallery",
    "description": "探索.截图墙",
@@ -17110,7 +17490,8 @@
   "img/textstudio.png",
   "img/tts.jpg",
   "img/updatecenter.png",
-  "img/zstudio.png"
+  "img/zstudio.png",
+  "video/media_demo.mp4"
  ],
  "scriptUnits": []
 }

@@ -33,7 +33,7 @@
 
 脚本宿主在 `TContextInterfaceDataEngine` 事件上暴露以下方法：
 
-`PostImage`、`PostVideo`、`PlaySound`、`PlayMusic`、`StopMusic`、`OpenMenu`、`CloseMenu`、`StartBattle`。
+`PostImage`、`PostVideo`、`PostBubbleMedia(Textinfo, MediaFileName, IsVideo, Fullscreen)`、`PlaySound`、`PlayMusic`、`StopMusic`、`OpenMenu`、`CloseMenu`、`StartBattle`。其中 `PostBubbleMedia` 由消息发送方显式附带全屏开关：`Fullscreen=True` 的气泡图片/视频在 Web 与桌面运行端点击即进入全屏查看器，支持缩放、平移、还原与关闭；`PostImage/PostObjectImage/PostVideo` 与节点富卡片附件保持兼容，默认也可全屏。
 
 会话层对应新增接口：`ClickMenu` / `CloseMenuByID` / `MenuItemCount` / `StartBattleByID` / `BattleAction` / `NotifyBattleFinished`，以及 `OnPostVideo` 与 `OnExtCommand` 回调。战斗核心独立为纯 Pascal 单元 `src/runner/Z.ContextRunner.Combat.pas`，不依赖 LCL/Web。
 
@@ -60,7 +60,7 @@ bin\zcontext_web.exe --game=games\wuxia-jianghu --port=8090
 ```
 
 - 纯 Pascal/FPC 的轻量 HTTP 服务 + 单页 `web/index.html`，通过 `/api/state`、`/api/choose`、`/api/menu`、`/api/battle`、`/api/reset` 等接口驱动同一 `TContextRunnerSession`；
-- 支持多图与 lightbox 放大、内嵌 `<video>` 播放、BGM/点击音效（由浏览器策略决定首次交互后开始播放）、子菜单底部弹层、三种战斗模式（duel/tactical/quick）界面与结束结算；
+- 支持多图与 lightbox 放大、全屏媒体查看器（图片/视频点击全屏，按钮/滚轮/双指/双击缩放，拖动平移，`+ - 0 Esc` 快捷键，视频空格播放/暂停）、`?style=phone|tablet` 强制界面风格、内嵌 `<video>` 播放、BGM/点击音效（由浏览器策略决定首次交互后开始播放）、子菜单底部弹层、三种战斗模式（duel/tactical/quick）界面与结束结算；
 - `/res/` 静态资源直接流式输出，保证图片/音频/视频字节与源文件 SHA256 一致；
 - **全屏沉浸阅读模式**：顶部栏新增 `⛶` 按钮、系统选单新增“进入/退出全屏沉浸阅读”；开启后隐藏页面顶部栏与底部状态/行动 dock，信息流占满视口，并尝试调用浏览器 Fullscreen API（Android Chrome 等支持原生全屏；不支持时自动降级为纯 CSS 沉浸布局）。悬浮条保留“菜单 / 帮助 / 静音 / 主题 / 退出全屏”，底部“行动 (N) ▴”按钮可拉起状态与行动底部抽屉（可“收起”或点击遮罩关闭），执行任一行动后抽屉自动收起；主题、静音与沉浸状态记入 `localStorage`。
 - **动态页面标题**：`<title>` 默认使用中性文案“ZContext 手机运行端”，载入工程后按 `/api/state` 的 `title` 自动更新为当前游戏名（如“武侠仿真 · 江湖行”），重新开始/读档后同步保持；加载占位不再写死《小黑屋》。

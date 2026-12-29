@@ -464,6 +464,7 @@ add_node(40, "脚本引擎中心", [
     make_child("第 2 课：编辑器与 IntelliSense", "0:42", "完成第 1 课后解锁。", visible_cond="Game.NM_Script.AsInteger >= 25", visible_static=False),
     make_child("第 3 课：多端运行与富卡片", "0:43", "完成第 2 课后解锁。", visible_cond="Game.NM_Script.AsInteger >= 50", visible_static=False),
     make_child("第 4 课：MCP 与专家系统", "0:44", "完成第 3 课后解锁。", visible_cond="Game.NM_Script.AsInteger >= 75", visible_static=False),
+    make_child("新特性体验：媒体气泡全屏（可缩放）", "0:45", "脚本发布带全屏开关的图片/视频气泡，点击进入全屏并缩放、拖动。"),
     make_child("把脚本知识用到项目里：去项目星系", "0:20"),
     make_child("返回导览主厅", "0:1"),
 ], extra_inhere=open_task_lines("T_Script", True))
@@ -516,6 +517,17 @@ add_node(44, "第 4 课：MCP 与专家系统", [
     make_child("返回脚本引擎中心", "0:40"),
     make_child("返回导览主厅", "0:1"),
 ], images=["img/context_web.png"], extra_inhere="  if Game.NM_Script.AsInteger < 100 then\n    Game.NM_Script.AsInteger := 100;")
+
+add_node(45, "新特性体验 · 媒体气泡全屏", [
+    ("n", "本页演示新的气泡媒体开关：消息发布方在 PostBubbleMedia 里附带 Fullscreen=True，运行端据此把图片/视频气泡变成可全屏查看的媒体。"),
+    ("card", "图片气泡 · 全屏后放大缩小", "点击截图气泡直接进入全屏；桌面端支持鼠标滚轮、按钮、双击与拖动，Web 端支持双指捏合、滚轮、按钮和拖动。", "img/context_desktop.png"),
+    ("card", "视频气泡 · 全屏播放与缩放", "点击视频气泡进入全屏播放，同样可以放大缩小与拖动；Web 端与桌面端行为一致。", "img/context_web.png"),
+    ("n", "下方信息流里会自动出现两条演示气泡：一条图片、一条视频，点击即可体验。"),
+], [
+    make_child("返回脚本引擎中心", "0:40"),
+    make_child("继续：MCP 与专家系统", "0:44"),
+    make_child("返回导览主厅", "0:1"),
+], images=["img/context_desktop.png"], extra_inhere="  if (Game.NM_MediaDemo.AsInteger < 1) then\n  begin\n    Game.NM_MediaDemo.AsInteger := 1;\n    Game.InterfaceEngine.PostBubbleMedia('新特性演示 · 点击这张截图进入全屏：支持滚轮/双指放大缩小、拖动平移、双击还原或适应屏幕。', 'img/context_desktop.png', False, True);\n    Game.InterfaceEngine.PostBubbleMedia('新特性演示 · 点击这个视频气泡全屏播放：同样支持放大、缩小与拖动，空格可播放/暂停。', 'video/media_demo.mp4', True, True);\n  end;")
 
 # FAQ hub 50 and page 59, answers 51-58
 add_node(50, "FAQ 专家问答（1/2）", [
@@ -641,6 +653,7 @@ number_defs = [
     ("NM_Faq", "探索.已读问答", "阅读 FAQ 问答的数量，累计 3 个完成问答任务。", "value", None, None),
     ("NM_Tour", "导览.入门进度", "「60 秒看懂 Z 系」四页入门进度，完成自动完成入门任务。", "progress", 0, 100),
     ("NM_Quiz", "画像.画像完整度", "画像测试三道题是否完成，完成后为 100。", "progress", 0, 100),
+    ("NM_MediaDemo", "导览.媒体气泡体验", "是否已在脚本引擎中心打开过「媒体气泡全屏」新特性演示。", "value", None, None),
     ("NM_Gallery", "探索.截图墙", "是否看过任意一组真实截图墙。", "value", None, None),
     ("NM_Badge", "成就.导览徽章等级", "0 未获得，1 探索者，2 向导，3 导览大师。", "value", None, None),
     ("NM_Profile", "画像.身份代码", "1 独立开发者，2 产品/创业者，3 设计师/创作者，4 技术爱好者。", "value", None, None),
@@ -691,12 +704,16 @@ project = {
         "welcome": [
             "Z 系互动专家导览：用节点跳转、画像匹配、状态数值、任务页、脚本微课与真实截图，层层了解 Z 系开源工程群。",
             "入口包含 60 秒入门、三道题画像测试、四个项目星区、十张项目详情、四节脚本引擎微课、八个专家问答与三组截图墙。",
-            "所有状态（探索进度、方向匹配度、课程进度、已读数量）都通过 PascalScript 实时更新，并在状态区显示。"
+            "所有状态（探索进度、方向匹配度、课程进度、已读数量）都通过 PascalScript 实时更新，并在状态区显示。",
+            "新增「媒体气泡全屏」体验：发布消息时附带全屏开关，图片与视频气泡点击后全屏展示，可放大缩小与拖动。"
         ]
     },
     "license": {"activated": False, "title": "", "text": []},
     "root": root, "tasks": tasks, "numbers": numbers,
-    "resources": sorted("img/" + f for f in os.listdir(os.path.join(ROOT, "resources", "img")) if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))),
+    "resources": sorted(
+        ["img/" + f for f in os.listdir(os.path.join(ROOT, "resources", "img")) if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))]
+        + ["video/" + f for f in os.listdir(os.path.join(ROOT, "resources", "video")) if f.lower().endswith((".mp4", ".mkv", ".webm"))]
+    ),
     "scriptUnits": []
 }
 os.makedirs(ROOT, exist_ok=True)

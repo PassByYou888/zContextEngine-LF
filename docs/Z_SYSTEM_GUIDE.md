@@ -1,6 +1,12 @@
 # Z 系专家导览（zContextEngine-LF 互动知识系统）
 
-在线体验：<http://117.72.102.181:8090/>
+在线体验（自动适配设备，也可用参数强制风格）：
+
+- 手机竖屏：<http://117.72.102.181:8090/?style=phone>
+- 平板竖屏：<http://117.72.102.181:8090/?style=tablet>
+- 通用入口：<http://117.72.102.181:8090/>
+
+PC 客户端便携包（Windows 64 位）：<https://aka.doubaocdn.com/s/wAyaBujMh0>
 
 《Z 系专家导览》不是静态说明书，而是一套运行在 zContextEngine-LF 上的互动知识系统与专家问答式导览工程。它用引擎自身的节点跳转、条件按钮、状态数值、任务页、富卡片与真实截图资源，带访客从全景、画像、项目、脚本引擎、FAQ 到截图墙逐步了解 Z 系旗舰项目与工具体系。
 
@@ -39,7 +45,7 @@
    python tools/build_z_system_guide.py
    ```
 
-   该脚本生成 `games/z-system-guide/project.json`（45 个一级节点、176 个子按钮，其中节点「玩法说明 · 导览怎么玩」解释导览操作方式），并把 21 张截图资源引用写入工程。
+   该脚本生成 `games/z-system-guide/project.json`（46 个一级节点、180 个子按钮、22 个资源，其中节点「玩法说明 · 导览怎么玩」解释导览操作方式），并把 20 张截图、1 段视频与相关资源引用写入工程。
 
 2. 校验工程：
 
@@ -55,6 +61,15 @@
 
    注意：工程目录模式会从 `<工程目录>/resources` 读取真实截图；`.ctxpkg` 打包当前不内嵌 resources，部署时使用工程目录或把 resources 与运行端放在同一层。
 
+## 媒体气泡全屏开关（PostBubbleMedia）
+
+- 发布消息时由发送方附带全屏开关：`Game.InterfaceEngine.PostBubbleMedia(Textinfo, MediaFileName, IsVideo, Fullscreen)`。`Fullscreen=True` 时该气泡标记为可点击全屏媒体；`MediaFileName` 使用工程 `resources` 下相对路径（图片如 `img/context_desktop.png`，视频如 `video/media_demo.mp4`），`IsVideo` 区分图片与视频。
+- 兼容旧接口：`PostImage / PostObjectImage / PostVideo`、富卡片图标与节点自动附件路径默认被视为可全屏（`MediaFullscreen=True`），旧脚本无需修改。
+- Web 端：点击带 `⛶ 点击全屏` 标记的图片/视频气泡打开全屏查看器，支持按钮/滚轮/双指捏合缩放（25%–600%）、拖动平移、双击还原或适应屏幕、`+ - 0 Esc` 快捷键；视频使用原生播放控件并保持空格播放/暂停，缩放/拖动行为与图片一致。URL 参数 `?style=phone`、`?style=tablet` 可强制手机/平板竖屏风格，无参数时按视口自动判断并记住手动切换。
+- 桌面端（LCL）：新增 `zcontext_runner.mediaviewer.pas/.lfm` 全屏查看器，图片与视频均支持按钮/鼠标滚轮缩放、双击还原、拖动平移、键盘 `+ - 0 Esc`，视频使用 Z-MediaKit 应用内播放并可由空格播放/暂停。媒体气泡与富卡片图标/图片卡点击进入查看器；富卡片图片改用位图缓存。
+- 导览工程新增节点「新特性体验 · 媒体气泡全屏」：首次进入自动发布一条图片气泡与一条视频气泡，演示发布方开关的完整链路。
+- 桌面端性能与稳定性：`RefreshState` 按结构签名判断，数值仅变化时原位更新 `TNumberTile`，不销毁重建状态区（手机与平板两种风格均生效）；`TNumberTile.Configure` 在图片路径不变时跳过重复载入；子菜单/战斗关闭与条目点击统一走 `QueueRefresh` 异步刷新，避免在点击事件里同步销毁 sender 引用的控件；`TimerPulseTimer` 与 `AsyncRefresh` 捕获异常并把时间与消息追加到项目目录 `runner_error.log`，不再直接异常退出。
+
 ## 本次引擎修正
 
 - Web 结局提示误判修复：运行端会话层新增 `TaskFinished`，`/api/state` 输出 `allTasksFinished` 字段（只有全部任务完成时才为 true）；Web 前端 `isEndingState` 优先使用该字段，避免「只完成已启动的少量任务」就提前显示「本局已达成结局」横幅。该修复同时保持原有作品在全部任务完成后的正常结局展示。
@@ -67,7 +82,8 @@
 - 自动化 API 全流程（画像测试 → 条件推荐 → 项目详情 → 脚本四课解锁 → FAQ → 截图墙 → 终章徽章）：全部 PASS。
 - 公网验收：`http://117.72.102.181:8090/health` 返回 200；`/api/state` 返回「Z 系专家导览」；`/res/img/hero.jpg` 返回 200。
 - 实机视觉验收（单一页面视口截图，逐张目检）：手机首屏、画像结果页、项目详情富卡片页、脚本课程页、FAQ 页、截图墙页、终章徽章页与桌面竖长平板首屏，截图存于 `docs/screenshots/web_zguide_*.png`。
-- 本轮回归（2026-12-29）：Web 端在真实浏览器（Headless Edge CDP）验证 430×932 首屏无自动开始页、1024×1366 平板双栏 `body.ui-tablet`、菜单切换手机/平板、任务页无 `T_` 内部 ID、全屏模板打开隐藏 dock 与任务侧栏；桌面端在实机 LCL 运行端逐窗截图目检——平板右侧状态区 6 张状态卡与独立竖向滚动条正常、任务横幅与任务页显示可读任务名与说明、菜单切换手机竖屏后底部状态卡正常显示并支持水平滚动、武侠全屏模板打开时隐藏状态栏且无覆盖冲突、半屏模板以底部弹层显示不压扁双栏。
+- 本轮回归（2026-12-29，第二轮）：公网浏览器实测点击图片气泡进入全屏显示 100%，连续点击放大到 156% 后还原并关闭；点击视频气泡全屏自动播放且可放大到 125%、随后关闭；公网 `/res/video/media_demo.mp4` 返回 `video/mp4` 200、`/res/img/context_desktop.png` 返回 `image/png` 200；`?style=tablet` 浏览器实测显示右侧状态/行动栏双栏布局，`?style=phone` 按手机风格渲染；桌面端重新编译 15,600,128 字节，`--smoke` 导览 5 步 PASS（5.77s，calls=315）、媒体夹具 2 步 PASS（0.63s，calls=27）；PC 便携包在干净目录解压后 3 步 smoke PASS。注：本机自动化会话下桌面 GUI 窗口无法被截图接口读取矩形，实机界面交互需在可见桌面补充验收。
+- 前序回归（2026-12-29）：Web 端在真实浏览器（Headless Edge CDP）验证 430×932 首屏无自动开始页、1024×1366 平板双栏 `body.ui-tablet`、菜单切换手机/平板、任务页无 `T_` 内部 ID、全屏模板打开隐藏 dock 与任务侧栏；桌面端在实机 LCL 运行端逐窗截图目检——平板右侧状态区 6 张状态卡与独立竖向滚动条正常、任务横幅与任务页显示可读任务名与说明、菜单切换手机竖屏后底部状态卡正常显示并支持水平滚动、武侠全屏模板打开时隐藏状态栏且无覆盖冲突、半屏模板以底部弹层显示不压扁双栏。
 - 本轮新增实机截图：`docs/screenshots/web_zguide_home_mobile.png`（手机首屏无开始页）、`web_zguide_home_tablet.png`（平板双栏首屏）、`web_zguide_quiz_result.png`（平板画像结果）、`web_zguide_tasks.png`（可读任务页）、`web_zguide_menu.png`（风格切换菜单）、`web_zguide_switched_mobile.png`（切换手机风格）、`web_zguide_template_safe.png`（模板全屏安全布局）、`web_wuxia_template_tablet.png`（武侠全屏模板）、`desktop_zguide_tablet.png`（桌面平板状态栏）、`desktop_zguide_mobile.png`（桌面手机状态条）、`desktop_wuxia_full.png`（桌面全屏模板）、`desktop_wuxia_half.png`（桌面半屏模板）。
 
 ![Z 系专家导览手机首屏](screenshots/web_zguide_home_mobile.png)
