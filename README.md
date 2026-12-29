@@ -4,6 +4,23 @@
 
 本仓库由 2023 年的旧 TextGame 工程（Delphi VCL/FMX，内容即代码）改造而来：保留已经验证过的 `Z.ContextEngine.*` 核心库（节点 / 交互节点 / 任务 / 数值模块 / 数据引擎），把“每个作品生成 200+ 个 Pascal 单元再用 Delphi 编成 exe”的旧模型，改为“**一个通用运行器加载数据包**”。
 
+## Z 系专家导览（在线演示）
+
+在线体验：<http://zpascal.net:28123/>
+
+在 zContextEngine-LF 上实现的互动知识系统：44 个交互节点、172 个子按钮、7 个任务、6 项状态预览，用画像测试、条件推荐、项目星系、脚本四课、8 个专家 FAQ、真实截图墙与终章徽章介绍 Z 系 20+ 旗舰项目与工具体系。工程位于 `games/z-system-guide/`，由 `tools/build_z_system_guide.py` 可复现生成；详见 `docs/Z_SYSTEM_GUIDE.md`。
+
+- 画像测试按身份、兴趣、偏好累加四个方向匹配度，结果页只显示匹配度 ≥ 50 的项目入口。
+- 脚本中心后三课按 `NM_Script` 阈值 25 / 50 / 75 逐课解锁；进度综合权重 100，终章进度 ≥ 90 自动授予徽章。
+- 交互正文支持逐行高亮 / 低亮 / 普通样式与图标，自动合并为左图右文或上高亮下低亮富卡片；状态区六项数值以进度条实时预览。
+- 本次同步修复 Web 结局提示提前出现（新增 `allTasksFinished` 状态字段，全部任务完成才显示结局横幅）与行动按钮行高裁切问题。
+
+![Z 系专家导览手机首屏](docs/screenshots/web_zguide_home_mobile.png)
+
+![项目详情：左图右文富卡片](docs/screenshots/web_zguide_project_rich.png)
+
+![终章徽章与完成状态](docs/screenshots/web_zguide_finale.png)
+
 ## 《武侠江湖》独立运行包（Windows 64 位，免安装）
 
 - 本地 v1.0.7 交付目录：`dist/武侠江湖-独立运行包-v1.0.7/`，内含 `武侠江湖-桌面版.exe`、`武侠江湖-Web服务.exe`、`使用说明.txt`、`SHA256SUMS.txt`。
@@ -44,6 +61,8 @@
 - [x] UI 皮肤与 Canvas 节点按钮：`meta.appearance` 支持 5 个预设（墨夜 / 宣纸 / 青玉 / 朱砂 / 沧澜）+ 自定义色板、背景图与压暗、按钮缩放与最小触控高度；菜单/战斗局部 `accent` 与全局皮肤分层；双端支持按钮紧凑密度（>5 项收紧、>8 项再收紧且 ≥44px）、吸顶滚动提示、轻点/上下拖动分离与滚轮；按钮外观可由 PascalScript 通过 `SetButtonCanvas / SetChoiceCanvas / SetMenuCanvas / SetBattleCanvas` 以 Node/Canvas JSON 驱动（文字多行、图片、形状、角标、左右小按钮、横向滑动条），事件纳入点击历史 `kind=canvas`；《武侠江湖》默认采用「青玉」皮肤、背景图压暗与 94% 按钮缩放；Web 与桌面端均已实机点击/拖动闭环验证（详见 `docs/UI_SKIN_CANVAS.md`）
 - [x] 编辑器资源文件页实时预览：图片内嵌查看（滚轮缩放、按住拖动平移、适应窗口 / 1:1 / ± / 外部打开），音频内嵌播放器（播放/暂停/停止/进度条，无音频输出设备时降级真实 WAV 波形+时长并明示），视频内嵌 MediaKit 播放（原生解码失败自动回退 MediaKit FFmpeg 软解，播放/暂停/重播/停止/拖动定位/结束状态），文本直接显示内容，特殊数据支持 `editors.json` 注册外部专用编辑器并可在卡片与双击启动（详见 `docs/EDITOR_RESOURCE_PREVIEW.md`）
 
+- [x] Z 系专家导览（`games/z-system-guide/`）：运行在 zContextEngine-LF 上的互动知识系统，44 个交互节点 / 172 个子按钮 / 7 个任务 / 6 项状态预览，覆盖画像测试、条件推荐、项目星系、脚本四课、FAQ、截图墙与终章徽章；Web 端补齐 `allTasksFinished` 修复提前结局提示，行动区按钮行高防裁切；公网演示 <http://zpascal.net:28123/>（详见 `docs/Z_SYSTEM_GUIDE.md`）
+
 ## 目录
 
 - `src/core/`：`Z.ContextEngine.GameModule / Node / InteractiveNode / Task / NM_LIB / Interface_LIB`，以及脚本回调上下文补丁 `Z.ContextEngine.Callback.pas`
@@ -60,6 +79,9 @@
 - `dep/`：自包含 FPC 依赖闭包：`dep/CoreLibrary/`（40 个核心单元 + `.inc`，含 UTF-8 安全补丁 `Z.DFE.pas`）、`dep/ScriptEngine/`（12 个 `Z.PascalScript` 单元）、`dep/MediaKit/`（MediaKit 播放与 FFmpeg 绑定所需的 Z 系依赖闭包，GPL-3.0-or-later）、`dep/Z.Define.inc`；详见 `dep/README.md` 与 `dep/MediaKit/README.md`
 - `samples/v2/`：5 个真实旧作品迁移后的 v2 工程（悟空与牛魔王 / 野人传奇 / 猿と魔牛军 / Monkey and Bull / 我是大老板）
 - `demos/darkroom/`：小黑屋式按钮循环演示工程（v2 JSON，可直接被 CLI / MCP / 运行器 / 编辑器加载）
+- `games/z-system-guide/`：Z 系专家导览互动知识系统（`project.json` + `resources/img/` 21 张真实截图，44 个 Interactive 节点、172 个子按钮）
+- `tools/build_z_system_guide.py`：Z 系专家导览工程可复现生成器
+- `docs/Z_SYSTEM_GUIDE.md`：Z 系专家导览设计、数值 / 任务权重、生成运行与验证记录
 - `games/a-dark-room/`：《小黑屋》完整可玩 v2 工程（26 个交互节点、7 个任务、28 个数值、9 个可点击回调；支持项目目录与 `.ctxpkg` 运行）
 - `apps/zcontext-web/`：Web 运行端（纯 Pascal HTTP 服务 `zcontext_web.lpr` + 手机端单页 `web/index.html`，与 LCL 运行端共用 `TContextRunnerSession`，支持多图/视频/BGM/音效、子菜单与三模式战斗、全屏沉浸阅读与行动底部抽屉、动态页面标题、首次玩法引导、选项说明与结局重开卡片）
 - `games/wuxia-jianghu/`：《武侠仿真 · 江湖行》v2 重构版（多图/视频/音频、4 个全屏探索模板、3 种模式的 6 场固定规则全屏实时战斗，已删除小游戏章节；`tools/template_library_fragment.json` 保存模板库导出片段，`tools/build_project.py` 生成 `project.json`，可在编辑器继续编辑）
