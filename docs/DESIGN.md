@@ -357,8 +357,8 @@ project.json
 
 ## 4.14 脚本编辑器卡死修复与编辑态解析器加固（2026-12-29）
 
-- **根因**：内嵌 `dep/ScriptEngine` 缺少 `X:\ScriptEngine` 最新解析器防卡死修复：`TPascalParsing.FindDeclResync` 在错误恢复时遇到字符串/注释内空格会回跳，`Z.Parsing.GetWordEndPos` 也未把字符串/注释当作原子 token；同时编辑器每次按键都同步调用 `UpdateCallHint`/`UpdateSignatureHint`，`EditorScriptKeyUp` 用 `Ord('(')`（等于 `VK_DOWN`）误触签名查询，导致 `.` 补全与 `(` 签名路径卡顿/异常。
-- **引擎修复**：同步 `X:\ScriptEngine\Z.PascalScript.PascalStruct.pas` 与 `X:\Z.Parsing.pas` 到 `dep/ScriptEngine`、`dep/CoreLibrary`、`dep/MediaKit`（不覆盖项目自定义的 Runtime/BuiltinHost/Syntax 补丁）；`FindDeclResync` 改为单调前向扫描，`ParseUnitTail` 增加前进保护，`GetWordEndPos` 对 `isTextDecl/isComment` 返回整块末尾。
+- **根因**：内嵌 `dep/ScriptEngine` 缺少脚本引擎母体的最新解析器防卡死修复：`TPascalParsing.FindDeclResync` 在错误恢复时遇到字符串/注释内空格会回跳，`Z.Parsing.GetWordEndPos` 也未把字符串/注释当作原子 token；同时编辑器每次按键都同步调用 `UpdateCallHint`/`UpdateSignatureHint`，`EditorScriptKeyUp` 用 `Ord('(')`（等于 `VK_DOWN`）误触签名查询，导致 `.` 补全与 `(` 签名路径卡顿/异常。
+- **引擎修复**：同步 `Z.PascalScript.PascalStruct.pas` 与 `Z.Parsing.pas` 到 `dep/ScriptEngine`、`dep/CoreLibrary`、`dep/MediaKit`（不覆盖项目自定义的 Runtime/BuiltinHost/Syntax 补丁）；`FindDeclResync` 改为单调前向扫描，`ParseUnitTail` 增加前进保护，`GetWordEndPos` 对 `isTextDecl/isComment` 返回整块末尾。
 - **编辑器修复**：新增 `TimerSignature` 90ms 防抖与 `FSignatureBusy` 防重入，签名查询/显示全程 try/except 安全兜底；`EditorScriptChange` 仅在光标前字符为 `(`/`,` 时调度签名，普通按键收起旧签名；`EditorScriptKeyUp` 删除错误的 `Ord('(')`/`Ord(',')` 触发，方向键只收起旧签名；`RunSyntaxCheck` 包装异常兜底；补全选择后再次 `.` 可继续正常弹出补全而不报错。
 - **验证**：新增 `tests/syntax_stress`（`--check`/`--stress`）；真实复杂程序 `ab12_bst_traversal.zps` 1279 个编辑态变异用例 `finished=1279 slow=0 exceptions=0 max_ms=500`；真机 GUI 路径：节点 0:2:202 脚本窗口输入 `Node.` 弹出成员补全 → 选择 `ActivePlanIndex` → 再输入 `.` 补全继续弹出且无异常对话框 → 输入 `IntToStr(` 弹出“调用提示 function IntToStr(Value: Int64): string”；`zcontext_editor --smoke` 退出 0，`editor_smoke` PASS、`script_smoke` 52/52 编译通过。
 - **截图归档**：`docs/screenshots/editor_script_chain_20261229.png`、`editor_script_signature_20261229.png`、`editor_script_signature_dialog_20261229.png`。
