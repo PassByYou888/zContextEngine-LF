@@ -41,6 +41,9 @@ type
     LeftText, ClickText, RightText: string;
     TopText, ImageFile, BottomText: string;
     VideoFile: string;
+    { Authored at post time: whether clicking the attached image/video opens a
+      full-screen, zoomable media viewer. }
+    MediaFullscreen: Boolean;
     Dynamic: Boolean;
     UserData: Variant;
     Target: TObject;
@@ -170,6 +173,8 @@ type
       TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
     procedure PostVideo(Sender: TContextInterfaceDataEngine; TopText, VideoFileName, BottomText: SystemString;
       DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+    procedure PostBubbleMedia(Sender: TContextInterfaceDataEngine; Textinfo, MediaFileName: SystemString;
+      IsVideo, Fullscreen: Boolean);
     procedure HandleExtCommand(Sender: TContextInterfaceDataEngine; const Cmd, Arg: SystemString);
     procedure HandleClear(Sender: TContextInterfaceDataEngine);
     procedure HandleClearHighlight(Sender: TContextInterfaceDataEngine);
@@ -493,6 +498,7 @@ begin
   inherited Create;
   Kind := AKind;
   Style := cfsNormal;
+  MediaFullscreen := False;
   UserData := Null;
 end;
 
@@ -640,6 +646,7 @@ begin
   FEngine.OnPostImage := PostImage;
   FEngine.OnPostObjectImage := PostObjectImage;
   FEngine.OnPostVideo := PostVideo;
+  FEngine.OnPostBubbleMedia := PostBubbleMedia;
   FEngine.OnExtCommand := HandleExtCommand;
   FEngine.OnClear := HandleClear;
   FEngine.OnClearHighlightText := HandleClearHighlight;
@@ -669,6 +676,7 @@ begin
   FEngine.OnPostImage := nil;
   FEngine.OnPostObjectImage := nil;
   FEngine.OnPostVideo := nil;
+  FEngine.OnPostBubbleMedia := nil;
   FEngine.OnExtCommand := nil;
   FEngine.OnClear := nil;
   FEngine.OnClearHighlightText := nil;
@@ -867,6 +875,7 @@ begin
     begin
       it := AddFeedRaw(cfkImage, cfsNormal, '', False, nil, Null);
       it.ImageFile := fn;
+      it.MediaFullscreen := True;
       Exit;
     end;
   end;
@@ -1003,6 +1012,7 @@ begin
   it.TopText := RunnerSysToUtf8(TopText);
   it.ImageFile := RunnerSysToUtf8(ImageFileName);
   it.BottomText := RunnerSysToUtf8(BottomText);
+  it.MediaFullscreen := True;
   it.Target := target;
   it.CallbackName := procName;
 end;
@@ -1027,6 +1037,7 @@ begin
     it.TopText := RunnerSysToUtf8(TopText);
     it.ImageFile := RunnerSysToUtf8(ImageFileName);
     it.BottomText := RunnerSysToUtf8(BottomText);
+    it.MediaFullscreen := True;
     it.Dynamic := DynamicLine;
     it.UserData := UserData;
     it.Target := target;
@@ -1040,6 +1051,7 @@ begin
     it.TopText := RunnerSysToUtf8(TopText);
     it.ImageFile := RunnerSysToUtf8(ImageFileName);
     it.BottomText := RunnerSysToUtf8(BottomText);
+    it.MediaFullscreen := True;
     it.Target := target;
     it.CallbackName := procName;
   end;
@@ -1061,8 +1073,41 @@ begin
   it.TopText := RunnerSysToUtf8(TopText);
   it.VideoFile := RunnerSysToUtf8(VideoFileName);
   it.BottomText := RunnerSysToUtf8(BottomText);
+  it.MediaFullscreen := True;
   it.Target := target;
   it.CallbackName := procName;
+end;
+
+procedure TContextRunnerSession.PostBubbleMedia(Sender: TContextInterfaceDataEngine;
+  Textinfo, MediaFileName: SystemString; IsVideo, Fullscreen: Boolean);
+var
+  it: TContextFeedItem;
+  txt, fn: string;
+begin
+  if FeedPostBlocked then Exit;
+  txt := RunnerSysToUtf8(Textinfo);
+  fn := RunnerSysToUtf8(MediaFileName);
+  if Trim(fn) = '' then
+  begin
+    if Trim(txt) <> '' then AddTextFeed(txt, cfsNormal);
+    Exit;
+  end;
+  if IsVideo then
+  begin
+    AppendLog(RawToStr(UTF8String('[视频气泡] ') + U8FromSys(Textinfo + MediaFileName)));
+    it := AddFeedRaw(cfkVideo, cfsNormal, txt, False, nil, Null);
+    it.TopText := txt;
+    it.VideoFile := fn;
+    it.MediaFullscreen := Fullscreen;
+  end
+  else
+  begin
+    AppendLog(RawToStr(UTF8String('[图片气泡] ') + U8FromSys(Textinfo + MediaFileName)));
+    it := AddFeedRaw(cfkImage, cfsNormal, '', False, nil, Null);
+    it.TopText := txt;
+    it.ImageFile := fn;
+    it.MediaFullscreen := Fullscreen;
+  end;
 end;
 
 procedure TContextRunnerSession.HandleExtCommand(Sender: TContextInterfaceDataEngine; const Cmd, Arg: SystemString);
@@ -1376,6 +1421,7 @@ begin
     fn := string(N.Images[i]);
     it := AddFeedRaw(cfkImage, cfsNormal, '', False, nil, Null);
     it.ImageFile := fn;
+    it.MediaFullscreen := True;
     AppendLog(U8Lit('[图片] ') + fn);
   end;
   for i := 0 to N.Videos.Count - 1 do
@@ -1383,6 +1429,7 @@ begin
     fn := string(N.Videos[i]);
     it := AddFeedRaw(cfkVideo, cfsNormal, '', False, nil, Null);
     it.VideoFile := fn;
+    it.MediaFullscreen := True;
     AppendLog(U8Lit('[视频] ') + fn);
   end;
   if N.Menu <> '' then
@@ -2084,6 +2131,7 @@ var
     it.TopText := ATop;
     it.BottomText := ABottom;
     it.ImageFile := AIcon;
+    it.MediaFullscreen := Trim(AIcon) <> '';
     if Trim(AIcon) <> '' then it.LeftText := 'left' else it.LeftText := 'top';
   end;
 begin

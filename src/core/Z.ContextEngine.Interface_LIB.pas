@@ -48,6 +48,8 @@ type
     DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify) of object;
   TPostVideoInfo = procedure(Sender: TContextInterfaceDataEngine; TopText, VideoFileName, BottomText: SystemString;
     DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify) of object;
+  TPostBubbleMediaInfo = procedure(Sender: TContextInterfaceDataEngine; Textinfo, MediaFileName: SystemString;
+    IsVideo, Fullscreen: Boolean) of object;
   TContextExtCommand = procedure(Sender: TContextInterfaceDataEngine; const Cmd, Arg: SystemString) of object;
 
   TContextInterfaceNotify = procedure(Sender: TContextInterfaceDataEngine) of object;
@@ -98,6 +100,7 @@ type
     FOnPostImage: TPostImageInfo;
     FOnPostObjectImage: TPostObjectImageInfo;
     FOnPostVideo: TPostVideoInfo;
+    FOnPostBubbleMedia: TPostBubbleMediaInfo;
     FOnExtCommand: TContextExtCommand;
     FOnClearHighlightText: TContextInterfaceNotify;
     FOnClearImage: TContextInterfaceNotify;
@@ -191,6 +194,9 @@ type
     procedure PostImage(TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
     procedure PostObjectImage(Obj: TCore_Object; TopText, ImageFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
     procedure PostVideo(TopText, VideoFileName, BottomText: SystemString; DynamicLine: Boolean; UserData: Variant; ClickNotify: TClickNotify);
+    { Post a feed bubble with an attached image/video. Fullscreen is authored by the poster:
+      when True the media is clickable and opens a full-screen zoomable viewer. }
+    procedure PostBubbleMedia(const Textinfo, MediaFileName: SystemString; IsVideo, Fullscreen: Boolean);
     procedure ExtCommand(const Cmd, Arg: SystemString);
     procedure PlaySound(const Name: SystemString);
     procedure PlayMusic(const Name: SystemString);
@@ -244,6 +250,7 @@ type
     property OnPostImage: TPostImageInfo read FOnPostImage write FOnPostImage;
     property OnPostObjectImage: TPostObjectImageInfo read FOnPostObjectImage write FOnPostObjectImage;
     property OnPostVideo: TPostVideoInfo read FOnPostVideo write FOnPostVideo;
+    property OnPostBubbleMedia: TPostBubbleMediaInfo read FOnPostBubbleMedia write FOnPostBubbleMedia;
     property OnExtCommand: TContextExtCommand read FOnExtCommand write FOnExtCommand;
     property OnClearHighlightText: TContextInterfaceNotify read FOnClearHighlightText write FOnClearHighlightText;
     property OnClearImage: TContextInterfaceNotify read FOnClearImage write FOnClearImage;
@@ -1221,6 +1228,12 @@ procedure TContextInterfaceDataEngine.PostVideo(TopText, VideoFileName, BottomTe
 begin
   if Assigned(FOnPostVideo) then
       FOnPostVideo(Self, TopText, VideoFileName, BottomText, DynamicLine, UserData, ClickNotify);
+end;
+
+procedure TContextInterfaceDataEngine.PostBubbleMedia(const Textinfo, MediaFileName: SystemString; IsVideo, Fullscreen: Boolean);
+begin
+  if Assigned(FOnPostBubbleMedia) then
+    FOnPostBubbleMedia(Self, Textinfo, MediaFileName, IsVideo, Fullscreen);
 end;
 
 procedure TContextInterfaceDataEngine.ExtCommand(const Cmd, Arg: SystemString);

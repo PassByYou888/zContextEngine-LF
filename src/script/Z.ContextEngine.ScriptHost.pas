@@ -277,6 +277,7 @@ type
     function Eng_PostImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_PostObjectImage(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_PostVideo(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+    function Eng_PostBubbleMedia(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_PlaySound(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_PlayMusic(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
     function Eng_StopMusic(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
@@ -1588,6 +1589,15 @@ begin
   Result := ZPSVoid;
 end;
 
+function TContextScriptHostHandlers.Eng_PostBubbleMedia(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
+begin
+  if AInstance is TContextInterfaceDataEngine then
+    TContextInterfaceDataEngine(AInstance).PostBubbleMedia(
+      ScriptToHostText(ZPSArgStr(AArgs, 0)), ScriptToHostText(ZPSArgStr(AArgs, 1)),
+      ZPSArgBool(AArgs, 2), ZPSArgBool(AArgs, 3));
+  Result := ZPSVoid;
+end;
+
 function TContextScriptHostHandlers.Eng_PlaySound(AInstance: TObject; const AArgs: TZPSArgs): TZPSValue;
 begin
   if AInstance is TContextInterfaceDataEngine then
@@ -2053,6 +2063,7 @@ begin
   c.AddMethodSimple('PostImage', [zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostImage);
   c.AddMethodSimple('PostObjectImage', [zvObject, zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostObjectImage);
   c.AddMethodSimple('PostVideo', [zvString, zvString, zvString, zvBoolean, zvVariant, zvString], zvVoid, H.Eng_PostVideo);
+  c.AddMethodSimple('PostBubbleMedia', [zvString, zvString, zvBoolean, zvBoolean], zvVoid, H.Eng_PostBubbleMedia);
   c.AddMethodSimple('PlaySound', [zvString], zvVoid, H.Eng_PlaySound);
   c.AddMethodSimple('PlayMusic', [zvString], zvVoid, H.Eng_PlayMusic);
   c.AddMethodSimple('StopMusic', [], zvVoid, H.Eng_StopMusic);
