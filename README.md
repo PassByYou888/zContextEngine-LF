@@ -6,7 +6,7 @@
 
 ## Z 系专家导览（在线演示）
 
-在线体验：<http://zpascal.net:28123/>
+在线体验：<http://117.72.102.181:8090/>
 
 在 zContextEngine-LF 上实现的互动知识系统：44 个交互节点、172 个子按钮、7 个任务、6 项状态预览，用画像测试、条件推荐、项目星系、脚本四课、8 个专家 FAQ、真实截图墙与终章徽章介绍 Z 系 20+ 旗舰项目与工具体系。工程位于 `games/z-system-guide/`，由 `tools/build_z_system_guide.py` 可复现生成；详见 `docs/Z_SYSTEM_GUIDE.md`。
 
@@ -61,7 +61,7 @@
 - [x] UI 皮肤与 Canvas 节点按钮：`meta.appearance` 支持 5 个预设（墨夜 / 宣纸 / 青玉 / 朱砂 / 沧澜）+ 自定义色板、背景图与压暗、按钮缩放与最小触控高度；菜单/战斗局部 `accent` 与全局皮肤分层；双端支持按钮紧凑密度（>5 项收紧、>8 项再收紧且 ≥44px）、吸顶滚动提示、轻点/上下拖动分离与滚轮；按钮外观可由 PascalScript 通过 `SetButtonCanvas / SetChoiceCanvas / SetMenuCanvas / SetBattleCanvas` 以 Node/Canvas JSON 驱动（文字多行、图片、形状、角标、左右小按钮、横向滑动条），事件纳入点击历史 `kind=canvas`；《武侠江湖》默认采用「青玉」皮肤、背景图压暗与 94% 按钮缩放；Web 与桌面端均已实机点击/拖动闭环验证（详见 `docs/UI_SKIN_CANVAS.md`）
 - [x] 编辑器资源文件页实时预览：图片内嵌查看（滚轮缩放、按住拖动平移、适应窗口 / 1:1 / ± / 外部打开），音频内嵌播放器（播放/暂停/停止/进度条，无音频输出设备时降级真实 WAV 波形+时长并明示），视频内嵌 MediaKit 播放（原生解码失败自动回退 MediaKit FFmpeg 软解，播放/暂停/重播/停止/拖动定位/结束状态），文本直接显示内容，特殊数据支持 `editors.json` 注册外部专用编辑器并可在卡片与双击启动（详见 `docs/EDITOR_RESOURCE_PREVIEW.md`）
 
-- [x] Z 系专家导览（`games/z-system-guide/`）：运行在 zContextEngine-LF 上的互动知识系统，44 个交互节点 / 172 个子按钮 / 7 个任务 / 6 项状态预览，覆盖画像测试、条件推荐、项目星系、脚本四课、FAQ、截图墙与终章徽章；Web 端补齐 `allTasksFinished` 修复提前结局提示，行动区按钮行高防裁切；公网演示 <http://zpascal.net:28123/>（详见 `docs/Z_SYSTEM_GUIDE.md`）
+- [x] Z 系专家导览（`games/z-system-guide/`）：运行在 zContextEngine-LF 上的互动知识系统，44 个交互节点 / 172 个子按钮 / 7 个任务 / 6 项状态预览，覆盖画像测试、条件推荐、项目星系、脚本四课、FAQ、截图墙与终章徽章；Web 端补齐 `allTasksFinished` 修复提前结局提示，行动区按钮行高防裁切；公网演示 <http://117.72.102.181:8090/>（详见 `docs/Z_SYSTEM_GUIDE.md`）
 
 ## 目录
 

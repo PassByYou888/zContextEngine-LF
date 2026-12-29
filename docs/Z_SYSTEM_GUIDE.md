@@ -1,6 +1,6 @@
 # Z 系专家导览（zContextEngine-LF 互动知识系统）
 
-在线体验：<http://zpascal.net:28123/>
+在线体验：<http://117.72.102.181:8090/>
 
 《Z 系专家导览》不是静态说明书，而是一套运行在 zContextEngine-LF 上的互动知识系统与专家问答式导览工程。它用引擎自身的节点跳转、条件按钮、状态数值、任务页、富卡片与真实截图资源，带访客从全景、画像、项目、脚本引擎、FAQ 到截图墙逐步了解 Z 系旗舰项目与工具体系。
 
@@ -48,7 +48,7 @@
 3. 启动 Web 运行端：
 
    ```bash
-   zcontext_web.exe --port=28123 --bind=0.0.0.0 --game=games/z-system-guide --web-dir=apps/zcontext-web/web --save-dir=saves
+   zcontext_web.exe --port=8090 --bind=0.0.0.0 --game=games/z-system-guide --web-dir=apps/zcontext-web/web --save-dir=saves
    ```
 
    注意：工程目录模式会从 `<工程目录>/resources` 读取真实截图；`.ctxpkg` 打包当前不内嵌 resources，部署时使用工程目录或把 resources 与运行端放在同一层。
@@ -63,7 +63,7 @@
 
 - `zcontext_cli validate games/z-system-guide`：`ok=true`，0 errors / 0 warnings。
 - 自动化 API 全流程（画像测试 → 条件推荐 → 项目详情 → 脚本四课解锁 → FAQ → 截图墙 → 终章徽章）：全部 PASS。
-- 公网验收：`http://zpascal.net:28123/health` 返回 200；`/api/state` 返回「Z 系专家导览」；`/res/img/hero.jpg` 返回 200。
+- 公网验收：`http://117.72.102.181:8090/health` 返回 200；`/api/state` 返回「Z 系专家导览」；`/res/img/hero.jpg` 返回 200。
 - 实机视觉验收（单一页面视口截图，逐张目检）：手机首屏、画像结果页、项目详情富卡片页、脚本课程页、FAQ 页、截图墙页、终章徽章页与桌面竖长平板首屏，截图存于 `docs/screenshots/web_zguide_*.png`。
 
 ![Z 系专家导览手机首屏](screenshots/web_zguide_home_mobile.png)
