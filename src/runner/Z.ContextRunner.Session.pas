@@ -333,6 +333,7 @@ type
     function OpenNumberOffText(AIndex: Integer): string;
     function TaskCount: Integer;
     function TaskStarted(AIndex: Integer): Boolean;
+    function TaskFinished(AIndex: Integer): Boolean;
     function TaskText(AIndex: Integer): string;
     function TaskDetail(AIndex: Integer): string;
     function FeedCount: Integer;
@@ -3697,6 +3698,16 @@ begin
   if (AIndex < 0) or (AIndex >= FTasks.Count) then Exit;
   t := TTaskBase(FTasks[AIndex]);
   Result := (t <> nil) and (t.IsOpened or t.IsFinished);
+end;
+
+function TContextRunnerSession.TaskFinished(AIndex: Integer): Boolean;
+var
+  t: TTaskBase;
+begin
+  Result := False;
+  if (AIndex < 0) or (AIndex >= FTasks.Count) then Exit;
+  t := TTaskBase(FTasks[AIndex]);
+  Result := (t <> nil) and t.IsFinished;
 end;
 
 function TContextRunnerSession.TaskText(AIndex: Integer): string;

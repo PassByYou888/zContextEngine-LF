@@ -615,6 +615,7 @@ var
   it: TContextFeedItem;
   topTask: string;
   mo, bo: TJSONObject;
+  allDone: Boolean;
 begin
   Result := TJSONObject.Create;
   Result.Add('rev', FRevision);
@@ -701,6 +702,15 @@ begin
     arr.Add(o);
   end;
   Result.Add('tasks', arr);
+
+  allDone := FSession.TaskCount > 0;
+  for i := 0 to FSession.TaskCount - 1 do
+    if not FSession.TaskFinished(i) then
+    begin
+      allDone := False;
+      Break;
+    end;
+  Result.Add('allTasksFinished', allDone);
 
   arr := TJSONArray.Create;
   for i := 0 to FSession.FeedCount - 1 do
