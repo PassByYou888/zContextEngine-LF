@@ -94,6 +94,7 @@
 - `tests/darkroom_probe/`：《小黑屋》全流程无头探针（火灭重生、建筑、9 个回调、胜利交互、4 槽存读档；支持项目目录与 `.ctxpkg`）
 - `tests/editor_smoke/`：编辑器核心回归（5 样本加载/校验/增删操作/保存重载/打包往返）
 - `tests/zps_probe/`：Z.PascalScript 词法/解析最小探针
+- `tests/script_engine_usage/`：内嵌 ZScript 引擎使用回归（纯 `unit` 库 + `uses` 依赖语法检查、缺主 `begin` 主程序拦截、脚本加载执行并回读全局变量）
 - `docs/DESIGN.md`：重构设计说明、v2 数据格式与 M2 脚本/运行器、M3 编辑器、M4 CLI/MCP/自包含依赖设计
 - `docs/UI_DESIGN.md`：运行器与编辑器 UI 布局、点击路径、截图与 smoke 覆盖
 - `docs/UI_SKIN_CANVAS.md`：界面皮肤（5 预设 + 自定义）、背景图/压暗、紧凑按钮、轻点与拖动滚动、Canvas 节点按钮协议、脚本 API 与双端实测记录
@@ -123,6 +124,9 @@ tests/v2_verify/v2_verify.exe out/wukong/v2.ctxpkg <可选旧包.pkg>
 lazbuild tests/script_smoke/script_smoke.lpi
 tests/script_smoke/script_smoke.exe samples/v2/wukong --run --play=25
 tests/script_smoke/script_smoke.exe samples/v2/wukong --run --clicknm
+# 5b) 内嵌脚本引擎使用回归：纯库语法检查 + 主程序入口校验 + 实际运行
+lazbuild tests/script_engine_usage/script_engine_usage.lpi
+tests/script_engine_usage/script_engine_usage.exe
 # 6) 通用运行器：无头会话层回归 + LCL GUI 运行器
 lazbuild tests/runner_smoke/runner_smoke.lpi
 tests/runner_smoke/runner_smoke.exe samples/v2/wukong

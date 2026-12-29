@@ -205,3 +205,9 @@
 - **编辑器层**：`TimerSignature` 90ms 防抖、`FSignatureBusy` 防重入、`UpdateSignatureHint` 全程异常兜底；`EditorScriptChange` 用新增的 `EditorLineCharBeforeCaret` 仅在 `(`/`,` 后调度签名；`EditorScriptKeyUp` 移除与 `VK_DOWN` 冲突的 `Ord('(')` 误触发；`RunSyntaxCheck` 增加异常恢复。
 - **关联单元**：`zcontext_editor.intellisense.pas` 新增 `EditorLineCharBeforeCaret`；`zcontext_editor.itemdialog.pas` 调整触发链路。
 - **回归与证据**：`tests/syntax_stress/syntax_stress.exe --stress X:\ScriptEngine\Scripts\ab12_bst_traversal.zps 4` -> `RESULT total=1279 finished=1279 slow=0 exceptions=0 max_ms=500`；真机节点脚本窗口 `Node.` → 选成员 → `.` 连续补全无报错，`IntToStr(` 弹出签名“调用提示”；`zcontext_editor --smoke` 退出 0，`editor_smoke` PASS，`script_smoke` 52/52 编译通过。截图见 `docs/screenshots/editor_script_*_20261229.png`。
+
+## 6.13 内嵌脚本引擎纯库语法检查同步与使用回归（2026-12-29）
+
+- **同步来源**：`X:\ScriptEngine` 2026-12-29 13:15–13:17 的纯库/函数库独立语法检查修复，已将 `Z.PascalScript.Engine.pas`（`CreateSyntaxCheck` 注入 `HandleGetFile`，让纯库检查经搜索路径解析 `uses` 依赖）、`Z.PascalScript.SyntaxCheck.pas`（新增 `OnGetFile`）、`Z.PascalScript.PascalStruct.pas`（`external`/`forward`/`abstract` 无方法体声明跳过方法体、类字段多名称声明、主程序缺主 `begin` 强制报错）同步到 `dep/ScriptEngine/`；保留项目自定义的 `Runtime`/`BuiltinHost`/`Syntax` 补丁不覆盖。
+- **引擎使用回归**：新增 `tests/script_engine_usage/`，通过真实 `TZPascalScriptEngine` API 验证三件事：① 带 `uses UDep` 依赖、`external`/`forward` 声明及 `X, Y: Integer;` 多字段类的纯 `unit` 库 `CheckSyntax=True`；② 缺主 `begin` 的 `program` 被拒绝并报告 `program requires main begin block`；③ 脚本 `Load` 后执行 `Run`，宿主角落读回全局变量 `Seed=25`。运行结果 `RESULT OK`。
+- **构建与冒烟**：`zcontext_editor` / `zcontext_web` / `zcontext_runner` 全部重编译通过；`script_smoke samples/v2/scenario --run` 编译 33/33 脚本 `errors=0 calls=56`；`syntax_stress --check ab12_bst_traversal.zps` 正常通过（219ms）。
