@@ -199,6 +199,7 @@ type
     LblStateTitle: TLabel;
     LblStateSub: TLabel;
     ScrollState: TScrollBox;
+    StateBar: TScrollBar;
     RightDock: TPanel;
     ChoicePanel: TCardPanel;
     LblChoiceTitle: TLabel;
@@ -224,6 +225,7 @@ type
     MenuHeader: TPanel;
     LblMenuTitle: TLabel;
     BtnMenuTheme: TFlatButton;
+  BtnMenuLayout: TFlatButton;
     MenuBody: TPanel;
     MenuInfoCard: TCardPanel;
     LblGameTitle: TLabel;
@@ -263,6 +265,8 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure LayoutGamePage;
+  procedure ApplyStyleWindowSize;
+  procedure ApplyInterfaceStyle;
     procedure FormResize(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure BtnLauncherPlayClick(Sender: TObject);
@@ -272,6 +276,8 @@ type
     procedure BtnOpenPackageClick(Sender: TObject);
     procedure BtnMenuClick(Sender: TObject);
     procedure BtnThemeClick(Sender: TObject);
+  procedure BtnMenuLayoutClick(Sender: TObject);
+    procedure StateBarChange(Sender: TObject);
     procedure BtnSoundClick(Sender: TObject);
     procedure BtnHistoryClick(Sender: TObject);
     procedure UpdateClickHistoryUi;
@@ -316,6 +322,9 @@ type
     FLastFeedWidth: Integer;
     FLastTasksFeedSig: string;
     FTasksView: Boolean;
+  FTabletStyle: Boolean;
+    FStateHost: TPanel;
+    FStateScrollPos: Integer;
     FSlotModeSave: Boolean;
     FInMenu: Boolean;
     FInSlots: Boolean;
@@ -2309,6 +2318,7 @@ begin
   BgPanel.OnPaint := PaintSkinPanel;
   PageLauncher.OnPaint := PaintSkinPanel;
   LauncherBody.OnPaint := PaintSkinPanel;
+  FTabletStyle := True;
   ApplyTheme;
   ShowLauncherPage;
   BuildLauncherList;
@@ -2331,7 +2341,7 @@ end;
 
 procedure TMainForm.LayoutGamePage;
 var
-  w, h, bandH, dockH, feedH: Integer;
+  w, h, bandH, dockH, feedH, rightW, mainW, stateH: Integer;
 begin
   if (PageGame = nil) or (GameBody = nil) or (LeftDock = nil) or
      (RightDock = nil) or (FeedPanel = nil) then Exit;
@@ -2339,12 +2349,7 @@ begin
   h := GameBody.ClientHeight;
   if (w < 360) or (h < 300) then Exit;
 
-  { 桌面端：长竖屏 / 平板竖屏专用布局（与手机 Web 竖长结构一致，不再使用横屏三栏）。 }
-  bandH := 164;
-  if h < 760 then bandH := 140;
-  dockH := EnsureRange(h div 3, 250, 360);
-
-  { 顶部栏：适配竖长窄窗，右侧按钮从右边界倒排，避免旧宽屏锚点压缩重叠。 }
+  { 顶部栏：手机与平板两种风格共用，右侧按钮从右边界倒排，避免旧宽屏锚点压缩重叠。 }
   if GameHeader <> nil then
   begin
     if LblHeaderBrand <> nil then
@@ -2385,64 +2390,190 @@ begin
     end;
   end;
 
-  LeftDock.Align := alNone;
-  LeftDock.SetBounds(0, 0, w, bandH);
-  FeedPanel.Align := alNone;
-  FeedPanel.SetBounds(0, bandH, w, Max(140, h - bandH - dockH));
-  feedH := FeedPanel.Height;
-  RightDock.Align := alNone;
-  RightDock.SetBounds(0, h - dockH, w, dockH);
-
-  if StatePanel <> nil then
-  begin
-    StatePanel.Anchors := [akLeft, akTop, akRight, akBottom];
-    StatePanel.SetBounds(14, 8, Max(240, w - 28), bandH - 16);
-  end;
-  if LblStateTitle <> nil then
-    LblStateTitle.SetBounds(20, 10, 70, 26);
   if LblStateSub <> nil then
-  begin
     LblStateSub.Caption := L('角色当前数值');
-    LblStateSub.SetBounds(88, 14, Max(120, w - 120), 20);
-  end;
-  if ScrollState <> nil then
+
+  if FTabletStyle then
   begin
-    ScrollState.Anchors := [akLeft, akTop, akRight, akBottom];
-    ScrollState.SetBounds(12, 40, Max(100, w - 40), Max(48, bandH - 52));
-    ScrollState.VertScrollBar.Visible := False;
+    { 平板竖屏风格：左侧主信息流，右侧上方状态栏 + 下方行动栏；模板打开时只用中间覆盖层，不与侧栏争夺位置。 }
+    rightW := EnsureRange(w div 3, 290, 420);
+    mainW := Max(320, w - rightW);
+    feedH := h;
+    stateH := EnsureRange((h * 34) div 100, 230, 360);
+
+    FeedPanel.Align := alNone;
+    FeedPanel.SetBounds(0, 0, mainW, feedH);
+    LeftDock.Align := alNone;
+    LeftDock.SetBounds(mainW, 0, rightW, stateH);
+    RightDock.Align := alNone;
+    RightDock.SetBounds(mainW, stateH, rightW, Max(180, h - stateH));
+
+    if StatePanel <> nil then
+    begin
+      StatePanel.Anchors := [akLeft, akTop, akRight, akBottom];
+      StatePanel.SetBounds(8, 8, Max(200, rightW - 16), Max(100, stateH - 16));
+    end;
+    if LblStateTitle <> nil then
+      LblStateTitle.SetBounds(20, 10, 70, 26);
+    if LblStateSub <> nil then
+      LblStateSub.SetBounds(88, 14, Max(80, rightW - 120), 20);
+    if ScrollState <> nil then
+    begin
+      ScrollState.Anchors := [akLeft, akTop, akRight, akBottom];
+      ScrollState.AutoScroll := False;
+      ScrollState.HorzScrollBar.Visible := False;
+      ScrollState.VertScrollBar.Visible := False;
+      ScrollState.SetBounds(12, 40, Max(80, rightW - 52), Max(48, stateH - 52));
+    end;
+    if StateBar <> nil then
+    begin
+      StateBar.Anchors := [];
+      StateBar.Visible := True;
+      StateBar.SetBounds(Max(90, rightW - 36), 40, 14, Max(48, stateH - 52));
+    end;
+
+    if ChoicePanel <> nil then
+      ChoicePanel.SetBounds(8, 6, Max(200, rightW - 16), Max(160, RightDock.Height - 12));
+    if LblChoiceTitle <> nil then
+      LblChoiceTitle.SetBounds(20, 12, 200, 28);
+    if LblChoiceSub <> nil then
+      LblChoiceSub.SetBounds(20, 42, Max(100, rightW - 70), 20);
+    if ScrollChoice <> nil then
+    begin
+      ScrollChoice.Anchors := [akLeft, akTop, akRight, akBottom];
+      ScrollChoice.SetBounds(12, 68, Max(100, rightW - 36), Max(80, RightDock.Height - 82));
+      ScrollChoice.HorzScrollBar.Visible := False;
+    end;
+    if ScrollFeed <> nil then
+    begin
+      ScrollFeed.Anchors := [akLeft, akTop, akRight, akBottom];
+      ScrollFeed.SetBounds(14, 10, Max(100, mainW - 70), Max(80, feedH - 20));
+      ScrollFeed.HorzScrollBar.Visible := False;
+    end;
+    if BtnTaskSide <> nil then
+    begin
+      BtnTaskSide.AutoSize := False;
+      BtnTaskSide.SetBounds(mainW - 54, (feedH div 2) - 40, 44, 80);
+      if FTasksView then
+        BtnTaskSide.Caption := '返回'
+      else
+        BtnTaskSide.Caption := '任务';
+      BtnTaskSide.Visible := True;
+      BtnTaskSide.BringToFront;
+    end;
+  end
+  else
+  begin
+    { 手机竖屏风格：顶部状态数值、中间主信息流、底部行动栏。 }
+    bandH := 164;
+    if h < 760 then bandH := 140;
+    dockH := EnsureRange(h div 3, 250, 360);
+
+    LeftDock.Align := alNone;
+    LeftDock.SetBounds(0, 0, w, bandH);
+    FeedPanel.Align := alNone;
+    FeedPanel.SetBounds(0, bandH, w, Max(140, h - bandH - dockH));
+    feedH := FeedPanel.Height;
+    RightDock.Align := alNone;
+    RightDock.SetBounds(0, h - dockH, w, dockH);
+
+    if StatePanel <> nil then
+    begin
+      StatePanel.Anchors := [akLeft, akTop, akRight, akBottom];
+      StatePanel.SetBounds(14, 8, Max(240, w - 28), bandH - 16);
+    end;
+    if LblStateTitle <> nil then
+      LblStateTitle.SetBounds(20, 10, 70, 26);
+    if LblStateSub <> nil then
+      LblStateSub.SetBounds(88, 14, Max(120, w - 120), 20);
+    if ScrollState <> nil then
+    begin
+      ScrollState.Anchors := [akLeft, akTop, akRight, akBottom];
+      ScrollState.SetBounds(12, 40, Max(100, w - 40), Max(48, bandH - 52));
+      ScrollState.VertScrollBar.Visible := False;
+    end;
+    if StateBar <> nil then
+      StateBar.Visible := False;
+
+    if ChoicePanel <> nil then
+      ChoicePanel.SetBounds(8, 6, Max(240, w - 16), Max(180, dockH - 12));
+    if LblChoiceTitle <> nil then
+      LblChoiceTitle.SetBounds(20, 12, 200, 28);
+    if LblChoiceSub <> nil then
+      LblChoiceSub.SetBounds(20, 42, Max(100, w - 70), 20);
+    if ScrollChoice <> nil then
+    begin
+      ScrollChoice.Anchors := [akLeft, akTop, akRight, akBottom];
+      ScrollChoice.SetBounds(12, 68, Max(100, w - 40), Max(80, dockH - 82));
+      ScrollChoice.HorzScrollBar.Visible := False;
+    end;
+    if ScrollFeed <> nil then
+    begin
+      ScrollFeed.Anchors := [akLeft, akTop, akRight, akBottom];
+      ScrollFeed.SetBounds(14, 10, Max(100, w - 70), Max(80, feedH - 20));
+      ScrollFeed.HorzScrollBar.Visible := False;
+    end;
+    if BtnTaskSide <> nil then
+    begin
+      BtnTaskSide.AutoSize := False;
+      BtnTaskSide.SetBounds(w - 54, bandH + (feedH div 2) - 40, 44, 80);
+      if FTasksView then
+        BtnTaskSide.Caption := '返回'
+      else
+        BtnTaskSide.Caption := '任务';
+      BtnTaskSide.Visible := True;
+      BtnTaskSide.BringToFront;
+    end;
   end;
 
-  if ChoicePanel <> nil then
-    ChoicePanel.SetBounds(8, 6, Max(240, w - 16), Max(180, dockH - 12));
-  if LblChoiceTitle <> nil then
-    LblChoiceTitle.SetBounds(20, 12, 200, 28);
-  if LblChoiceSub <> nil then
-    LblChoiceSub.SetBounds(20, 42, Max(100, w - 70), 20);
-  if ScrollChoice <> nil then
-  begin
-    ScrollChoice.Anchors := [akLeft, akTop, akRight, akBottom];
-    ScrollChoice.SetBounds(12, 68, Max(100, w - 40), Max(80, dockH - 82));
-    ScrollChoice.HorzScrollBar.Visible := False;
-  end;
-  if ScrollFeed <> nil then
-  begin
-    ScrollFeed.Anchors := [akLeft, akTop, akRight, akBottom];
-    ScrollFeed.SetBounds(14, 10, Max(100, w - 70), Max(80, feedH - 20));
-    ScrollFeed.HorzScrollBar.Visible := False;
-  end;
-  if BtnTaskSide <> nil then
-  begin
-    BtnTaskSide.AutoSize := False;
-    BtnTaskSide.SetBounds(w - 54, bandH + (feedH div 2) - 40, 44, 80);
-    if FTasksView then
-      BtnTaskSide.Caption := '返回'
-    else
-      BtnTaskSide.Caption := '任务';
-    BtnTaskSide.Visible := True;
-    BtnTaskSide.BringToFront;
-  end;
   if (LeftDock <> nil) then LeftDock.Invalidate;
   if (RightDock <> nil) then RightDock.Invalidate;
+end;
+
+procedure TMainForm.ApplyStyleWindowSize;
+var
+  w, h, maxW, maxH: Integer;
+begin
+  if FSmokeMode then Exit;
+  if FTabletStyle then
+  begin
+    Constraints.MinWidth := 860;
+    Constraints.MinHeight := 760;
+    w := 900;
+    h := 1180;
+  end
+  else
+  begin
+    Constraints.MinWidth := 720;
+    Constraints.MinHeight := 760;
+    w := 820;
+    h := 980;
+  end;
+  maxW := (Screen.WorkAreaRect.Right - Screen.WorkAreaRect.Left) - 40;
+  maxH := (Screen.WorkAreaRect.Bottom - Screen.WorkAreaRect.Top) - 40;
+  if (maxW > 400) and (w > maxW) then w := maxW;
+  if (maxH > 400) and (h > maxH) then h := maxH;
+  ClientWidth := w;
+  ClientHeight := h;
+  Left := Screen.WorkAreaRect.Left +
+    (Screen.WorkAreaRect.Right - Screen.WorkAreaRect.Left - Width) div 2;
+  Top := Screen.WorkAreaRect.Top +
+    (Screen.WorkAreaRect.Bottom - Screen.WorkAreaRect.Top - Height) div 2;
+  if Left < Screen.WorkAreaRect.Left then Left := Screen.WorkAreaRect.Left;
+  if Top < Screen.WorkAreaRect.Top then Top := Screen.WorkAreaRect.Top;
+end;
+
+procedure TMainForm.ApplyInterfaceStyle;
+begin
+  ApplyStyleWindowSize;
+  if (PageGame <> nil) and PageGame.Visible then
+  begin
+    InvalidateUiSignatures;
+    LayoutGamePage;
+    RefreshUI(True);
+  end;
+  if (PageMenu <> nil) and PageMenu.Visible then
+    RefreshMenuInfo;
 end;
 
 procedure TMainForm.FormResize(Sender: TObject);
@@ -2689,21 +2820,7 @@ end;
 
 procedure TMainForm.ShowGamePage;
 begin
-  if not FSmokeMode then
-  begin
-    { 平板竖屏 / 长屏尺寸：桌面运行端与手机 Web 保持同一竖长结构。 }
-    Constraints.MinWidth := 720;
-    Constraints.MinHeight := 760;
-    ClientWidth := 820;
-    ClientHeight := 980;
-    { 尺寸变化后重新在屏幕工作区内居中，避免高窗口底部超出任务栏。 }
-    Left := Screen.WorkAreaRect.Left +
-      (Screen.WorkAreaRect.Right - Screen.WorkAreaRect.Left - Width) div 2;
-    Top := Screen.WorkAreaRect.Top +
-      (Screen.WorkAreaRect.Bottom - Screen.WorkAreaRect.Top - Height) div 2;
-    if Left < Screen.WorkAreaRect.Left then Left := Screen.WorkAreaRect.Left;
-    if Top < Screen.WorkAreaRect.Top then Top := Screen.WorkAreaRect.Top;
-  end;
+  ApplyStyleWindowSize;
   FTasksView := False;
   if BtnTaskSide <> nil then BtnTaskSide.Caption := '任务';
   PageLauncher.Visible := False;
@@ -2801,6 +2918,15 @@ begin
   LblGameStatus.Height := statusLines * LineHeightFor(LblGameStatus.Font) + 4;
   LblGameStatus.Top := LblGameMeta.Top + LblGameMeta.Height + 18;
 
+  if BtnMenuLayout <> nil then
+  begin
+    if FTabletStyle then
+      BtnMenuLayout.Caption := L('界面风格：平板竖屏（右侧栏）')
+    else
+      BtnMenuLayout.Caption := L('界面风格：手机竖屏（底部栏）');
+    BtnMenuLayout.Hint := L('点击切换手机竖屏 / 平板竖屏风格');
+    BtnMenuLayout.Invalidate;
+  end;
   BtnMenuSave.Enabled := FSession.CanSave;
   BtnMenuLoad.Enabled := FSession.CanSave;
   BtnMenuSave.Invalidate;
@@ -3002,6 +3128,26 @@ begin
     RefreshMenuInfo;
   if PageSlots.Visible then
     RefreshSlots;
+end;
+
+procedure TMainForm.BtnMenuLayoutClick(Sender: TObject);
+begin
+  FTabletStyle := not FTabletStyle;
+  FStateScrollPos := 0;
+  ApplyInterfaceStyle;
+end;
+
+procedure TMainForm.StateBarChange(Sender: TObject);
+var
+  p: Integer;
+begin
+  if not FTabletStyle then Exit;
+  p := Max(0, StateBar.Position);
+  if FStateHost <> nil then
+    p := EnsureRange(p, 0, Max(0, FStateHost.Height - ScrollState.ClientHeight));
+  FStateScrollPos := p;
+  if FStateHost <> nil then
+    FStateHost.Top := -p;
 end;
 
 procedure TMainForm.UpdateClickHistoryUi;
@@ -3362,8 +3508,11 @@ end;
 procedure TMainForm.RefreshState;
 var
   sig, group, name, val, lastGroup, mode: string;
-  i, x, tileW, tileH: Integer;
+  i, x, y, tileW, tileH, tileX, tileY: Integer;
   tile: TNumberTile;
+  host: TPanel;
+  ownerCtl: TWinControl;
+  needH: Integer;
   lblName: TLabel;
   fBold: TFont;
   clickable: Boolean;
@@ -3372,6 +3521,7 @@ var
 begin
   if (FSession = nil) or (FSession.Engine = nil) then
   begin
+    FStateHost := nil;
     ClearChildren(ScrollState);
     FLastStateSig := #1;
     Exit;
@@ -3389,24 +3539,64 @@ begin
   if sig = FLastStateSig then Exit;
   FLastStateSig := sig;
 
+  { 先在旧子控件仍在时把滚动位置归零，避免清空后设置 Position 触发 ScrollBy 把新宿主搬走。 }
+  FStateHost := nil;
+  ScrollState.VertScrollBar.Position := 0;
+  ScrollState.HorzScrollBar.Position := 0;
   ClearChildren(ScrollState);
-  x := 4;
+  { 所有状态卡片放进单一宿主面板，由 TScrollBox 只移动这一个子控件。
+    宿主尺寸必须在创建子控件之前一次定好：LCL 在已有子控件时缩放父面板会按比例重排子坐标。 }
   tileH := 66;
+  needH := 4;
   lastGroup := '';
   for i := 0 to FSession.OpenNumberCount - 1 do
   begin
     group := FSession.OpenNumberGroup(i);
     if (i = 0) or (group <> lastGroup) then
     begin
-      if i > 0 then Inc(x, 10);
+      if i > 0 then Inc(needH, 10);
+      Inc(needH, 24);
+      lastGroup := group;
+    end;
+    Inc(needH, tileH + 8);
+  end;
+  host := nil;
+  if FTabletStyle then
+  begin
+    host := TPanel.Create(ScrollState);
+    host.Parent := ScrollState;
+    host.BevelOuter := bvNone;
+    host.Anchors := [];
+    host.SetBounds(0, 0, Max(100, ScrollState.ClientWidth), Max(10, needH + 4));
+    ownerCtl := host;
+  end
+  else
+    ownerCtl := ScrollState;
+  x := 4;
+  y := 4;
+  lastGroup := '';
+  for i := 0 to FSession.OpenNumberCount - 1 do
+  begin
+    group := FSession.OpenNumberGroup(i);
+    if (i = 0) or (group <> lastGroup) then
+    begin
+      if i > 0 then
+      begin
+        if FTabletStyle then Inc(y, 10) else Inc(x, 10);
+      end;
       fBold := MakeFont(11, True, False, False, FTheme.Accent);
       try
-        lblName := MakeWrappedLabel(ScrollState, x, 0, 160, group, fBold, FTheme.Accent);
+        if FTabletStyle then
+          lblName := MakeWrappedLabel(ownerCtl, 4, y,
+            Max(120, ownerCtl.ClientWidth - 12), group, fBold, FTheme.Accent)
+        else
+          lblName := MakeWrappedLabel(ownerCtl, x, 0, 160, group, fBold, FTheme.Accent);
         lblName.Tag := -1;
         lblName.Transparent := True;
       finally
         fBold.Free;
       end;
+      if FTabletStyle then Inc(y, 24);
       lastGroup := group;
     end;
 
@@ -3416,16 +3606,28 @@ begin
     mode := FSession.OpenNumberDisplay(i);
     ratio := FSession.OpenNumberRatio(i);
     isOn := FSession.OpenNumberIsOn(i);
-    if mode = 'progress' then tileW := 204
+    if FTabletStyle then
+      tileW := Max(120, ownerCtl.ClientWidth - 12)
+    else if mode = 'progress' then tileW := 204
     else if mode = 'pie' then tileW := 196
     else if mode = 'toggle' then tileW := 204
     else if mode = 'image' then tileW := 214
     else tileW := 156;
 
-    tile := TNumberTile.Create(ScrollState);
-    tile.Parent := ScrollState;
+    if FTabletStyle then
+    begin
+      tileX := 4;
+      tileY := y;
+    end
+    else
+    begin
+      tileX := x;
+      tileY := 22;
+    end;
+    tile := TNumberTile.Create(ownerCtl);
+    tile.Parent := ownerCtl;
     tile.Anchors := [];
-    tile.SetBounds(x, 22, tileW, tileH);
+    tile.SetBounds(tileX, tileY, tileW, tileH);
     tile.Tag := i;
     if FSession <> nil then tile.ImageRoot := FSession.ProjectDir;
     tile.Configure(FTheme, mode, name, val, ratio, isOn,
@@ -3434,26 +3636,68 @@ begin
       FSession.OpenNumberDesc(i), clickable);
     if clickable then
       tile.OnClick := StateNumberClick;
-    Inc(x, tileW + 8);
+    if FTabletStyle then
+      Inc(y, tileH + 8)
+    else
+      Inc(x, tileW + 8);
   end;
   if FSession.OpenNumberCount = 0 then
   begin
     fBold := MakeFont(11, False, False, False, FTheme.Muted);
     try
-      lblName := MakeWrappedLabel(ScrollState, 8, 18, Max(120, ScrollState.ClientWidth - 16),
-        L('暂时没有显示中的状态数值'), fBold, FTheme.Muted);
+      if FTabletStyle then
+        lblName := MakeWrappedLabel(ownerCtl, 8, 18,
+          Max(120, ownerCtl.ClientWidth - 16), L('暂时没有显示中的状态数值'),
+          fBold, FTheme.Muted)
+      else
+        lblName := MakeWrappedLabel(ownerCtl, 8, 18,
+          Max(120, ownerCtl.ClientWidth - 16), L('暂时没有显示中的状态数值'),
+          fBold, FTheme.Muted);
       lblName.Tag := -1;
       lblName.Transparent := True;
     finally
       fBold.Free;
     end;
   end;
-  ScrollState.HorzScrollBar.Range := x + 8;
-  ScrollState.HorzScrollBar.Page := Max(20, ScrollState.ClientWidth);
-  ScrollState.HorzScrollBar.Position := 0;
-  ScrollState.HorzScrollBar.Visible := (x + 8) > ScrollState.ClientWidth;
-  ScrollState.VertScrollBar.Range := tileH + 32;
-  ScrollState.VertScrollBar.Visible := False;
+  if FTabletStyle then
+  begin
+    { 平板状态区使用独立竖向滚动条，不用 TScrollBox 自带滚动：只移动单一宿主面板，避免 LCL 滚动改写子卡片坐标。 }
+    ScrollState.AutoScroll := False;
+    ScrollState.HorzScrollBar.Visible := False;
+    ScrollState.VertScrollBar.Visible := False;
+    FStateHost := host;
+    if StateBar <> nil then
+    begin
+      StateBar.Visible := host.Height > ScrollState.ClientHeight;
+      StateBar.Enabled := StateBar.Visible;
+      if StateBar.Visible then
+      begin
+        FStateScrollPos := EnsureRange(FStateScrollPos, 0, Max(0, host.Height - ScrollState.ClientHeight));
+        StateBar.Min := 0;
+        StateBar.Max := Max(1, host.Height);
+        StateBar.PageSize := Max(1, ScrollState.ClientHeight);
+        StateBar.Position := FStateScrollPos;
+      end
+      else
+      begin
+        FStateScrollPos := 0;
+        StateBar.Position := 0;
+      end;
+    end;
+    host.Left := 0;
+    host.Top := -FStateScrollPos;
+  end
+  else
+  begin
+    FStateHost := nil;
+    if StateBar <> nil then
+      StateBar.Visible := False;
+    ScrollState.HorzScrollBar.Range := x + 8;
+    ScrollState.HorzScrollBar.Page := Max(20, ScrollState.ClientWidth);
+    ScrollState.HorzScrollBar.Visible := (x + 8) > ScrollState.ClientWidth;
+    ScrollState.VertScrollBar.Range := tileH + 32;
+    ScrollState.VertScrollBar.Visible := False;
+  end;
 end;
 
 procedure TMainForm.RefreshChoices;

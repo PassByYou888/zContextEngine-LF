@@ -1,4 +1,4 @@
-object MainForm: TMainForm
+﻿object MainForm: TMainForm
   Left = 0
   Top = 0
   Caption = 'Z Context 运行端'
@@ -448,6 +448,16 @@ object MainForm: TMainForm
               VertScrollBar.Visible = False
               TabOrder = 0
             end
+            object StateBar: TScrollBar
+              Left = 1384
+              Top = 44
+              Width = 14
+              Height = 96
+              Kind = sbVertical
+              TabOrder = 1
+              Visible = False
+              OnChange = StateBarChange
+            end
           end
         end
         object RightDock: TPanel
@@ -725,6 +735,20 @@ object MainForm: TMainForm
           Caption = '切换到浅色主题'
           TabOrder = 0
           OnClick = BtnThemeClick
+        end
+        object BtnMenuLayout: TFlatButton
+          Left = 748
+          Top = 16
+          Width = 248
+          Height = 36
+          Anchors = [akTop, akRight]
+          Font.Height = -15
+          Font.Quality = fqCleartypeNatural
+          Font.Name = 'Microsoft YaHei UI'
+          ParentFont = False
+          Caption = '界面风格：平板竖屏（右侧栏）'
+          TabOrder = 1
+          OnClick = BtnMenuLayoutClick
         end
       end
       object MenuFooter: TPanel

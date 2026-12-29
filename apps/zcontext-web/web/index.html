@@ -95,6 +95,48 @@ button { font-family: inherit; }
     box-shadow: 0 28px 90px rgba(0, 0, 0, 0.5);
   }
 }
+/* ---------- 平板风格：竖长平板 + 右侧状态/行动栏，手机风格保持底部 dock ---------- */
+body.ui-tablet #phone {
+  max-width: 880px;
+  max-height: 1180px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+body.ui-tablet .topbar { grid-column: 1 / -1; grid-row: 1; }
+body.ui-tablet .feed-wrap { grid-column: 1; grid-row: 2; min-height: 0; }
+body.ui-tablet .dock {
+  grid-column: 2;
+  grid-row: 2;
+  flex-direction: column;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  align-self: stretch;
+  border-top: none;
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+}
+body.ui-tablet .status-pane {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  max-height: 42%;
+  border-right: none;
+  border-bottom: 1px solid var(--border);
+}
+body.ui-tablet .actions-pane { flex: 1 1 auto; min-height: 0; }
+body.ui-tablet .dock-collapse { display: none; }
+body.ui-tablet.template-open #phone { grid-template-columns: minmax(0, 1fr); }
+body.ui-tablet.template-open .dock { display: none; }
+body.ui-tablet .overlay:not(.template-sheet) .sheet { max-width: 680px; }
+body.ui-tablet .overlay.template-sheet .sheet { max-width: 760px; }
+body.ui-tablet .overlay.template-sheet.fullscreen .sheet { max-width: none; }
+@media (max-width: 760px) {
+  body.ui-tablet #phone { grid-template-columns: minmax(0, 1fr) 230px; }
+  body.ui-tablet .status-pane { max-height: 38%; }
+}
 .topbar {
   flex: 0 0 auto;
   display: flex;
@@ -1327,6 +1369,7 @@ body.template-fullscreen .feed { pointer-events: none; }
           <button class="menu-item" id="btnClear" type="button">清空屏幕</button>
           <button class="menu-item full" id="btnSkin2" type="button">切换界面皮肤</button>
           <div class="skin-swatches" id="skinSwatches" aria-label="界面皮肤"></div>
+          <button class="menu-item full" id="btnLayoutStyle" type="button">界面风格：手机竖屏</button>
           <button class="menu-item full" id="btnTheme2" type="button">切换浅色 / 深色</button>
           <button class="menu-item full" id="btnFullscreen" type="button">进入全屏</button>
           <button class="menu-item full" id="btnHistory2" type="button">点击历史记录</button>
@@ -1407,16 +1450,16 @@ body.template-fullscreen .feed { pointer-events: none; }
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="guideHeading">
       <div class="sheet-handle"></div>
       <div class="sheet-head">
-        <h2 id="guideHeading">怎么玩 · 三步上手</h2>
+        <h2 id="guideHeading">界面说明 · 三步上手</h2>
         <button class="close-btn" id="guideClose" type="button" aria-label="关闭玩法帮助">✕</button>
       </div>
       <div class="sheet-body">
-        <div class="guide-lead">这是一个「点选项推进剧情」的文字冒险游戏。看不懂界面时，看这三步就够了：</div>
+        <div class="guide-lead">这是一个「点选项推进内容」的互动对话应用。第一次使用时，看这三步就够了：</div>
         <div class="guide-item">
           <div class="guide-num">1</div>
           <div>
             <div class="guide-title">选行动</div>
-            <div class="guide-text">底部（全屏时是底部「行动」按钮）列出你现在能做的事；每个按钮下面的小字说明会发生什么。点一下就会推进剧情、弹出子菜单或开始战斗。</div>
+            <div class="guide-text">底部（全屏时是底部「行动」按钮）列出你现在能做的事；每个按钮下面的小字说明会发生什么。点一下就会跳转到下一个节点、弹出子菜单或打开模板面板。</div>
           </div>
         </div>
         <div class="guide-item">
@@ -1430,11 +1473,11 @@ body.template-fullscreen .feed { pointer-events: none; }
           <div class="guide-num">3</div>
           <div>
             <div class="guide-title">看任务、状态和菜单</div>
-            <div class="guide-text">顶部是当前任务；左下角是气血、内力、银两、声望。点「☰ 菜单」可看玩法帮助、展开任务、保存/读取进度、重新开始和切换全屏。</div>
+            <div class="guide-text">顶部是当前任务；状态区显示数值与进度，行动区列出可选按钮。点「☰ 菜单」可切换界面风格、展开任务、保存/读取进度、重新开始和切换全屏。</div>
           </div>
         </div>
-        <div class="guide-tip">全屏只让浏览器窗口进入全屏，不会改变布局或收起底部栏；底部栏右上角的「收起 / 展开」可随时折叠或恢复状态与行动区。</div>
-        <button class="menu-item primary full" id="guideStart" type="button">开始闯江湖</button>
+        <div class="guide-tip">全屏只让浏览器窗口进入全屏，不会改变布局；手机风格可用「收起 / 展开」折叠底部栏，平板风格把状态与行动放在右侧栏。</div>
+        <button class="menu-item primary full" id="guideStart" type="button">知道了</button>
       </div>
     </section>
   </div>
@@ -1480,6 +1523,7 @@ body.template-fullscreen .feed { pointer-events: none; }
   const btnLoad = document.getElementById('btnLoad');
   const btnClear = document.getElementById('btnClear');
   const btnTheme2 = document.getElementById('btnTheme2');
+  const btnLayoutStyle = document.getElementById('btnLayoutStyle');
   const btnSkin2 = document.getElementById('btnSkin2');
   const btnHistory2 = document.getElementById('btnHistory2');
   const historyBtn = document.getElementById('historyBtn');
@@ -1567,6 +1611,8 @@ body.template-fullscreen .feed { pointer-events: none; }
   let dockCollapsed = false;
   let nativeFsActive = false;
   let guideOpen = false;
+  let layoutStyle = 'phone';
+  let layoutUserChosen = false;
   let audioTipShown = false;
   try { audioTipShown = localStorage.getItem('zctx_audio_tip') === '1'; } catch (e) {}
 
@@ -2097,6 +2143,29 @@ body.template-fullscreen .feed { pointer-events: none; }
     busyPill.classList.toggle('hidden', !on);
   }
 
+  function isTabletViewport() {
+    return window.innerWidth >= 760 && window.innerHeight >= 620;
+  }
+
+  function applyLayoutStyle(mode, persist) {
+    layoutStyle = mode === 'tablet' ? 'tablet' : 'phone';
+    document.body.classList.toggle('ui-tablet', layoutStyle === 'tablet');
+    if (layoutStyle === 'tablet') setDockCollapsed(false);
+    if (btnLayoutStyle) {
+      btnLayoutStyle.textContent = '界面风格：' + (layoutStyle === 'tablet' ? '平板竖屏' : '手机竖屏');
+      btnLayoutStyle.setAttribute('aria-pressed', layoutStyle === 'tablet' ? 'true' : 'false');
+    }
+    if (persist) {
+      layoutUserChosen = true;
+      try { localStorage.setItem('zctx_layout_style', layoutStyle); } catch (e) {}
+    }
+  }
+
+  function toggleLayoutStyle() {
+    applyLayoutStyle(layoutStyle === 'tablet' ? 'phone' : 'tablet', true);
+    showToast(layoutStyle === 'tablet' ? '已切换到平板风格（右侧状态与行动栏）' : '已切换到手机风格（底部状态与行动栏）', 1800);
+  }
+
   function setDockCollapsed(collapsed) {
     dockCollapsed = !!collapsed;
     document.body.classList.toggle('dock-collapsed', dockCollapsed);
@@ -2167,9 +2236,7 @@ body.template-fullscreen .feed { pointer-events: none; }
   }
 
   function maybeAutoShowGuide() {
-    let seen = false;
-    try { seen = localStorage.getItem('zctx_guide_v1') === '1'; } catch (e) {}
-    if (!seen) openGuide();
+    // 不自动弹出开始页：首屏直接展示作品内容；玩法说明由作品内节点承担，菜单里仍可手动打开界面说明。
   }
 
   function setOnline(v) {
@@ -3519,6 +3586,7 @@ body.template-fullscreen .feed { pointer-events: none; }
     }
   });
   if (btnSkin2) btnSkin2.addEventListener('click', cycleSkin);
+  if (btnLayoutStyle) btnLayoutStyle.addEventListener('click', toggleLayoutStyle);
   btnTheme2.addEventListener('click', toggleTheme);
   attachTapScroll(actionsPane);
   attachTapScroll(subMenuItemList);
@@ -3547,8 +3615,19 @@ body.template-fullscreen .feed { pointer-events: none; }
   updateFullscreenUi();
   setDockCollapsed(false);
 
+  let savedLayout = '';
+  try { savedLayout = localStorage.getItem('zctx_layout_style') || ''; } catch (e) {}
+  if (savedLayout === 'tablet' || savedLayout === 'phone') {
+    layoutUserChosen = true;
+    applyLayoutStyle(savedLayout, false);
+  } else {
+    applyLayoutStyle(isTabletViewport() ? 'tablet' : 'phone', false);
+  }
+  window.addEventListener('resize', function () {
+    if (!layoutUserChosen) applyLayoutStyle(isTabletViewport() ? 'tablet' : 'phone', false);
+  });
+
   getState(false).then(function (data) {
-    if (data) maybeAutoShowGuide();
     schedulePoll();
   });
 })();

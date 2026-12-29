@@ -3713,7 +3713,7 @@ end;
 function TContextRunnerSession.TaskText(AIndex: Integer): string;
 var
   t: TTaskBase;
-  st: UTF8String;
+  st, title: UTF8String;
 begin
   Result := '';
   if (AIndex < 0) or (AIndex >= FTasks.Count) then Exit;
@@ -3722,7 +3722,10 @@ begin
   if t.IsFinished then st := UTF8String('已完成')
   else if t.IsOpened then st := UTF8String('进行中')
   else st := UTF8String('未开启');
-  Result := RawToStr(U8FromSys(t.Name) + UTF8String('  [') + st + UTF8String(']'));
+  { 任务页显示任务自己的可读名称，而不是 T_ 开头的内部 ID；Text 为空时才回退 Name。 }
+  title := U8FromSys(Trim(t.Text));
+  if title = '' then title := U8FromSys(t.Name);
+  Result := RawToStr(title + UTF8String('  [') + st + UTF8String(']'));
 end;
 
 function TContextRunnerSession.TaskDetail(AIndex: Integer): string;
@@ -3741,19 +3744,9 @@ begin
   else st := U8Lit('未开启');
   sl := TStringList.Create;
   try
-    sl.Add(U8Lit('任务：') + RunnerSysToUtf8(t.Name));
-    sl.Add(U8Lit('状态：') + st);
-    if Trim(t.flag) <> '' then
-      sl.Add(U8Lit('标记：') + RunnerSysToUtf8(t.flag));
-    txt := Trim(RunnerSysToUtf8(t.Text));
-    if txt <> '' then
-    begin
-      sl.Add('');
-      sl.Add(txt);
-    end;
+    { 标题行已经显示任务名称与状态；这里只放任务说明与进度，避免重复或暴露 T_ 内部 ID。 }
     if t.Description.Count > 0 then
     begin
-      sl.Add('');
       sl.Add(U8Lit('任务说明：'));
       for i := 0 to t.Description.Count - 1 do
         if Trim(RunnerSysToUtf8(t.Description[i])) <> '' then
@@ -3762,9 +3755,11 @@ begin
     txt := Trim(RunnerSysToUtf8(t.StateInformation));
     if txt <> '' then
     begin
-      sl.Add('');
+      if sl.Count > 0 then sl.Add('');
       sl.Add(U8Lit('任务进度：') + txt);
     end;
+    if (sl.Count = 0) and (Trim(st) <> '') then
+      sl.Add(U8Lit('状态：') + st);
     Result := TrimRight(sl.Text);
   finally
     sl.Free;
